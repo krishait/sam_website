@@ -91,7 +91,7 @@ final class MassMail
         }
         $db = self::db();
         $db->exec(
-            "INSERT INTO mass_mail_jobs (server_id, payload, total_players, status, control_status) VALUES (?, ?, ?, 'pending', 'running')",
+            "INSERT INTO mass_mail_jobs (server_id, payload, total_players, status, control_status) VALUES (?, ?, ?, 'in_progress', 'running')",
             [$server, json_encode($payload, JSON_UNESCAPED_UNICODE), $total]
         );
         $id = $db->lastId();
@@ -176,7 +176,8 @@ final class MassMail
         try {
             while (time() - $started < $seconds) {
                 $job = $db->one(
-                    "SELECT * FROM mass_mail_jobs WHERE status IN ('pending', 'in_progress') AND control_status = 'running' ORDER BY id LIMIT 1"
+                    "SELECT * FROM mass_mail_jobs WHERE status IN ('pending', 'in_progress') AND control_status = 'running'
+                        AND JSON_EXISTS(payload, '$.cursor') ORDER BY id LIMIT 1"
                 );
                 if ($job === null) {
                     break;
