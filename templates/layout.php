@@ -49,6 +49,10 @@ $flashes = Session::takeFlashes();
                 <a href="/topup" class="nav__link <?= str_starts_with($current, '/topup') ? 'is-active' : '' ?>"><?= e(t('nav.topup')) ?></a>
             <?php endif; ?>
 
+            <?php if ($me && in_array((int) $me['usertype'], [2, 4], true)): ?>
+                <a href="/admin" class="nav__link nav__link--admin <?= str_starts_with($current, '/admin') ? 'is-active' : '' ?>"><?= e(t('nav.admin')) ?></a>
+            <?php endif; ?>
+
             <div class="nav__spacer"></div>
 
             <div class="lang-switch" role="group" aria-label="<?= e(t('nav.language')) ?>">

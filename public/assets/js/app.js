@@ -3,6 +3,45 @@
     'use strict';
     document.documentElement.classList.add('js');
 
+    // Dangerous admin actions ask first. Registered before every other submit handler,
+    // so a "Cancel" stops the double-submit lock and AJAX handlers too.
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+            if (!window.confirm(form.dataset.confirm)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+            }
+        });
+    });
+
+    // News editor: tiny tag buttons + preview
+    const editor = document.querySelector('[data-editor]');
+    if (editor) {
+        const wrap = (open, close) => {
+            const { selectionStart: s, selectionEnd: e2, value } = editor;
+            editor.value = value.slice(0, s) + open + value.slice(s, e2) + close + value.slice(e2);
+            editor.focus();
+            editor.selectionStart = s + open.length;
+            editor.selectionEnd = e2 + open.length;
+        };
+        document.querySelectorAll('[data-editor-bar] [data-wrap]').forEach((b) => {
+            b.addEventListener('click', () => wrap(`<${b.dataset.wrap}>`, `</${b.dataset.wrap}>`));
+        });
+        document.querySelector('[data-editor-bar] [data-link]')?.addEventListener('click', () => {
+            const href = window.prompt('https://');
+            if (href && /^(https?:\/\/|\/(?!\/))/.test(href)) wrap(`<a href="${href.replace(/"/g, '&quot;')}">`, '</a>');
+        });
+        const box = document.querySelector('[data-preview-box]');
+        document.querySelector('[data-preview]')?.addEventListener('click', () => {
+            // Parsed without running anything: scripts and on* handlers are dropped (the server cleans it again on save).
+            const doc = new DOMParser().parseFromString(editor.value, 'text/html');
+            doc.querySelectorAll('script,style,iframe,object,embed').forEach((n) => n.remove());
+            doc.querySelectorAll('*').forEach((n) => [...n.attributes].forEach((a) => { if (/^on/i.test(a.name)) n.removeAttribute(a.name); }));
+            box.replaceChildren(...doc.body.childNodes);
+            box.hidden = false;
+        });
+    }
+
     // Mobile menu
     const toggle = document.querySelector('[data-nav-toggle]');
     const nav = document.querySelector('[data-nav]');

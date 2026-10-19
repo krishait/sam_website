@@ -612,3 +612,39 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
     .hide-sm { display: none; }
     .article { padding: 22px 18px; }
 }
+
+/* ---------- Admin panel ---------- */
+.nav__link--admin { color: var(--warn); }
+.admin-tabs { margin-bottom: 22px; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat { padding: 16px 18px; box-shadow: none; display: grid; gap: 4px; }
+.stat small { font-size: 12px; color: var(--faint); }
+.stat strong { font-size: 26px; font-variant-numeric: tabular-nums; }
+.stat--warn { border-color: rgba(240, 176, 74, .55); }
+.stat--warn strong { color: var(--warn); }
+.search--wide { max-width: 640px; margin-bottom: 8px; }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+.admin-box { padding: 18px; box-shadow: none; display: grid; gap: 10px; align-content: start; }
+.admin-box__title { font-size: 16px; }
+.admin-box .table td { padding: 6px 8px; }
+.admin-act { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.admin-act .input { flex: 1 1 110px; width: auto; padding: 8px 10px; font-size: 13px; }
+.admin-act .input[type="number"] { flex: 0 1 90px; }
+.admin-act .input--select { min-width: 0; flex: 1 1 130px; padding-right: 30px; }
+.admin-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-form { padding: 20px; box-shadow: none; }
+.admin-form.form--inline .input { flex: 1 1 140px; }
+.admin-form__hint { flex-basis: 100%; margin: 0; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.admin-checks { display: flex; gap: 10px 22px; flex-wrap: wrap; }
+.table--compact { font-size: 13px; }
+.table--compact th, .table--compact td { padding: 8px 10px; }
+.table__details { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+.table__details:hover { white-space: normal; word-break: break-all; }
+.nowrap { white-space: nowrap; }
+.row--muted td { opacity: .5; }
+.input--area { min-height: 260px; resize: vertical; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+.editor-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+.editor-bar button { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); cursor: pointer; font: 600 12px/1.4 var(--font); }
+.editor-bar button:hover { border-color: var(--gold-3); }
+.preview { margin-top: 10px; }
