@@ -28,8 +28,8 @@ $set = static fn ($v): bool => is_string($v) ? ($v !== '' && !str_contains($v, '
 
 // --- PHP ---
 version_compare(PHP_VERSION, '8.1.0', '>=') ? $line('OK', 'PHP ' . PHP_VERSION) : $line('FAIL', 'PHP 8.1+ required, found ' . PHP_VERSION);
-foreach (['mysqli', 'mbstring', 'openssl', 'curl', 'dom', 'gd', 'fileinfo'] as $ext) {
-    extension_loaded($ext) ? $line('OK', "extension $ext") : $line($ext === 'gd' || $ext === 'fileinfo' ? 'WARN' : 'FAIL', "extension $ext is not loaded");
+foreach (['mysqli', 'mbstring', 'openssl', 'curl', 'dom', 'gd'] as $ext) {
+    extension_loaded($ext) ? $line('OK', "extension $ext") : $line($ext === 'gd' ? 'WARN' : 'FAIL', "extension $ext is not loaded");
 }
 
 // --- app ---

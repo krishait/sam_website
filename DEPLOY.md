@@ -74,7 +74,7 @@ server {
 }
 ```
 
-PHP 8.1+ with: mysqli, mbstring, openssl, curl, dom, gd, fileinfo.
+PHP 8.1+ (tested on 8.3 and 8.4) with: mysqli, mbstring, openssl, curl, dom, gd.
 If the site is behind Cloudflare or another proxy, set `app.trusted_proxy` to its IP so rate limits see real visitors.
 
 ## 4. Cron (outside the web root)

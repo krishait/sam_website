@@ -24,6 +24,11 @@ final class ErrorHandler
             if (!(error_reporting() & $severity)) {
                 return false;
             }
+            // Deprecation notices (e.g. after a PHP upgrade) are logged, never turned into a broken page.
+            if ($severity & (E_DEPRECATED | E_USER_DEPRECATED)) {
+                error_log("Deprecated: $message in $file:$line");
+                return true;
+            }
             throw new \ErrorException($message, 0, $severity, $file, $line);
         });
 
