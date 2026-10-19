@@ -42,6 +42,8 @@ $flashes = Session::takeFlashes();
             <a href="/" class="nav__link <?= $current === '/' ? 'is-active' : '' ?>"><?= e(t('nav.home')) ?></a>
             <?php if ($me): ?>
                 <a href="/cabinet" class="nav__link <?= str_starts_with($current, '/cabinet') ? 'is-active' : '' ?>"><?= e(t('nav.cabinet')) ?></a>
+                <a href="/shop" class="nav__link <?= str_starts_with($current, '/shop') ? 'is-active' : '' ?>"><?= e(t('nav.shop')) ?></a>
+                <a href="/inventory" class="nav__link <?= str_starts_with($current, '/inventory') ? 'is-active' : '' ?>"><?= e(t('nav.inventory')) ?></a>
             <?php endif; ?>
 
             <div class="nav__spacer"></div>

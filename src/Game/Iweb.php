@@ -1,0 +1,144 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Game;
+
+use Sam\Core\Config;
+
+/**
+ * Client for the game server's IWEB port (MailToPlayer etc.).
+ *
+ * Wire format (confirmed from the old site's logs):
+ *   request  = uint32 little-endian length + XML
+ *   response = uint32 little-endian length + XML, e.g. <cmd_command cmd_data="MailToPlayer" return="true" />
+ *
+ * Every value is validated and XML-escaped here, so nothing a player sends can add
+ * attributes to the command (the old site pasted the character id straight into the XML).
+ */
+final class Iweb
+{
+    public const OK = 'ok';
+    public const MAILBOX_FULL = 'mbox_full';
+    public const REJECTED = 'rejected';
+    public const UNREACHABLE = 'unreachable';
+
+    /** @return array{host: string, port: int}|null */
+    public static function server(int $clusterId): ?array
+    {
+        $s = Config::get('iweb.' . $clusterId);
+        return is_array($s) && !empty($s['host']) && !empty($s['port']) ? ['host' => (string) $s['host'], 'port' => (int) $s['port']] : null;
+    }
+
+    /**
+     * Sends one in-game mail with an item attached.
+     * @return array{status: string, raw: string}
+     */
+    public static function mailItem(int $clusterId, string $playerId, string $itemId, int $count, string $title, string $text): array
+    {
+        if (!preg_match('/^\d{1,20}$/', $playerId)) {
+            throw new \InvalidArgumentException('Bad player id');
+        }
+        if (!preg_match('/^\d{1,10}$/', $itemId)) {
+            throw new \InvalidArgumentException('Bad item id');
+        }
+        if ($count < 1 || $count > 1_000_000) {
+            throw new \InvalidArgumentException('Bad item count');
+        }
+
+        $xml = self::command('MailToPlayer', [
+            'title' => $title,
+            'context' => $text,
+            'playerid' => $playerId,
+            'itemid' => $itemId,
+            'itemnum' => (string) $count,
+        ]);
+        return self::send($clusterId, $xml);
+    }
+
+    /** Builds <root cmd_data="..." a="..."></root> with every value escaped. */
+    public static function command(string $cmd, array $attributes): string
+    {
+        $xml = '<root cmd_data="' . self::attr($cmd) . '"';
+        foreach ($attributes as $name => $value) {
+            if (!preg_match('/^[a-z_]+$/', (string) $name)) {
+                throw new \InvalidArgumentException("Bad attribute name $name");
+            }
+            $xml .= ' ' . $name . '="' . self::attr((string) $value) . '"';
+        }
+        return $xml . '></root>';
+    }
+
+    private static function attr(string $value): string
+    {
+        // Control characters have no place in a mail and could confuse the game parser.
+        $value = preg_replace('/[\x00-\x1F\x7F]/u', ' ', $value) ?? '';
+        return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /** @return array{status: string, raw: string} */
+    private static function send(int $clusterId, string $xml): array
+    {
+        $server = self::server($clusterId);
+        if ($server === null) {
+            return ['status' => self::UNREACHABLE, 'raw' => "no IWEB server configured for cluster $clusterId"];
+        }
+
+        $errno = 0;
+        $errstr = '';
+        $sock = @stream_socket_client(
+            "tcp://{$server['host']}:{$server['port']}",
+            $errno,
+            $errstr,
+            (float) Config::get('iweb_timeouts.connect', 3)
+        );
+        if ($sock === false) {
+            return ['status' => self::UNREACHABLE, 'raw' => "connect failed: $errstr ($errno)"];
+        }
+
+        try {
+            stream_set_timeout($sock, (int) Config::get('iweb_timeouts.read', 10));
+            $packet = pack('V', strlen($xml)) . $xml;
+            if (@fwrite($sock, $packet) !== strlen($packet)) {
+                return ['status' => self::UNREACHABLE, 'raw' => 'write failed'];
+            }
+
+            $head = self::readExactly($sock, 4);
+            if ($head === null) {
+                return ['status' => self::UNREACHABLE, 'raw' => 'no response'];
+            }
+            $len = unpack('V', $head)[1];
+            if ($len < 1 || $len > 65536) {
+                return ['status' => self::REJECTED, 'raw' => 'bad response length ' . $len];
+            }
+            $body = self::readExactly($sock, $len) ?? '';
+        } finally {
+            fclose($sock);
+        }
+
+        if (str_contains($body, 'return="true"')) {
+            return ['status' => self::OK, 'raw' => $body];
+        }
+        if (str_contains($body, 'mbox full')) {
+            return ['status' => self::MAILBOX_FULL, 'raw' => $body];
+        }
+        return ['status' => self::REJECTED, 'raw' => $body];
+    }
+
+    /** @param resource $sock */
+    private static function readExactly($sock, int $bytes): ?string
+    {
+        $buf = '';
+        while (strlen($buf) < $bytes) {
+            $chunk = fread($sock, $bytes - strlen($buf));
+            if ($chunk === false || $chunk === '') {
+                $meta = stream_get_meta_data($sock);
+                if ($meta['timed_out'] || $meta['eof'] || $chunk === false) {
+                    return null;
+                }
+                continue;
+            }
+            $buf .= $chunk;
+        }
+        return $buf;
+    }
+}

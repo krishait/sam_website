@@ -59,6 +59,20 @@ return [
         5 => 'S5 Sanctuary',
     ],
 
+    // Game servers' IWEB ports by ServerClusterId (characters.ServerClusterId). Only listed servers accept items.
+    'iweb' => [
+        1 => ['host' => 'eu-gs1.snmo.fun', 'port' => 21800],
+    ],
+    'iweb_timeouts' => ['connect' => 3, 'read' => 10],
+
+    'shop' => [
+        'per_page' => 48,
+        'max_packs' => 999,          // per purchase
+        'send_max_batches' => 20,    // letters per send request (items = max_stack * this)
+        'mail_title' => 'Sword and Magic',
+        'mail_text' => 'Item from the website inventory',
+    ],
+
     'links' => [
         'discord' => 'https://discord.gg/Stc3UCNf',
         'telegram' => 'https://t.me/sam_mmorpg',

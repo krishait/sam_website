@@ -63,6 +63,20 @@ function redirect(string $path): never
     exit;
 }
 
+/** "G-Coins" or "B-Coins · <server name>" - one naming everywhere on the site. */
+function currency_label(string $currency): string
+{
+    if ($currency === 'goldcoins') {
+        return 'G-Coins';
+    }
+    if ($currency === 'coins' || preg_match('/^coins([2-5])$/', $currency)) {
+        $n = $currency === 'coins' ? 1 : (int) substr($currency, 5);
+        $name = Config::get('servers.' . $n) ?? t('cabinet.server_n', ['n' => $n]);
+        return 'B-Coins · ' . $name;
+    }
+    return t('currency.' . $currency);
+}
+
 function number(int|float|null $n): string
 {
     return number_format((float) ($n ?? 0), 0, ',', ' ');

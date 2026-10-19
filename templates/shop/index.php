@@ -1,0 +1,97 @@
+<?php
+use Sam\Repo\ShopRepo;
+
+$qs = static function (array $change) use ($cat, $q, $sort, $dir): string {
+    $p = array_merge(['cat' => $cat, 'q' => $q, 'sort' => $sort, 'dir' => $dir], $change);
+    return '/shop?' . http_build_query(array_filter($p, static fn ($v) => $v !== '' && $v !== null));
+};
+$back = $qs(['page' => $page > 1 ? $page : null]);
+$sortLink = static function (string $key) use ($qs, $sort, $dir): string {
+    return $qs(['sort' => $key, 'dir' => $sort === $key && $dir === 'asc' ? 'desc' : 'asc', 'page' => null]);
+};
+?>
+<div class="container store">
+    <header class="store__head">
+        <div>
+            <h1 class="page-title"><?= e(t('shop.title')) ?></h1>
+            <?php if ($discount > 0): ?>
+                <p class="page-sub"><?= e(t('shop.vip_discount', ['n' => $discount])) ?></p>
+            <?php endif; ?>
+        </div>
+        <div class="wallet">
+            <?php foreach ($balances as $cur => $b): if ($b['balance'] === 0 && $cur !== 'goldcoins') continue; ?>
+                <span class="wallet__item <?= $cur === 'goldcoins' ? 'wallet__item--gold' : '' ?>">
+                    <small><?= e(currency_label($cur)) ?></small><strong><?= e(number($b['balance'])) ?></strong>
+                </span>
+            <?php endforeach; ?>
+        </div>
+    </header>
+
+    <div class="toolbar">
+        <form class="search" method="get" action="/shop" role="search">
+            <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('shop.search')) ?>" maxlength="50" aria-label="<?= e(t('shop.search')) ?>">
+            <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
+        </form>
+        <div class="sorts" role="group" aria-label="<?= e(t('shop.sort')) ?>">
+            <?php foreach (['price', 'name', 'new'] as $key): ?>
+                <a class="chip <?= $sort === $key ? 'is-active' : '' ?>" href="<?= e($sortLink($key)) ?>">
+                    <?= e(t('shop.sort_' . $key)) ?><?php if ($sort === $key): ?> <span aria-hidden="true"><?= $dir === 'asc' ? '&uarr;' : '&darr;' ?></span><?php endif; ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </div>
+
+    <?php if ($q === ''): ?>
+        <nav class="tabs" aria-label="<?= e(t('shop.categories')) ?>">
+            <?php foreach ($categories as $c): ?>
+                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="<?= e($qs(['cat' => $c, 'page' => null])) ?>"><?= e(t('category.' . $c)) ?></a>
+            <?php endforeach; ?>
+        </nav>
+    <?php else: ?>
+        <p class="page-sub"><?= e(t('shop.found', ['n' => $total, 'q' => $q])) ?> · <a href="<?= e($qs(['q' => null, 'page' => null])) ?>"><?= e(t('shop.clear_search')) ?></a></p>
+    <?php endif; ?>
+
+    <?php if (!$items): ?>
+        <div class="empty card"><p><?= e(t('shop.empty')) ?></p></div>
+    <?php else: ?>
+        <div class="item-grid">
+            <?php foreach ($items as $it):
+                $price = ShopRepo::priceFor($it, $discount);
+                $limit = (int) $it['daily_limit'];
+                $left = $limit > 0 ? max(0, $limit - ($boughtToday[(int) $it['id']] ?? 0)) : null;
+                $perPack = max(1, (int) $it['quantity_per_price']);
+            ?>
+                <a class="item rarity--<?= e($it['rarity']) ?> <?= $left === 0 ? 'is-sold-out' : '' ?>"
+                   href="/shop/item/<?= (int) $it['id'] ?>?back=<?= e(rawurlencode($back)) ?>" data-modal>
+                    <span class="item__icon"><img src="<?= e(ShopRepo::iconUrl($it['icon'])) ?>" alt="" loading="lazy" width="64" height="64"></span>
+                    <?php if ($perPack > 1): ?><span class="item__pack">&times;<?= $perPack ?></span><?php endif; ?>
+                    <span class="item__name"><?= e($it['name']) ?></span>
+                    <span class="item__price">
+                        <?php if ($price === 0): ?>
+                            <?= e(t('shop.free')) ?>
+                        <?php else: ?>
+                            <?php if ($price < (int) $it['price']): ?><s><?= e(number($it['price'])) ?></s><?php endif; ?>
+                            <?= e(number($price)) ?>
+                        <?php endif; ?>
+                    </span>
+                    <?php if ($left !== null): ?>
+                        <span class="item__limit"><?= $left === 0 ? e(t('shop.sold_out_today')) : e(t('shop.left_today', ['n' => $left])) ?></span>
+                    <?php endif; ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+
+        <?php if ($pages > 1): ?>
+            <nav class="pager" aria-label="<?= e(t('shop.pages')) ?>">
+                <?php for ($p = 1; $p <= $pages; $p++): ?>
+                    <a class="pager__page <?= $p === $page ? 'is-active' : '' ?>" href="<?= e($qs(['page' => $p])) ?>" <?= $p === $page ? 'aria-current="page"' : '' ?>><?= $p ?></a>
+                <?php endfor; ?>
+            </nav>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>
+
+<dialog class="sheet" data-sheet aria-label="<?= e(t('shop.item')) ?>">
+    <button type="button" class="sheet__close" data-sheet-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+    <div data-sheet-body></div>
+</dialog>

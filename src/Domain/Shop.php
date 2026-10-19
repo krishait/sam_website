@@ -1,0 +1,126 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Domain;
+
+use Sam\Core\Config;
+use Sam\Core\Db;
+use Sam\Repo\BalanceException;
+use Sam\Repo\BalanceRepo;
+use Sam\Repo\InventoryRepo;
+use Sam\Repo\ShopRepo;
+
+final class Shop
+{
+    /**
+     * Buys $packs packs of an item. Price, currency and limits are all re-checked here,
+     * nothing from the browser is trusted except "which item, how many, which allowed currency".
+     * @return array{items: int, cost: int, currency: string, balance: ?int}
+     */
+    public static function buy(array $user, int $itemId, int $packs, string $currency): array
+    {
+        $maxPacks = (int) Config::get('shop.max_packs', 999);
+        if ($packs < 1 || $packs > $maxPacks) {
+            throw new ShopException('bad_quantity', ['max' => $maxPacks]);
+        }
+        $userId = (int) $user['id'];
+        $discount = Vip::info(Vip::totalDonated((string) $user['username']))['discount'];
+
+        try {
+            return Db::get()->transaction(static function (Db $db) use ($userId, $itemId, $packs, $currency, $discount): array {
+                $item = $db->one('SELECT * FROM shop_items WHERE id = ? AND is_visible_in_shop = 1', [$itemId]);
+                if ($item === null || $item['category'] === 'test') {
+                    throw new ShopException('not_found');
+                }
+
+                $perPack = max(1, (int) $item['quantity_per_price']);
+                $items = $packs * $perPack;
+
+                if ((int) $item['daily_limit'] > 0) {
+                    // Count first, check after: the upsert locks the row, so two parallel
+                    // purchases cannot both pass the limit. Rollback undoes it on failure.
+                    $db->exec(
+                        'INSERT INTO daily_purchase_history (user_id, item_id, quantity_purchased, purchase_date) VALUES (?, ?, ?, CURDATE())
+                         ON DUPLICATE KEY UPDATE quantity_purchased = quantity_purchased + VALUES(quantity_purchased)',
+                        [$userId, $itemId, $items]
+                    );
+                    $today = (int) $db->value(
+                        'SELECT quantity_purchased FROM daily_purchase_history WHERE user_id = ? AND item_id = ? AND purchase_date = CURDATE()',
+                        [$userId, $itemId]
+                    );
+                    if ($today > (int) $item['daily_limit']) {
+                        throw new ShopException('daily_limit', ['left' => max(0, (int) $item['daily_limit'] - ($today - $items))]);
+                    }
+                }
+
+                $unit = ShopRepo::priceFor($item, $discount);
+                $cost = $unit * $packs;
+                $balance = null;
+                if ($cost > 0) {
+                    if (!in_array($currency, ShopRepo::currencies($item), true)) {
+                        throw new ShopException('bad_currency');
+                    }
+                    $balance = BalanceRepo::change($db, $userId, $currency, -$cost);
+                } else {
+                    $currency = 'free';
+                }
+
+                InventoryRepo::add($db, $userId, $itemId, $items, $cost / $items, $currency);
+
+                $db->exec(
+                    "INSERT INTO transaction_logs (user_id, item_id, item_ingame_id, quantity, action_type, currency_used, price_paid)
+                     VALUES (?, ?, ?, ?, 'purchase', ?, ?)",
+                    [$userId, $itemId, (string) $item['itemid'], $items, $currency, $cost]
+                );
+
+                return ['items' => $items, 'cost' => $cost, 'currency' => $currency, 'balance' => $balance];
+            });
+        } catch (BalanceException $e) {
+            throw new ShopException($e->getMessage() === 'not_enough_funds' ? 'no_funds' : 'balance_integrity');
+        }
+    }
+
+    /**
+     * Sells items back for what was paid (average buy price of the stack), like the old site.
+     * Items that were free or won in cases (buy_price 0) cannot be sold.
+     * @return array{qty: int, refund: int, currency: string, balance: int}
+     */
+    public static function sell(array $user, int $slotId, int $qty): array
+    {
+        $userId = (int) $user['id'];
+        try {
+            return Db::get()->transaction(static function (Db $db) use ($userId, $slotId, $qty): array {
+                $slot = InventoryRepo::slot($userId, $slotId, true);
+                if ($slot === null) {
+                    throw new ShopException('not_found');
+                }
+                if ($qty < 1 || $qty > (int) $slot['quantity']) {
+                    throw new ShopException('bad_quantity', ['max' => (int) $slot['quantity']]);
+                }
+                if ((int) $slot['can_sell'] === 0) {
+                    throw new ShopException('not_sellable');
+                }
+                $price = (float) $slot['buy_price'];
+                $currency = (string) $slot['currency_type'];
+                if ($price <= 0.000001 || !in_array($currency, BalanceRepo::CURRENCIES, true)) {
+                    throw new ShopException('free_item');
+                }
+                $refund = (int) floor($price * $qty);
+                if ($refund < 1) {
+                    throw new ShopException('too_cheap', ['min' => (int) ceil(1 / $price)]);
+                }
+
+                InventoryRepo::take($db, (int) $slot['slot_id'], $qty, (int) $slot['quantity']);
+                $balance = BalanceRepo::change($db, $userId, $currency, $refund);
+                $db->exec(
+                    "INSERT INTO transaction_logs (user_id, item_id, item_ingame_id, quantity, action_type, currency_used, price_paid)
+                     VALUES (?, ?, ?, ?, 'sell', ?, ?)",
+                    [$userId, (int) $slot['id'], (string) $slot['itemid'], $qty, $currency, $refund]
+                );
+                return ['qty' => $qty, 'refund' => $refund, 'currency' => $currency, 'balance' => $balance];
+            });
+        } catch (BalanceException $e) {
+            throw new ShopException('balance_integrity');
+        }
+    }
+}

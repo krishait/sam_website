@@ -41,6 +41,8 @@ Requirements: PHP 8.1+ (`winget install PHP.PHP.8.3`), MariaDB (`winget install 
 2. `config/config.php` points to that local DB, `mail.driver = log` (letters go to `storage/logs/mail.log`).
 3. Test account: `php dev/seed.php <username> <password>` (refuses to run unless the DB name ends with `_dev`).
 4. Run: `powershell -ExecutionPolicy Bypass -File dev\serve.ps1` → http://localhost:8080
+5. Item delivery without a real game server: `php dev/fake_iweb.php 21899` (config `iweb` points to it locally;
+   player ids ending in 999 get "mailbox full" after 2 letters, 666 are rejected). Log: `storage/logs/fake_iweb.log`.
 
 ## Production deployment (later)
 
@@ -53,7 +55,7 @@ Requirements: PHP 8.1+ (`winget install PHP.PHP.8.3`), MariaDB (`winget install 
 
 - [x] 1. Core, login / registration / e-mail confirmation / 2FA (email + authenticator), player cabinet (read-only)
 - [x] 2. Opening cases (daily / weekly / rare / VIP / mystery), bonus server choice
-- [ ] 3. Shop + inventory + safe delivery to the game (IWEB MailToPlayer with strict XML escaping)
+- [x] 3. Shop + inventory (buy, sell, send to a character) with safe IWEB delivery
 - [ ] 4. Top-up (PayPal / FunPay), settings (password, 2FA, avatar), password reset
 - [ ] 5. Rating, news, Google/Telegram login
 - [ ] 6. Admin panel

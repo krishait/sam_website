@@ -132,6 +132,100 @@
         document.querySelector('#cases .case-grid')?.before(box);
     }
 
+    // ---------- Shop / inventory ----------
+
+    // Item cards open in a sheet; the content is the same server-rendered page (?partial=1).
+    const sheet = document.querySelector('[data-sheet]');
+    if (sheet && typeof sheet.showModal === 'function') {
+        const body = sheet.querySelector('[data-sheet-body]');
+        sheet.querySelector('[data-sheet-close]').addEventListener('click', () => sheet.close());
+        sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+        document.querySelectorAll('a[data-modal]').forEach((link) => {
+            link.addEventListener('click', async (e) => {
+                if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+                e.preventDefault();
+                body.innerHTML = '<p class="sheet__loading">…</p>';
+                sheet.showModal();
+                try {
+                    const url = new URL(link.href);
+                    url.searchParams.set('partial', '1');
+                    const res = await fetch(url, { credentials: 'same-origin' });
+                    if (!res.ok) throw new Error(String(res.status));
+                    body.innerHTML = await res.text();
+                    enhance(body);
+                } catch (err) {
+                    window.location.href = link.href; // fall back to the full page
+                }
+            });
+        });
+    }
+
+    function enhance(root) {
+        // +/- buttons around number inputs
+        root.querySelectorAll('.stepper').forEach((st) => {
+            const input = st.querySelector('input');
+            st.querySelectorAll('[data-step]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    const min = Number(input.min || 1);
+                    const max = Number(input.max || 999999);
+                    const v = Math.min(max, Math.max(min, (Number(input.value) || min) + Number(b.dataset.step)));
+                    input.value = v;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+            });
+        });
+
+        // Live totals in the buy form
+        root.querySelectorAll('[data-buy-form]').forEach((form) => {
+            const price = Number(form.dataset.price);
+            const perPack = Number(form.dataset.perPack);
+            const packs = form.querySelector('[name="packs"]');
+            const items = form.querySelector('[data-total-items]');
+            const total = form.querySelector('[data-total-price]');
+            const warn = form.querySelector('[data-no-funds]');
+            const submit = form.querySelector('[type="submit"]');
+            const update = () => {
+                const n = Math.max(1, Number(packs.value) || 1);
+                items.textContent = fmt.format(n * perPack).replace(/ /g, ' ');
+                if (total) total.textContent = fmt.format(n * price).replace(/ /g, ' ');
+                const cur = form.querySelector('[name="currency"]:checked');
+                const short = cur ? Number(cur.dataset.balance) < n * price : false;
+                if (warn) warn.hidden = !short;
+                submit.disabled = short;
+            };
+            form.addEventListener('input', update);
+            form.addEventListener('change', update);
+            update();
+        });
+
+        // Refund preview in the sell form
+        root.querySelectorAll('[data-sell-form]').forEach((form) => {
+            const unit = Number(form.dataset.unit);
+            const qty = form.querySelector('[name="qty"]');
+            const out = form.querySelector('[data-refund]');
+            form.addEventListener('input', () => {
+                out.textContent = fmt.format(Math.floor(unit * Math.max(1, Number(qty.value) || 1))).replace(/ /g, ' ');
+            });
+        });
+
+        // Sending to the game can take a few seconds: say so
+        root.querySelectorAll('[data-send-form]').forEach((form) => {
+            form.addEventListener('submit', () => {
+                const b = form.querySelector('[type="submit"]');
+                if (b.dataset.busyText) b.textContent = b.dataset.busyText;
+                setTimeout(() => { b.disabled = true; }, 0);
+            });
+        });
+
+        root.querySelectorAll('form').forEach((form) => {
+            form.addEventListener('submit', () => {
+                form.querySelectorAll('button[type="submit"]').forEach((b) => setTimeout(() => { b.disabled = true; }, 0));
+            });
+        });
+    }
+    // Full-page item views (no JS sheet) get the same behaviour.
+    if (document.querySelector('.sheet-page')) enhance(document.querySelector('.sheet-page'));
+
     // Prevent double submit
     document.querySelectorAll('form:not([data-case-form])').forEach((form) => {
         form.addEventListener('submit', () => {
