@@ -1,0 +1,115 @@
+# Launching sam_v3
+
+The new site works on the same `jymf` database as the old one, so both can run side by side.
+Plan: put v3 on a test subdomain, check it with real accounts, then switch the main domain.
+The old site stays on disk as the rollback.
+
+## 1. Before anything: rotate the secrets
+
+The old `sam/config.php`, `sam_v2/core/config.php` and `sam_v2/core/mailer.php` contain in plain text:
+DB root password, PayPal client secret, Google client secret, Telegram bot token, SendGrid key,
+Gmail app password, BALANCE_SECRET_KEY. Treat them as leaked:
+
+- new DB password for root, and a **new dedicated DB user** for the site:
+  ```sql
+  CREATE USER 'sam_site'@'127.0.0.1' IDENTIFIED BY '<long random>';
+  GRANT SELECT, INSERT, UPDATE, DELETE ON jymf.* TO 'sam_site'@'127.0.0.1';
+  GRANT SELECT, INSERT, UPDATE, DELETE ON funpay_orders.* TO 'sam_site'@'127.0.0.1';
+  ```
+- new PayPal secret, Google client secret, Telegram bot token (@BotFather → /revoke), SendGrid key, Gmail app password.
+- `BALANCE_SECRET_KEY` **must stay the same** (every balance row is signed with it). Only change it with a
+  migration that re-signs all rows.
+
+## 2. Files
+
+Copy `sam_v3/` to the server, e.g. `/www/wwwroot/sam_v3`. Only `public/` is served.
+
+```bash
+cd /www/wwwroot/sam_v3
+cp config/config.example.php config/config.php     # fill it in (see the comments inside)
+chown -R www:www storage public/uploads
+chmod 640 config/config.php
+php bin/preflight.php                               # must end with "0 blocker(s)"
+```
+
+Copy the lang file with item names when it changes in the old site: `sam/lang/item_translations.json` → `sam_v3/lang/items.json`,
+and new item icons: `sam/css/img/items/*` → `sam_v3/public/assets/items/`.
+
+## 3. nginx (aaPanel: Website → Add site → Config)
+
+```nginx
+server {
+    listen 443 ssl http2;
+    server_name new.snmo.fun;              # later: snmo.fun
+    root /www/wwwroot/sam_v3/public;
+    index index.php;
+
+    # ssl_certificate ... (aaPanel SSL tab, Let's Encrypt)
+
+    client_max_body_size 4m;
+
+    location / {
+        try_files $uri /index.php?$query_string;
+    }
+
+    # Uploaded avatars are images only: never run anything from there.
+    location ^~ /uploads/ {
+        location ~ \.php$ { deny all; }
+    }
+
+    location ~ \.php$ {
+        try_files $uri =404;
+        fastcgi_pass unix:/tmp/php-cgi-83.sock;   # aaPanel PHP 8.3 socket
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\. { deny all; }
+}
+server {
+    listen 80;
+    server_name new.snmo.fun;
+    return 301 https://$host$request_uri;
+}
+```
+
+PHP 8.1+ with: mysqli, mbstring, openssl, curl, dom, gd, fileinfo.
+If the site is behind Cloudflare or another proxy, set `app.trusted_proxy` to its IP so rate limits see real visitors.
+
+## 4. Cron (outside the web root)
+
+```
+*/5 * * * *  php /www/wwwroot/sam_v3/cron/giveaway.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
+```
+
+Remove the old public `sam/cron_apply_bonus.php` from the web root (anyone can trigger it today) and run it
+from cron with `php` if the daily bonus coins are still wanted.
+
+## 5. External services
+
+- **Google**: Cloud console → OAuth client (Web) → authorized redirect URI `https://<domain>/auth/google/callback`.
+- **Telegram**: @BotFather → `/setdomain` → the new domain.
+- **PayPal**: start with `mode => 'sandbox'` and sandbox keys, test one payment, then `live`.
+- **SendGrid**: verify the sender `admin@snmo.fun`.
+- **Game servers**: list every server that accepts items in `iweb` (cluster id → host, port).
+
+## 6. Test on the subdomain
+
+1. Log in with an existing account (old password works), check balances show no "check failed".
+2. Open a chest, buy a cheap item, send it to a character, check the in-game mail.
+3. Claim a small FunPay order, check G-Coins and the payments row.
+4. Admin panel: open a player, ban/unban a test account.
+5. `storage/logs/app.log` must stay empty.
+
+## 7. Switch
+
+- Point `snmo.fun` to `sam_v3/public` (change `server_name`), set `app.url` to `https://snmo.fun`, update the
+  Google redirect URI and Telegram domain.
+- Keep the old site reachable only for admins (or on another subdomain) for a week as a fallback.
+- Game client links: if the game opens `login?AccountID=...&Password=...`, that link stops working on v3
+  (passwords in URLs end up in logs); it needs the one-time-token replacement before the switch.
+
+## Rollback
+
+Point the domain back to the old `sam` folder. Both sites use the same database and table formats,
+so nothing has to be migrated back.

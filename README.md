@@ -54,6 +54,8 @@ Requirements: PHP 8.1+ (`winget install PHP.PHP.8.3`), MariaDB (`winget install 
 
 ## Milestones
 
+Launch instructions: see DEPLOY.md. Pre-launch check: `php bin/preflight.php`.
+
 - [x] 1. Core, login / registration / e-mail confirmation / 2FA (email + authenticator), player cabinet (read-only)
 - [x] 2. Opening cases (daily / weekly / rare / VIP / mystery), bonus server choice
 - [x] 3. Shop + inventory (buy, sell, send to a character) with safe IWEB delivery
