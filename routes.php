@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 use Sam\Controller\AdminController;
+use Sam\Controller\AdminMailController;
+use Sam\Controller\PromoController;
 use Sam\Controller\AuthController;
 use Sam\Controller\CabinetController;
 use Sam\Controller\CaseController;
@@ -94,4 +96,17 @@ return static function (Router $r): void {
     $r->get('/admin/mail', [AdminController::class, 'mail'], ['admin']);
     $r->post('/admin/mail', [AdminController::class, 'mailSend'], ['admin']);
     $r->get('/admin/audit', [AdminController::class, 'audit'], ['admin']);
+
+    // ---- promo codes (players) ----
+    $r->get('/promo', [PromoController::class, 'show'], ['auth']);
+    $r->post('/promo', [PromoController::class, 'redeem'], ['auth']);
+
+    // ---- promo codes + mass mail (admins) ----
+    $r->get('/admin/promos', [AdminMailController::class, 'promos'], ['admin']);
+    $r->post('/admin/promos/save', [AdminMailController::class, 'promoSave'], ['admin']);
+    $r->post('/admin/promos/delete', [AdminMailController::class, 'promoDelete'], ['admin']);
+    $r->get('/admin/promos/{code}', [AdminMailController::class, 'promoEdit'], ['admin']);
+    $r->get('/admin/mass-mail', [AdminMailController::class, 'massMail'], ['admin']);
+    $r->post('/admin/mass-mail', [AdminMailController::class, 'massMailCreate'], ['admin']);
+    $r->post('/admin/mass-mail/control', [AdminMailController::class, 'massMailControl'], ['admin']);
 };

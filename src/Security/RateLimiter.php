@@ -33,17 +33,12 @@ final class RateLimiter
 
     public function hit(string $key): void
     {
-        $db = Db::get();
-        $key = $this->key($key);
-        $updated = $db->exec(
-            'UPDATE login_attempts
-                SET attempts = IF(last_attempt > NOW() - INTERVAL ? MINUTE, attempts + 1, 1), last_attempt = NOW()
-              WHERE ip_address = ?',
-            [$this->windowMinutes, $key]
+        // One atomic statement (ip_address is UNIQUE): parallel requests cannot race on "insert if missing".
+        Db::get()->exec(
+            'INSERT INTO login_attempts (ip_address, attempts, last_attempt) VALUES (?, 1, NOW())
+             ON DUPLICATE KEY UPDATE attempts = IF(last_attempt > NOW() - INTERVAL ? MINUTE, attempts + 1, 1), last_attempt = NOW()',
+            [$this->key($key), $this->windowMinutes]
         );
-        if ($updated === 0) {
-            $db->exec('INSERT INTO login_attempts (ip_address, attempts, last_attempt) VALUES (?, 1, NOW())', [$key]);
-        }
     }
 
     public function clear(string $key): void

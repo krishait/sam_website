@@ -14,6 +14,12 @@
         });
     });
 
+    document.querySelectorAll('button[data-confirm-click]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            if (!window.confirm(btn.dataset.confirmClick)) e.preventDefault();
+        });
+    });
+
     // News editor: tiny tag buttons + preview
     const editor = document.querySelector('[data-editor]');
     if (editor) {

@@ -648,3 +648,5 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .editor-bar button { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); cursor: pointer; font: 600 12px/1.4 var(--font); }
 .editor-bar button:hover { border-color: var(--gold-3); }
 .preview { margin-top: 10px; }
+.progress--inline { width: 80px; vertical-align: middle; margin-right: 6px; }
+.cases-head__right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

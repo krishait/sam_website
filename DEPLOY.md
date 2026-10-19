@@ -15,6 +15,7 @@ Gmail app password, BALANCE_SECRET_KEY. Treat them as leaked:
   CREATE USER 'sam_site'@'127.0.0.1' IDENTIFIED BY '<long random>';
   GRANT SELECT, INSERT, UPDATE, DELETE ON jymf.* TO 'sam_site'@'127.0.0.1';
   GRANT SELECT, INSERT, UPDATE, DELETE ON funpay_orders.* TO 'sam_site'@'127.0.0.1';
+  GRANT SELECT, INSERT, UPDATE, DELETE ON sam_db.* TO 'sam_site'@'127.0.0.1';
   ```
 - new PayPal secret, Google client secret, Telegram bot token (@BotFather → /revoke), SendGrid key, Gmail app password.
 - `BALANCE_SECRET_KEY` **must stay the same** (every balance row is signed with it). Only change it with a
@@ -80,6 +81,7 @@ If the site is behind Cloudflare or another proxy, set `app.trusted_proxy` to it
 
 ```
 */5 * * * *  php /www/wwwroot/sam_v3/cron/giveaway.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
+* * * * *    php /www/wwwroot/sam_v3/cron/mass_mail.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
 ```
 
 Remove the old public `sam/cron_apply_bonus.php` from the web root (anyone can trigger it today) and run it

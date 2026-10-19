@@ -27,6 +27,15 @@ return [
         'require_email_verification' => true,
     ],
 
+    // Promo codes (gift_code / gift_logs, also read by the game) and mass mail jobs.
+    'db_sam' => [
+        'host' => '127.0.0.1',
+        'port' => 3306,
+        'name' => 'sam_db',
+        'user' => 'CHANGE_ME',
+        'pass' => 'CHANGE_ME',
+    ],
+
     // Orders written by the FunPay parser bot (read) + donation agreements (write).
     'db_funpay' => [
         'host' => '127.0.0.1',
@@ -71,7 +80,7 @@ return [
     'giveaway' => ['days' => 7, 'pool_percent' => 110, 'min_pool' => 500, 'coins_per_winner' => 500],
 
     // ServerName values shown in the rating; empty = every server found in characters
-    'rating' => ['servers' => []],
+    'rating' => ['servers' => ['S1-4 Lumina']],
 
     'mail' => [
         'driver' => 'sendgrid',               // 'log' writes letters to storage/logs/mail.log instead
@@ -98,16 +107,14 @@ return [
 
     // bonus_svr / ServerClusterId -> name shown in the cabinet
     'servers' => [
-        1 => 'EU S4 Elysium',
-        2 => 'S2',
-        3 => 'S3',
-        4 => 'S4',
-        5 => 'S5 Sanctuary',
+        1 => 'S1-4 Lumina',
+        2 => 'Test',
     ],
 
     // Game servers' IWEB ports by ServerClusterId (characters.ServerClusterId). Only listed servers accept items.
     'iweb' => [
-        1 => ['host' => 'eu-gs1.snmo.fun', 'port' => 21800],
+        1 => ['host' => 'eu-gs1.snmo.fun', 'port' => 21800],   // S1-4 Lumina
+        2 => ['host' => 'eu-gs1.snmo.fun', 'port' => 31800],   // Test
     ],
     'iweb_timeouts' => ['connect' => 3, 'read' => 10],
 
@@ -118,6 +125,8 @@ return [
         'mail_title' => 'Sword and Magic',
         'mail_text' => 'Item from the website inventory',
     ],
+
+    'mass_mail' => ['batch' => 50, 'pause_ms' => 50],
 
     'links' => [
         'discord' => 'https://discord.gg/Stc3UCNf',

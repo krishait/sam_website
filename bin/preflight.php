@@ -47,7 +47,7 @@ if (Config::get('db.user') === 'root') {
 }
 
 // --- databases ---
-foreach (['db' => 'game/site DB', 'db_funpay' => 'FunPay orders DB'] as $key => $name) {
+foreach (['db' => 'game/site DB', 'db_funpay' => 'FunPay orders DB', 'db_sam' => 'promo codes / mass mail DB (sam_db)'] as $key => $name) {
     try {
         $tables = (int) Db::get($key)->value('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()');
         $line('OK', "$name: connected, $tables tables");

@@ -1,0 +1,231 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Domain;
+
+use Sam\Core\Config;
+use Sam\Core\Db;
+use Sam\Core\Request;
+use Sam\Game\Iweb;
+use Sam\Security\RateLimiter;
+
+/**
+ * Promo codes live in sam_db.gift_code / gift_logs - the same tables the game client
+ * redeems through game/samapi/Getcode.php, so a code works in both places and per-account
+ * limits are shared (gift_logs.userid = the account's userId, like the game writes it).
+ *
+ * gift_code columns: card_num (code), title/content (mail), itemid/item_num, exp, gold,
+ * ydiamond (cash), bdiamon (bound cash), vipexp, serverid (0 = any), roleid (0 = any character),
+ * used_max (total uses), used_count, type (uses per account per server, 0 = unlimited),
+ * time_expired (unix time, 0 = never).
+ *
+ * Fix over the in-game handler: the use is reserved inside a locked transaction BEFORE the
+ * mail is sent and released if sending fails, so parallel requests cannot exceed the limits.
+ */
+final class Promo
+{
+    public static function db(): Db
+    {
+        return Db::get('db_sam');
+    }
+
+    public static function normalize(string $code): string
+    {
+        return trim($code);
+    }
+
+    /** @return array{title: string, character: string} */
+    public static function redeem(array $user, string $rawCode, string $characterId, Request $request): array
+    {
+        $limiter = new RateLimiter(10, 10);
+        $key = 'promo:' . $user['id'];
+        if ($limiter->tooMany($key)) {
+            throw new PaymentException('promo_too_many');
+        }
+        $limiter->hit($key);
+
+        $code = self::normalize($rawCode);
+        if (!preg_match('/^[A-Za-z0-9_\-]{3,25}$/', $code)) {
+            throw new PaymentException('promo_invalid');
+        }
+        if (!preg_match('/^\d{1,20}$/', $characterId)) {
+            throw new PaymentException('promo_character');
+        }
+        $char = Db::get()->one(
+            'SELECT CharacterId, ServerClusterId, HostPlayerName FROM characters WHERE CharacterId = ? AND AccountID = ? LIMIT 1',
+            [$characterId, (string) $user['userId']]
+        );
+        if ($char === null) {
+            throw new PaymentException('promo_character');
+        }
+        $cluster = (int) $char['ServerClusterId'];
+        if (Iweb::server($cluster) === null) {
+            throw new PaymentException('promo_server');
+        }
+
+        // ---- 1. reserve one use ----
+        [$gift, $logId] = self::db()->transaction(static function (Db $db) use ($code, $user, $characterId, $cluster, $request): array {
+            $g = $db->one('SELECT * FROM gift_code WHERE card_num = ? FOR UPDATE', [$code]);
+            if ($g === null) {
+                throw new PaymentException('promo_invalid');
+            }
+            if ((int) $g['used_count'] >= (int) $g['used_max']) {
+                throw new PaymentException('promo_used_up');
+            }
+            if ((int) $g['time_expired'] !== 0 && time() > (int) $g['time_expired']) {
+                throw new PaymentException('promo_expired');
+            }
+            if ((int) $g['serverid'] !== 0 && (int) $g['serverid'] !== $cluster) {
+                throw new PaymentException('promo_wrong_server');
+            }
+            if ((int) $g['roleid'] !== 0 && (string) $g['roleid'] !== $characterId) {
+                throw new PaymentException('promo_not_yours');
+            }
+            if ((int) $g['userid'] !== 0 && (int) $g['userid'] !== (int) $user['id']) {
+                throw new PaymentException('promo_not_yours');
+            }
+            $perAccount = (int) $g['type'];
+            if ($perAccount >= 1) {
+                $used = (int) $db->value(
+                    'SELECT COUNT(*) FROM gift_logs WHERE userid = ? AND card_num = ? AND serverid = ?',
+                    [(string) $user['userId'], $code, $cluster]
+                );
+                if ($used >= $perAccount) {
+                    throw new PaymentException('promo_already');
+                }
+            }
+
+            $db->exec('UPDATE gift_code SET used_count = used_count + 1 WHERE card_num = ?', [$code]);
+            $db->exec(
+                'INSERT INTO gift_logs (card_num, userid, roleid, serverid, itemid, count, ip, exp, gold, ydiamond, bdiamond, vipexp, time)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+                [$code, (string) $user['userId'], $characterId, $cluster, (string) $g['itemid'], (int) $g['item_num'], 'web:' . $request->ip(),
+                 (int) $g['exp'], (int) $g['gold'], (int) $g['ydiamond'], (int) $g['bdiamon'], (int) $g['vipexp']]
+            );
+            return [$g, $db->lastId()];
+        });
+
+        // ---- 2. send ----
+        $itemId = trim((string) $gift['itemid']);
+        try {
+            $r = Iweb::mail($cluster, $characterId, (string) $gift['title'], (string) $gift['content'], [
+                'itemid' => preg_match('/^\d{1,10}$/', $itemId) && (int) $gift['item_num'] > 0 ? $itemId : '-1',
+                'itemnum' => max(0, (int) $gift['item_num']),
+                'exp' => max(0, (int) $gift['exp']),
+                'money' => max(0, (int) $gift['gold']),
+                'bindcash' => max(0, (int) $gift['bdiamon']),
+                'cash' => max(0, (int) $gift['ydiamond']),
+                'attachvipexp' => max(0, (int) $gift['vipexp']),
+            ]);
+        } catch (\Throwable $e) {
+            $r = ['status' => Iweb::REJECTED, 'raw' => $e->getMessage()];
+        }
+
+        // ---- 3. release on failure ----
+        if ($r['status'] !== Iweb::OK) {
+            self::db()->transaction(static function (Db $db) use ($code, $logId): void {
+                $db->exec('UPDATE gift_code SET used_count = GREATEST(0, used_count - 1) WHERE card_num = ?', [$code]);
+                $db->exec('DELETE FROM gift_logs WHERE LogID = ?', [$logId]);
+            });
+            error_log("PROMO send failed code=$code char=$characterId: {$r['status']} {$r['raw']}");
+            throw new PaymentException($r['status'] === Iweb::MAILBOX_FULL ? 'promo_mailbox' : 'promo_send');
+        }
+        $limiter->clear($key);
+        return ['title' => (string) $gift['title'], 'character' => (string) $char['HostPlayerName']];
+    }
+
+    // ---------- admin ----------
+
+    /** @return list<array<string, mixed>> */
+    public static function all(string $q = ''): array
+    {
+        $rows = self::db()->all('SELECT * FROM gift_code ORDER BY create_date DESC, card_num');
+        if ($q === '') {
+            return $rows;
+        }
+        return array_values(array_filter($rows, static fn ($r) => stripos($r['card_num'] . ' ' . $r['title'], $q) !== false));
+    }
+
+    public static function find(string $code): ?array
+    {
+        return self::db()->one('SELECT * FROM gift_code WHERE card_num = ?', [$code]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public static function log(string $code, int $limit = 200): array
+    {
+        return self::db()->all('SELECT * FROM gift_logs WHERE card_num = ? ORDER BY LogID DESC LIMIT ?', [$code, $limit]);
+    }
+
+    public static function generateCode(int $length = 10): string
+    {
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I
+        $s = '';
+        for ($i = 0; $i < $length; $i++) {
+            $s .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+        return $s;
+    }
+
+    /** Validates the admin form. @return array<string, int|string> */
+    public static function validate(array $in): array
+    {
+        $int = static fn (string $k, int $max) => min($max, max(0, (int) ($in[$k] ?? 0)));
+        $expires = trim((string) ($in['expires'] ?? ''));
+        $v = [
+            'card_num' => self::normalize((string) ($in['card_num'] ?? '')),
+            'title' => mb_substr(trim((string) ($in['title'] ?? '')), 0, 45),
+            'content' => mb_substr(trim((string) ($in['content'] ?? '')), 0, 128),
+            'itemid' => trim((string) ($in['itemid'] ?? '')) ?: '-1',
+            'item_num' => $int('item_num', 1_000_000),
+            'exp' => $int('exp', 2_000_000_000),
+            'gold' => $int('gold', 2_000_000_000),
+            'ydiamond' => $int('ydiamond', 100_000_000),
+            'bdiamon' => $int('bdiamon', 100_000_000),
+            'vipexp' => $int('vipexp', 100_000_000),
+            'serverid' => $int('serverid', 1000),
+            'roleid' => $int('roleid', 2_147_483_647),
+            'userid' => $int('userid', 2_147_483_647),
+            'used_max' => $int('used_max', 10_000_000),
+            'type' => $int('type', 1000),
+            'time_expired' => $expires === '' ? 0 : (int) strtotime($expires),
+        ];
+        if (!preg_match('/^[A-Za-z0-9_\-]{3,25}$/', $v['card_num'])) {
+            throw new \Sam\Domain\AccountException('promo_code');
+        }
+        if ($v['title'] === '' || $v['used_max'] < 1 || !preg_match('/^(-1|\d{1,10})$/', (string) $v['itemid'])
+            || ($v['itemid'] !== '-1' && $v['item_num'] < 1) || ($expires !== '' && $v['time_expired'] <= 0)
+            || ($v['serverid'] !== 0 && !array_key_exists($v['serverid'], (array) Config::get('iweb', [])))) {
+            throw new \Sam\Domain\AccountException('promo_fields');
+        }
+        return $v;
+    }
+
+    public static function save(?string $original, array $in): string
+    {
+        $v = self::validate($in);
+        $db = self::db();
+        $cols = array_keys($v);
+        if ($original === null) {
+            if (self::find($v['card_num']) !== null) {
+                throw new \Sam\Domain\AccountException('promo_exists');
+            }
+            $db->exec(
+                'INSERT INTO gift_code (' . implode(', ', $cols) . ', used_count) VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ', 0)',
+                array_values($v)
+            );
+        } else {
+            unset($v['card_num']); // the code itself cannot be renamed (logs point to it)
+            $db->exec('UPDATE gift_code SET ' . implode(', ', array_map(static fn ($c) => "$c = ?", array_keys($v))) . ' WHERE card_num = ?', [...array_values($v), $original]);
+            $v['card_num'] = $original;
+        }
+        \Sam\Admin\Audit::log($original === null ? 'promo_create' : 'promo_update', null, $v);
+        return $v['card_num'];
+    }
+
+    public static function delete(string $code): void
+    {
+        self::db()->exec('DELETE FROM gift_code WHERE card_num = ?', [$code]);
+        \Sam\Admin\Audit::log('promo_delete', null, ['code' => $code]);
+    }
+}

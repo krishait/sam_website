@@ -11,6 +11,8 @@ if ($isAdmin) {
         ['/admin/shop', t('admin.shop'), true],
         ['/admin/deliveries', t('admin.deliveries'), true],
         ['/admin/mail', t('admin.mail'), true],
+        ['/admin/mass-mail', t('mass.title'), true],
+        ['/admin/promos', t('promo.admin_title'), true],
         ['/admin/audit', t('admin.audit'), true],
     );
 }

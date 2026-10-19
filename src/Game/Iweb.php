@@ -55,6 +55,49 @@ final class Iweb
         return self::send($clusterId, $xml);
     }
 
+    /**
+     * In-game mail with any attachments (promo codes, mass mail):
+     * itemid/itemnum, exp, money (gold), bindcash (bound diamonds), cash (diamonds), attachvipexp.
+     * Every number is validated; the attribute order matches what the old site sent.
+     * @param array<string, int|string> $attach
+     * @return array{status: string, raw: string}
+     */
+    public static function mail(int $clusterId, string $playerId, string $title, string $text, array $attach): array
+    {
+        if (!preg_match('/^\d{1,20}$/', $playerId)) {
+            throw new \InvalidArgumentException('Bad player id');
+        }
+        $itemId = (string) ($attach['itemid'] ?? '-1');
+        if (!preg_match('/^(-1|\d{1,10})$/', $itemId)) {
+            throw new \InvalidArgumentException('Bad item id');
+        }
+        $num = static function (string $key, int $max) use ($attach): string {
+            $v = $attach[$key] ?? 0;
+            if (!is_int($v) && !(is_string($v) && ctype_digit($v))) {
+                throw new \InvalidArgumentException("Bad $key");
+            }
+            if ((int) $v < 0 || (int) $v > $max) {
+                throw new \InvalidArgumentException("$key out of range");
+            }
+            return (string) (int) $v;
+        };
+        $xml = self::command('MailToPlayer', [
+            'title' => $title,
+            'context' => $text,
+            'playerid' => $playerId,
+            'itemid' => $itemId,
+            'itemnum' => $itemId === '-1' ? '0' : $num('itemnum', 1_000_000),
+            'exp' => $num('exp', 2_000_000_000),
+            'money' => $num('money', 2_000_000_000),
+            'bindcash' => $num('bindcash', 100_000_000),
+            'cash' => $num('cash', 100_000_000),
+            'reputation_id' => '0',
+            'reputation' => '0',
+            'attachvipexp' => $num('attachvipexp', 100_000_000),
+        ]);
+        return self::send($clusterId, $xml);
+    }
+
     /** Builds <root cmd_data="..." a="..."></root> with every value escaped. */
     public static function command(string $cmd, array $attributes): string
     {

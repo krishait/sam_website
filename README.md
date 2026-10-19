@@ -61,4 +61,5 @@ Launch instructions: see DEPLOY.md. Pre-launch check: `php bin/preflight.php`.
 - [x] 3. Shop + inventory (buy, sell, send to a character) with safe IWEB delivery
 - [x] 4. Top-up (FunPay claim, PayPal redirect flow), settings (profile, password, 2FA email/app with local QR, avatar), password reset
 - [x] 5. Rating, news (HTML whitelist), Google/Telegram login (no account takeover), weekly giveaway (+ cron/giveaway.php)
+- [x] 7. Promo codes (shared with the in-game redemption, race-safe) and in-game mass mail (background worker, pause/stop, retry of missing letters)
 - [x] 6. Admin panel: roles (admin / moderator), audit log, players (bans, balances, premium, chests, roles, 2FA reset), mass chests, news, shop editor, stuck deliveries, in-game mail

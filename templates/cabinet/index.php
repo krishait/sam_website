@@ -100,6 +100,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
     <section class="section" id="cases">
         <div class="section__head">
             <h2 class="section__title"><?= e(t('cabinet.cases')) ?></h2>
+            <a class="btn btn--ghost btn--sm" href="/promo">&#127873; <?= e(t('promo.link')) ?></a>
             <form method="post" action="/cabinet/bonus-server" class="server-pick">
                 <?= csrf_field() ?>
                 <label for="bonus_svr" class="server-pick__label"><?= e(t('cases.server_label')) ?></label>
