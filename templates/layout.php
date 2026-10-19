@@ -29,8 +29,7 @@ $flashes = Session::takeFlashes();
 <header class="topbar">
     <div class="container topbar__inner">
         <a class="brand" href="/">
-            <?= \Sam\Core\View::partial('logo') ?>
-            <span class="brand__text">Sword <em>&amp;</em> Magic</span>
+            <img class="brand__logo" src="<?= e(asset('img/logo.webp')) ?>" alt="Sword &amp; Magic" width="112" height="56">
         </a>
 
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav" data-nav-toggle>
@@ -103,7 +102,7 @@ $flashes = Session::takeFlashes();
 <footer class="footer">
     <div class="container footer__inner">
         <div class="footer__brand">
-            <?= \Sam\Core\View::partial('logo') ?>
+            <img class="footer__logo" src="<?= e(asset('img/logo.webp')) ?>" alt="" width="120" height="60" loading="lazy">
             <div>
                 <strong>Sword &amp; Magic</strong>
                 <p><?= e(t('footer.tagline')) ?></p>

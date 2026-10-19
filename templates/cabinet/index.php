@@ -124,7 +124,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
                 $can = $serverChosen && $cases[$type] > 0;
             ?>
                 <article class="case case--<?= e($type) ?> <?= $can ? 'is-ready' : '' ?>" data-case="<?= e($type) ?>">
-                    <div class="case__chest" aria-hidden="true"></div>
+                    <img class="case__chest" src="<?= e(asset('img/ui/chest-' . $type . '.webp')) ?>" alt="" width="220" height="200">
                     <h3 class="case__name"><?= e(t('cases.' . $type)) ?></h3>
                     <p class="case__count"><strong data-case-count><?= (int) $cases[$type] ?></strong> / <?= $cap ?></p>
                     <p class="case__refill"><?= e(t('cases.' . $type . '_refill')) ?></p>
@@ -137,7 +137,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
 
             <?php $vipReady = $vip['level'] > 0 && $vipCooldown === 0; ?>
             <article class="case case--vip <?= $vipReady ? 'is-ready' : '' ?>" data-case="vip">
-                <div class="case__chest" aria-hidden="true"></div>
+                <img class="case__chest" src="<?= e(asset('img/ui/chest-premium.webp')) ?>" alt="" width="220" height="200">
                 <h3 class="case__name"><?= e(t('cases.vip')) ?></h3>
                 <?php if ($vip['level'] < 1): ?>
                     <p class="case__count"><?= e(t('cases.vip_locked')) ?></p>
@@ -158,7 +158,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
             </article>
 
             <article class="case case--mystery <?= $cases['mystery'] > 0 ? 'is-ready' : '' ?>" data-case="mystery">
-                <div class="case__chest" aria-hidden="true"></div>
+                <img class="case__chest" src="<?= e(asset('img/ui/chest-mystery.webp')) ?>" alt="" width="220" height="200">
                 <h3 class="case__name"><?= e(t('cases.mystery')) ?></h3>
                 <p class="case__count"><strong data-case-count><?= (int) $cases['mystery'] ?></strong></p>
                 <p class="case__refill"><?= e(t('cases.mystery_hint')) ?></p>
