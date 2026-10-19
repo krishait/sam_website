@@ -12,26 +12,39 @@ use mysqli_stmt;
  */
 final class Db
 {
-    private static ?self $instance = null;
+    /** @var array<string, self> */
+    private static array $instances = [];
     private mysqli $conn;
 
-    private function __construct()
+    /** $key = config section: 'db' (game/site DB) or 'db_funpay' (orders parsed from FunPay). */
+    private function __construct(string $key)
     {
         mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
         $this->conn = new mysqli(
-            (string) Config::get('db.host'),
-            (string) Config::get('db.user'),
-            (string) Config::get('db.pass'),
-            (string) Config::get('db.name'),
-            (int) Config::get('db.port', 3306)
+            (string) Config::get($key . '.host'),
+            (string) Config::get($key . '.user'),
+            (string) Config::get($key . '.pass'),
+            (string) Config::get($key . '.name'),
+            (int) Config::get($key . '.port', 3306)
         );
         $this->conn->set_charset('utf8mb4');
         $this->run("SET time_zone = ?", [date('P')]);
     }
 
-    public static function get(): self
+    public static function get(string $key = 'db'): self
     {
-        return self::$instance ??= new self();
+        return self::$instances[$key] ??= new self($key);
+    }
+
+    /** Named lock (GET_LOCK) for things no row can be locked for, e.g. "this order id". */
+    public function lock(string $name, int $timeout = 5): bool
+    {
+        return (int) $this->value('SELECT GET_LOCK(?, ?)', [$name, $timeout]) === 1;
+    }
+
+    public function unlock(string $name): void
+    {
+        $this->value('SELECT RELEASE_LOCK(?)', [$name]);
     }
 
     /** @return array<string, mixed>|null */

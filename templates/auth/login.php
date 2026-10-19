@@ -18,10 +18,13 @@
                     <button type="button" class="input-wrap__btn" data-toggle-password aria-label="<?= e(t('auth.show_password')) ?>">&#128065;</button>
                 </span>
             </label>
-            <label class="check">
-                <input type="checkbox" name="remember" value="1">
-                <span><?= e(t('auth.remember')) ?></span>
-            </label>
+            <div class="form__row">
+                <label class="check">
+                    <input type="checkbox" name="remember" value="1">
+                    <span><?= e(t('auth.remember')) ?></span>
+                </label>
+                <a class="form__link" href="/forgot"><?= e(t('auth.forgot')) ?></a>
+            </div>
             <button type="submit" class="btn btn--primary btn--block"><?= e(t('auth.login_button')) ?></button>
         </form>
 

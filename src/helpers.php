@@ -63,6 +63,21 @@ function redirect(string $path): never
     exit;
 }
 
+/** Redirect to a payment provider. Only https URLs on hosts listed in app.external_hosts (or local paths). */
+function redirect_external(string $url): never
+{
+    if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
+        redirect($url);
+    }
+    $host = parse_url($url, PHP_URL_HOST);
+    $allowed = ['www.paypal.com', 'www.sandbox.paypal.com'];
+    if (parse_url($url, PHP_URL_SCHEME) !== 'https' || !in_array($host, $allowed, true)) {
+        throw new \RuntimeException('Refusing redirect to ' . $host);
+    }
+    header('Location: ' . $url, true, 303);
+    exit;
+}
+
 /** "G-Coins" or "B-Coins · <server name>" - one naming everywhere on the site. */
 function currency_label(string $currency): string
 {

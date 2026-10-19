@@ -1,0 +1,7 @@
+# Uploaded files are never executed.
+php_flag engine off
+Options -Indexes -ExecCGI
+RemoveHandler .php .phtml .php3 .php4 .php5 .phar
+<FilesMatch "\.(php|phtml|phar)$">
+    Require all denied
+</FilesMatch>

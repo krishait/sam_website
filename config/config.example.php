@@ -27,6 +27,34 @@ return [
         'require_email_verification' => true,
     ],
 
+    // Orders written by the FunPay parser bot (read) + donation agreements (write).
+    'db_funpay' => [
+        'host' => '127.0.0.1',
+        'port' => 3306,
+        'name' => 'funpay_orders',
+        'user' => 'CHANGE_ME',
+        'pass' => 'CHANGE_ME',
+    ],
+
+    'topup' => [
+        'funpay' => [
+            'enabled' => true,
+            'lot_url' => 'https://funpay.com/lots/offer?id=31467707',
+            'title_contains' => 'Sword And Magic',   // orders of other lots are refused
+            'statuses' => ['Закрыт', 'Оплачен'],
+        ],
+        'paypal' => [
+            'enabled' => true,
+            'mode' => 'sandbox',                  // 'live' | 'sandbox' | 'mock' (mock only works with app.debug)
+            'client_id' => '',
+            'secret' => '',
+            'price_per_coin' => 0.05,                 // USD
+            'min' => 100,
+            'max' => 50000,
+        ],
+        'premium_bonus' => ['min_coins' => 100, 'days' => 7],
+    ],
+
     'mail' => [
         'driver' => 'sendgrid',               // 'log' writes letters to storage/logs/mail.log instead
         'sendgrid_key' => 'CHANGE_ME',

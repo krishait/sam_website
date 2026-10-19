@@ -4,3 +4,5 @@
 /vendor/
 .DS_Store
 Thumbs.db
+/public/uploads/avatars/*
+!/public/uploads/avatars/.gitkeep

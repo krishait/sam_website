@@ -6,6 +6,8 @@ namespace Sam\Auth;
 use Sam\Core\Db;
 use Sam\Core\Request;
 use Sam\Core\Session;
+use Sam\Core\View;
+use Sam\Mail\Mailer;
 use Sam\Repo\UserRepo;
 use Sam\Security\RateLimiter;
 
@@ -108,6 +110,14 @@ final class Auth
             Session::put('lang', $user['lang']);
         }
         self::$user = $user;
+        if ((int) ($user['notify_on_new_login'] ?? 0) === 1 && !empty($user['email'])
+            && !UserRepo::knownIp((int) $user['id'], $request->ip())) {
+            Mailer::send(
+                (string) $user['email'],
+                t('mail.new_ip_subject'),
+                View::render('mail/new_ip', ['username' => $user['username'], 'ip' => $request->ip(), 'agent' => $request->userAgent()], 'mail/layout')
+            );
+        }
         UserRepo::logLogin((int) $user['id'], $request->ip(), $request->userAgent());
 
         if ($remember) {

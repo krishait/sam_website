@@ -15,7 +15,7 @@ final class UserRepo
 
     private const COLUMNS = 'id, userId, username, password, email, verified, ban, ban_until, usertype,
         trn_date, realName, photo, lang, premium, premium_until, bonus_svr, two_factor_method,
-        two_factor_code, two_factor_expiry, two_factor_secret, regist_token_expiry';
+        two_factor_code, two_factor_expiry, two_factor_secret, regist_token_expiry, notify_on_new_login, google_id, telegram_id';
 
     public static function find(int $id): ?array
     {
@@ -107,6 +107,11 @@ final class UserRepo
             'INSERT INTO login_history (user_id, ip_address, user_agent, login_time) VALUES (?, ?, ?, NOW())',
             [$id, $ip, $agent]
         );
+    }
+
+    public static function knownIp(int $id, string $ip): bool
+    {
+        return Db::get()->value('SELECT 1 FROM login_history WHERE user_id = ? AND ip_address = ? LIMIT 1', [$id, $ip]) !== null;
     }
 
     /** @return list<array<string, mixed>> */

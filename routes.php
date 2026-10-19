@@ -6,6 +6,9 @@ use Sam\Controller\CabinetController;
 use Sam\Controller\CaseController;
 use Sam\Controller\HomeController;
 use Sam\Controller\InventoryController;
+use Sam\Controller\PasswordResetController;
+use Sam\Controller\SettingsController;
+use Sam\Controller\TopUpController;
 use Sam\Controller\ShopController;
 use Sam\Core\Router;
 
@@ -20,6 +23,10 @@ return static function (Router $r): void {
     $r->get('/register', [AuthController::class, 'showRegister'], ['guest']);
     $r->post('/register', [AuthController::class, 'register'], ['guest']);
     $r->get('/verify', [AuthController::class, 'verifyEmail']);
+    $r->get('/forgot', [PasswordResetController::class, 'showForgot'], ['guest']);
+    $r->post('/forgot', [PasswordResetController::class, 'forgot'], ['guest']);
+    $r->get('/reset', [PasswordResetController::class, 'showReset']);
+    $r->post('/reset', [PasswordResetController::class, 'reset']);
     $r->post('/logout', [AuthController::class, 'logout'], ['auth']);
 
     $r->get('/cabinet', [CabinetController::class, 'index'], ['auth']);
@@ -35,4 +42,22 @@ return static function (Router $r): void {
     $r->get('/inventory/item/{id}', [InventoryController::class, 'item'], ['auth']);
     $r->post('/inventory/sell', [InventoryController::class, 'sell'], ['auth']);
     $r->post('/inventory/send', [InventoryController::class, 'send'], ['auth']);
+
+    $r->get('/topup', [TopUpController::class, 'index'], ['auth']);
+    $r->post('/topup/agree', [TopUpController::class, 'agree'], ['auth']);
+    $r->post('/topup/funpay', [TopUpController::class, 'funpay'], ['auth']);
+    $r->post('/topup/paypal', [TopUpController::class, 'paypalCreate'], ['auth']);
+    $r->get('/topup/paypal/return', [TopUpController::class, 'paypalReturn'], ['auth']);
+    $r->get('/topup/paypal/mock', [TopUpController::class, 'paypalMock'], ['auth']);
+    $r->post('/topup/paypal/mock', [TopUpController::class, 'paypalMock'], ['auth']);
+
+    $r->get('/settings', [SettingsController::class, 'index'], ['auth']);
+    $r->post('/settings/profile', [SettingsController::class, 'profile'], ['auth']);
+    $r->post('/settings/password', [SettingsController::class, 'password'], ['auth']);
+    $r->post('/settings/avatar', [SettingsController::class, 'avatar'], ['auth']);
+    $r->post('/settings/2fa/email', [SettingsController::class, 'twoFactorEmail'], ['auth']);
+    $r->post('/settings/2fa/totp', [SettingsController::class, 'totpStart'], ['auth']);
+    $r->post('/settings/2fa/totp/confirm', [SettingsController::class, 'totpConfirm'], ['auth']);
+    $r->post('/settings/2fa/totp/cancel', [SettingsController::class, 'totpCancel'], ['auth']);
+    $r->post('/settings/2fa/off', [SettingsController::class, 'twoFactorOff'], ['auth']);
 };

@@ -49,13 +49,14 @@ Requirements: PHP 8.1+ (`winget install PHP.PHP.8.3`), MariaDB (`winget install 
 - DocumentRoot → `sam_v3/public` (Apache: `.htaccess` included; nginx: `try_files $uri /index.php?$query_string;`).
 - `config/config.php` from `config.example.php`: dedicated DB user (not root), `balance_secret` = old `BALANCE_SECRET_KEY`,
   `debug => false`, `mail.driver => sendgrid`.
-- `storage/logs` must be writable by PHP.
+- `storage/logs` and `public/uploads/avatars` must be writable by PHP; nothing in `public/uploads` is ever executed (nginx: `location ^~ /uploads/ { location ~ \.php$ { deny all; } }`).
+- PayPal: `topup.paypal.mode = sandbox` with sandbox keys first, then `live`. `mock` works only with `app.debug = true`.
 
 ## Milestones
 
 - [x] 1. Core, login / registration / e-mail confirmation / 2FA (email + authenticator), player cabinet (read-only)
 - [x] 2. Opening cases (daily / weekly / rare / VIP / mystery), bonus server choice
 - [x] 3. Shop + inventory (buy, sell, send to a character) with safe IWEB delivery
-- [ ] 4. Top-up (PayPal / FunPay), settings (password, 2FA, avatar), password reset
+- [x] 4. Top-up (FunPay claim, PayPal redirect flow), settings (profile, password, 2FA email/app with local QR, avatar), password reset
 - [ ] 5. Rating, news, Google/Telegram login
 - [ ] 6. Admin panel

@@ -223,6 +223,19 @@
             });
         });
     }
+    // PayPal: quick amounts and live price in USD
+    document.querySelectorAll('[data-paypal-form]').forEach((form) => {
+        const price = Number(form.dataset.price);
+        const input = form.querySelector('[name="coins"]');
+        const out = form.querySelector('[data-usd]');
+        const update = () => { out.textContent = '$' + (Math.max(0, Number(input.value) || 0) * price).toFixed(2); };
+        form.querySelectorAll('[data-coins]').forEach((b) => b.addEventListener('click', () => { input.value = b.dataset.coins; update(); }));
+        input.addEventListener('input', update);
+    });
+
+    // Strength meter / steppers on pages that are not item sheets
+    document.querySelectorAll('.stepper').forEach((st) => { if (!st.closest('[data-sheet], .sheet-page')) enhance(st.parentElement); });
+
     // Full-page item views (no JS sheet) get the same behaviour.
     if (document.querySelector('.sheet-page')) enhance(document.querySelector('.sheet-page'));
 

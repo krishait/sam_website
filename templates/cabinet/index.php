@@ -18,7 +18,12 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
 <div class="container cabinet">
 
     <section class="profile card">
-        <div class="avatar avatar--lg" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $user['username'], 0, 1))) ?></div>
+        <?php $avatarUrl = \Sam\Domain\Account::avatarUrl($user['photo'] ?? null); ?>
+        <?php if ($avatarUrl): ?>
+            <img class="avatar avatar--lg avatar--img" src="<?= e($avatarUrl) ?>" alt="">
+        <?php else: ?>
+            <div class="avatar avatar--lg" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $user['username'], 0, 1))) ?></div>
+        <?php endif; ?>
         <div class="profile__main">
             <h1 class="profile__name"><?= e($user['realName'] ?: $user['username']) ?></h1>
             <p class="profile__meta">
