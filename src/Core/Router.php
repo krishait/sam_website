@@ -65,6 +65,17 @@ final class Router
                     redirect('/login');
                 }
                 break;
+            case 'staff': // admins and moderators
+            case 'admin': // admins only
+                if (!Auth::check()) {
+                    Session::put('intended', Request::current()?->path ?? '/');
+                    redirect('/login');
+                }
+                $type = (int) Auth::user()['usertype'];
+                if ($type !== 2 && !($guard === 'staff' && $type === 4)) {
+                    throw new HttpException(403);
+                }
+                break;
             case 'guest':
                 if (Auth::check()) {
                     redirect('/cabinet');

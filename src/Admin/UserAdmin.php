@@ -1,0 +1,236 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Admin;
+
+use Sam\Auth\Auth;
+use Sam\Core\Db;
+use Sam\Domain\AccountException;
+use Sam\Repo\BalanceRepo;
+use Sam\Repo\UserRepo;
+
+/**
+ * Admin actions on players. Every method checks permissions itself (not only the route),
+ * writes the audit log and refuses to touch staff accounts unless the actor is an admin.
+ */
+final class UserAdmin
+{
+    public const CASE_TYPES = ['daily', 'weekly', 'premium'];
+
+    /** @return list<array<string, mixed>> */
+    public static function search(string $q, int $limit = 50): array
+    {
+        $db = Db::get();
+        $q = trim($q);
+        if ($q === '') {
+            return $db->all(
+                'SELECT id, userId, username, email, usertype, verified, ban, ban_until, trn_date FROM user ORDER BY id DESC LIMIT ?',
+                [$limit]
+            );
+        }
+        $like = '%' . addcslashes($q, '%_\\') . '%';
+        return $db->all(
+            "SELECT DISTINCT u.id, u.userId, u.username, u.email, u.usertype, u.verified, u.ban, u.ban_until, u.trn_date
+               FROM user u
+               LEFT JOIN characters c ON c.AccountID = u.userId
+              WHERE u.username LIKE ? OR u.email LIKE ? OR u.userId = ? OR u.id = ? OR c.HostPlayerName LIKE ? OR c.CharacterId = ?
+              ORDER BY u.id DESC LIMIT ?",
+            [$like, $like, $q, ctype_digit($q) ? (int) $q : 0, $like, $q, $limit]
+        );
+    }
+
+    public static function find(int $id): ?array
+    {
+        return Db::get()->one('SELECT * FROM user WHERE id = ?', [$id]);
+    }
+
+    /** Everything the user page shows. */
+    public static function dossier(array $u): array
+    {
+        $db = Db::get();
+        $id = (int) $u['id'];
+        return [
+            'balances' => BalanceRepo::forUser($id),
+            'characters' => $db->all('SELECT CharacterId, HostPlayerName, ServerName, ServerClusterId, HostPlayerLevel, HostPlayerFightPower, LastLoginTime FROM characters WHERE AccountID = ?', [(string) $u['userId']]),
+            'cases' => $db->all('SELECT case_type, available_count, last_opened_at FROM user_case_status WHERE user_id = ?', [$id]),
+            'payments' => $db->all('SELECT amount, action, order_id, created_at FROM payments WHERE user_id = ? OR (user_id IS NULL AND username = ?) ORDER BY created_at DESC LIMIT 30', [$id, (string) $u['username']]),
+            'logins' => $db->all('SELECT ip_address, user_agent, login_time FROM login_history WHERE user_id = ? ORDER BY login_time DESC LIMIT 15', [$id]),
+            'tx' => $db->all('SELECT t.action_type, t.item_ingame_id, t.quantity, t.currency_used, t.price_paid, t.server_response, t.character_id, t.transaction_date FROM transaction_logs t WHERE t.user_id = ? ORDER BY t.id DESC LIMIT 30', [$id]),
+            'inventory' => $db->all('SELECT si.itemid, si.name_key, ui.quantity, ui.currency_type FROM user_inventory ui JOIN shop_items si ON si.id = ui.item_id WHERE ui.user_id = ? ORDER BY ui.quantity DESC LIMIT 50', [$id]),
+            'bans' => $db->all('SELECT action, message, ban_until, chatban_until, admin, created_at FROM ban_history WHERE userId = ? ORDER BY created_at DESC LIMIT 15', [(string) $u['userId']]),
+            'audit' => Audit::recent(20, $id),
+        ];
+    }
+
+    // ---------- moderation (moderators + admins) ----------
+
+    /** $hours = 0 -> permanent. */
+    public static function ban(array $u, int $hours, string $reason): void
+    {
+        self::guardTarget($u);
+        $until = $hours > 0 ? date('Y-m-d H:i:s', time() + $hours * 3600) : null;
+        Db::get()->transaction(static function (Db $db) use ($u, $until, $reason): void {
+            $db->exec('UPDATE user SET ban = 1, ban_until = ?, message = ? WHERE id = ?', [$until, $reason, (int) $u['id']]);
+            $db->exec('DELETE FROM auth_tokens WHERE user_id = ?', [(int) $u['id']]);
+        });
+        Audit::banHistory($u, 'ban', $reason, 'account', $until, null);
+        Audit::log('ban', $u, ['until' => $until ?? 'permanent', 'reason' => $reason]);
+    }
+
+    public static function unban(array $u): void
+    {
+        self::guardTarget($u);
+        Db::get()->exec('UPDATE user SET ban = 0, ban_until = NULL WHERE id = ?', [(int) $u['id']]);
+        Audit::banHistory($u, 'unban', null, 'account', null, null);
+        Audit::log('unban', $u);
+    }
+
+    public static function chatBan(array $u, int $hours, string $reason): void
+    {
+        self::guardTarget($u);
+        $until = $hours > 0 ? date('Y-m-d H:i:s', time() + $hours * 3600) : null;
+        Db::get()->exec('UPDATE user SET chatban = 1, chatban_until = ? WHERE id = ?', [$until, (int) $u['id']]);
+        Audit::banHistory($u, 'chatban', $reason, 'chat', null, $until);
+        Audit::log('chatban', $u, ['until' => $until ?? 'permanent', 'reason' => $reason]);
+    }
+
+    public static function chatUnban(array $u): void
+    {
+        self::guardTarget($u);
+        Db::get()->exec('UPDATE user SET chatban = 0, chatban_until = NULL WHERE id = ?', [(int) $u['id']]);
+        Audit::banHistory($u, 'chatunban', null, 'chat', null, null);
+        Audit::log('chatunban', $u);
+    }
+
+    // ---------- admin only ----------
+
+    /**
+     * Changes a balance. kind: 'donation' (counts for VIP, like the old 'admin_add'),
+     * 'compensation' (does not count for VIP) or 'penalty' (negative).
+     */
+    public static function changeBalance(array $u, string $currency, int $amount, string $kind, string $reason): int
+    {
+        self::requireAdmin();
+        if ($amount === 0 || abs($amount) > 10_000_000) {
+            throw new AccountException('admin_amount');
+        }
+        if (trim($reason) === '') {
+            throw new AccountException('admin_reason');
+        }
+        $action = match (true) {
+            $amount < 0 => 'admin_sub',
+            $kind === 'donation' => 'admin_add',
+            default => 'admin_comp',
+        };
+        $new = Db::get()->transaction(static function (Db $db) use ($u, $currency, $amount, $action, $reason): int {
+            $new = BalanceRepo::change($db, (int) $u['id'], $currency, $amount);
+            if ($currency === 'goldcoins') {
+                $db->exec(
+                    'INSERT INTO payments (user_id, username, amount, action, order_id, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
+                    [(int) $u['id'], (string) $u['username'], abs($amount), $action, 'ADM-' . date('ymdHis') . '-' . random_int(100, 999)]
+                );
+            }
+            return $new;
+        });
+        Audit::log('balance', $u, ['currency' => $currency, 'amount' => $amount, 'kind' => $action, 'reason' => $reason, 'new_balance' => $new]);
+        return $new;
+    }
+
+    public static function setPremium(array $u, int $days): void
+    {
+        self::requireAdmin();
+        if ($days > 0) {
+            Db::get()->exec(
+                'UPDATE user SET premium = 1, premium_until = GREATEST(COALESCE(premium_until, NOW()), NOW()) + INTERVAL ? DAY WHERE id = ?',
+                [$days, (int) $u['id']]
+            );
+        } else {
+            Db::get()->exec('UPDATE user SET premium = 0, premium_until = NULL WHERE id = ?', [(int) $u['id']]);
+        }
+        Audit::log('premium', $u, ['days' => $days]);
+    }
+
+    /** Adds (or removes, negative) cases. Creates the row if missing (the old "add case" silently did nothing then). */
+    public static function changeCases(array $u, string $type, int $delta): void
+    {
+        self::requireAdmin();
+        if (!in_array($type, self::CASE_TYPES, true) || $delta === 0 || abs($delta) > 1000) {
+            throw new AccountException('admin_amount');
+        }
+        Db::get()->transaction(static function (Db $db) use ($u, $type, $delta): void {
+            $db->exec('INSERT IGNORE INTO user_case_status (user_id, case_type, available_count) VALUES (?, ?, 0)', [(int) $u['id'], $type]);
+            $db->exec(
+                'UPDATE user_case_status SET available_count = GREATEST(0, available_count + ?) WHERE user_id = ? AND case_type = ?',
+                [$delta, (int) $u['id'], $type]
+            );
+        });
+        Audit::log('cases', $u, ['type' => $type, 'delta' => $delta]);
+    }
+
+    public static function setRole(array $u, int $usertype): void
+    {
+        self::requireAdmin();
+        if (!in_array($usertype, [UserRepo::ROLE_PLAYER, UserRepo::ROLE_ADMIN, UserRepo::ROLE_FROZEN, UserRepo::ROLE_MODERATOR], true)) {
+            throw new AccountException('admin_amount');
+        }
+        if ((int) $u['id'] === Auth::id()) {
+            throw new AccountException('admin_self');
+        }
+        Db::get()->exec('UPDATE user SET usertype = ? WHERE id = ?', [$usertype, (int) $u['id']]);
+        if ($usertype === UserRepo::ROLE_FROZEN) {
+            Db::get()->exec('DELETE FROM auth_tokens WHERE user_id = ?', [(int) $u['id']]);
+        }
+        Audit::log('role', $u, ['from' => (int) $u['usertype'], 'to' => $usertype]);
+    }
+
+    public static function verifyEmail(array $u): void
+    {
+        self::requireAdmin();
+        Db::get()->exec('UPDATE user SET verified = 1, regist_token = NULL, regist_token_expiry = NULL WHERE id = ?', [(int) $u['id']]);
+        Audit::log('verify_email', $u);
+    }
+
+    public static function resetTwoFactor(array $u): void
+    {
+        self::requireAdmin();
+        Db::get()->exec('UPDATE user SET two_factor_method = 0, two_factor_secret = NULL, two_factor_code = NULL WHERE id = ?', [(int) $u['id']]);
+        Audit::log('reset_2fa', $u);
+    }
+
+    /** Gives cases to every verified player (old "mass add case", but it also creates missing rows). */
+    public static function massCases(string $type, int $count): int
+    {
+        self::requireAdmin();
+        if (!in_array($type, self::CASE_TYPES, true) || $count < 1 || $count > 50) {
+            throw new AccountException('admin_amount');
+        }
+        $n = Db::get()->exec(
+            'INSERT INTO user_case_status (user_id, case_type, available_count)
+             SELECT id, ?, ? FROM user WHERE usertype IN (1, 4) AND verified = 1 AND ban = 0
+             ON DUPLICATE KEY UPDATE available_count = available_count + VALUES(available_count)',
+            [$type, $count]
+        );
+        Audit::log('mass_cases', null, ['type' => $type, 'count' => $count, 'rows' => $n]);
+        return $n;
+    }
+
+    private static function requireAdmin(): void
+    {
+        if ((int) (Auth::user()['usertype'] ?? 0) !== UserRepo::ROLE_ADMIN) {
+            throw new AccountException('admin_forbidden');
+        }
+    }
+
+    /** Moderators may not act on admins or other moderators. */
+    private static function guardTarget(array $u): void
+    {
+        $actor = (int) (Auth::user()['usertype'] ?? 0);
+        $target = (int) $u['usertype'];
+        if ((int) $u['id'] === Auth::id()) {
+            throw new AccountException('admin_self');
+        }
+        if ($actor !== UserRepo::ROLE_ADMIN && in_array($target, [UserRepo::ROLE_ADMIN, UserRepo::ROLE_MODERATOR], true)) {
+            throw new AccountException('admin_forbidden');
+        }
+    }
+}

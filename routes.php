@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+use Sam\Controller\AdminController;
 use Sam\Controller\AuthController;
 use Sam\Controller\CabinetController;
 use Sam\Controller\CaseController;
@@ -74,4 +75,23 @@ return static function (Router $r): void {
     $r->post('/settings/2fa/totp/confirm', [SettingsController::class, 'totpConfirm'], ['auth']);
     $r->post('/settings/2fa/totp/cancel', [SettingsController::class, 'totpCancel'], ['auth']);
     $r->post('/settings/2fa/off', [SettingsController::class, 'twoFactorOff'], ['auth']);
+
+    // ---- admin panel: 'staff' = admins + moderators, 'admin' = admins only ----
+    $r->get('/admin', [AdminController::class, 'dashboard'], ['staff']);
+    $r->get('/admin/users', [AdminController::class, 'users'], ['staff']);
+    $r->get('/admin/users/{id}', [AdminController::class, 'user'], ['staff']);
+    $r->post('/admin/users/{id}', [AdminController::class, 'userAction'], ['staff']);
+    $r->post('/admin/mass-cases', [AdminController::class, 'massCases'], ['admin']);
+    $r->get('/admin/news', [AdminController::class, 'news'], ['admin']);
+    $r->get('/admin/news/{id}', [AdminController::class, 'newsEdit'], ['admin']);
+    $r->post('/admin/news/save', [AdminController::class, 'newsSave'], ['admin']);
+    $r->post('/admin/news/delete', [AdminController::class, 'newsDelete'], ['admin']);
+    $r->get('/admin/shop', [AdminController::class, 'shop'], ['admin']);
+    $r->get('/admin/shop/{id}', [AdminController::class, 'shopEdit'], ['admin']);
+    $r->post('/admin/shop/save', [AdminController::class, 'shopSave'], ['admin']);
+    $r->get('/admin/deliveries', [AdminController::class, 'deliveries'], ['admin']);
+    $r->post('/admin/deliveries', [AdminController::class, 'resolveDelivery'], ['admin']);
+    $r->get('/admin/mail', [AdminController::class, 'mail'], ['admin']);
+    $r->post('/admin/mail', [AdminController::class, 'mailSend'], ['admin']);
+    $r->get('/admin/audit', [AdminController::class, 'audit'], ['admin']);
 };

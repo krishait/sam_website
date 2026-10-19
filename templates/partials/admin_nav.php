@@ -1,0 +1,22 @@
+<?php
+use Sam\Auth\Auth;
+use Sam\Core\Request;
+
+$p = Request::current()?->path ?? '';
+$isAdmin = (int) (Auth::user()['usertype'] ?? 0) === 2;
+$links = [['/admin', t('admin.dashboard'), true], ['/admin/users', t('admin.users'), true]];
+if ($isAdmin) {
+    array_push($links,
+        ['/admin/news', t('admin.news'), true],
+        ['/admin/shop', t('admin.shop'), true],
+        ['/admin/deliveries', t('admin.deliveries'), true],
+        ['/admin/mail', t('admin.mail'), true],
+        ['/admin/audit', t('admin.audit'), true],
+    );
+}
+?>
+<nav class="tabs admin-tabs" aria-label="<?= e(t('admin.title')) ?>">
+    <?php foreach ($links as [$href, $label]): ?>
+        <a class="tab <?= ($href === '/admin' ? $p === '/admin' : str_starts_with($p, $href)) ? 'is-active' : '' ?>" href="<?= e($href) ?>"><?= e($label) ?></a>
+    <?php endforeach; ?>
+</nav>
