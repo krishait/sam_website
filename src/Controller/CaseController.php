@@ -56,16 +56,16 @@ final class CaseController
             return [
                 'title' => number($result['amount']) . ' ' . $label,
                 'subtitle' => t('cases.coins_credited'),
-                'icon' => $result['currency'] === 'goldcoins' ? 'gold' : 'coins',
+                'icon' => $result['currency'] === 'goldcoins' ? asset('img/ui/gold.webp') : asset('img/ui/coins.webp'),
                 'rarity' => $result['currency'] === 'goldcoins' ? 'legendary' : 'rare',
             ];
         }
         $item = $result['item'];
-        $icon = basename((string) $item['icon']);
+        $icon = \Sam\Repo\ShopRepo::iconPath((string) $item['icon']);
         return [
             'title' => Lang::item((string) $item['name_key']),
             'subtitle' => t('cases.item_to_inventory'),
-            'icon' => preg_match('/^[\w\-.]+\.png$/', $icon) && is_file(BASE_PATH . '/public/assets/items/' . $icon) ? '/assets/items/' . $icon : 'item',
+            'icon' => $icon !== null ? '/assets/' . $icon : 'item',
             'rarity' => (string) ($item['rarity'] ?: 'common'),
         ];
     }

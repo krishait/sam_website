@@ -46,7 +46,7 @@ final class ShopAdmin
             'itemid' => trim((string) ($in['itemid'] ?? '')),
             'name_key' => trim((string) ($in['name_key'] ?? '')),
             'description_key' => trim((string) ($in['description_key'] ?? '')),
-            'icon' => 'items/' . basename(trim((string) ($in['icon'] ?? 'default.png'))),
+            'icon' => ShopRepo::iconPath((string) ($in['icon'] ?? '')) ?? '',
             'price' => (int) ($in['price'] ?? 0),
             'max_stack' => max(1, (int) ($in['max_stack'] ?? 1)),
             'category' => (string) ($in['category'] ?? ''),
@@ -63,7 +63,7 @@ final class ShopAdmin
         if (!preg_match('/^-?\d{1,10}$/', $v['itemid']) || !preg_match('/^[\w.\-]{1,50}$/', $v['name_key'])
             || !preg_match('/^[\w.\-]{0,100}$/', $v['description_key'])
             || !in_array($v['category'], ShopRepo::CATEGORIES, true) || !in_array($v['rarity'], self::RARITIES, true)
-            || $v['price'] < 0 || $v['price'] > 10_000_000 || !preg_match('#^items/[\w\-.]+\.png$#', $v['icon'])) {
+            || $v['price'] < 0 || $v['price'] > 10_000_000 || $v['icon'] === '') {
             throw new AccountException('admin_item');
         }
         if ($v['price'] > 0 && $v['allowed_currencies'] === '') {

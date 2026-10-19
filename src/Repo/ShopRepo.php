@@ -65,12 +65,47 @@ final class ShopRepo
     }
 
     /** Public URL of an item icon, or the placeholder. icon looks like "items/icon_12.png". */
+    /** Folders under public/assets with item icons; shop_items.icon is "<folder>/<file>.png" (same as the old site). */
+    public const ICON_DIRS = ['items', 'items_new'];
+
     public static function iconUrl(?string $icon): string
     {
-        $file = basename((string) $icon);
-        if (preg_match('/^[\w\-.]+\.png$/', $file) && is_file(BASE_PATH . '/public/assets/items/' . $file)) {
-            return '/assets/items/' . $file;
+        $path = self::iconPath((string) $icon);
+        return '/assets/' . ($path ?? 'items/default.png');
+    }
+
+    /**
+     * Normalises a stored or submitted icon to "<folder>/<file>.png" when that file exists.
+     * The folder matters: items/ and items_new/ have different pictures under the same file names.
+     */
+    public static function iconPath(string $icon): ?string
+    {
+        $icon = trim(str_replace('\\', '/', $icon));
+        if (preg_match('#^(?:css/img/)?(items|items_new)/([\w\-.]+\.png)$#', $icon, $m)) {
+            return is_file(BASE_PATH . "/public/assets/$m[1]/$m[2]") ? "$m[1]/$m[2]" : null;
         }
-        return '/assets/items/default.png';
+        if (preg_match('/^[\w\-.]+\.png$/', $icon)) {
+            foreach (self::ICON_DIRS as $dir) {
+                if (is_file(BASE_PATH . "/public/assets/$dir/$icon")) {
+                    return "$dir/$icon";
+                }
+            }
+        }
+        return null;
+    }
+
+    /** @return list<string> every available icon as "<folder>/<file>.png", for the admin picker */
+    public static function allIcons(): array
+    {
+        $out = [];
+        foreach (self::ICON_DIRS as $dir) {
+            foreach (glob(BASE_PATH . "/public/assets/$dir/*.png") ?: [] as $file) {
+                $name = basename($file);
+                if (preg_match('/^[\w\-.]+\.png$/', $name)) {
+                    $out[] = "$dir/$name";
+                }
+            }
+        }
+        return $out;
     }
 }

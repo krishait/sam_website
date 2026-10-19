@@ -32,7 +32,7 @@ $check = static fn (string $name) => '<label class="check"><input type="checkbox
             <label class="field"><span class="field__label">itemid (<?= e(t('admin.in_game')) ?>)</span><input class="input" name="itemid" value="<?= e($it['itemid']) ?>" required pattern="-?[0-9]{1,10}"></label>
             <label class="field"><span class="field__label">name_key</span><input class="input" name="name_key" value="<?= e($it['name_key']) ?>" required pattern="[A-Za-z0-9_.\-]{1,50}"></label>
             <label class="field"><span class="field__label">description_key</span><input class="input" name="description_key" value="<?= e($it['description_key']) ?>" pattern="[A-Za-z0-9_.\-]{0,100}"></label>
-            <label class="field"><span class="field__label"><?= e(t('admin.icon')) ?> (public/assets/items)</span><input class="input" name="icon" value="<?= e(basename((string) $it['icon'])) ?>" required></label>
+            <label class="field"><span class="field__label"><?= e(t('admin.icon')) ?> (public/assets/items)</span><input class="input" name="icon" value="<?= e((string) $it['icon']) ?>" required></label>
             <label class="field"><span class="field__label"><?= e(t('shop.categories')) ?></span>
                 <select class="input input--select input--full" name="category"><?php foreach (ShopRepo::CATEGORIES as $c): ?><option value="<?= e($c) ?>" <?= $c === $it['category'] ? 'selected' : '' ?>><?= e(t('category.' . $c)) ?></option><?php endforeach; ?></select></label>
             <label class="field"><span class="field__label"><?= e(t('admin.rarity')) ?></span>

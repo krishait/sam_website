@@ -66,6 +66,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
                     <span class="item__icon"><img src="<?= e(ShopRepo::iconUrl($it['icon'])) ?>" alt="" loading="lazy" width="64" height="64"></span>
                     <?php if ($perPack > 1): ?><span class="item__pack">&times;<?= $perPack ?></span><?php endif; ?>
                     <span class="item__name"><?= e($it['name']) ?></span>
+                    <span class="item__rarity"><?= e(t('rarity.' . $it['rarity'])) ?></span>
                     <span class="item__price">
                         <?php if ($price === 0): ?>
                             <?= e(t('shop.free')) ?>
