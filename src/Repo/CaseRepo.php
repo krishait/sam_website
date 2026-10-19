@@ -7,7 +7,7 @@ use Sam\Core\Db;
 
 /**
  * Case counters live in `user_case_status` and are refilled by MySQL events
- * (DayCaseUpdate / WeekCaseUpdate / RareCaseUpdate). Read-only in milestone 1.
+ * (DayCaseUpdate / WeekCaseUpdate / RareCaseUpdate). Opening is done by Domain\CaseOpener.
  */
 final class CaseRepo
 {
@@ -31,10 +31,9 @@ final class CaseRepo
         }
 
         $out['mystery'] = (int) $db->value(
-            'SELECT ui.quantity FROM user_inventory ui
+            'SELECT COALESCE(SUM(ui.quantity), 0) FROM user_inventory ui
                JOIN shop_items si ON si.id = ui.item_id
-              WHERE ui.user_id = ? AND si.itemid = ?
-              LIMIT 1',
+              WHERE ui.user_id = ? AND si.itemid = ?',
             [$userId, self::MYSTERY_ITEM_ID]
         );
 

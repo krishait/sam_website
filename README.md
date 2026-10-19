@@ -52,7 +52,7 @@ Requirements: PHP 8.1+ (`winget install PHP.PHP.8.3`), MariaDB (`winget install 
 ## Milestones
 
 - [x] 1. Core, login / registration / e-mail confirmation / 2FA (email + authenticator), player cabinet (read-only)
-- [ ] 2. Opening cases (daily / weekly / rare / VIP / mystery)
+- [x] 2. Opening cases (daily / weekly / rare / VIP / mystery), bonus server choice
 - [ ] 3. Shop + inventory + safe delivery to the game (IWEB MailToPlayer with strict XML escaping)
 - [ ] 4. Top-up (PayPal / FunPay), settings (password, 2FA, avatar), password reset
 - [ ] 5. Rating, news, Google/Telegram login

@@ -9,7 +9,7 @@ use Sam\Core\Db;
 /**
  * Reads `user_balances`. Each row carries balance_check = sha256("id:currency:balance:SECRET"),
  * exactly like the old site, so a row edited by hand in the DB is detected.
- * Milestone 1 is read-only: nothing here changes a balance.
+ * Balances change only through change(), inside a transaction.
  */
 final class BalanceRepo
 {
@@ -41,6 +41,40 @@ final class BalanceRepo
             ];
         }
         return $result;
+    }
+
+    /**
+     * Adds (or with a negative delta, takes) coins. Must run inside Db::transaction():
+     * the row is locked, its checksum verified, and the new value written with a new checksum.
+     * @return int the new balance
+     */
+    public static function change(Db $db, int $userId, string $currency, int $delta): int
+    {
+        if (!in_array($currency, self::CURRENCIES, true)) {
+            throw new \InvalidArgumentException("Unknown currency $currency");
+        }
+        $row = $db->one(
+            'SELECT balance, balance_check FROM user_balances WHERE user_id = ? AND currency_type = ? FOR UPDATE',
+            [$userId, $currency]
+        );
+        $current = 0;
+        if ($row !== null) {
+            $current = (int) $row['balance'];
+            if (!hash_equals(self::sign($userId, $currency, $current), (string) $row['balance_check'])) {
+                error_log("BALANCE TAMPERING DETECTED user_id=$userId currency=$currency");
+                throw new BalanceException('balance_integrity');
+            }
+        }
+        $new = $current + $delta;
+        if ($delta < 0 && $new < 0) {
+            throw new BalanceException('not_enough_funds');
+        }
+        $db->exec(
+            'INSERT INTO user_balances (user_id, currency_type, balance, balance_check) VALUES (?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE balance = VALUES(balance), balance_check = VALUES(balance_check)',
+            [$userId, $currency, $new, self::sign($userId, $currency, $new)]
+        );
+        return $new;
     }
 
     public static function sign(int $userId, string $currency, int $balance): string

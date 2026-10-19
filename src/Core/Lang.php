@@ -43,6 +43,21 @@ final class Lang
         return $line;
     }
 
+    /** Names of shop items (lang/items.json, shared format with the old site). */
+    public static function item(string $key): string
+    {
+        static $items = null;
+        if ($items === null) {
+            $json = json_decode((string) @file_get_contents(BASE_PATH . '/lang/items.json'), true);
+            $items = is_array($json) ? $json : [];
+        }
+        $entry = $items[$key] ?? null;
+        if (!is_array($entry)) {
+            return $key;
+        }
+        return (string) ($entry[self::$locale] ?? $entry['en'] ?? $entry['uk'] ?? $key);
+    }
+
     private static function file(string $locale): array
     {
         $path = BASE_PATH . '/lang/' . basename($locale) . '.php';

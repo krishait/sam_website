@@ -13,6 +13,7 @@ $coinLabel = static function (string $currency) use ($serverName): string {
 };
 $premiumActive = (int) $user['premium'] === 1;
 $caseCaps = ['daily' => 3, 'weekly' => 4, 'premium' => 12];
+$serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
 ?>
 <div class="container cabinet">
 
@@ -77,7 +78,7 @@ $caseCaps = ['daily' => 3, 'weekly' => 4, 'premium' => 12];
             ?>
                 <article class="balance <?= $isGold ? 'balance--gold' : '' ?> <?= $isBonus ? 'balance--active' : '' ?>">
                     <span class="balance__label"><?= e($coinLabel($currency)) ?></span>
-                    <strong class="balance__value"><?= e(number($b['balance'])) ?></strong>
+                    <strong class="balance__value" data-balance="<?= e($currency) ?>"><?= e(number($b['balance'])) ?></strong>
                     <?php if ($isGold): ?>
                         <span class="balance__note"><?= e(t('cabinet.gold_note')) ?></span>
                     <?php elseif ($isBonus): ?>
@@ -91,22 +92,45 @@ $caseCaps = ['daily' => 3, 'weekly' => 4, 'premium' => 12];
         </div>
     </section>
 
-    <section class="section">
+    <section class="section" id="cases">
         <div class="section__head">
             <h2 class="section__title"><?= e(t('cabinet.cases')) ?></h2>
-            <p class="section__hint"><?= e(t('cabinet.cases_hint')) ?></p>
+            <form method="post" action="/cabinet/bonus-server" class="server-pick">
+                <?= csrf_field() ?>
+                <label for="bonus_svr" class="server-pick__label"><?= e(t('cases.server_label')) ?></label>
+                <select id="bonus_svr" name="bonus_svr" class="input input--select" data-autosubmit>
+                    <?php if (!$serverChosen): ?>
+                        <option value="" selected disabled><?= e(t('cases.server_choose')) ?></option>
+                    <?php endif; ?>
+                    <?php foreach ($servers as $n => $name): ?>
+                        <option value="<?= (int) $n ?>" <?= (int) $user['bonus_svr'] === (int) $n ? 'selected' : '' ?>><?= e($name) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" class="btn btn--ghost btn--sm" data-autosubmit-fallback><?= e(t('cases.server_save')) ?></button>
+            </form>
         </div>
+        <?php if (!$serverChosen): ?>
+            <div class="alert alert--warn"><span><?= e(t('cases.server_required')) ?></span></div>
+        <?php endif; ?>
+
         <div class="case-grid">
-            <?php foreach ($caseCaps as $type => $cap): ?>
-                <article class="case case--<?= e($type) ?> <?= $cases[$type] > 0 ? 'is-ready' : '' ?>">
+            <?php foreach ($caseCaps as $type => $cap):
+                $can = $serverChosen && $cases[$type] > 0;
+            ?>
+                <article class="case case--<?= e($type) ?> <?= $can ? 'is-ready' : '' ?>" data-case="<?= e($type) ?>">
                     <div class="case__chest" aria-hidden="true"></div>
                     <h3 class="case__name"><?= e(t('cases.' . $type)) ?></h3>
-                    <p class="case__count"><strong><?= (int) $cases[$type] ?></strong> / <?= $cap ?></p>
+                    <p class="case__count"><strong data-case-count><?= (int) $cases[$type] ?></strong> / <?= $cap ?></p>
                     <p class="case__refill"><?= e(t('cases.' . $type . '_refill')) ?></p>
+                    <form method="post" action="/cabinet/cases/<?= e($type) ?>" data-case-form>
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn btn--primary btn--sm case__btn" <?= $can ? '' : 'disabled' ?>><?= e(t('cases.open')) ?></button>
+                    </form>
                 </article>
             <?php endforeach; ?>
 
-            <article class="case case--vip <?= $vip['level'] > 0 && $vipCooldown === 0 ? 'is-ready' : '' ?>">
+            <?php $vipReady = $vip['level'] > 0 && $vipCooldown === 0; ?>
+            <article class="case case--vip <?= $vipReady ? 'is-ready' : '' ?>" data-case="vip">
                 <div class="case__chest" aria-hidden="true"></div>
                 <h3 class="case__name"><?= e(t('cases.vip')) ?></h3>
                 <?php if ($vip['level'] < 1): ?>
@@ -118,19 +142,38 @@ $caseCaps = ['daily' => 3, 'weekly' => 4, 'premium' => 12];
                         'm' => intdiv($vipCooldown % 3600, 60),
                     ])) ?></p>
                 <?php else: ?>
-                    <p class="case__count"><strong><?= e(t('cases.ready')) ?></strong></p>
+                    <p class="case__count" data-case-status><strong><?= e(t('cases.ready')) ?></strong></p>
                 <?php endif; ?>
-                <p class="case__refill"><?= e(t('cases.vip_reward', ['n' => $vip['level'] * 100])) ?></p>
+                <p class="case__refill"><?= e(t('cases.vip_reward', ['n' => $vip['level'] * (int) Config::get('cases.vip_per_level', 100)])) ?></p>
+                <form method="post" action="/cabinet/cases/vip" data-case-form>
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn--primary btn--sm case__btn" <?= $vipReady ? '' : 'disabled' ?>><?= e(t('cases.open')) ?></button>
+                </form>
             </article>
 
-            <article class="case case--mystery <?= $cases['mystery'] > 0 ? 'is-ready' : '' ?>">
+            <article class="case case--mystery <?= $cases['mystery'] > 0 ? 'is-ready' : '' ?>" data-case="mystery">
                 <div class="case__chest" aria-hidden="true"></div>
                 <h3 class="case__name"><?= e(t('cases.mystery')) ?></h3>
-                <p class="case__count"><strong><?= (int) $cases['mystery'] ?></strong></p>
+                <p class="case__count"><strong data-case-count><?= (int) $cases['mystery'] ?></strong></p>
                 <p class="case__refill"><?= e(t('cases.mystery_hint')) ?></p>
+                <form method="post" action="/cabinet/cases/mystery" data-case-form>
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn--primary btn--sm case__btn" <?= $cases['mystery'] > 0 ? '' : 'disabled' ?>><?= e(t('cases.open')) ?></button>
+                </form>
             </article>
         </div>
     </section>
+
+    <dialog class="prize" data-prize-dialog aria-labelledby="prize-title">
+        <div class="prize__rays" aria-hidden="true"></div>
+        <p class="prize__eyebrow"><?= e(t('cases.you_got')) ?></p>
+        <div class="prize__icon" data-prize-icon aria-hidden="true"></div>
+        <h2 class="prize__title" id="prize-title" data-prize-title></h2>
+        <p class="prize__subtitle" data-prize-subtitle></p>
+        <form method="dialog">
+            <button class="btn btn--primary" type="submit"><?= e(t('cases.great')) ?></button>
+        </form>
+    </dialog>
 
     <section class="section">
         <h2 class="section__title"><?= e(t('cabinet.characters')) ?></h2>

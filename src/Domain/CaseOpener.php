@@ -1,0 +1,207 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Domain;
+
+use Sam\Core\Config;
+use Sam\Core\Db;
+use Sam\Repo\BalanceRepo;
+use Sam\Repo\CaseRepo;
+
+/**
+ * Opens one case for a user. Everything happens in one transaction with the
+ * counter row locked, so double clicks / parallel requests cannot open a case twice.
+ *
+ * Differences from the old site (bugs fixed):
+ *  - bonus server must be chosen (1..5) on the server side, not only by a disabled button;
+ *  - random_int() instead of rand();
+ *  - mystery prizes never include test/site items or the mystery case itself;
+ *  - mystery prizes go to a separate "free" stack with buy_price 0, so they cannot be
+ *    merged into a bought stack and sold back for coins.
+ */
+final class CaseOpener
+{
+    public const TYPES = ['daily', 'weekly', 'premium', 'vip', 'mystery'];
+
+    /** gifts.gift_type values used by the old site. */
+    private const GIFT_TYPE = ['daily' => 1, 'premium' => 2, 'weekly' => 3, 'vip' => 4];
+
+    private const DEFAULT_REWARDS = [
+        // [min, max] for normal players, [min, max] for premium
+        'daily' => [[20, 40], [40, 80]],
+        'weekly' => [[200, 250], [400, 450]],
+        'premium' => [[400, 450], [600, 650]],
+    ];
+
+    private const DEFAULT_EXCLUDED = ['gems', 'blessings', 'other', 'vipshop', 'test', 'siteitem'];
+
+    /**
+     * @return array{type: string, kind: string, amount?: int, currency?: string, item?: array, remaining: int|null}
+     * @throws CaseException with a translation key under "cases.err_"
+     */
+    public static function open(array $user, string $type): array
+    {
+        if (!in_array($type, self::TYPES, true)) {
+            throw new CaseException('unknown');
+        }
+        return Db::get()->transaction(static fn (Db $db) => match ($type) {
+            'daily', 'weekly', 'premium' => self::openCoinCase($db, $user, $type),
+            'vip' => self::openVip($db, $user),
+            'mystery' => self::openMystery($db, $user),
+        });
+    }
+
+    private static function openCoinCase(Db $db, array $user, string $type): array
+    {
+        $userId = (int) $user['id'];
+        $currency = self::bonusCurrency($user);
+
+        $count = $db->value(
+            'SELECT available_count FROM user_case_status WHERE user_id = ? AND case_type = ? FOR UPDATE',
+            [$userId, $type]
+        );
+        if ($count === null || (int) $count <= 0) {
+            throw new CaseException('none_left');
+        }
+
+        $rewards = Config::get('cases.rewards.' . $type, self::DEFAULT_REWARDS[$type]);
+        [$min, $max] = $rewards[(int) $user['premium'] === 1 ? 1 : 0];
+        // Best of two rolls, like the old site: average rewards stay the same for players.
+        $amount = max(random_int($min, $max), random_int($min, $max));
+
+        $db->exec(
+            'UPDATE user_case_status SET available_count = available_count - 1, last_opened_at = NOW() WHERE user_id = ? AND case_type = ?',
+            [$userId, $type]
+        );
+        $balance = BalanceRepo::change($db, $userId, $currency, $amount);
+        self::logGift($db, (string) $user['username'], self::GIFT_TYPE[$type], $amount);
+
+        return ['type' => $type, 'kind' => 'coins', 'amount' => $amount, 'currency' => $currency, 'balance' => $balance, 'remaining' => (int) $count - 1];
+    }
+
+    private static function openVip(Db $db, array $user): array
+    {
+        $userId = (int) $user['id'];
+        $level = Vip::info(Vip::totalDonated((string) $user['username']))['level'];
+        if ($level < 1) {
+            throw new CaseException('vip_required');
+        }
+
+        // Make sure the row exists, then lock it.
+        $db->exec(
+            "INSERT IGNORE INTO user_case_status (user_id, case_type, available_count, last_opened_at) VALUES (?, 'vip_weekly', 0, NULL)",
+            [$userId]
+        );
+        $last = $db->value("SELECT last_opened_at FROM user_case_status WHERE user_id = ? AND case_type = 'vip_weekly' FOR UPDATE", [$userId]);
+        if (CaseRepo::vipCooldownLeft($last === null ? null : (string) $last) > 0) {
+            throw new CaseException('vip_cooldown');
+        }
+
+        $amount = $level * (int) Config::get('cases.vip_per_level', 100);
+        $db->exec("UPDATE user_case_status SET last_opened_at = NOW() WHERE user_id = ? AND case_type = 'vip_weekly'", [$userId]);
+        $balance = BalanceRepo::change($db, $userId, 'goldcoins', $amount);
+        self::logGift($db, (string) $user['username'], self::GIFT_TYPE['vip'], $amount);
+
+        return ['type' => 'vip', 'kind' => 'coins', 'amount' => $amount, 'currency' => 'goldcoins', 'balance' => $balance, 'remaining' => null];
+    }
+
+    private static function openMystery(Db $db, array $user): array
+    {
+        $userId = (int) $user['id'];
+
+        // The case can sit in several stacks (bought with different currencies): take one from the biggest.
+        $stack = $db->one(
+            'SELECT ui.id, ui.quantity FROM user_inventory ui
+               JOIN shop_items si ON si.id = ui.item_id
+              WHERE ui.user_id = ? AND si.itemid = ? AND ui.quantity > 0
+              ORDER BY ui.quantity DESC LIMIT 1 FOR UPDATE',
+            [$userId, CaseRepo::MYSTERY_ITEM_ID]
+        );
+        if ($stack === null) {
+            throw new CaseException('none_left');
+        }
+
+        $prize = self::pickMysteryPrize($db);
+        if ($prize === null) {
+            throw new CaseException('no_prizes');
+        }
+
+        if ((int) $stack['quantity'] > 1) {
+            $db->exec('UPDATE user_inventory SET quantity = quantity - 1 WHERE id = ?', [(int) $stack['id']]);
+        } else {
+            $db->exec('DELETE FROM user_inventory WHERE id = ?', [(int) $stack['id']]);
+        }
+
+        $db->exec(
+            "INSERT INTO user_inventory (user_id, item_id, quantity, buy_price, currency_type) VALUES (?, ?, 1, 0, 'free')
+             ON DUPLICATE KEY UPDATE quantity = quantity + 1",
+            [$userId, (int) $prize['id']]
+        );
+        $db->exec(
+            "INSERT INTO transaction_logs (user_id, item_id, item_ingame_id, quantity, action_type, currency_used, price_paid)
+             VALUES (?, ?, ?, 1, 'case_open', 'free', 0)",
+            [$userId, (int) $prize['id'], (string) $prize['itemid']]
+        );
+
+        $remaining = (int) $db->value(
+            'SELECT COALESCE(SUM(ui.quantity), 0) FROM user_inventory ui JOIN shop_items si ON si.id = ui.item_id
+              WHERE ui.user_id = ? AND si.itemid = ?',
+            [$userId, CaseRepo::MYSTERY_ITEM_ID]
+        );
+
+        return ['type' => 'mystery', 'kind' => 'item', 'item' => $prize, 'remaining' => $remaining];
+    }
+
+    /**
+     * Weighted by rarity when cases.mystery.rarity_weights is set in config,
+     * otherwise every item has the same chance (old site behaviour).
+     */
+    private static function pickMysteryPrize(Db $db): ?array
+    {
+        $excluded = Config::get('cases.mystery.exclude_categories', self::DEFAULT_EXCLUDED);
+        $in = implode(',', array_fill(0, count($excluded), '?'));
+        $items = $db->all(
+            "SELECT id, itemid, name_key, description_key, icon, rarity FROM shop_items
+              WHERE is_visible = 1 AND is_visible_in_shop = 1 AND itemid <> ? AND category NOT IN ($in)",
+            [CaseRepo::MYSTERY_ITEM_ID, ...$excluded]
+        );
+        if (!$items) {
+            return null;
+        }
+
+        $weights = Config::get('cases.mystery.rarity_weights', []);
+        $total = 0;
+        $table = [];
+        foreach ($items as $item) {
+            $w = $weights ? (int) ($weights[$item['rarity']] ?? 0) : 1;
+            if ($w > 0) {
+                $total += $w;
+                $table[] = [$total, $item];
+            }
+        }
+        if ($total === 0) {
+            return null;
+        }
+        $roll = random_int(1, $total);
+        foreach ($table as [$upTo, $item]) {
+            if ($roll <= $upTo) {
+                return $item;
+            }
+        }
+        return null;
+    }
+
+    private static function bonusCurrency(array $user): string
+    {
+        $svr = (int) $user['bonus_svr'];
+        if ($svr < 1 || $svr > 5) {
+            throw new CaseException('no_server');
+        }
+        return BalanceRepo::coinColumnForServer($svr);
+    }
+
+    private static function logGift(Db $db, string $username, int $giftType, int $amount): void
+    {
+        $db->exec('INSERT INTO gifts (username, gift_type, coins) VALUES (?, ?, ?)', [$username, (string) $giftType, $amount]);
+    }
+}

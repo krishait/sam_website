@@ -1,0 +1,82 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Controller;
+
+use Sam\Auth\Auth;
+use Sam\Core\Config;
+use Sam\Core\Db;
+use Sam\Core\Lang;
+use Sam\Core\Request;
+use Sam\Core\Session;
+use Sam\Domain\CaseException;
+use Sam\Domain\CaseOpener;
+use Sam\Repo\BalanceException;
+
+final class CaseController
+{
+    /** POST /cabinet/cases/{type}: JSON for the page script, redirect + message without JS. */
+    public function open(Request $request, string $type): void
+    {
+        try {
+            $result = CaseOpener::open(Auth::user(), $type);
+        } catch (CaseException $e) {
+            $this->fail($request, t('cases.err_' . $e->getMessage()));
+        } catch (BalanceException $e) {
+            $this->fail($request, t('balance.' . $e->getMessage()));
+        }
+
+        $prize = $this->describe($result);
+        if ($request->wantsJson()) {
+            json_response(['ok' => true, 'type' => $type, 'prize' => $prize, 'remaining' => $result['remaining'], 'balance' => $result['balance'] ?? null, 'currency' => $result['currency'] ?? null]);
+            return;
+        }
+        Session::flash('success', t('cases.won', ['prize' => $prize['title']]));
+        redirect('/cabinet#cases');
+    }
+
+    /** POST /cabinet/bonus-server: which server's B-Coins the cases pay into. */
+    public function selectServer(Request $request): void
+    {
+        $svr = (int) $request->input('bonus_svr');
+        if (!array_key_exists($svr, Config::get('servers', [])) || $svr < 1 || $svr > 5) {
+            Session::flash('error', t('cases.err_no_server'));
+            redirect('/cabinet#cases');
+        }
+        Db::get()->exec('UPDATE user SET bonus_svr = ? WHERE id = ?', [$svr, (int) Auth::id()]);
+        Session::flash('success', t('cases.server_saved'));
+        redirect('/cabinet#cases');
+    }
+
+    /** @return array{title: string, subtitle: string, icon: string, rarity: string} */
+    private function describe(array $result): array
+    {
+        if ($result['kind'] === 'coins') {
+            $label = $result['currency'] === 'goldcoins' ? 'G-Coins' : 'B-Coins';
+            return [
+                'title' => number($result['amount']) . ' ' . $label,
+                'subtitle' => t('cases.coins_credited'),
+                'icon' => $result['currency'] === 'goldcoins' ? 'gold' : 'coins',
+                'rarity' => $result['currency'] === 'goldcoins' ? 'legendary' : 'rare',
+            ];
+        }
+        $item = $result['item'];
+        $icon = basename((string) $item['icon']);
+        return [
+            'title' => Lang::item((string) $item['name_key']),
+            'subtitle' => t('cases.item_to_inventory'),
+            'icon' => preg_match('/^[\w\-.]+\.png$/', $icon) && is_file(BASE_PATH . '/public/assets/items/' . $icon) ? '/assets/items/' . $icon : 'item',
+            'rarity' => (string) ($item['rarity'] ?: 'common'),
+        ];
+    }
+
+    private function fail(Request $request, string $message): never
+    {
+        if ($request->wantsJson()) {
+            json_response(['ok' => false, 'error' => $message], 422);
+            exit;
+        }
+        Session::flash('error', $message);
+        redirect('/cabinet#cases');
+    }
+}

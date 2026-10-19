@@ -336,3 +336,49 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Case opening ---------- */
+.server-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.server-pick__label { font-size: 13px; color: var(--muted); }
+.input--select { width: auto; min-width: 180px; padding: 8px 34px 8px 12px; font-size: 14px; appearance: none; cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, var(--gold) 50%), linear-gradient(135deg, var(--gold) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.js .server-pick [data-autosubmit-fallback] { display: none; }
+#cases > .alert { margin-bottom: 14px; }
+.case form { margin-top: 10px; width: 100%; }
+.case__btn { width: 100%; }
+.case__btn:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.6); box-shadow: none; }
+.case.is-opening .case__chest { animation: shake .5s ease-in-out infinite; }
+@keyframes shake {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-6deg) translateY(-2px); }
+    75% { transform: rotate(6deg) translateY(-2px); }
+}
+
+.prize {
+    --c: var(--gold);
+    width: min(92vw, 380px); padding: 34px 26px 26px; border-radius: 18px; text-align: center; overflow: hidden;
+    color: var(--text); background: linear-gradient(180deg, var(--surface-2), var(--bg-2));
+    border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+    box-shadow: 0 0 60px color-mix(in srgb, var(--c) 35%, transparent), var(--shadow);
+}
+.prize::backdrop { background: rgba(5, 6, 10, .75); backdrop-filter: blur(4px); }
+.prize[open] { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.prize__rays { position: absolute; inset: -50%; z-index: 0; pointer-events: none;
+    background: conic-gradient(from 0deg, transparent 0 10deg, color-mix(in srgb, var(--c) 18%, transparent) 10deg 20deg, transparent 20deg 40deg, color-mix(in srgb, var(--c) 18%, transparent) 40deg 50deg, transparent 50deg 70deg, color-mix(in srgb, var(--c) 18%, transparent) 70deg 80deg, transparent 80deg 100deg, color-mix(in srgb, var(--c) 18%, transparent) 100deg 110deg, transparent 110deg);
+    animation: spin 14s linear infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.prize > *:not(.prize__rays) { position: relative; z-index: 1; }
+.prize__eyebrow { margin: 0; text-transform: uppercase; letter-spacing: .25em; font-size: 12px; color: var(--muted); }
+.prize__icon { width: 96px; height: 96px; margin: 18px auto; border-radius: 20px; display: grid; place-items: center;
+    background: radial-gradient(circle, color-mix(in srgb, var(--c) 30%, transparent), transparent 70%); font-size: 46px; color: var(--c); }
+.prize__icon img { width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--c) 60%, transparent)); }
+.prize__title { font: 700 24px/1.2 var(--font-display); color: var(--c); margin: 0; word-break: break-word; }
+.prize__subtitle { color: var(--muted); margin: 8px 0 22px; font-size: 14px; }
+.prize--common { --c: #c7ccd9; }
+.prize--uncommon { --c: var(--ok); }
+.prize--rare { --c: #8fb3ff; }
+.prize--epic { --c: var(--violet); }
+.prize--legendary { --c: var(--gold); }
+.prize--mythic, .prize--overlord { --c: #ff6f91; }

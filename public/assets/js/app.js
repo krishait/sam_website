@@ -1,6 +1,7 @@
 // Small progressive enhancements. The site works without JS.
 (() => {
     'use strict';
+    document.documentElement.classList.add('js');
 
     // Mobile menu
     const toggle = document.querySelector('[data-nav-toggle]');
@@ -44,8 +45,95 @@
         });
     }
 
+    // Bonus server: save as soon as it is picked
+    document.querySelectorAll('[data-autosubmit]').forEach((select) => {
+        select.addEventListener('change', () => select.form.submit());
+    });
+
+    // Opening cases without a page reload (the forms also work without JS)
+    const dialog = document.querySelector('[data-prize-dialog]');
+    const fmt = new Intl.NumberFormat('uk-UA');
+    document.querySelectorAll('[data-case-form]').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+            if (!dialog || typeof dialog.showModal !== 'function') return; // old browser: normal POST
+            event.preventDefault();
+            const card = form.closest('[data-case]');
+            const button = form.querySelector('button');
+            button.disabled = true;
+            card.classList.add('is-opening');
+            try {
+                const [res] = await Promise.all([
+                    fetch(form.action, {
+                        method: 'POST',
+                        body: new FormData(form),
+                        headers: { Accept: 'application/json' },
+                        credentials: 'same-origin',
+                    }),
+                    new Promise((r) => setTimeout(r, 900)), // let the chest shake a little
+                ]);
+                const data = await res.json();
+                if (!data.ok) throw new Error(data.error || 'Error');
+                showPrize(data.prize);
+                updateCard(card, button, data);
+            } catch (err) {
+                button.disabled = false;
+                showError(err.message);
+            } finally {
+                card.classList.remove('is-opening');
+            }
+        });
+    });
+
+    function updateCard(card, button, data) {
+        const count = card.querySelector('[data-case-count]');
+        if (count && data.remaining !== null) count.textContent = data.remaining;
+        const left = data.remaining === null ? 0 : data.remaining;
+        button.disabled = left <= 0;
+        if (left <= 0) card.classList.remove('is-ready');
+        if (data.currency && data.balance !== null) {
+            const el = document.querySelector(`[data-balance="${data.currency}"]`);
+            if (el) el.textContent = fmt.format(data.balance).replace(/ /g, ' ');
+        }
+        if (data.type === 'vip') {
+            // The cooldown text is rendered by the server: refresh once the prize window is closed.
+            dialog.addEventListener('close', () => window.location.reload(), { once: true });
+        }
+    }
+
+    function showPrize(prize) {
+        dialog.className = `prize prize--${prize.rarity}`;
+        dialog.querySelector('[data-prize-title]').textContent = prize.title;
+        dialog.querySelector('[data-prize-subtitle]').textContent = prize.subtitle;
+        const icon = dialog.querySelector('[data-prize-icon]');
+        icon.textContent = '';
+        if (prize.icon.startsWith('/assets/')) {
+            const img = document.createElement('img');
+            img.src = prize.icon;
+            img.alt = '';
+            icon.append(img);
+        } else {
+            icon.textContent = prize.icon === 'gold' ? '✦' : prize.icon === 'coins' ? '◉' : '❓';
+        }
+        dialog.showModal();
+    }
+
+    function showError(message) {
+        const box = document.createElement('div');
+        box.className = 'alert alert--error';
+        box.setAttribute('role', 'alert');
+        const text = document.createElement('span');
+        text.textContent = message;
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'alert__close';
+        close.textContent = '×';
+        close.addEventListener('click', () => box.remove());
+        box.append(text, close);
+        document.querySelector('#cases .case-grid')?.before(box);
+    }
+
     // Prevent double submit
-    document.querySelectorAll('form').forEach((form) => {
+    document.querySelectorAll('form:not([data-case-form])').forEach((form) => {
         form.addEventListener('submit', () => {
             form.querySelectorAll('button[type="submit"]').forEach((b) => {
                 setTimeout(() => { b.disabled = true; }, 0);

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use Sam\Controller\AuthController;
 use Sam\Controller\CabinetController;
+use Sam\Controller\CaseController;
 use Sam\Controller\HomeController;
 use Sam\Core\Router;
 
@@ -21,4 +22,6 @@ return static function (Router $r): void {
 
     $r->get('/cabinet', [CabinetController::class, 'index'], ['auth']);
     $r->post('/cabinet/resend-verification', [AuthController::class, 'resendVerification'], ['auth']);
+    $r->post('/cabinet/cases/{type}', [CaseController::class, 'open'], ['auth']);
+    $r->post('/cabinet/bonus-server', [CaseController::class, 'selectServer'], ['auth']);
 };

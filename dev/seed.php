@@ -66,4 +66,25 @@ foreach ($chars as [$name, $level, $power, $server, $cluster]) {
     );
 }
 
+// Shop items for the mystery case (created once).
+if ($db->value("SELECT 1 FROM shop_items WHERE itemid = '10001'") === null) {
+    $items = [
+        // itemid, name_key, icon, category, rarity
+        ['10001', 'item_mystery_case', 'items/icon_0.png', 'siteitem', 'epic'],
+        ['20001', 'item_soul_stone_phoenix', 'items/icon_10.png', 'spirits', 'legendary'],
+        ['20002', 'item_wolf_ring_gift_7_star', 'items/icon_100.png', 'equipment', 'epic'],
+        ['20003', 'item_scroll_of_expansion', 'items/icon_101.png', 'souvenirs', 'common'],
+        ['20004', 'item_attack_gem_7_lvl', 'items/icon_102.png', 'gems', 'rare'],     // excluded category
+        ['29999', 'test_item', 'items/icon_103.png', 'test', 'common'],              // excluded category
+    ];
+    foreach ($items as [$itemid, $key, $icon, $category, $rarity]) {
+        $db->exec(
+            'INSERT INTO shop_items (itemid, name_key, description_key, icon, price, category, rarity) VALUES (?, ?, ?, ?, 100, ?, ?)',
+            [$itemid, $key, $key . '_desc', $icon, $category, $rarity]
+        );
+    }
+}
+$mysteryId = (int) $db->value("SELECT id FROM shop_items WHERE itemid = '10001'");
+$db->exec("INSERT INTO user_inventory (user_id, item_id, quantity, buy_price, currency_type) VALUES (?, ?, 2, 50, 'coins')", [$id, $mysteryId]);
+
 echo "Test account ready: $username (id $id)\n";

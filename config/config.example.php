@@ -34,6 +34,22 @@ return [
         'from_name' => 'Sword and Magic',
     ],
 
+    'cases' => [
+        // [min, max] coins for normal players, then for premium (same as the old site)
+        'rewards' => [
+            'daily' => [[20, 40], [40, 80]],
+            'weekly' => [[200, 250], [400, 450]],
+            'premium' => [[400, 450], [600, 650]],
+        ],
+        'vip_per_level' => 100, // G-Coins per VIP level, once a week
+        'mystery' => [
+            'exclude_categories' => ['gems', 'blessings', 'other', 'vipshop', 'test', 'siteitem'],
+            // Empty = every item has the same chance (old site). Example with rarity weights:
+            // ['common' => 500, 'uncommon' => 250, 'rare' => 150, 'epic' => 70, 'legendary' => 25, 'mythic' => 4, 'overlord' => 1]
+            'rarity_weights' => [],
+        ],
+    ],
+
     // bonus_svr / ServerClusterId -> name shown in the cabinet
     'servers' => [
         1 => 'EU S4 Elysium',
