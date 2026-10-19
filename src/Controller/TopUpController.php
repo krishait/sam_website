@@ -9,6 +9,7 @@ use Sam\Core\HttpException;
 use Sam\Core\Request;
 use Sam\Core\Session;
 use Sam\Domain\FunPay;
+use Sam\Domain\Giveaway;
 use Sam\Domain\PaymentException;
 use Sam\Domain\PayPal;
 use Sam\Domain\TopUp;
@@ -24,7 +25,16 @@ final class TopUpController
             Session::flash('warn', t('topup.paypal_cancelled'));
             redirect('/topup');
         }
+        try {
+            Giveaway::processDue();
+        } catch (\Throwable $e) {
+            \Sam\Core\ErrorHandler::log($e); // never break the page because of the giveaway
+        }
+        $giveaway = Giveaway::active();
         render('topup/index', [
+            'giveaway' => $giveaway,
+            'gw' => $giveaway ? Giveaway::forUser($giveaway, (int) $user['id']) : null,
+            'lastWinners' => Giveaway::lastWinners(),
             'title' => t('topup.title'),
             'funpayOn' => $funpayOn,
             'agreed' => $funpayOn && FunPay::hasAgreed((int) $user['id']),

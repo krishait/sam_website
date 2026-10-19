@@ -1,0 +1,118 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Controller;
+
+use Sam\Auth\Auth;
+use Sam\Auth\Social;
+use Sam\Auth\SocialException;
+use Sam\Core\HttpException;
+use Sam\Core\Request;
+use Sam\Core\Session;
+
+final class SocialController
+{
+    public function start(Request $request, string $provider): void
+    {
+        if (!Social::enabled($provider)) {
+            throw new HttpException(404);
+        }
+        redirect_external($provider === 'google' ? Social::googleAuthUrl() : Social::telegramAuthUrl());
+    }
+
+    public function googleCallback(Request $request): void
+    {
+        if ($request->query('error') !== '') {
+            $this->fail('cancelled');
+        }
+        try {
+            $profile = Social::googleProfile($request->query('state'), $request->query('code'));
+        } catch (SocialException $e) {
+            $this->fail($e->getMessage());
+        }
+        $this->finish('google', $profile, $request);
+    }
+
+    /** Telegram puts the signed data into the URL fragment, which only the browser can read. */
+    public function telegramCallback(Request $request): void
+    {
+        render('auth/telegram_callback', ['title' => 'Telegram', 'state' => $request->query('state')]);
+    }
+
+    public function telegramVerify(Request $request): void
+    {
+        try {
+            Social::checkTelegramState($request->input('state'));
+            $json = json_decode((string) base64_decode(strtr($request->input('payload'), '-_', '+/'), true), true);
+            if (!is_array($json)) {
+                throw new SocialException('failed');
+            }
+            $profile = Social::telegramProfile(array_map('strval', array_filter($json, 'is_scalar')));
+        } catch (SocialException $e) {
+            $this->fail($e->getMessage());
+        }
+        $this->finish('telegram', $profile, $request);
+    }
+
+    public function unlink(Request $request, string $provider): void
+    {
+        if (!in_array($provider, Social::PROVIDERS, true)) {
+            throw new HttpException(404);
+        }
+        $ok = Social::unlink(Auth::user(), $provider);
+        Session::flash($ok ? 'success' : 'error', $ok ? t('social.unlinked') : t('social.err_last_method'));
+        redirect('/settings#social');
+    }
+
+    /** Local stand-in for the Google / Telegram pages (social.mock + app.debug only). */
+    public function mock(Request $request, string $provider): void
+    {
+        if (!Social::mock() || !in_array($provider, Social::PROVIDERS, true)) {
+            throw new HttpException(404);
+        }
+        $state = $request->query('state');
+        if ($request->method !== 'POST') {
+            render('auth/social_mock', ['title' => ucfirst($provider) . ' (test)', 'provider' => $provider, 'state' => $state]);
+            return;
+        }
+        $id = preg_replace('/\D/', '', $request->input('id')) ?: '1000001';
+        if ($provider === 'google') {
+            Session::put('mock_profile', ['provider' => 'google', 'id' => 'g' . $id, 'email' => $request->input('email'), 'name' => $request->input('name')]);
+            redirect('/auth/google/callback?' . http_build_query(['state' => $state, 'code' => 'mock']));
+        }
+        $data = Social::mockTelegramSign(array_filter([
+            'id' => $id,
+            'first_name' => $request->input('name') ?: 'Player',
+            'username' => $request->input('username'),
+            'auth_date' => (string) (time() - (int) $request->input('age', '0')),
+        ], static fn ($v) => $v !== ''));
+        $payload = rtrim(strtr(base64_encode((string) json_encode($data)), '+/', '-_'), '=');
+        redirect('/auth/telegram/callback?state=' . rawurlencode($state) . '#tgAuthResult=' . $payload);
+    }
+
+    private function finish(string $provider, array $profile, Request $request): never
+    {
+        $r = Social::resolve($provider, $profile, $request);
+        switch ($r['action']) {
+            case 'login':
+                redirect(Session::pull('intended', '/cabinet'));
+            case 'created':
+                Session::flash('success', t('social.created', ['name' => $r['user']['username']]));
+                redirect('/cabinet');
+            case '2fa':
+                (new AuthController())->startTwoFactor($r['user'], false);
+                redirect('/login/2fa');
+            case 'linked':
+                Session::flash('success', t('social.linked', ['p' => ucfirst($provider)]));
+                redirect('/settings#social');
+            default:
+                $this->fail($r['action'], Auth::check() ? '/settings#social' : '/login');
+        }
+    }
+
+    private function fail(string $key, ?string $to = null): never
+    {
+        Session::flash('error', t('social.err_' . $key));
+        redirect($to ?? (Auth::check() ? '/settings#social' : '/login'));
+    }
+}

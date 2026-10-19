@@ -55,6 +55,24 @@ return [
         'premium_bonus' => ['min_coins' => 100, 'days' => 7],
     ],
 
+    'social' => [
+        'mock' => false,                       // local fake provider pages (works only with app.debug)
+        'google' => [
+            'enabled' => false,
+            'client_id' => '',                  // Google Cloud console -> OAuth client (Web), redirect URI: <app.url>/auth/google/callback
+            'client_secret' => '',
+        ],
+        'telegram' => [
+            'enabled' => false,
+            'bot_token' => '',                  // @BotFather token; set the bot's domain with /setdomain
+        ],
+    ],
+
+    'giveaway' => ['days' => 7, 'pool_percent' => 110, 'min_pool' => 500, 'coins_per_winner' => 500],
+
+    // ServerName values shown in the rating; empty = every server found in characters
+    'rating' => ['servers' => []],
+
     'mail' => [
         'driver' => 'sendgrid',               // 'log' writes letters to storage/logs/mail.log instead
         'sendgrid_key' => 'CHANGE_ME',

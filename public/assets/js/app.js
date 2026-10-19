@@ -236,6 +236,34 @@
     // Strength meter / steppers on pages that are not item sheets
     document.querySelectorAll('.stepper').forEach((st) => { if (!st.closest('[data-sheet], .sheet-page')) enhance(st.parentElement); });
 
+    // Telegram returns the signed login data in the URL fragment (#tgAuthResult=...),
+    // which never reaches the server on its own: pass it on with the CSRF-protected form.
+    const tgForm = document.querySelector('[data-tg-form]');
+    if (tgForm) {
+        const m = window.location.hash.match(/tgAuthResult=([A-Za-z0-9\-_=+/%]+)/);
+        if (m) {
+            tgForm.querySelector('[name="payload"]').value = decodeURIComponent(m[1]);
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+            tgForm.submit();
+        } else {
+            const st = document.querySelector('[data-tg-status]');
+            if (st) st.textContent = st.dataset.failed || '—';
+        }
+    }
+
+    // Live countdowns (giveaway end)
+    document.querySelectorAll('[data-countdown]').forEach((el) => {
+        let left = Number(el.dataset.countdown);
+        const tick = () => {
+            if (left <= 0) return;
+            left -= 1;
+            const d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600), mi = Math.floor(left % 3600 / 60), s = left % 60;
+            el.textContent = `${d > 0 ? d + 'd ' : ''}${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        };
+        tick();
+        setInterval(tick, 1000);
+    });
+
     // Full-page item views (no JS sheet) get the same behaviour.
     if (document.querySelector('.sheet-page')) enhance(document.querySelector('.sheet-page'));
 

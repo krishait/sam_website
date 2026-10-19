@@ -6,6 +6,9 @@ use Sam\Controller\CabinetController;
 use Sam\Controller\CaseController;
 use Sam\Controller\HomeController;
 use Sam\Controller\InventoryController;
+use Sam\Controller\NewsController;
+use Sam\Controller\RatingController;
+use Sam\Controller\SocialController;
 use Sam\Controller\PasswordResetController;
 use Sam\Controller\SettingsController;
 use Sam\Controller\TopUpController;
@@ -15,6 +18,17 @@ use Sam\Core\Router;
 return static function (Router $r): void {
     $r->get('/', [HomeController::class, 'index']);
     $r->get('/lang/{code}', [HomeController::class, 'lang']);
+    $r->get('/news', [NewsController::class, 'index']);
+    $r->get('/news/{id}', [NewsController::class, 'show']);
+    $r->get('/rating', [RatingController::class, 'index']);
+
+    $r->get('/auth/google/callback', [SocialController::class, 'googleCallback']);
+    $r->get('/auth/telegram/callback', [SocialController::class, 'telegramCallback']);
+    $r->post('/auth/telegram/verify', [SocialController::class, 'telegramVerify']);
+    $r->get('/auth/mock/{provider}', [SocialController::class, 'mock']);
+    $r->post('/auth/mock/{provider}', [SocialController::class, 'mock']);
+    $r->post('/auth/{provider}/unlink', [SocialController::class, 'unlink'], ['auth']);
+    $r->get('/auth/{provider}', [SocialController::class, 'start']);
 
     $r->get('/login', [AuthController::class, 'showLogin'], ['guest']);
     $r->post('/login', [AuthController::class, 'login'], ['guest']);

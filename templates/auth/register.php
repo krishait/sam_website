@@ -40,6 +40,7 @@
             <button type="submit" class="btn btn--primary btn--block"><?= e(t('auth.register_button')) ?></button>
         </form>
 
+        <?= \Sam\Core\View::partial('social_buttons') ?>
         <p class="auth__switch"><?= e(t('auth.have_account')) ?> <a href="/login"><?= e(t('auth.login_link')) ?></a></p>
     </div>
 </section>

@@ -1,0 +1,42 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Controller;
+
+use Sam\Core\Config;
+use Sam\Core\Db;
+use Sam\Core\Request;
+
+/** Public top-100 by combat power, per game server (characters.ServerName). */
+final class RatingController
+{
+    private const SORTS = ['power' => 'CAST(HostPlayerFightPower AS UNSIGNED)', 'level' => 'CAST(HostPlayerLevel AS UNSIGNED)', 'flowers' => 'CAST(HostPlayerFlowers AS UNSIGNED)'];
+
+    public function index(Request $request): void
+    {
+        $db = Db::get();
+        $servers = Config::get('rating.servers', []);
+        if (!$servers) {
+            $servers = array_column($db->all("SELECT DISTINCT ServerName FROM characters WHERE ServerName IS NOT NULL AND ServerName <> '' ORDER BY ServerName"), 'ServerName');
+        }
+        $server = in_array($request->query('server'), $servers, true) ? $request->query('server') : ($servers[0] ?? '');
+        $sort = array_key_exists($request->query('sort'), self::SORTS) ? $request->query('sort') : 'power';
+
+        $rows = $server === '' ? [] : $db->all(
+            'SELECT HostPlayerName, HostPlayerLevel, HostPlayerFightPower, Gender, HostPlayerCampFaction, HostPlayerFlowers, HostPlayerPKLevel
+               FROM characters
+              WHERE ServerName = ? AND HostPlayerName IS NOT NULL AND HostPlayerName <> \'\'
+              ORDER BY ' . self::SORTS[$sort] . ' DESC, CAST(HostPlayerFightPower AS UNSIGNED) DESC
+              LIMIT 100',
+            [$server]
+        );
+
+        render('rating/index', [
+            'title' => t('rating.title'),
+            'servers' => $servers,
+            'server' => $server,
+            'sort' => $sort,
+            'rows' => $rows,
+        ]);
+    }
+}

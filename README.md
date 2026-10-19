@@ -58,5 +58,5 @@ Requirements: PHP 8.1+ (`winget install PHP.PHP.8.3`), MariaDB (`winget install 
 - [x] 2. Opening cases (daily / weekly / rare / VIP / mystery), bonus server choice
 - [x] 3. Shop + inventory (buy, sell, send to a character) with safe IWEB delivery
 - [x] 4. Top-up (FunPay claim, PayPal redirect flow), settings (profile, password, 2FA email/app with local QR, avatar), password reset
-- [ ] 5. Rating, news, Google/Telegram login
+- [x] 5. Rating, news (HTML whitelist), Google/Telegram login (no account takeover), weekly giveaway (+ cron/giveaway.php)
 - [ ] 6. Admin panel

@@ -73,6 +73,28 @@ $method = (int) $user['two_factor_method'];
             </form>
         </section>
 
+        <section class="card settings-card settings-card--wide" id="social">
+            <h2 class="settings-card__title"><?= e(t('social.title')) ?></h2>
+            <p class="muted"><?= e(t('social.text')) ?></p>
+            <div class="linked">
+                <?php foreach (['google' => 'google_id', 'telegram' => 'telegram_id'] as $prov => $col): if (!\Sam\Auth\Social::enabled($prov)) continue; ?>
+                    <div class="linked__row">
+                        <span class="linked__name"><?= e(ucfirst($prov)) ?></span>
+                        <?php if (!empty($user[$col])): ?>
+                            <span class="badge badge--ok"><?= e(t('social.connected')) ?></span>
+                            <form method="post" action="/auth/<?= e($prov) ?>/unlink" class="inline-form">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('social.unlink')) ?></button>
+                            </form>
+                        <?php else: ?>
+                            <span class="badge"><?= e(t('social.not_connected')) ?></span>
+                            <a class="btn btn--ghost btn--sm" href="/auth/<?= e($prov) ?>"><?= e(t('social.link')) ?></a>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+
         <section class="card settings-card settings-card--wide" id="security">
             <h2 class="settings-card__title"><?= e(t('settings.2fa')) ?></h2>
             <p class="muted"><?= e(t('settings.2fa_text')) ?></p>

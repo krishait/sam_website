@@ -102,6 +102,19 @@ final class Auth
         return ['status' => self::OK, 'user' => $user];
     }
 
+    /**
+     * For Google/Telegram sign-in: the provider proved who it is, but bans, freezes
+     * and the account's own 2FA still apply.
+     */
+    public static function statusWithoutPassword(array $user): string
+    {
+        $reason = self::blockReason($user);
+        if ($reason !== null) {
+            return $reason;
+        }
+        return (int) $user['two_factor_method'] > 0 ? self::NEEDS_2FA : self::OK;
+    }
+
     public static function login(array $user, bool $remember, Request $request): void
     {
         Session::regenerate();

@@ -110,7 +110,7 @@ final class AuthController
         redirect(Session::pull('intended', '/cabinet'));
     }
 
-    private function startTwoFactor(array $user, bool $remember): void
+    public function startTwoFactor(array $user, bool $remember): void
     {
         $method = (int) $user['two_factor_method'] === 2 ? 'totp' : 'email';
         Session::put('2fa', [

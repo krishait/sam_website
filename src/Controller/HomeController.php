@@ -14,7 +14,7 @@ final class HomeController
 {
     public function index(Request $request): void
     {
-        render('home', ['title' => Config::get('app.name')]);
+        render('home', ['title' => Config::get('app.name'), 'news' => \Sam\Repo\NewsRepo::page(1, 3)]);
     }
 
     /** GET /lang/{code}?back=/path - only switches language, nothing else. */

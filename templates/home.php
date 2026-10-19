@@ -44,6 +44,24 @@ use Sam\Core\Config;
     </div>
 </section>
 
+<?php if (!empty($news)): ?>
+<section class="container section">
+    <div class="section__head">
+        <h2 class="section__title"><?= e(t('news.latest')) ?></h2>
+        <a href="/news"><?= e(t('news.all')) ?> &rarr;</a>
+    </div>
+    <div class="news-grid">
+        <?php foreach ($news as $p): ?>
+            <article class="card news-card">
+                <time class="news-card__date"><?= e(date('d.m.Y', strtotime((string) $p['created_at']))) ?></time>
+                <h3 class="news-card__title"><a href="/news/<?= (int) $p['id'] ?>"><?= e($p['title'] ?: t('news.untitled')) ?></a></h3>
+                <p class="news-card__excerpt"><?= e($p['excerpt']) ?></p>
+            </article>
+        <?php endforeach; ?>
+    </div>
+</section>
+<?php endif; ?>
+
 <section class="container section">
     <div class="steps">
         <h2 class="section__title"><?= e(t('home.steps_title')) ?></h2>

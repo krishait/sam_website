@@ -40,6 +40,8 @@ $flashes = Session::takeFlashes();
 
         <nav class="nav" id="main-nav" data-nav>
             <a href="/" class="nav__link <?= $current === '/' ? 'is-active' : '' ?>"><?= e(t('nav.home')) ?></a>
+            <a href="/news" class="nav__link <?= str_starts_with($current, '/news') ? 'is-active' : '' ?>"><?= e(t('nav.news')) ?></a>
+            <a href="/rating" class="nav__link <?= str_starts_with($current, '/rating') ? 'is-active' : '' ?>"><?= e(t('nav.rating')) ?></a>
             <?php if ($me): ?>
                 <a href="/cabinet" class="nav__link <?= str_starts_with($current, '/cabinet') ? 'is-active' : '' ?>"><?= e(t('nav.cabinet')) ?></a>
                 <a href="/shop" class="nav__link <?= str_starts_with($current, '/shop') ? 'is-active' : '' ?>"><?= e(t('nav.shop')) ?></a>

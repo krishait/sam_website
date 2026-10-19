@@ -80,6 +80,8 @@ $bonusDays = (int) Config::get('topup.premium_bonus.days', 7);
         <?php endif; ?>
     </div>
 
+    <?= \Sam\Core\View::partial('giveaway', ['giveaway' => $giveaway, 'gw' => $gw, 'lastWinners' => $lastWinners]) ?>
+
     <section class="section">
         <h2 class="section__title"><?= e(t('topup.history')) ?></h2>
         <?php if (!$history): ?>
