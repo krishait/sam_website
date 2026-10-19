@@ -14,11 +14,7 @@ $method = (int) $user['two_factor_method'];
             <h2 class="settings-card__title"><?= e(t('settings.profile')) ?></h2>
 
             <div class="avatar-row">
-                <?php if ($avatar): ?>
-                    <img class="avatar avatar--lg avatar--img" src="<?= e($avatar) ?>" alt="">
-                <?php else: ?>
-                    <span class="avatar avatar--lg" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $user['username'], 0, 1))) ?></span>
-                <?php endif; ?>
+                <span class="vip-frame vip-frame--md"><img class="vip-photo" src="<?= e($avatar ?? asset('img/ui/avatar.webp')) ?>" alt="" width="84" height="84"></span>
                 <form method="post" action="/settings/avatar" enctype="multipart/form-data" class="form avatar-form">
                     <?= csrf_field() ?>
                     <label class="field">

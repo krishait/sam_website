@@ -21,7 +21,7 @@ final class SettingsController
             'title' => t('settings.title'),
             'user' => $user,
             'hasPassword' => Account::hasPassword($user),
-            'avatar' => Account::avatarUrl($user['photo'] ?? null),
+            'avatar' => Account::avatarUrl($user['photo'] ?? null, (int) $user['id']),
             'totpSecret' => $pendingSecret,
             'totpQr' => $pendingSecret ? Qr::svg(Account::totpUri($user, $pendingSecret), 4) : null,
         ]);

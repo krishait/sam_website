@@ -46,6 +46,7 @@ $flashes = Session::takeFlashes();
                 <a href="/shop" class="nav__link <?= str_starts_with($current, '/shop') ? 'is-active' : '' ?>"><?= e(t('nav.shop')) ?></a>
                 <a href="/inventory" class="nav__link <?= str_starts_with($current, '/inventory') ? 'is-active' : '' ?>"><?= e(t('nav.inventory')) ?></a>
                 <a href="/topup" class="nav__link <?= str_starts_with($current, '/topup') ? 'is-active' : '' ?>"><?= e(t('nav.topup')) ?></a>
+                <a href="/settings" class="nav__link nav__link--settings <?= str_starts_with($current, '/settings') ? 'is-active' : '' ?>"><?= e(t('nav.settings')) ?></a>
             <?php endif; ?>
 
             <?php if ($me && in_array((int) $me['usertype'], [2, 4], true)): ?>
@@ -64,13 +65,9 @@ $flashes = Session::takeFlashes();
 
             <?php if ($me): ?>
                 <a href="/settings" class="nav__user <?= str_starts_with($current, '/settings') ? 'is-active' : '' ?>" title="<?= e(t('nav.settings')) ?>">
-                    <?php $myAvatar = \Sam\Domain\Account::avatarUrl($me['photo'] ?? null); ?>
-                    <?php if ($myAvatar): ?>
-                        <img class="avatar avatar--sm avatar--img" src="<?= e($myAvatar) ?>" alt="">
-                    <?php else: ?>
-                        <span class="avatar avatar--sm" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $me['username'], 0, 1))) ?></span>
-                    <?php endif; ?>
+                    <img class="avatar avatar--sm avatar--img" src="<?= e(\Sam\Domain\Account::avatarOrDefault($me)) ?>" alt="" width="28" height="28">
                     <span class="nav__username"><?= e($me['username']) ?></span>
+                    <span class="nav__gear" aria-hidden="true">&#9881;</span>
                 </a>
                 <form method="post" action="/logout" class="inline-form">
                     <?= csrf_field() ?>

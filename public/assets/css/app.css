@@ -822,3 +822,133 @@ body {
 .prize--mythic { --c: #ff5d8f; }
 .prize--overlord { --c: #ff3b3b; }
 .prize__icon { border: 2px solid var(--c); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c) 45%, #000), #05060a 80%); box-shadow: 0 0 30px color-mix(in srgb, var(--c) 55%, transparent); }
+.vip-frame { position: relative; display: inline-block; flex: none; line-height: 0; }
+.vip-photo { display: block; width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 3px solid var(--line-2); background: var(--surface); box-sizing: border-box; }
+.vip-badge { position: absolute; bottom: -11px; left: 50%; transform: translateX(-50%); z-index: 2; padding: 3px 12px; border-radius: 12px; border: 1px solid transparent; color: #fff; font: 700 13px/1.4 var(--font); letter-spacing: .04em; white-space: nowrap; box-shadow: 0 3px 8px rgba(0, 0, 0, .8); cursor: help; }
+.vip-frame--sm .vip-photo { width: 30px; height: 30px; border-width: 2px; animation: none; }
+.vip-frame--md .vip-photo { width: 84px; height: 84px; }
+.vip-title { display: inline-flex; align-items: center; gap: 6px; font: 700 13px/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--gold-2); }
+.profile__vip-title { margin: 0 0 10px; }
+
+/* ==========================================================================
+   VIP levels 1-20: the same frames as the old site (avatar glow + badge)
+   ========================================================================== */
+/* Рівень 1: Basic (Світло-сірий) */
+.vip-level-1 .vip-photo { border-color: #b0c4de; animation: pulseLvl1 3s infinite ease-in-out; }
+.vip-level-1 .vip-badge { background: linear-gradient(135deg, #4b5d67, #b0c4de); border-color: #b0c4de; }
+@keyframes pulseLvl1 { 0%, 100% { box-shadow: 0 0 3px rgba(176, 196, 222, 0.2); } 50% { box-shadow: 0 0 10px rgba(176, 196, 222, 0.6); } }
+
+/* Рівень 2: Novice (Бронзовий) */
+.vip-level-2 .vip-photo { border-color: #cd7f32; animation: pulseLvl2 2.8s infinite ease-in-out; }
+.vip-level-2 .vip-badge { background: linear-gradient(135deg, #5c3a21, #cd7f32); border-color: #cd7f32; }
+@keyframes pulseLvl2 { 0%, 100% { box-shadow: 0 0 4px rgba(205, 127, 50, 0.2); } 50% { box-shadow: 0 0 12px rgba(205, 127, 50, 0.7); } }
+
+/* Рівень 3: Apprentice (Срібний) */
+.vip-level-3 .vip-photo { border-color: #c0c0c0; animation: pulseLvl3 2.7s infinite ease-in-out; }
+.vip-level-3 .vip-badge { background: linear-gradient(135deg, #696969, #c0c0c0); border-color: #c0c0c0; }
+@keyframes pulseLvl3 { 0%, 100% { box-shadow: 0 0 4px rgba(192, 192, 192, 0.3); } 50% { box-shadow: 0 0 14px rgba(192, 192, 192, 0.8); } }
+
+/* Рівень 4: Scout (Темно-зелений) */
+.vip-level-4 .vip-photo { border-color: #228b22; animation: pulseLvl4 2.6s infinite ease-in-out; }
+.vip-level-4 .vip-badge { background: linear-gradient(135deg, #004d00, #228b22); border-color: #228b22; }
+@keyframes pulseLvl4 { 0%, 100% { box-shadow: 0 0 5px rgba(34, 139, 34, 0.3); } 50% { box-shadow: 0 0 15px rgba(34, 139, 34, 0.8); } }
+
+/* Рівень 5: Ranger (Салатовий) */
+.vip-level-5 .vip-photo { border-color: #1eff00; animation: pulseLvl5 2.5s infinite ease-in-out; }
+.vip-level-5 .vip-badge { background: linear-gradient(135deg, #0a4d00, #179e00); border-color: #1eff00; }
+@keyframes pulseLvl5 { 0%, 100% { box-shadow: 0 0 5px rgba(30, 255, 0, 0.3); } 50% { box-shadow: 0 0 16px rgba(30, 255, 0, 0.9); } }
+
+/* Рівень 6: Adept (Бірюзовий) */
+.vip-level-6 .vip-photo { border-color: #00fa9a; animation: pulseLvl6 2.4s infinite ease-in-out; }
+.vip-level-6 .vip-badge { background: linear-gradient(135deg, #006633, #00fa9a); border-color: #00fa9a; }
+@keyframes pulseLvl6 { 0%, 100% { box-shadow: 0 0 5px rgba(0, 250, 154, 0.3); } 50% { box-shadow: 0 0 18px rgba(0, 250, 154, 0.9); } }
+
+/* Рівень 7: Mystic (Блакитний) */
+.vip-level-7 .vip-photo { border-color: #00ffff; animation: pulseLvl7 2.3s infinite ease-in-out; }
+.vip-level-7 .vip-badge { background: linear-gradient(135deg, #005555, #00b3b3); border-color: #00ffff; }
+@keyframes pulseLvl7 { 0%, 100% { box-shadow: 0 0 6px rgba(0, 255, 255, 0.4); } 50% { box-shadow: 0 0 20px rgba(0, 255, 255, 1); } }
+
+/* Рівень 8: Mage (Синій) */
+.vip-level-8 .vip-photo { border-color: #0070dd; animation: pulseLvl8 2.2s infinite ease-in-out; }
+.vip-level-8 .vip-badge { background: linear-gradient(135deg, #002244, #0050a0); border-color: #0070dd; }
+@keyframes pulseLvl8 { 0%, 100% { box-shadow: 0 0 6px rgba(0, 112, 221, 0.4); } 50% { box-shadow: 0 0 22px rgba(0, 112, 221, 1); } }
+
+/* Рівень 9: Wizard (Індиго) */
+.vip-level-9 .vip-photo { border-color: #4b0082; animation: pulseLvl9 2.1s infinite ease-in-out; }
+.vip-level-9 .vip-badge { background: linear-gradient(135deg, #1a0033, #4b0082); border-color: #4b0082; }
+@keyframes pulseLvl9 { 0%, 100% { box-shadow: 0 0 6px rgba(75, 0, 130, 0.5); } 50% { box-shadow: 0 0 24px rgba(75, 0, 130, 1); } }
+
+/* Рівень 10: Sorcerer (Фіолетовий) */
+.vip-level-10 .vip-photo { border-color: #a335ee; animation: pulseLvl10 2s infinite ease-in-out; }
+.vip-level-10 .vip-badge { background: linear-gradient(135deg, #38006b, #7d12ff); border-color: #a335ee; }
+@keyframes pulseLvl10 { 0%, 100% { box-shadow: 0 0 7px rgba(163, 53, 238, 0.5); } 50% { box-shadow: 0 0 25px rgba(163, 53, 238, 1); } }
+
+/* Рівень 11: Warlock (Маджента) */
+.vip-level-11 .vip-photo { border-color: #ff00ff; animation: pulseLvl11 1.9s infinite ease-in-out; }
+.vip-level-11 .vip-badge { background: linear-gradient(135deg, #660066, #cc00cc); border-color: #ff00ff; }
+@keyframes pulseLvl11 { 0%, 100% { box-shadow: 0 0 7px rgba(255, 0, 255, 0.5); } 50% { box-shadow: 0 0 26px rgba(255, 0, 255, 1); } }
+
+/* Рівень 12: Hero (Рожевий) */
+.vip-level-12 .vip-photo { border-color: #ff1493; animation: pulseLvl12 1.8s infinite ease-in-out; }
+.vip-level-12 .vip-badge { background: linear-gradient(135deg, #800040, #c71585); border-color: #ff1493; }
+@keyframes pulseLvl12 { 0%, 100% { box-shadow: 0 0 8px rgba(255, 20, 147, 0.5); } 50% { box-shadow: 0 0 28px rgba(255, 20, 147, 1); } }
+
+/* Рівень 13: Champion (Кораловий) */
+.vip-level-13 .vip-photo { border-color: #ff7f50; animation: pulseLvl13 1.7s infinite ease-in-out; }
+.vip-level-13 .vip-badge { background: linear-gradient(135deg, #8b3e2f, #ff7f50); border-color: #ff7f50; }
+@keyframes pulseLvl13 { 0%, 100% { box-shadow: 0 0 8px rgba(255, 127, 80, 0.5); } 50% { box-shadow: 0 0 28px rgba(255, 127, 80, 1); } }
+
+/* Рівень 14: Warlord (Помаранчевий) */
+.vip-level-14 .vip-photo { border-color: #ff8000; animation: pulseLvl14 1.6s infinite ease-in-out; }
+.vip-level-14 .vip-badge { background: linear-gradient(135deg, #663300, #cc6600); border-color: #ff8000; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+@keyframes pulseLvl14 { 0%, 100% { box-shadow: 0 0 8px rgba(255, 128, 0, 0.6); } 50% { box-shadow: 0 0 30px rgba(255, 128, 0, 1); } }
+
+/* Рівень 15: Legend (Червоно-помаранчевий) */
+.vip-level-15 .vip-photo { border-color: #ff4500; animation: pulseLvl15 1.5s infinite ease-in-out; }
+.vip-level-15 .vip-badge { background: linear-gradient(135deg, #802200, #cc3700); border-color: #ff4500; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+@keyframes pulseLvl15 { 0%, 100% { box-shadow: 0 0 9px rgba(255, 69, 0, 0.6); } 50% { box-shadow: 0 0 32px rgba(255, 69, 0, 1); } }
+
+/* Рівень 16: Mythic (Криваво-червоний) */
+.vip-level-16 .vip-photo { border-color: #ff0000; animation: pulseLvl16 1.4s infinite ease-in-out; }
+.vip-level-16 .vip-badge { background: linear-gradient(135deg, #660000, #cc0000); border-color: #ff0000; text-shadow: 0 0 3px #000; box-shadow: 0 0 8px rgba(255,0,0,0.8); }
+@keyframes pulseLvl16 { 0%, 100% { box-shadow: 0 0 10px rgba(255, 0, 0, 0.6), inset 0 0 5px rgba(255, 0, 0, 0.3); } 50% { box-shadow: 0 0 35px rgba(255, 0, 0, 1), inset 0 0 15px rgba(255, 0, 0, 0.6); } }
+
+/* Рівень 17: Demigod (Малиновий/Crimson) */
+.vip-level-17 .vip-photo { border-color: #dc143c; animation: pulseLvl17 1.3s infinite ease-in-out; }
+.vip-level-17 .vip-badge { background: linear-gradient(135deg, #7a0016, #b00020); border-color: #dc143c; text-shadow: 0 0 4px #000; }
+@keyframes pulseLvl17 { 0%, 100% { box-shadow: 0 0 12px rgba(220, 20, 60, 0.7); } 50% { box-shadow: 0 0 40px rgba(220, 20, 60, 1), inset 0 0 20px rgba(220, 20, 60, 0.8); } }
+
+/* Рівень 18: Immortal (Сяюче Золото) */
+.vip-level-18 .vip-photo { border-color: #ffd700; animation: pulseLvl18 1.2s infinite ease-in-out; }
+.vip-level-18 .vip-badge { background: linear-gradient(135deg, #b8860b, #ffd700); border-color: #ffd700; color: #000; text-shadow: 0 0 5px #fff; box-shadow: 0 0 15px rgba(255,215,0,0.9); }
+@keyframes pulseLvl18 { 0%, 100% { box-shadow: 0 0 15px rgba(255, 215, 0, 0.8), inset 0 0 10px rgba(255, 215, 0, 0.5); } 50% { box-shadow: 0 0 45px rgba(255, 215, 0, 1), inset 0 0 25px rgba(255, 215, 0, 0.9); } }
+
+/* Рівень 19: Divine (Платиновий/Електрик) */
+.vip-level-19 .vip-photo { border-color: #e5e4e2; animation: pulseLvl19 1s infinite alternate; }
+.vip-level-19 .vip-badge { background: linear-gradient(135deg, #ffffff, #87cefa); border-color: #e5e4e2; color: #000; text-shadow: 0 0 8px #00bfff; }
+@keyframes pulseLvl19 {
+    0% { box-shadow: 0 0 15px #ffffff, 0 0 20px #00bfff; border-color: #ffffff; }
+    100% { box-shadow: 0 0 50px #ffffff, 0 0 30px #00bfff, inset 0 0 20px #00bfff; border-color: #00bfff; }
+}
+
+/* Рівень 20: Creator (Призматичний / Максимальний) */
+.vip-level-20 .vip-photo { border-color: #fff; animation: pulseLvl20 1.5s infinite linear; }
+.vip-level-20 .vip-badge { background: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8, #ff0000); background-size: 400%; border-color: #fff; text-shadow: 0 0 5px #000; animation: gradientShift 3s infinite linear; }
+@keyframes pulseLvl20 {
+    0%   { box-shadow: 0 0 20px #ff0000, inset 0 0 15px #ff0000; }
+    25%  { box-shadow: 0 0 30px #fffb00, inset 0 0 15px #fffb00; }
+    50%  { box-shadow: 0 0 40px #00ffd5, inset 0 0 20px #00ffd5; }
+    75%  { box-shadow: 0 0 30px #7a00ff, inset 0 0 15px #7a00ff; }
+    100% { box-shadow: 0 0 20px #ff0000, inset 0 0 15px #ff0000; }
+}
+@keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+.profile__links { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 0; }
+.nav__gear { color: var(--faint); font-size: 14px; }
+.nav__user:hover .nav__gear { color: var(--gold-2); }
+.profile .vip-frame { margin: 4px 6px 12px 4px; }
+@media (min-width: 1181px) { .nav__link--settings { display: none; } }

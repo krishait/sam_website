@@ -14,6 +14,8 @@ final class Account
     private const RESET_TTL = 3600;          // reset link lives 1 hour
     private const RESET_COOLDOWN = 300;      // one letter per 5 minutes per account
     public const AVATAR_DIR = '/uploads/avatars';
+    private const LEGACY_DEFAULT_PHOTO = 'uploads/player_m.gif';   // the old site's "no photo" value
+    private const LEGACY_MAX_BYTES = 5_000_000;
 
     public static function updateProfile(array $user, string $displayName, bool $notifyNewLogin): void
     {
@@ -207,13 +209,44 @@ final class Account
         return $path;
     }
 
-    /** Public URL of the avatar, or null to show the letter badge. */
-    public static function avatarUrl(?string $photo): ?string
+    /**
+     * Public URL of the avatar, or null when the user has none.
+     * Photos uploaded on the old site ("uploads/<file>") are served by /avatar/{id} from the old site's folder.
+     */
+    public static function avatarUrl(?string $photo, int $userId = 0): ?string
     {
         $photo = (string) $photo;
         if (preg_match('#^uploads/avatars/\d+_[a-f0-9]{12}\.(webp|png)$#', $photo) && is_file(BASE_PATH . '/public/' . $photo)) {
             return '/' . $photo;
         }
+        if ($userId > 0 && self::legacyAvatarFile($photo) !== null) {
+            return '/avatar/' . $userId . '?v=' . substr(hash('sha256', $photo), 0, 10);
+        }
         return null;
+    }
+
+    /** Avatar URL with the default picture as fallback. */
+    public static function avatarOrDefault(array $user): string
+    {
+        return self::avatarUrl($user['photo'] ?? null, (int) ($user['id'] ?? 0)) ?? asset('img/ui/avatar.webp');
+    }
+
+    /** Absolute path of an old-site photo, only inside <legacy.site_dir>/uploads and only raster image names. */
+    public static function legacyAvatarFile(string $photo): ?string
+    {
+        if (!str_starts_with($photo, 'uploads/') || $photo === self::LEGACY_DEFAULT_PHOTO || str_contains($photo, '..')
+            || !preg_match('/\.(jpe?g|png|gif|webp)$/i', $photo)) {
+            return null;
+        }
+        // @: with open_basedir (aaPanel) the old site folder may be off-limits; then old photos are simply not shown.
+        $dir = @realpath(rtrim((string) Config::get('legacy.site_dir', dirname(BASE_PATH) . '/sam'), '/\\') . '/uploads');
+        if ($dir === false) {
+            return null;
+        }
+        $file = @realpath($dir . '/' . substr($photo, strlen('uploads/')));
+        if ($file === false || !str_starts_with($file, $dir . DIRECTORY_SEPARATOR) || !@is_file($file) || @filesize($file) > self::LEGACY_MAX_BYTES) {
+            return null;
+        }
+        return $file;
     }
 }

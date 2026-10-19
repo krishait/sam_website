@@ -5,6 +5,7 @@ use Sam\Controller\AdminController;
 use Sam\Controller\AdminMailController;
 use Sam\Controller\PromoController;
 use Sam\Controller\AuthController;
+use Sam\Controller\AvatarController;
 use Sam\Controller\CabinetController;
 use Sam\Controller\CaseController;
 use Sam\Controller\HomeController;
@@ -68,6 +69,7 @@ return static function (Router $r): void {
     $r->get('/topup/paypal/mock', [TopUpController::class, 'paypalMock'], ['auth']);
     $r->post('/topup/paypal/mock', [TopUpController::class, 'paypalMock'], ['auth']);
 
+    $r->get('/avatar/{id}', [AvatarController::class, 'legacy'], ['auth']);
     $r->get('/settings', [SettingsController::class, 'index'], ['auth']);
     $r->post('/settings/profile', [SettingsController::class, 'profile'], ['auth']);
     $r->post('/settings/password', [SettingsController::class, 'password'], ['auth']);

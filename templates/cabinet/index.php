@@ -18,17 +18,21 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
 <div class="container cabinet">
 
     <section class="profile card">
-        <?php $avatarUrl = \Sam\Domain\Account::avatarUrl($user['photo'] ?? null); ?>
-        <?php if ($avatarUrl): ?>
-            <img class="avatar avatar--lg avatar--img" src="<?= e($avatarUrl) ?>" alt="">
-        <?php else: ?>
-            <div class="avatar avatar--lg" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $user['username'], 0, 1))) ?></div>
-        <?php endif; ?>
+        <?php $vipLevel = (int) $vip['level']; ?>
+        <a class="vip-frame vip-level-<?= $vipLevel ?>" href="/settings#profile" title="<?= e(t('nav.settings')) ?>">
+            <img class="vip-photo" src="<?= e(\Sam\Domain\Account::avatarOrDefault($user)) ?>" alt="" width="120" height="120">
+            <?php if ($vipLevel > 0): ?>
+                <span class="vip-badge">VIP <?= $vipLevel ?></span>
+            <?php endif; ?>
+        </a>
         <div class="profile__main">
             <h1 class="profile__name"><?= e($user['realName'] ?: $user['username']) ?></h1>
             <p class="profile__meta">
                 @<?= e($user['username']) ?> · <?= e(t('cabinet.since', ['date' => date('d.m.Y', strtotime((string) $user['trn_date']))])) ?>
             </p>
+            <?php if ($vipLevel > 0): ?>
+                <p class="profile__vip-title"><span class="vip-title">&#9813; <?= e(t('vip.title_' . $vipLevel)) ?></span></p>
+            <?php endif; ?>
             <div class="badges">
                 <span class="badge badge--vip"><?= e(t('cabinet.vip_level', ['n' => $vip['level']])) ?></span>
                 <?php if ($premiumActive): ?>
@@ -45,6 +49,10 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
                     <span class="badge badge--ok"><?= e(t('cabinet.2fa_on')) ?></span>
                 <?php endif; ?>
             </div>
+            <p class="profile__links">
+                <a class="btn btn--ghost btn--sm" href="/settings">&#9881; <?= e(t('nav.settings')) ?></a>
+                <a class="btn btn--ghost btn--sm" href="/settings#password">&#128274; <?= e(t('settings.change_password')) ?></a>
+            </p>
         </div>
         <div class="profile__vip">
             <span class="profile__vip-label"><?= e(t('cabinet.donated')) ?></span>

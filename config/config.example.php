@@ -134,4 +134,9 @@ return [
         'youtube' => 'https://www.youtube.com/@SwordAndMagic',
         'download_apk' => 'https://snmo.fun/download/apk/sam2.9.9.apk',
     ],
+    // The old site (same server). Photos users uploaded there (user.photo = "uploads/...") are shown from <site_dir>/uploads.
+    // With aaPanel anti-XSS (open_basedir) add that folder to open_basedir, otherwise old photos are not shown.
+    'legacy' => [
+        'site_dir' => '/www/wwwroot/sam',
+    ],
 ];
