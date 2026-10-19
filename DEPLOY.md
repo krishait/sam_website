@@ -41,7 +41,7 @@ and new item icons: `sam/css/img/items/*` → `sam_v3/public/assets/items/`.
 ```nginx
 server {
     listen 443 ssl http2;
-    server_name new.snmo.fun;              # later: snmo.fun
+    server_name test.snmo.fun;              # later: snmo.fun
     root /www/wwwroot/sam_v3/public;
     index index.php;
 
@@ -69,7 +69,7 @@ server {
 }
 server {
     listen 80;
-    server_name new.snmo.fun;
+    server_name test.snmo.fun;
     return 301 https://$host$request_uri;
 }
 ```
@@ -115,3 +115,14 @@ from cron with `php` if the daily bonus coins are still wanted.
 
 Point the domain back to the old `sam` folder. Both sites use the same database and table formats,
 so nothing has to be migrated back.
+
+## aaPanel quick setup (test.snmo.fun)
+
+- Website → Add site `test.snmo.fun`, root `/www/wwwroot/sam_v3`, PHP 8.3/8.4.
+- Site → **Site directory** → *Running directory*: `/public` → Save.
+- Site → **URL rewrite** → template `laravel5` (= `location / { try_files $uri $uri/ /index.php?$query_string; }`) → Save.
+- Site → **SSL** → Let's Encrypt → Force HTTPS.
+- aaPanel puts `index.html` / `404.html` into a new site: delete them (they would hide `index.php`).
+- If pages show "open_basedir restriction", the anti-XSS option limited PHP to `public/`:
+  Site directory → set it to `/www/wwwroot/sam_v3/` (the whole project), not `/public`.
+- `config/config.php`: `'url' => 'https://test.snmo.fun'`.
