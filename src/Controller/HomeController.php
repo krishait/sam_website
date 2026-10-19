@@ -1,0 +1,39 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Controller;
+
+use Sam\Auth\Auth;
+use Sam\Core\Config;
+use Sam\Core\Lang;
+use Sam\Core\Request;
+use Sam\Core\Session;
+use Sam\Repo\UserRepo;
+
+final class HomeController
+{
+    public function index(Request $request): void
+    {
+        render('home', ['title' => Config::get('app.name')]);
+    }
+
+    /** GET /lang/{code}?back=/path - only switches language, nothing else. */
+    public function lang(Request $request, string $code): void
+    {
+        if (in_array($code, Config::get('app.langs', []), true)) {
+            Session::put('lang', $code);
+            setcookie('sam3_lang', $code, [
+                'expires' => time() + 86400 * 365,
+                'path' => '/',
+                'secure' => $request->isSecure(),
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+            Lang::set($code);
+            if (Auth::check()) {
+                UserRepo::setLang((int) Auth::id(), $code);
+            }
+        }
+        redirect($request->query('back', '/'));
+    }
+}

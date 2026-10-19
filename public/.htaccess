@@ -1,0 +1,5 @@
+# Apache: the virtual host DocumentRoot must point to this public/ folder.
+Options -Indexes
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]

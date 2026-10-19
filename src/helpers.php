@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+
+use Sam\Core\Config;
+use Sam\Core\Csrf;
+use Sam\Core\Lang;
+use Sam\Core\View;
+
+/** HTML-escape. The only way user data may reach a template. */
+function e(mixed $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function t(string $key, array $params = []): string
+{
+    return Lang::get($key, $params);
+}
+
+function csrf_field(): string
+{
+    return Csrf::field();
+}
+
+function csrf_token(): string
+{
+    return Csrf::token();
+}
+
+function url(string $path = '/'): string
+{
+    return rtrim((string) Config::get('app.url', ''), '/') . '/' . ltrim($path, '/');
+}
+
+/** Asset URL with a version suffix so browsers pick up changes. */
+function asset(string $path): string
+{
+    $file = BASE_PATH . '/public/assets/' . ltrim($path, '/');
+    $v = is_file($file) ? filemtime($file) : 0;
+    return '/assets/' . ltrim($path, '/') . '?v=' . $v;
+}
+
+function render(string $template, array $data = [], int $status = 200): void
+{
+    http_response_code($status);
+    echo View::render($template, $data);
+}
+
+function json_response(array $data, int $status = 200): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+}
+
+/** Redirects only to local paths, so ?next=https://evil can never be used. */
+function redirect(string $path): never
+{
+    if (!str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '\\')) {
+        $path = '/';
+    }
+    header('Location: ' . $path, true, 303);
+    exit;
+}
+
+function number(int|float|null $n): string
+{
+    return number_format((float) ($n ?? 0), 0, ',', ' ');
+}

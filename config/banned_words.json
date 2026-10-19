@@ -1,0 +1,14 @@
+{
+    "bannedWords": [
+    "admin", "root", "password", "example", "moderator", "gamemaster", "haker",
+    "administrator", "superuser", "god", "test", "guest", "user", "support", 
+    "sysadmin", "owner", "manager", "operator", "developer", "null", "undefined", 
+    "true", "false", "master", "slave", "sudo", "hack", "security", 
+    "login", "system", "administrator", "rootuser", "exec", "command", "sql", 
+    "query", "select", "drop", "delete", "insert", "update", "shutdown", "restart"
+]
+,
+    "bannedSymbols": [
+    "@", "#", "$", "%", ".", "-", "❣️", "♡", " ", "\"", "'", "\\", "/", "!", "?", "^", "&", "*", "(", ")", "+", "=", "{", "}", "[", "]", "|", ";", ":", "<", ">", ",", "~", "`", "©", "®", "™", "°", "•", "€", "£", "¥", "₽", "₴", "¿", "¡", "±", "§", "¶", "÷", "×", "„", "“", "”", "‘", "’", "«", "»", "‹", "›"
+]
+}
