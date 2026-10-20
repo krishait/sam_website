@@ -65,7 +65,8 @@ final class UserAdmin
     // ---------- moderation (moderators + admins) ----------
 
     /** $hours = 0 -> permanent. */
-    public static function ban(array $u, int $hours, string $reason): void
+    /** @return list<array{name: string, server: int, status: string}> result per character in the game */
+    public static function ban(array $u, int $hours, string $reason): array
     {
         self::guardTarget($u);
         $until = $hours > 0 ? date('Y-m-d H:i:s', time() + $hours * 3600) : null;
@@ -74,32 +75,40 @@ final class UserAdmin
             $db->exec('DELETE FROM auth_tokens WHERE user_id = ?', [(int) $u['id']]);
         });
         Audit::banHistory($u, 'ban', $reason, 'account', $until, null);
-        Audit::log('ban', $u, ['until' => $until ?? 'permanent', 'reason' => $reason]);
+        $game = GameBans::apply($u, 'login', $until, $reason);
+        Audit::log('ban', $u, ['until' => $until ?? 'permanent', 'reason' => $reason, 'game' => $game]);
+        return $game;
     }
 
-    public static function unban(array $u): void
+    public static function unban(array $u): array
     {
         self::guardTarget($u);
         Db::get()->exec('UPDATE user SET ban = 0, ban_until = NULL WHERE id = ?', [(int) $u['id']]);
         Audit::banHistory($u, 'unban', null, 'account', null, null);
-        Audit::log('unban', $u);
+        $game = GameBans::lift($u, 'login');
+        Audit::log('unban', $u, ['game' => $game]);
+        return $game;
     }
 
-    public static function chatBan(array $u, int $hours, string $reason): void
+    public static function chatBan(array $u, int $hours, string $reason): array
     {
         self::guardTarget($u);
         $until = $hours > 0 ? date('Y-m-d H:i:s', time() + $hours * 3600) : null;
         Db::get()->exec('UPDATE user SET chatban = 1, chatban_until = ? WHERE id = ?', [$until, (int) $u['id']]);
         Audit::banHistory($u, 'chatban', $reason, 'chat', null, $until);
-        Audit::log('chatban', $u, ['until' => $until ?? 'permanent', 'reason' => $reason]);
+        $game = GameBans::apply($u, 'talk', $until, $reason);
+        Audit::log('chatban', $u, ['until' => $until ?? 'permanent', 'reason' => $reason, 'game' => $game]);
+        return $game;
     }
 
-    public static function chatUnban(array $u): void
+    public static function chatUnban(array $u): array
     {
         self::guardTarget($u);
         Db::get()->exec('UPDATE user SET chatban = 0, chatban_until = NULL WHERE id = ?', [(int) $u['id']]);
         Audit::banHistory($u, 'chatunban', null, 'chat', null, null);
-        Audit::log('chatunban', $u);
+        $game = GameBans::lift($u, 'talk');
+        Audit::log('chatunban', $u, ['game' => $game]);
+        return $game;
     }
 
     // ---------- admin only ----------

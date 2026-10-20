@@ -57,7 +57,9 @@ final class AdminController
         if ($u === null) {
             throw new HttpException(404);
         }
-        render('admin/user', ['title' => $u['username'], 'u' => $u, 'd' => UserAdmin::dossier($u), 'isAdmin' => $this->isAdmin()]);
+        render('admin/user', ['title' => $u['username'], 'u' => $u, 'd' => UserAdmin::dossier($u), 'isAdmin' => $this->isAdmin(),
+            // Asks the game servers only on request: one round trip per character and kind.
+            'gameBans' => $request->query('game') === '1' ? \Sam\Admin\GameBans::status($u) : null]);
     }
 
     public function userAction(Request $request, string $id): void
@@ -70,7 +72,7 @@ final class AdminController
         $hours = (int) $request->input('hours');
         $reason = mb_substr($request->input('reason'), 0, 255);
         try {
-            match ($op) {
+            $game = match ($op) {
                 'ban' => UserAdmin::ban($u, $hours, $reason),
                 'unban' => UserAdmin::unban($u),
                 'chatban' => UserAdmin::chatBan($u, $hours, $reason),
@@ -84,6 +86,9 @@ final class AdminController
                 default => throw new AccountException('admin_unknown'),
             };
             Session::flash('success', t('admin.done'));
+            if (in_array($op, ['ban', 'unban', 'chatban', 'chatunban'], true)) {
+                $this->flashGameBans(is_array($game) ? $game : []);
+            }
         } catch (AccountException $e) {
             Session::flash('error', t('account.err_' . $e->getMessage()));
         } catch (BalanceException $e) {
@@ -276,6 +281,18 @@ final class AdminController
     public function audit(Request $request): void
     {
         render('admin/audit', ['title' => t('admin.audit'), 'rows' => Audit::recent(300)]);
+    }
+
+    /** One line about the game side of a ban: how many characters got it, which servers did not answer. */
+    private function flashGameBans(array $game): void
+    {
+        if ($game === []) {
+            Session::flash('warn', t('admin.game_ban_none'));
+            return;
+        }
+        $ok = array_filter($game, static fn ($g) => $g['status'] === Iweb::OK);
+        $failed = array_map(static fn ($g) => $g['name'] . ' (' . $g['status'] . ')', array_filter($game, static fn ($g) => $g['status'] !== Iweb::OK));
+        Session::flash($failed ? 'error' : 'success', t('admin.game_ban_result', ['ok' => count($ok), 'total' => count($game)]) . ($failed ? ' ' . t('admin.game_ban_failed', ['list' => implode(', ', $failed)]) : ''));
     }
 
     /** An unexpected error in an admin action: logged, and shown to the admin instead of a bare 500 page. */

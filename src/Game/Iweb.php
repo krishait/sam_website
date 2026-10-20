@@ -98,6 +98,55 @@ final class Iweb
         return self::send($clusterId, $xml);
     }
 
+    /** Ban kinds of the game server: chat (AddForbidTalk) and character login (AddForbidLogin). */
+    public const BAN_COMMANDS = ['talk' => ['AddForbidTalk', 'DelForbidTalk', 'GetRoleForbidChat'], 'login' => ['AddForbidLogin', 'DelForbidLogin', 'GetRoleForbidLogin']];
+    public const BAN_MAX_SECONDS = 315_360_000; // "forever" = 10 years
+
+    /**
+     * Bans one character in the game (stored by the game server, applied at once, lifted by itself after $seconds).
+     * @return array{status: string, raw: string}
+     */
+    public static function banRole(int $clusterId, string $roleId, string $kind, int $seconds, string $reason): array
+    {
+        if (!preg_match('/^\d{1,20}$/', $roleId) || !isset(self::BAN_COMMANDS[$kind]) || $seconds < 1 || $seconds > self::BAN_MAX_SECONDS) {
+            throw new \InvalidArgumentException('Bad ban request');
+        }
+        return self::send($clusterId, self::command(self::BAN_COMMANDS[$kind][0], [
+            'roleid' => $roleId,
+            'forbidtime' => (string) $seconds,
+            'desc' => mb_substr($reason !== '' ? $reason : '-', 0, 100),
+            'notifytouser' => '1',
+        ]));
+    }
+
+    /** @return array{status: string, raw: string} */
+    public static function unbanRole(int $clusterId, string $roleId, string $kind): array
+    {
+        if (!preg_match('/^\d{1,20}$/', $roleId) || !isset(self::BAN_COMMANDS[$kind])) {
+            throw new \InvalidArgumentException('Bad ban request');
+        }
+        return self::send($clusterId, self::command(self::BAN_COMMANDS[$kind][1], ['roleid' => $roleId]));
+    }
+
+    /**
+     * Ban state of a character in the game. active=null when the server could not be asked.
+     * @return array{active: ?bool, minutes_left: ?int, reason: string, status: string}
+     */
+    public static function roleBan(int $clusterId, string $roleId, string $kind): array
+    {
+        if (!preg_match('/^\d{1,20}$/', $roleId) || !isset(self::BAN_COMMANDS[$kind])) {
+            throw new \InvalidArgumentException('Bad ban request');
+        }
+        $r = self::send($clusterId, self::command(self::BAN_COMMANDS[$kind][2], ['roleid' => $roleId]));
+        if ($r['status'] === self::OK) {
+            preg_match('/lasttime="(\d+)"/', $r['raw'], $left);
+            preg_match('/desc="([^"]*)"/', $r['raw'], $desc);
+            return ['active' => true, 'minutes_left' => isset($left[1]) ? (int) $left[1] : null, 'reason' => html_entity_decode($desc[1] ?? '', ENT_QUOTES | ENT_XML1, 'UTF-8'), 'status' => $r['status']];
+        }
+        // A "no record" answer (未找到相关记录) means: not banned.
+        return ['active' => $r['status'] === self::REJECTED ? false : null, 'minutes_left' => null, 'reason' => '', 'status' => $r['status']];
+    }
+
     /** Builds <root cmd_data="..." a="..."></root> with every value escaped. */
     public static function command(string $cmd, array $attributes): string
     {

@@ -82,6 +82,7 @@ If the site is behind Cloudflare or another proxy, set `app.trusted_proxy` to it
 ```
 */5 * * * *  php /www/wwwroot/sam_v3/cron/giveaway.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
 * * * * *    php /www/wwwroot/sam_v3/cron/mass_mail.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
+*/10 * * * * php /www/wwwroot/sam_v3/cron/game_bans.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
 ```
 
 Remove the old public `sam/cron_apply_bonus.php` from the web root (anyone can trigger it today) and run it

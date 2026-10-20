@@ -22,6 +22,7 @@ if (!$server) {
 echo "Fake IWEB listening on 127.0.0.1:$port\n";
 
 $letters = [];
+$bans = [];
 while ($conn = @stream_socket_accept($server, -1)) {
     $head = fread($conn, 4);
     if (strlen($head) !== 4) {
@@ -44,7 +45,23 @@ while ($conn = @stream_socket_accept($server, -1)) {
     $player = $attrs['playerid'] ?? '';
     $letters[$player] = ($letters[$player] ?? 0) + 1;
 
-    if ($doc === false) {
+    $cmd = $attrs['cmd_data'] ?? '';
+    // Bans, answered like the real server (checked on the Test server): forbidtime in seconds, lasttime in minutes.
+    $banKind = ['AddForbidTalk' => 't', 'DelForbidTalk' => 't', 'GetRoleForbidChat' => 't', 'AddForbidLogin' => 'l', 'DelForbidLogin' => 'l', 'GetRoleForbidLogin' => 'l'][$cmd] ?? null;
+    if ($banKind !== null) {
+        $key = $banKind . ($attrs['roleid'] ?? '');
+        if (str_starts_with($cmd, 'Add')) {
+            $bans[$key] = ['until' => time() + (int) ($attrs['forbidtime'] ?? 0), 'desc' => $attrs['desc'] ?? ''];
+            $reply = '<cmd_command cmd_data="' . $cmd . '" return="true" />';
+        } elseif (str_starts_with($cmd, 'Del')) {
+            unset($bans[$key]);
+            $reply = '<cmd_command cmd_data="' . $cmd . '" return="true" />';
+        } elseif (isset($bans[$key]) && $bans[$key]['until'] > time()) {
+            $reply = '<cmd_command cmd_data="' . $cmd . '" return="true" begintime="' . date('Y-m-d H:i:s') . '" lasttime="' . intdiv($bans[$key]['until'] - time(), 60) . '" desc="' . htmlspecialchars($bans[$key]['desc'], ENT_QUOTES | ENT_XML1) . '"/>';
+        } else {
+            $reply = '<cmd_command cmd_data="' . $cmd . '" return="false" desc="未找到相关记录" />';
+        }
+    } elseif ($doc === false) {
         $reply = '<cmd_command cmd_data="?" return="false" desc="bad xml" />';
     } elseif (str_ends_with($player, '666')) {
         $reply = '<cmd_command cmd_data="MailToPlayer" return="false" desc="no such player" />';

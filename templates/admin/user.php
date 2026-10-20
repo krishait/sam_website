@@ -47,6 +47,30 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
             <?php endif; ?>
             <p class="field__hint"><?= e(t('admin.hours_hint')) ?></p>
             <?php if ($u['message']): ?><p class="muted"><?= e(t('admin.last_reason')) ?>: <?= e($u['message']) ?></p><?php endif; ?>
+            <p class="field__hint"><?= e(t('admin.game_ban_hint')) ?></p>
+            <p><a class="btn btn--ghost btn--sm" href="/admin/users/<?= (int) $u['id'] ?>?game=1#game-bans"><?= e(t('admin.game_ban_check')) ?></a></p>
+            <?php if ($gameBans !== null): ?>
+                <div id="game-bans">
+                    <?php if (!$gameBans): ?>
+                        <p class="muted"><?= e(t('admin.game_ban_none')) ?></p>
+                    <?php else: ?>
+                        <table class="table table--compact">
+                            <thead><tr><th><?= e(t('rating.name')) ?></th><th><?= e(t('promo.server')) ?></th><th><?= e(t('admin.game_ban_login')) ?></th><th><?= e(t('admin.game_ban_chat')) ?></th></tr></thead>
+                            <tbody>
+                            <?php
+                            $state = static fn (array $s): string => match ($s['active']) {
+                                true => '⛔ ' . (($s['minutes_left'] ?? 0) > 2_000_000 ? t('admin.forever') : t('admin.game_ban_left', ['m' => $s['minutes_left'] ?? '?'])) . ($s['reason'] !== '' ? ' · ' . $s['reason'] : ''),
+                                false => '—',
+                                null => '? ' . $s['status'],
+                            };
+                            foreach ($gameBans as $g): ?>
+                                <tr><td><?= e($g['name']) ?> <small class="muted"><?= e($g['id']) ?></small></td><td><?= e((string) (\Sam\Core\Config::get('servers.' . $g['server']) ?? $g['server'])) ?></td><td><?= e($state($g['login'])) ?></td><td><?= e($state($g['talk'])) ?></td></tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
         </section>
 
         <section class="card admin-box">

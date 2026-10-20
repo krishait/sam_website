@@ -734,4 +734,12 @@ return [
     'admin.action_failed' => 'The action failed with an internal error (written to the error log): :error',
     'admin.unwritable' => 'The site cannot write to: :dirs. The admin audit log and item names are not saved. Fix it on the server with:',
     'admin.item_pick_hint' => 'Item name or ID…',
+    'admin.game_ban_result' => 'In game: applied to :ok of :total characters.',
+    'admin.game_ban_failed' => 'Failed: :list — check that the server is running and repeat (or wait: cron repeats the ban itself).',
+    'admin.game_ban_none' => 'The account has no characters on servers the site can send commands to — nothing changed in the game.',
+    'admin.game_ban_hint' => 'An account ban blocks the site and game login and puts a login ban on every character on the game server. A chat ban is put on every character in the game. Characters created after the ban get it automatically (cron every 10 min).',
+    'admin.game_ban_check' => 'Check bans in game',
+    'admin.game_ban_login' => 'Login',
+    'admin.game_ban_chat' => 'Chat',
+    'admin.game_ban_left' => ':m min left',
 ];
