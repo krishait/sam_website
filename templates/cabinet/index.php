@@ -230,39 +230,8 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
         </section>
     <?php endif; ?>
 
-    <section class="section">
-        <h2 class="section__title"><?= e(t('cabinet.characters')) ?></h2>
-        <?php if (!$characters): ?>
-            <div class="empty card">
-                <p><?= e(t('cabinet.no_characters')) ?></p>
-            </div>
-        <?php else: ?>
-            <div class="char-grid">
-                <?php foreach ($characters as $c):
-                    $last = CharacterRepo::lastLogin($c['LastLoginTime']);
-                    $name = $c['HostPlayerName'] ?: ($c['CharacterName'] ?: '—');
-                    $level = $c['HostPlayerLevel'] ?: ($c['Level'] ?: '—');
-                ?>
-                    <article class="char card">
-                        <header class="char__head">
-                            <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $name, 0, 1))) ?></span>
-                            <div>
-                                <h3 class="char__name"><?= e($name) ?></h3>
-                                <p class="char__server"><?= e($c['ServerName'] ?: $serverName((int) $c['ServerClusterId'])) ?></p>
-                            </div>
-                        </header>
-                        <dl class="char__stats">
-                            <div><dt><?= e(t('cabinet.level')) ?></dt><dd><?= e($level) ?></dd></div>
-                            <div><dt><?= e(t('cabinet.power')) ?></dt><dd><?= e(number((int) $c['HostPlayerFightPower'])) ?></dd></div>
-                            <div><dt><?= e(t('cabinet.last_seen')) ?></dt><dd><?= $last ? e(date('d.m.Y H:i', $last)) : '—' ?></dd></div>
-                        </dl>
-                        <?php if (!empty($c['GameWorldInstInfoName'])): ?>
-                            <p class="char__where"><?= e(t('cabinet.location')) ?>: <?= e($c['GameWorldInstInfoName']) ?></p>
-                        <?php endif; ?>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
+    <section class="section" id="characters" data-char-section>
+        <?= \Sam\Core\View::partial('cabinet_characters', ['characters' => $characters]) ?>
     </section>
 
     <section class="section">

@@ -104,6 +104,41 @@
         });
     });
 
+    // Cabinet characters: refreshed from the game servers in the background (the page itself never waits for them)
+    const charSection = document.querySelector('[data-char-section]');
+    if (charSection) {
+        const syncChars = async (auto) => {
+            const form = charSection.querySelector('[data-char-sync]');
+            if (!form) return;
+            const btn = form.querySelector('button');
+            const body = new FormData(form);
+            if (auto) body.append('auto', '1');
+            btn.disabled = true;
+            btn.classList.add('is-busy');
+            try {
+                const r = await fetch(form.action, { method: 'POST', body, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                const data = r.ok ? await r.json() : null;
+                if (data && data.html) {
+                    charSection.innerHTML = data.html;
+                    wire();
+                }
+                const status = charSection.querySelector('[data-char-status]');
+                if (data && data.message && status) { status.textContent = data.message; status.hidden = false; }
+            } finally {
+                const b = charSection.querySelector('[data-char-sync] button');
+                if (b) { b.disabled = false; b.classList.remove('is-busy'); }
+            }
+        };
+        const wire = () => {
+            charSection.querySelector('[data-char-sync]')?.addEventListener('submit', (e) => { e.preventDefault(); syncChars(false); });
+            charSection.querySelectorAll('form[data-confirm]').forEach((f) => f.addEventListener('submit', (e) => {
+                if (!window.confirm(f.dataset.confirm)) e.preventDefault();
+            }));
+        };
+        charSection.querySelector('[data-char-sync]')?.addEventListener('submit', (e) => { e.preventDefault(); syncChars(false); });
+        syncChars(true);
+    }
+
     // Copy a promo code
     document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✔'; } catch { /* no clipboard: the code is visible anyway */ }

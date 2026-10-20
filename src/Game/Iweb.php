@@ -98,6 +98,47 @@ final class Iweb
         return self::send($clusterId, $xml);
     }
 
+    /**
+     * Characters of a game account (read-only). The reply lists "角色ID:<id> 角色名称:<name> 角色等级:<level>" lines.
+     * @return list<array{id: string, name: string, level: int}>|null null when the server could not be asked
+     */
+    public static function accountCharacters(int $clusterId, string $accountId): ?array
+    {
+        if (!preg_match('/^[\w\-]{1,64}$/', $accountId)) {
+            throw new \InvalidArgumentException('Bad account id');
+        }
+        $r = self::send($clusterId, self::command('GetAccCharList', ['account_id' => $accountId]));
+        if ($r['status'] !== self::OK) {
+            // No list (no characters on this server, or an error): "unknown", so nothing is removed on the site.
+            return null;
+        }
+        preg_match('/desc="([^"]*)"/', $r['raw'], $m);
+        $desc = html_entity_decode($m[1] ?? '', ENT_QUOTES | ENT_XML1, 'UTF-8');
+        preg_match_all('/角色ID:(\d+)\s+角色名称:(.*?)\s+角色等级:(\d+)/u', $desc, $rows, PREG_SET_ORDER);
+        return array_map(static fn ($row) => ['id' => $row[1], 'name' => trim($row[2]), 'level' => (int) $row[3]], $rows);
+    }
+
+    /**
+     * One character by id (read-only): accountid, name, level, sex, profession, isdel, lastlogintime, ...
+     * @return array<string, string>|null null when unknown or the server could not be asked
+     */
+    public static function character(int $clusterId, string $charId): ?array
+    {
+        if (!preg_match('/^\d{1,20}$/', $charId)) {
+            throw new \InvalidArgumentException('Bad character id');
+        }
+        $r = self::send($clusterId, self::command('GetChar', ['charid' => $charId]));
+        if ($r['status'] !== self::OK) {
+            return null;
+        }
+        preg_match_all('/(\w+)\s*=\s*"([^"]*)"/u', $r['raw'], $m, PREG_SET_ORDER);
+        $out = [];
+        foreach ($m as [, $k, $v]) {
+            $out[$k] = html_entity_decode($v, ENT_QUOTES | ENT_XML1, 'UTF-8');
+        }
+        return isset($out['accountid']) ? $out : null;
+    }
+
     /** Ban kinds of the game server: chat (AddForbidTalk) and character login (AddForbidLogin). */
     public const BAN_COMMANDS = ['talk' => ['AddForbidTalk', 'DelForbidTalk', 'GetRoleForbidChat'], 'login' => ['AddForbidLogin', 'DelForbidLogin', 'GetRoleForbidLogin']];
     public const BAN_MAX_SECONDS = 315_360_000; // "forever" = 10 years

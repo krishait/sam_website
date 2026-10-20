@@ -1,0 +1,67 @@
+<?php
+use Sam\Core\Config;
+use Sam\Domain\CharacterSync;
+use Sam\Repo\CharacterRepo;
+
+$serverNames = Config::get('servers', []);
+$syncServers = CharacterSync::servers();
+?>
+<div class="section__head">
+    <h2 class="section__title"><?= e(t('cabinet.characters')) ?></h2>
+    <form method="post" action="/cabinet/characters/sync" class="inline-form" data-char-sync>
+        <?= csrf_field() ?>
+        <button type="submit" class="btn btn--ghost btn--sm" title="<?= e(t('chars.sync_hint')) ?>">&#8635; <?= e(t('chars.sync')) ?></button>
+    </form>
+</div>
+<p class="muted chars__status" data-char-status hidden></p>
+<?php if (!$characters): ?>
+    <div class="empty card">
+        <p><?= e(t('cabinet.no_characters')) ?></p>
+    </div>
+<?php else: ?>
+    <div class="char-grid">
+        <?php foreach ($characters as $c):
+            $last = CharacterRepo::lastLogin($c['LastLoginTime']);
+            $name = $c['HostPlayerName'] ?: ($c['CharacterName'] ?: '—');
+            $level = $c['HostPlayerLevel'] ?: ($c['Level'] ?: '—');
+            $cluster = (int) $c['ServerClusterId'];
+        ?>
+            <article class="char card">
+                <header class="char__head">
+                    <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $name, 0, 1))) ?></span>
+                    <div>
+                        <h3 class="char__name"><?= e($name) ?></h3>
+                        <p class="char__server"><?= e($c['ServerName'] ?: ($serverNames[$cluster] ?? t('cabinet.server_n', ['n' => $cluster]))) ?> · ID <?= e((string) $c['CharacterId']) ?></p>
+                    </div>
+                    <form method="post" action="/cabinet/characters/remove" class="inline-form char__remove" data-confirm="<?= e(t('chars.remove_confirm', ['name' => $name])) ?>">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="server" value="<?= $cluster ?>"><input type="hidden" name="char" value="<?= e((string) $c['CharacterId']) ?>">
+                        <button type="submit" class="msg__del-btn" title="<?= e(t('chars.remove')) ?>" aria-label="<?= e(t('chars.remove')) ?>">&times;</button>
+                    </form>
+                </header>
+                <dl class="char__stats">
+                    <div><dt><?= e(t('cabinet.level')) ?></dt><dd><?= e($level) ?></dd></div>
+                    <div><dt><?= e(t('cabinet.power')) ?></dt><dd><?= (int) $c['HostPlayerFightPower'] > 0 ? e(number((int) $c['HostPlayerFightPower'])) : '—' ?></dd></div>
+                    <div><dt><?= e(t('cabinet.last_seen')) ?></dt><dd><?= $last ? e(date('d.m.Y H:i', $last)) : '—' ?></dd></div>
+                </dl>
+                <?php if (!empty($c['GameWorldInstInfoName'])): ?>
+                    <p class="char__where"><?= e(t('cabinet.location')) ?>: <?= e($c['GameWorldInstInfoName']) ?></p>
+                <?php endif; ?>
+            </article>
+        <?php endforeach; ?>
+    </div>
+<?php endif; ?>
+<?php if ($syncServers): ?>
+    <details class="chars__add">
+        <summary><?= e(t('chars.add_title')) ?></summary>
+        <form method="post" action="/cabinet/characters/add" class="form--inline">
+            <?= csrf_field() ?>
+            <select class="input input--select" name="server" aria-label="<?= e(t('promo.server')) ?>">
+                <?php foreach ($syncServers as $id => $sname): ?><option value="<?= (int) $id ?>"><?= e($sname) ?></option><?php endforeach; ?>
+            </select>
+            <input class="input" name="char" required pattern="[0-9]{1,20}" inputmode="numeric" placeholder="<?= e(t('chars.id_placeholder')) ?>">
+            <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('chars.add')) ?></button>
+        </form>
+        <p class="field__hint"><?= e(t('chars.add_hint')) ?></p>
+    </details>
+<?php endif; ?>

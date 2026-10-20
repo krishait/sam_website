@@ -5,7 +5,12 @@ namespace Sam\Controller;
 
 use Sam\Auth\Auth;
 use Sam\Core\Request;
+use Sam\Core\Session;
+use Sam\Core\View;
+use Sam\Domain\AccountException;
+use Sam\Domain\CharacterSync;
 use Sam\Domain\Vip;
+use Sam\Security\RateLimiter;
 use Sam\Repo\BalanceRepo;
 use Sam\Repo\CaseRepo;
 use Sam\Repo\CharacterRepo;
@@ -41,5 +46,66 @@ final class CabinetController
             'vip' => $vip,
             'logins' => UserRepo::recentLogins($id, 5),
         ]);
+    }
+
+    // ---------- characters (refreshed from the game servers, read-only) ----------
+
+    /** POST, auto=1 from the page itself (at most every 10 min) or the Refresh button (at most once a minute). */
+    public function syncCharacters(Request $request): void
+    {
+        $user = Auth::user();
+        $auto = $request->input('auto') === '1';
+        $result = null;
+        try {
+            if ($auto) {
+                $result = CharacterSync::syncIfDue($user);
+            } else {
+                $limiter = new RateLimiter(1, 1);
+                $key = 'csyncm:' . (int) $user['id'];
+                if (!$limiter->tooMany($key)) {
+                    $limiter->hit($key);
+                    $result = CharacterSync::syncAccount($user);
+                }
+            }
+        } catch (\Throwable $e) {
+            \Sam\Core\ErrorHandler::log($e);
+        }
+        $changes = $result === null ? 0 : $result['added'] + $result['removed'];
+        $message = $result === null ? ($auto ? '' : t('chars.sync_wait'))
+            : ($result['servers'] === 0 ? ($auto ? '' : t('chars.sync_none'))
+                : ($auto && $changes === 0 ? '' : t('chars.sync_done', ['a' => $result['added'], 'u' => $result['updated'], 'r' => $result['removed']])));
+        if ($request->wantsJson()) {
+            $changed = $result !== null && ($result['added'] + $result['removed'] + $result['updated']) > 0;
+            json_response([
+                'ok' => true,
+                'message' => $message,
+                'html' => $changed || !$auto ? View::partial('cabinet_characters', ['characters' => CharacterRepo::forAccount((string) $user['userId'])]) : null,
+            ]);
+            return;
+        }
+        if ($message !== '') {
+            Session::flash($result === null || $result['servers'] === 0 ? 'warn' : 'success', $message);
+        }
+        redirect('/cabinet#characters');
+    }
+
+    public function addCharacter(Request $request): void
+    {
+        try {
+            $name = CharacterSync::addById(Auth::user(), (int) $request->input('server'), trim($request->input('char')));
+            Session::flash('success', t('chars.added', ['name' => $name]));
+        } catch (AccountException $e) {
+            Session::flash('error', t('account.err_' . $e->getMessage()));
+        } catch (\InvalidArgumentException) {
+            Session::flash('error', t('account.err_char_bad'));
+        }
+        redirect('/cabinet#characters');
+    }
+
+    public function removeCharacter(Request $request): void
+    {
+        $ok = CharacterSync::remove(Auth::user(), (int) $request->input('server'), trim($request->input('char')));
+        Session::flash($ok ? 'success' : 'error', $ok ? t('chars.removed') : t('account.err_char_bad'));
+        redirect('/cabinet#characters');
     }
 }

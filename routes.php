@@ -56,6 +56,9 @@ return static function (Router $r): void {
     $r->post('/cabinet/resend-verification', [AuthController::class, 'resendVerification'], ['auth']);
     $r->post('/cabinet/cases/{type}', [CaseController::class, 'open'], ['auth']);
     $r->post('/cabinet/bonus-server', [CaseController::class, 'selectServer'], ['auth']);
+    $r->post('/cabinet/characters/sync', [CabinetController::class, 'syncCharacters'], ['auth']);
+    $r->post('/cabinet/characters/add', [CabinetController::class, 'addCharacter'], ['auth']);
+    $r->post('/cabinet/characters/remove', [CabinetController::class, 'removeCharacter'], ['auth']);
 
     $r->get('/shop', [ShopController::class, 'index'], ['auth']);
     $r->get('/shop/item/{id}', [ShopController::class, 'item'], ['auth']);
