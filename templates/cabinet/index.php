@@ -214,7 +214,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
                             <code class="promo-card__code"><?= e($p['card_num']) ?></code>
                             <button type="button" class="btn btn--ghost btn--sm" data-copy="<?= e($p['card_num']) ?>" title="<?= e(t('promo.copy')) ?>">&#128203;</button>
                         </div>
-                        <p class="promo-card__title"><?= e($p['title']) ?></p>
+                        <p class="promo-card__title"><?= e($p['title']) ?><?php if (!empty($p['personal'])): ?> <span class="badge badge--vip"><?= e(t('promo.personal')) ?></span><?php endif; ?></p>
                         <?php if ($item): ?>
                             <p class="promo-card__item rarity--<?= e($item['rarity']) ?>"><span class="item__icon item__icon--sm"><img src="<?= e($item['icon']) ?>" alt="" width="32" height="32" loading="lazy"></span> <?= e($item['name']) ?> &times;<?= (int) $p['item_num'] ?></p>
                         <?php endif; ?>

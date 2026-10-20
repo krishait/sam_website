@@ -884,4 +884,5 @@ return [
     'account.err_char_not_found' => 'The game server did not find this character (or did not answer).',
     'account.err_char_not_yours' => 'This character belongs to another account.',
     'account.err_char_deleted' => 'This character is deleted in the game.',
+    'promo.personal' => 'your bonus',
 ];

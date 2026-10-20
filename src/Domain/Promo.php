@@ -180,13 +180,43 @@ final class Promo
     }
 
     /**
-     * Codes this player can still activate, for the cabinet: public ones only (never BNS- personal codes:
-     * gift_code does not record whom they were given to), not expired, uses left, matching server/character/account,
-     * and not used up by this account.
+     * The player's own unused BNS- codes. The FunPay bot names them BNS-<FunPay order id>; the order is the player's
+     * when they credited it on the site (payments: action funpay_claim, order_id). gift_code itself has no owner.
+     * @return list<array<string, mixed>>
+     */
+    public static function personalFor(array $user): array
+    {
+        $orders = Db::get()->all(
+            "SELECT DISTINCT TRIM(LEADING '#' FROM order_id) AS o FROM payments WHERE user_id = ? AND action = 'funpay_claim' AND order_id <> '' LIMIT 500",
+            [(int) $user['id']]
+        );
+        $codes = array_values(array_filter(array_map(
+            static fn ($r) => preg_match('/^[A-Z0-9]{4,20}$/', (string) $r['o']) ? self::PERSONAL_PREFIX . $r['o'] : null,
+            $orders
+        )));
+        if ($codes === []) {
+            return [];
+        }
+        $in = implode(',', array_fill(0, count($codes), '?'));
+        return self::db()->all(
+            "SELECT * FROM gift_code WHERE card_num IN ($in) AND used_count < used_max AND (time_expired = 0 OR time_expired > ?) ORDER BY create_date DESC",
+            [...$codes, time()]
+        );
+    }
+
+    /**
+     * Codes this player can still activate, for the cabinet: their own BNS- codes (see personalFor) and public ones
+     * that are not expired, have uses left, match server/character/account and are not used up by this account.
      * @param list<array{CharacterId: mixed, ServerClusterId: mixed}> $characters
      * @return list<array<string, mixed>>
      */
     public static function availableFor(array $user, array $characters): array
+    {
+        return [...array_map(static fn ($g) => $g + ['personal' => true], self::personalFor($user)), ...self::publicFor($user, $characters)];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function publicFor(array $user, array $characters): array
     {
         $roles = array_map(static fn ($c) => (string) $c['CharacterId'], $characters);
         $servers = array_values(array_unique(array_map(static fn ($c) => (int) $c['ServerClusterId'], $characters)));

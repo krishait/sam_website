@@ -884,4 +884,5 @@ return [
     'account.err_char_not_found' => 'Игровой сервер не нашёл такого персонажа (или не ответил).',
     'account.err_char_not_yours' => 'Этот персонаж принадлежит другому аккаунту.',
     'account.err_char_deleted' => 'Этот персонаж удалён в игре.',
+    'promo.personal' => 'твой бонус',
 ];
