@@ -8,7 +8,7 @@ return [
         'debug' => false,                     // true only on a local machine
         'timezone' => 'Europe/Kyiv',
         'default_lang' => 'uk',
-        'langs' => ['uk', 'en'],
+        'langs' => ['uk', 'en', 'ru'],
         'trusted_proxy' => null,              // IP of a reverse proxy (Cloudflare/nginx), if any
     ],
 

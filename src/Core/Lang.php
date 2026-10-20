@@ -68,8 +68,8 @@ final class Lang
     {
         foreach (explode(',', $header) as $part) {
             $code = strtolower(substr(trim($part), 0, 2));
-            if ($code === 'ru') {
-                $code = 'uk';
+            if ($code === 'ru' && !in_array('ru', $supported, true)) {
+                $code = 'uk'; // sites configured without Russian
             }
             if (in_array($code, $supported, true)) {
                 return $code;
