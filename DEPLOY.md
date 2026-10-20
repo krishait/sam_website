@@ -129,3 +129,15 @@ so nothing has to be migrated back.
 - Old-site profile photos are read from `/www/wwwroot/sam/uploads` (`legacy.site_dir`). If anti-XSS (open_basedir) is on,
   add that folder in the site's `.user.ini` (`open_basedir=/www/wwwroot/sam_v3/:/www/wwwroot/sam/uploads/:/tmp/`),
   otherwise those users see the default picture.
+
+## Game item list (admin item search)
+
+`data/game_items.json` is built from the game's `data_base.bytes` (client and server have the same file).
+After a client/server data update, rebuild it on any machine with PHP and upload `data/game_items.json`:
+
+```
+php bin/build_game_items.php <client>/Assets/bundleresources/data/data_base.bytes <client>/Assets/bundleresources/data/data_path.bytes <client>/Assets/bundleresources/data --items-txt=items.txt
+```
+
+Names come from `en_/ru_/zhcn_data_name_essence.bytes` (the game has no Ukrainian names). `--items-txt` also writes
+the old site's `adm/items.txt` in its format (id, Russian name, icon file).

@@ -973,3 +973,26 @@ body {
 .icon-grid__btn.is-active { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(226, 181, 90, .35); }
 .icon-grid__btn[hidden] { display: none; }
 .product__desc { white-space: pre-line; }
+
+/* ---------- Admin: send to a character ---------- */
+.send-form { gap: 18px; }
+.send-block { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 16px; margin: 0; display: grid; gap: 12px; background: rgba(0, 0, 0, .15); }
+.send-pick { position: relative; display: grid; gap: 8px; }
+.send-pick .form--inline .input--select { flex: 0 0 auto; }
+.pick-list { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; margin: 4px 0 0; padding: 4px; list-style: none; max-height: 340px; overflow-y: auto; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-2); box-shadow: var(--shadow); }
+.pick-list__btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.pick-list__btn:hover, .pick-list__btn:focus-visible { background: rgba(226, 181, 90, .1); }
+.pick-list__item .item__name { flex: 1; min-height: 0; -webkit-line-clamp: 1; }
+.pick-list__empty { padding: 8px 10px; }
+.item__icon--sm { width: 44px; height: 44px; flex: none; border-width: 1px; border-radius: 9px; }
+.item__icon--sm img { width: 36px; height: 36px; }
+.send-target { margin: 0; padding: 10px 14px; border-radius: 10px; background: rgba(95, 208, 141, .08); border: 1px solid rgba(95, 208, 141, .35); color: #bff0d2; }
+.send-items { display: grid; gap: 8px; }
+.send-item { display: grid; grid-template-columns: auto 1fr 130px 110px auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0, 0, 0, .2); }
+.send-item__name { font-weight: 600; color: color-mix(in srgb, var(--r, var(--text)) 70%, #fff); word-break: break-word; }
+.send-item__field { display: grid; gap: 2px; }
+.send-item__field .input { padding: 8px 10px; }
+@media (max-width: 720px) {
+    .send-item { grid-template-columns: auto 1fr auto; }
+    .send-item__field { grid-column: span 1; }
+}

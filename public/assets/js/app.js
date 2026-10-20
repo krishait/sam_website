@@ -352,6 +352,128 @@
         if (head) head.className = `product__head rarity--${raritySelect.value}`;
     });
 
+    // Admin: send to a character (search characters and game items; the plain fields work without JS)
+    const sendForm = document.querySelector('[data-send-form]');
+    if (sendForm) {
+        const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+        const getJson = async (url) => {
+            const r = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            return r.ok ? r.json() : {};
+        };
+        const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+
+        // Character
+        const charSearch = sendForm.querySelector('[data-char-search]');
+        const charServer = sendForm.querySelector('[data-char-server]');
+        const charList = sendForm.querySelector('[data-char-results]');
+        const charId = sendForm.querySelector('[data-char-id]');
+        const charLabel = sendForm.querySelector('[data-char-label]');
+        const findChars = debounce(async () => {
+            const q = charSearch.value.trim();
+            charList.textContent = '';
+            if (q.length < 2) { charList.hidden = true; return; }
+            const data = await getJson(`/admin/characters?q=${encodeURIComponent(q)}&server=${charServer.value}`);
+            (data.characters || []).forEach((c) => {
+                const li = el('li');
+                const b = el('button', 'pick-list__btn');
+                b.type = 'button';
+                b.append(el('strong', '', c.name), el('span', 'muted', ` · ${c.level} · ${c.server}${c.account ? ' · @' + c.account : ''} · ${c.id}`));
+                b.addEventListener('click', () => {
+                    charId.value = c.id;
+                    charLabel.textContent = '';
+                    charLabel.append(el('strong', '', c.name), document.createTextNode(` · ${c.level} · ${c.server}${c.account ? ' · @' + c.account : ''}`));
+                    charLabel.hidden = false;
+                    charList.hidden = true;
+                });
+                li.append(b);
+                charList.append(li);
+            });
+            if (!charList.children.length) charList.append(el('li', 'muted pick-list__empty', '—'));
+            charList.hidden = false;
+        });
+        charSearch.addEventListener('input', findChars);
+        charServer.addEventListener('change', findChars);
+        charId.addEventListener('input', () => { charLabel.hidden = true; });
+
+        // Items
+        const rows = sendForm.querySelector('[data-item-rows]');
+        const tpl = document.querySelector('[data-item-row-template]');
+        const itemSearch = sendForm.querySelector('[data-item-search]');
+        const itemList = sendForm.querySelector('[data-item-results]');
+        const maxRows = 10;
+        const renumber = () => {
+            [...rows.querySelectorAll('[data-item-row]')].forEach((r, i) => {
+                r.querySelector('[data-row-id]').name = `items[${i}][id]`;
+                r.querySelector('[data-row-count]').name = `items[${i}][count]`;
+            });
+        };
+        const fillRow = (row, it) => {
+            row.className = `send-item rarity--${it ? it.rarity : 'common'}`;
+            row.querySelector('[data-row-icon]').src = it ? it.icon : '/assets/items/default.png';
+            row.querySelector('[data-row-name]').textContent = it ? `${it.name} (${it.stack > 1 ? '×' + it.stack : '1'})` : '—';
+            if (it) row.querySelector('[data-row-id]').value = it.id;
+        };
+        const wireRow = (row) => {
+            row.querySelector('[data-row-remove]').addEventListener('click', () => {
+                if (rows.querySelectorAll('[data-item-row]').length > 1) row.remove();
+                else { row.querySelector('[data-row-id]').value = ''; row.querySelector('[data-row-count]').value = 1; fillRow(row, null); }
+                renumber();
+            });
+            const idInput = row.querySelector('[data-row-id]');
+            idInput.addEventListener('change', async () => {
+                const id = idInput.value.trim();
+                if (!/^\d{1,10}$/.test(id)) { fillRow(row, null); return; }
+                const data = await getJson(`/admin/game-items?q=${id}`);
+                const it = (data.items || []).find((x) => String(x.id) === id);
+                fillRow(row, it || null);
+                if (!it) row.querySelector('[data-row-name]').textContent = '?';
+            });
+        };
+        rows.querySelectorAll('[data-item-row]').forEach(wireRow);
+        const addItem = (it) => {
+            let row = [...rows.querySelectorAll('[data-item-row]')].find((r) => r.querySelector('[data-row-id]').value.trim() === '');
+            if (!row) {
+                if (rows.querySelectorAll('[data-item-row]').length >= maxRows) return;
+                row = tpl.content.firstElementChild.cloneNode(true);
+                rows.append(row);
+                wireRow(row);
+            }
+            fillRow(row, it);
+            renumber();
+            row.querySelector('[data-row-count]').focus();
+        };
+        const findItems = debounce(async () => {
+            const q = itemSearch.value.trim();
+            itemList.textContent = '';
+            if (q.length < 2 && !/^\d+$/.test(q)) { itemList.hidden = true; return; }
+            const data = await getJson(`/admin/game-items?q=${encodeURIComponent(q)}`);
+            (data.items || []).forEach((it) => {
+                const li = el('li');
+                const b = el('button', `pick-list__btn pick-list__item rarity--${it.rarity}`);
+                b.type = 'button';
+                const ic = el('span', 'item__icon item__icon--sm');
+                const img = el('img');
+                img.src = it.icon; img.alt = ''; img.width = 40; img.height = 40; img.loading = 'lazy';
+                ic.append(img);
+                const label = el('span', 'item__name', it.name);
+                if (it.alt) label.append(el('small', 'muted', ` · ${it.alt}`));
+                b.append(ic, label, el('span', 'muted', `#${it.id}`));
+                b.addEventListener('click', () => { addItem(it); itemList.hidden = true; itemSearch.value = ''; });
+                li.append(b);
+                itemList.append(li);
+            });
+            if (!itemList.children.length) itemList.append(el('li', 'muted pick-list__empty', '—'));
+            itemList.hidden = false;
+        });
+        itemSearch.addEventListener('input', findItems);
+        itemSearch.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+        charSearch.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('[data-item-picker]')) itemList.hidden = true;
+            if (!e.target.closest('[data-char-picker]')) charList.hidden = true;
+        });
+    }
+
     // Full-page item views (no JS sheet) get the same behaviour.
     if (document.querySelector('.sheet-page')) enhance(document.querySelector('.sheet-page'));
 

@@ -97,6 +97,8 @@ return static function (Router $r): void {
     $r->post('/admin/deliveries', [AdminController::class, 'resolveDelivery'], ['admin']);
     $r->get('/admin/mail', [AdminController::class, 'mail'], ['admin']);
     $r->post('/admin/mail', [AdminController::class, 'mailSend'], ['admin']);
+    $r->get('/admin/game-items', [AdminController::class, 'gameItems'], ['admin']);
+    $r->get('/admin/characters', [AdminController::class, 'characters'], ['admin']);
     $r->get('/admin/audit', [AdminController::class, 'audit'], ['admin']);
 
     // ---- promo codes (players) ----

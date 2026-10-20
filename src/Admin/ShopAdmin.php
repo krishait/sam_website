@@ -6,7 +6,6 @@ namespace Sam\Admin;
 use Sam\Core\Db;
 use Sam\Core\Lang;
 use Sam\Domain\AccountException;
-use Sam\Game\Iweb;
 use Sam\Repo\BalanceRepo;
 use Sam\Repo\InventoryRepo;
 use Sam\Repo\ItemNames;
@@ -148,23 +147,5 @@ final class ShopAdmin
             }
         });
         Audit::log('delivery_' . $decision, null, ['log' => $logId]);
-    }
-
-    /** Sends an item to any character as in-game mail (compensation, recovery). */
-    public static function mailItem(string $characterId, string $itemId, int $count, string $title, string $text): array
-    {
-        $char = Db::get()->one('SELECT CharacterId, ServerClusterId, HostPlayerName, AccountID FROM characters WHERE CharacterId = ? LIMIT 1', [$characterId]);
-        if ($char === null) {
-            throw new AccountException('admin_char');
-        }
-        $r = Iweb::mailItem((int) $char['ServerClusterId'], $characterId, $itemId, $count, $title, $text);
-        $owner = Db::get()->one('SELECT id, username FROM user WHERE userId = ?', [(string) $char['AccountID']]);
-        $shop = Db::get()->one('SELECT id FROM shop_items WHERE itemid = ? LIMIT 1', [$itemId]);
-        Db::get()->exec(
-            "INSERT INTO transaction_logs (user_id, character_id, item_id, item_ingame_id, quantity, action_type, server_response) VALUES (?, ?, ?, ?, ?, 'admin_recovery', ?)",
-            [(int) ($owner['id'] ?? 0), $characterId, (int) ($shop['id'] ?? 0), $itemId, $r['status'] === Iweb::OK ? $count : 0, mb_substr($r['status'] . ' ' . $r['raw'], 0, 255)]
-        );
-        Audit::log('mail_item', $owner, ['character' => $characterId, 'name' => $char['HostPlayerName'], 'itemid' => $itemId, 'count' => $count, 'result' => $r['status']]);
-        return $r + ['character' => $char];
     }
 }

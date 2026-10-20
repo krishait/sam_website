@@ -4,9 +4,11 @@ declare(strict_types=1);
 namespace Sam\Controller;
 
 use Sam\Admin\Audit;
+use Sam\Admin\CharacterMail;
 use Sam\Admin\ShopAdmin;
 use Sam\Admin\UserAdmin;
 use Sam\Auth\Auth;
+use Sam\Core\Config;
 use Sam\Core\Db;
 use Sam\Core\HttpException;
 use Sam\Core\Request;
@@ -15,6 +17,7 @@ use Sam\Domain\AccountException;
 use Sam\Game\Iweb;
 use Sam\Repo\BalanceException;
 use Sam\Repo\BalanceRepo;
+use Sam\Repo\GameItems;
 use Sam\Repo\NewsRepo;
 use Sam\Repo\ShopRepo;
 
@@ -197,26 +200,66 @@ final class AdminController
 
     public function mail(Request $request): void
     {
-        render('admin/mail', ['title' => t('admin.mail')]);
+        $charId = $request->query('character');
+        render('admin/mail', [
+            'title' => t('admin.mail'),
+            'character' => $charId !== '' ? CharacterMail::character($charId) : null,
+            'servers' => Config::get('servers', []),
+            'itemsBuilt' => GameItems::all() !== [],
+        ]);
     }
 
     public function mailSend(Request $request): void
     {
+        $items = [];
+        foreach ((array) ($_POST['items'] ?? []) as $row) {
+            if (is_array($row)) {
+                $items[] = ['id' => (string) ($row['id'] ?? ''), 'count' => (string) ($row['count'] ?? '')];
+            }
+        }
+        $charId = $request->input('character');
         try {
-            $r = ShopAdmin::mailItem(
-                $request->input('character'),
-                $request->input('itemid'),
-                (int) $request->input('count'),
+            if ($request->input('confirm') !== '1') {
+                throw new AccountException('admin_confirm_box');
+            }
+            $r = CharacterMail::send(
+                $charId,
+                array_slice($items, 0, CharacterMail::MAX_ITEMS + 5),
+                ['money' => (int) $request->input('money'), 'cash' => (int) $request->input('cash'), 'bindcash' => (int) $request->input('bindcash')],
                 mb_substr($request->input('mail_title') ?: 'Sword and Magic', 0, 60),
                 mb_substr($request->input('mail_text') ?: 'Gift from the administration', 0, 300)
             );
-            Session::flash($r['status'] === Iweb::OK ? 'success' : 'error', t('admin.mail_result', ['s' => $r['status'], 'name' => $r['character']['HostPlayerName']]));
+            $sent = count(array_filter($r['letters'], static fn ($l) => $l['status'] === Iweb::OK));
+            Session::flash($r['ok'] ? 'success' : 'error', t($r['ok'] ? 'admin.send_ok' : 'admin.send_partial', [
+                'name' => $r['character']['HostPlayerName'], 'sent' => $sent, 'total' => $r['planned'],
+                'status' => $r['ok'] ? '' : (string) end($r['letters'])['status'],
+            ]));
         } catch (AccountException $e) {
             Session::flash('error', t('account.err_' . $e->getMessage()));
         } catch (\InvalidArgumentException) {
-            Session::flash('error', t('account.err_admin_item'));
+            Session::flash('error', t('account.err_send_items'));
         }
-        redirect('/admin/mail');
+        redirect('/admin/mail' . (preg_match('/^\d{1,20}$/', $charId) ? '?character=' . $charId : ''));
+    }
+
+    /** JSON for the send form: items of the game by name or id. */
+    public function gameItems(Request $request): void
+    {
+        json_response(['items' => GameItems::search($request->query('q'), 30)]);
+    }
+
+    /** JSON for the send form: characters by name or CharacterId. */
+    public function characters(Request $request): void
+    {
+        $rows = CharacterMail::findCharacters($request->query('q'), (int) $request->query('server'));
+        $servers = Config::get('servers', []);
+        json_response(['characters' => array_map(static fn ($c) => [
+            'id' => (string) $c['CharacterId'],
+            'name' => (string) $c['HostPlayerName'],
+            'level' => (string) $c['HostPlayerLevel'],
+            'server' => (string) ($servers[(int) $c['ServerClusterId']] ?? $c['ServerName'] ?? $c['ServerClusterId']),
+            'account' => (string) ($c['username'] ?? ''),
+        ], $rows)]);
     }
 
     public function audit(Request $request): void
