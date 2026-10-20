@@ -83,6 +83,7 @@ return static function (Router $r): void {
     $r->post('/chat/start', [ChatController::class, 'start'], ['auth']);
     $r->post('/chat/groups', [ChatController::class, 'createGroup'], ['auth']);
     $r->post('/chat/delete', [ChatController::class, 'delete'], ['auth']);
+    $r->post('/chat/translate', [ChatController::class, 'translate'], ['auth']);
     $r->get('/chat/{c}/feed', [ChatController::class, 'feed'], ['auth']);
     $r->post('/chat/{c}/send', [ChatController::class, 'send'], ['auth']);
     $r->post('/chat/{c}/members', [ChatController::class, 'members'], ['auth']);

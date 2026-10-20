@@ -140,7 +140,7 @@ return [
         'site_dir' => '/www/wwwroot/sam',
     ],
     // Chat: who gets the "Support" private messages (user.id; the old site used 1), messages per minute per user.
-    'chat' => ['support_user_id' => 1, 'rate_per_minute' => 15],
+    'chat' => ['support_user_id' => 1, 'rate_per_minute' => 15, 'translate_key' => ''],   // translate_key: Google Cloud Translation API key (empty = no Translate button)
     // Home page defaults (the admin can change them in Admin -> Home page; saved in storage/data/site.json).
     'site' => [
         'trailer' => '0njGDsSpXCs',

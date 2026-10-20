@@ -1223,3 +1223,7 @@ a.msg__name:hover { color: var(--gold-2); }
 .lightbox__nav:hover, .lightbox__close:hover { border-color: var(--gold); color: var(--gold-2); }
 .lightbox__count { position: fixed; bottom: 14px; left: 0; right: 0; margin: 0; text-align: center; color: var(--muted); font-size: 13px; }
 @media (max-width: 560px) { .lightbox__nav { width: 42px; height: 42px; } .lightbox__nav--prev { left: 6px; } .lightbox__nav--next { right: 6px; } }
+
+.msg__tr { border: 0; background: none; padding: 0; margin-top: 2px; color: var(--faint); font: 12px/1.4 var(--font); cursor: pointer; }
+.msg__tr:hover { color: var(--gold-2); }
+.msg__translated { margin: 4px 0 0; padding: 4px 10px; border-left: 2px solid var(--magic); color: #cdeee9; font-size: 13px; }

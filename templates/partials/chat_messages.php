@@ -3,6 +3,7 @@ use Sam\Domain\Account;
 use Sam\Domain\Chat;
 
 $staff = Chat::isStaff($me);
+$canTranslate = Chat::canTranslate();
 $avatars = [];
 $roleClass = [2 => 'msg--admin', 4 => 'msg--mod'];
 foreach ($messages as $m):
@@ -34,6 +35,9 @@ foreach ($messages as $m):
             </header>
             <?php if ((string) $m['message_text'] !== ''): ?>
                 <p class="msg__text"><?= chat_text((string) $m['message_text']) ?></p>
+                <?php if ($canTranslate && !$mine): ?>
+                    <button type="button" class="msg__tr" data-chat-translate="<?= (int) $m['message_id'] ?>"><?= e(t('chat.translate')) ?></button>
+                <?php endif; ?>
             <?php endif; ?>
             <?php if ((string) ($m['file_path'] ?? '') !== ''):
                 $isImage = (bool) preg_match('/\.(jpe?g|png|gif|webp)$/i', (string) $m['file_path']); ?>

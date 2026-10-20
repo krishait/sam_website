@@ -854,4 +854,7 @@ return [
     'admin.site_windows_url' => 'Ссылка на клиент Windows',
     'admin.site_windows_hint' => 'Пока ссылка пустая, на сайте показывается «Скоро».',
     'admin.site_bad' => 'Проверь поля: :fields (ссылки только https://, версия до 20 символов).',
+    'chat.translate' => 'Перевести',
+    'chat.err_translate_off' => 'Перевод не настроен.',
+    'chat.err_translate_failed' => 'Сервис перевода не ответил. Попробуй позже.',
 ];

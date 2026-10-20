@@ -672,6 +672,21 @@
             }
         };
         wireDeletes(list);
+        // Translation of a message into the page language (Google Translate on the server, cached there)
+        list.addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-chat-translate]');
+            if (!b || b.disabled) return;
+            b.disabled = true;
+            const body = new FormData();
+            body.append('_csrf', document.querySelector('input[name="_csrf"]')?.value || '');
+            body.append('id', b.dataset.chatTranslate);
+            const r = await fetch('/chat/translate', { method: 'POST', body, headers: { Accept: 'application/json' }, credentials: 'same-origin' }).catch(() => null);
+            const data = r ? await r.json().catch(() => null) : null;
+            const p = document.createElement('p');
+            p.className = 'msg__translated';
+            p.textContent = data && data.ok ? data.text : ((data && data.error) || 'Error');
+            b.replaceWith(p);
+        });
         toBottom();
         setInterval(poll, 4000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });

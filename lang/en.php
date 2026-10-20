@@ -854,4 +854,7 @@ return [
     'admin.site_windows_url' => 'Windows client link',
     'admin.site_windows_hint' => 'While the link is empty the site shows "Coming soon".',
     'admin.site_bad' => 'Check the fields: :fields (links must be https://, version up to 20 characters).',
+    'chat.translate' => 'Translate',
+    'chat.err_translate_off' => 'Translation is not set up.',
+    'chat.err_translate_failed' => 'The translation service did not answer. Try later.',
 ];

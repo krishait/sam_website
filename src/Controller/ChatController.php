@@ -90,6 +90,16 @@ final class ChatController
         redirect('/chat/' . $back);
     }
 
+    /** POST id: the message translated into the reader's language. */
+    public function translate(Request $request): void
+    {
+        try {
+            json_response(['ok' => true, 'text' => Chat::translate(Auth::user(), (int) $request->input('id'), \Sam\Core\Lang::locale())]);
+        } catch (ChatException $e) {
+            json_response(['ok' => false, 'error' => t('chat.err_' . $e->getMessage())], 422);
+        }
+    }
+
     public function users(Request $request): void
     {
         json_response(['users' => array_map(static fn ($u) => [

@@ -304,16 +304,7 @@ final class Chat
     public static function attachment(array $user, int $messageId): ?array
     {
         $m = Db::get()->one('SELECT message_id, sender_id, receiver_id, group_id, file_path FROM messages WHERE message_id = ?', [$messageId]);
-        if ($m === null || (string) $m['file_path'] === '') {
-            return null;
-        }
-        $me = (int) $user['id'];
-        $readable = match (true) {
-            $m['group_id'] !== null => Db::get()->value('SELECT 1 FROM chat_group_members WHERE group_id = ? AND user_id = ?', [(int) $m['group_id'], $me]) !== null,
-            (int) $m['receiver_id'] === 0 => true,
-            default => in_array($me, [(int) $m['sender_id'], (int) $m['receiver_id']], true),
-        };
-        if (!$readable && !self::isStaff($user)) {
+        if ($m === null || (string) $m['file_path'] === '' || !self::canRead($user, $m)) {
             return null;
         }
         $path = self::v3File((string) $m['file_path']) ?? self::legacyFile((string) $m['file_path']);
@@ -321,6 +312,76 @@ final class Chat
             return null;
         }
         return ['path' => $path, 'image' => (bool) preg_match('/\.(jpe?g|png|gif|webp)$/i', $path)];
+    }
+
+    /** @param array{sender_id: mixed, receiver_id: mixed, group_id: mixed} $m */
+    private static function canRead(array $user, array $m): bool
+    {
+        $me = (int) $user['id'];
+        $readable = match (true) {
+            $m['group_id'] !== null => Db::get()->value('SELECT 1 FROM chat_group_members WHERE group_id = ? AND user_id = ?', [(int) $m['group_id'], $me]) !== null,
+            (int) $m['receiver_id'] === 0 => true,
+            default => in_array($me, [(int) $m['sender_id'], (int) $m['receiver_id']], true),
+        };
+        return $readable || self::isStaff($user);
+    }
+
+    public static function canTranslate(): bool
+    {
+        return (string) Config::get('chat.translate_key', '') !== '';
+    }
+
+    /**
+     * Message text in the given language via Google Translate (key: config chat.translate_key).
+     * Results are cached per text and language, so the same message is paid for once.
+     */
+    public static function translate(array $user, int $messageId, string $lang): string
+    {
+        if (!self::canTranslate() || !in_array($lang, ['uk', 'en', 'ru'], true)) {
+            throw new ChatException('translate_off');
+        }
+        $m = Db::get()->one('SELECT sender_id, receiver_id, group_id, message_text FROM messages WHERE message_id = ?', [$messageId]);
+        if ($m === null || !self::canRead($user, $m)) {
+            throw new ChatException('not_found');
+        }
+        $text = trim((string) $m['message_text']);
+        if ($text === '') {
+            throw new ChatException('empty');
+        }
+        $dir = BASE_PATH . '/storage/cache/translate';
+        $cache = $dir . '/' . sha1($lang . '|' . $text) . '.txt';
+        if (is_file($cache)) {
+            return (string) file_get_contents($cache);
+        }
+        $limiter = new RateLimiter(30, 1);
+        $key = 'tr:' . (int) $user['id'];
+        if ($limiter->tooMany($key)) {
+            throw new ChatException('too_fast');
+        }
+        $limiter->hit($key);
+
+        $ch = curl_init('https://translation.googleapis.com/language/translate/v2?key=' . rawurlencode((string) Config::get('chat.translate_key')));
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode(['q' => mb_substr($text, 0, self::MAX_TEXT), 'target' => $lang, 'format' => 'text']),
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 10,
+        ]);
+        $body = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        $data = is_string($body) ? json_decode($body, true) : null;
+        $out = $data['data']['translations'][0]['translatedText'] ?? null;
+        if ($status !== 200 || !is_string($out)) {
+            throw new ChatException('translate_failed');
+        }
+        $out = html_entity_decode($out, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if (is_dir($dir) || @mkdir($dir, 0775, true)) {
+            @file_put_contents($cache, $out, LOCK_EX);
+        }
+        return $out;
     }
 
     private static function v3File(string $filePath): ?string
