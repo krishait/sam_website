@@ -12,7 +12,7 @@ $isCreator = $ch['type'] === 'group' && ((int) $access['group']['creator_id'] ==
 <div class="container store chat-page">
     <header class="store__head">
         <div>
-            <h1 class="page-title"><?= e(t('chat.title')) ?></h1>
+            <h1 class="sr-only"><?= e(t('chat.title')) ?></h1>
             <p class="page-sub"><?= e(t('chat.subtitle')) ?></p>
         </div>
     </header>

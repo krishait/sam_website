@@ -4,7 +4,7 @@ $method = (int) $user['two_factor_method'];
 <div class="container store settings">
     <header class="store__head">
         <div>
-            <h1 class="page-title"><?= e(t('settings.title')) ?></h1>
+            <h1 class="sr-only"><?= e(t('settings.title')) ?></h1>
             <p class="page-sub">@<?= e($user['username']) ?> · <?= e($user['email'] ?: '—') ?></p>
         </div>
     </header>

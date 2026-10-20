@@ -4,7 +4,7 @@ use Sam\Auth\Auth;
 <div class="container store">
     <header class="store__head">
         <div>
-            <h1 class="page-title"><?= e(t('gallery.title')) ?></h1>
+            <h1 class="sr-only"><?= e(t('gallery.title')) ?></h1>
             <p class="page-sub"><?= e(t('gallery.subtitle')) ?></p>
         </div>
         <?php if (Auth::check()): ?><a class="btn btn--primary btn--sm" href="/gallery/new<?= $tab !== '' ? '?tab=' . e(rawurlencode($tab)) : '' ?>">+ <?= e(t('gallery.add')) ?></a><?php endif; ?>

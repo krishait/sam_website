@@ -12,7 +12,7 @@ $bonusDays = (int) Config::get('topup.premium_bonus.days', 7);
 <div class="container store">
     <header class="store__head">
         <div>
-            <h1 class="page-title"><?= e(t('topup.title')) ?></h1>
+            <h1 class="sr-only"><?= e(t('topup.title')) ?></h1>
             <p class="page-sub"><?= e(t('topup.subtitle')) ?><?php if ($bonusMin > 0): ?> <?= e(t('topup.bonus_hint', ['n' => $bonusMin, 'd' => $bonusDays])) ?><?php endif; ?></p>
         </div>
     </header>

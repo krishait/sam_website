@@ -2,7 +2,7 @@
 <div class="container store">
     <header class="store__head">
         <div>
-            <h1 class="page-title"><?= e(t('inventory.title')) ?></h1>
+            <h1 class="sr-only"><?= e(t('inventory.title')) ?></h1>
             <p class="page-sub"><?= e(t('inventory.subtitle', ['n' => number($count)])) ?></p>
         </div>
         <a class="btn btn--ghost btn--sm" href="/shop"><?= e(t('inventory.to_shop')) ?></a>

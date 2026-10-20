@@ -13,7 +13,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
 <div class="container store">
     <header class="store__head">
         <div>
-            <h1 class="page-title"><?= e(t('shop.title')) ?></h1>
+            <h1 class="sr-only"><?= e(t('shop.title')) ?></h1>
             <?php if ($discount > 0): ?>
                 <p class="page-sub"><?= e(t('shop.vip_discount', ['n' => $discount])) ?></p>
             <?php endif; ?>

@@ -6,7 +6,7 @@ $staff = in_array((int) (Auth::user()['usertype'] ?? 0), [2, 4], true);
 <div class="container store">
     <header class="store__head">
         <div>
-            <h1 class="page-title"><?= e(t('guides.title')) ?></h1>
+            <h1 class="sr-only"><?= e(t('guides.title')) ?></h1>
             <p class="page-sub"><?= e(t('guides.subtitle')) ?></p>
         </div>
         <?php if ($staff): ?><a class="btn btn--primary btn--sm" href="/admin/guides/new">+ <?= e(t('guides.new')) ?></a><?php endif; ?>
