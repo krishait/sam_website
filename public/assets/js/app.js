@@ -104,6 +104,11 @@
         });
     });
 
+    // Copy a promo code
+    document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = '✔'; } catch { /* no clipboard: the code is visible anyway */ }
+    }));
+
     // Cookie notice: accept without leaving the page
     document.querySelector('[data-cookie-form]')?.addEventListener('submit', async (e) => {
         e.preventDefault();

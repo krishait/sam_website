@@ -10,7 +10,7 @@
                 <?= csrf_field() ?>
                 <label class="field">
                     <span class="field__label"><?= e(t('promo.code')) ?></span>
-                    <input class="input input--mono" name="code" value="<?= e(Session::old('code')) ?>" maxlength="25" required autocomplete="off" spellcheck="false" autofocus>
+                    <input class="input input--mono" name="code" value="<?= e(Session::old('code') ?: mb_substr(\Sam\Core\Request::current()?->query('code') ?? '', 0, 25)) ?>" maxlength="25" required autocomplete="off" spellcheck="false" autofocus>
                 </label>
                 <label class="field">
                     <span class="field__label"><?= e(t('inventory.character')) ?></span>

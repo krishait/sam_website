@@ -22,12 +22,20 @@ final class CabinetController
         $vip = Vip::info($donated) + ['total' => $donated];
         $cases = CaseRepo::summary($id);
 
+        $characters = CharacterRepo::forAccount((string) $user['userId']);
+        try {
+            $promos = \Sam\Domain\Promo::availableFor($user, $characters);
+        } catch (\Throwable $e) {
+            \Sam\Core\ErrorHandler::log($e); // promo DB down: the cabinet still opens
+            $promos = [];
+        }
         render('cabinet/index', [
             'title' => t('cabinet.title'),
             'user' => $user,
             'balances' => BalanceRepo::forUser($id),
             'bonusCoin' => BalanceRepo::coinColumnForServer((int) $user['bonus_svr']),
-            'characters' => CharacterRepo::forAccount((string) $user['userId']),
+            'characters' => $characters,
+            'promos' => $promos,
             'cases' => $cases,
             'vipCooldown' => CaseRepo::vipCooldownLeft($cases['vip_last_opened']),
             'vip' => $vip,

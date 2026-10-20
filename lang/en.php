@@ -857,4 +857,13 @@ return [
     'chat.translate' => 'Translate',
     'chat.err_translate_off' => 'Translation is not set up.',
     'chat.err_translate_failed' => 'The translation service did not answer. Try later.',
+    'promo.available' => 'Promo codes for you',
+    'promo.copy' => 'Copy',
+    'promo.left' => 'Activations left: :n',
+    'promo.until' => 'until :date',
+    'promo.tab_general' => 'General',
+    'promo.tab_bns' => 'Personal BNS-',
+    'promo.bns_hint' => 'One-time bonus codes for top-ups/reviews. A code is deleted right after it is activated on the site, codes used in the game are removed by a daily cron; the activation history stays in gift_logs. Used now: :n.',
+    'promo.purge' => 'Delete used (:n)',
+    'promo.purged' => 'Used codes deleted: :n.',
 ];

@@ -2,13 +2,29 @@
 <div class="container store admin">
     <header class="store__head">
         <div>
-            <h1 class="page-title"><?= e(t('promo.admin_title')) ?> <small class="muted">(<?= count($codes) ?>)</small></h1>
+            <h1 class="page-title"><?= e(t('promo.admin_title')) ?></h1>
             <p class="page-sub"><?= e(t('promo.admin_hint')) ?></p>
         </div>
         <a class="btn btn--primary btn--sm" href="/admin/promos/new">+ <?= e(t('promo.new')) ?></a>
     </header>
     <?= \Sam\Core\View::partial('admin_nav') ?>
+    <nav class="tabs">
+        <a class="tab <?= $kind === 'general' ? 'is-active' : '' ?>" href="/admin/promos"><?= e(t('promo.tab_general')) ?> <small class="muted"><?= (int) $counts['general'] ?></small></a>
+        <a class="tab <?= $kind === 'bns' ? 'is-active' : '' ?>" href="/admin/promos?kind=bns"><?= e(t('promo.tab_bns')) ?> <small class="muted"><?= (int) $counts['bns'] ?></small></a>
+    </nav>
+    <?php if ($kind === 'bns'): ?>
+        <div class="alert alert--info alert--wide">
+            <span><?= e(t('promo.bns_hint', ['n' => $counts['bns_used']])) ?></span>
+            <?php if ($counts['bns_used'] > 0): ?>
+                <form method="post" action="/admin/promos/purge" class="inline-form" data-confirm="<?= e(t('admin.sure')) ?>">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn--ghost btn--sm btn--danger"><?= e(t('promo.purge', ['n' => $counts['bns_used']])) ?></button>
+                </form>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
     <form class="search search--wide" method="get" action="/admin/promos" role="search">
+        <?php if ($kind === 'bns'): ?><input type="hidden" name="kind" value="bns"><?php endif; ?>
         <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('promo.search')) ?>">
         <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
     </form>

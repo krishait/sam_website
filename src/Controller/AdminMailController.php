@@ -18,7 +18,17 @@ final class AdminMailController
     public function promos(Request $request): void
     {
         $q = mb_substr($request->query('q'), 0, 30);
-        render('admin/promos', ['title' => t('promo.admin_title'), 'codes' => Promo::all($q), 'q' => $q]);
+        $kind = $request->query('kind') === 'bns' ? 'bns' : 'general';
+        render('admin/promos', ['title' => t('promo.admin_title'), 'codes' => Promo::all($q, $kind, $kind === 'bns' ? 500 : 1000), 'q' => $q, 'kind' => $kind, 'counts' => Promo::counts()]);
+    }
+
+    /** Removes used-up BNS- codes (their history stays in gift_logs). */
+    public function promoPurge(Request $request): void
+    {
+        $n = Promo::purgeUsedPersonal();
+        \Sam\Admin\Audit::log('promo_purge_bns', null, ['deleted' => $n]);
+        Session::flash('success', t('promo.purged', ['n' => $n]));
+        redirect('/admin/promos?kind=bns');
     }
 
     public function promoEdit(Request $request, string $code): void

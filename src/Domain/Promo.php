@@ -131,19 +131,95 @@ final class Promo
             throw new PaymentException($r['status'] === Iweb::MAILBOX_FULL ? 'promo_mailbox' : 'promo_send');
         }
         $limiter->clear($key);
+        if (str_starts_with($code, self::PERSONAL_PREFIX)) {
+            // One-time personal code: gone once used (the activation stays in gift_logs).
+            self::db()->exec('DELETE FROM gift_code WHERE card_num = ? AND used_max > 0 AND used_count >= used_max', [$code]);
+        }
         return ['title' => (string) $gift['title'], 'character' => (string) $char['HostPlayerName']];
     }
 
     // ---------- admin ----------
 
-    /** @return list<array<string, mixed>> */
-    public static function all(string $q = ''): array
+    /** Personal one-time bonus codes (top-up / review bonuses) start with this prefix. */
+    public const PERSONAL_PREFIX = 'BNS-';
+
+    /**
+     * Admin list: 'general' codes or the personal 'bns' ones, with an optional search.
+     * @return list<array<string, mixed>>
+     */
+    public static function all(string $q = '', string $kind = 'general', int $limit = 1000): array
     {
-        $rows = self::db()->all('SELECT * FROM gift_code ORDER BY create_date DESC, card_num');
-        if ($q === '') {
-            return $rows;
+        $where = $kind === 'bns' ? 'card_num LIKE ?' : 'card_num NOT LIKE ?';
+        $params = [self::PERSONAL_PREFIX . '%'];
+        if ($q !== '') {
+            $where .= ' AND (card_num LIKE ? OR title LIKE ?)';
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            array_push($params, $like, $like);
         }
-        return array_values(array_filter($rows, static fn ($r) => stripos($r['card_num'] . ' ' . $r['title'], $q) !== false));
+        return self::db()->all("SELECT * FROM gift_code WHERE $where ORDER BY create_date DESC, card_num LIMIT $limit", $params);
+    }
+
+    /** @return array{general: int, bns: int, bns_used: int} */
+    public static function counts(): array
+    {
+        $p = self::PERSONAL_PREFIX . '%';
+        $r = self::db()->one(
+            'SELECT SUM(card_num NOT LIKE ?) AS general, SUM(card_num LIKE ?) AS bns, SUM(card_num LIKE ? AND used_max > 0 AND used_count >= used_max) AS bns_used FROM gift_code',
+            [$p, $p, $p]
+        );
+        return ['general' => (int) ($r['general'] ?? 0), 'bns' => (int) ($r['bns'] ?? 0), 'bns_used' => (int) ($r['bns_used'] ?? 0)];
+    }
+
+    /**
+     * Deletes personal codes that are used up. Their activations stay in gift_logs (history); only the code row goes,
+     * so the game's Getcode.php then answers "no such code" instead of "already used". Returns how many were removed.
+     */
+    public static function purgeUsedPersonal(): int
+    {
+        return self::db()->exec('DELETE FROM gift_code WHERE card_num LIKE ? AND used_max > 0 AND used_count >= used_max', [self::PERSONAL_PREFIX . '%']);
+    }
+
+    /**
+     * Codes this player can still activate, for the cabinet: public ones only (never BNS- personal codes:
+     * gift_code does not record whom they were given to), not expired, uses left, matching server/character/account,
+     * and not used up by this account.
+     * @param list<array{CharacterId: mixed, ServerClusterId: mixed}> $characters
+     * @return list<array<string, mixed>>
+     */
+    public static function availableFor(array $user, array $characters): array
+    {
+        $roles = array_map(static fn ($c) => (string) $c['CharacterId'], $characters);
+        $servers = array_values(array_unique(array_map(static fn ($c) => (int) $c['ServerClusterId'], $characters)));
+        $rows = self::db()->all(
+            'SELECT * FROM gift_code
+              WHERE card_num NOT LIKE ? AND used_count < used_max AND (time_expired = 0 OR time_expired > ?)
+                AND (userid = 0 OR userid = ?)
+              ORDER BY create_date DESC, card_num LIMIT 100',
+            [self::PERSONAL_PREFIX . '%', time(), (int) $user['id']]
+        );
+        $used = [];
+        foreach (self::db()->all('SELECT card_num, serverid, COUNT(*) n FROM gift_logs WHERE userid = ? GROUP BY card_num, serverid', [(string) $user['userId']]) as $l) {
+            $used[(string) $l['card_num']][(int) $l['serverid']] = (int) $l['n'];
+        }
+        $out = [];
+        foreach ($rows as $g) {
+            if ((int) $g['roleid'] !== 0 && !in_array((string) $g['roleid'], $roles, true)) {
+                continue;
+            }
+            $where = (int) $g['serverid'] === 0 ? $servers : array_values(array_intersect($servers, [(int) $g['serverid']]));
+            if ($where === []) {
+                continue; // no character on a server where the code works
+            }
+            $perAccount = (int) $g['type'];
+            if ($perAccount >= 1 && array_filter($where, static fn ($s) => ($used[(string) $g['card_num']][$s] ?? 0) < $perAccount) === []) {
+                continue;
+            }
+            $out[] = $g;
+            if (count($out) >= 20) {
+                break;
+            }
+        }
+        return $out;
     }
 
     public static function find(string $code): ?array

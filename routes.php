@@ -147,6 +147,7 @@ return static function (Router $r): void {
     $r->get('/admin/promos', [AdminMailController::class, 'promos'], ['admin']);
     $r->post('/admin/promos/save', [AdminMailController::class, 'promoSave'], ['admin']);
     $r->post('/admin/promos/delete', [AdminMailController::class, 'promoDelete'], ['admin']);
+    $r->post('/admin/promos/purge', [AdminMailController::class, 'promoPurge'], ['admin']);
     $r->get('/admin/promos/{code}', [AdminMailController::class, 'promoEdit'], ['admin']);
     $r->get('/admin/mass-mail', [AdminMailController::class, 'massMail'], ['admin']);
     $r->post('/admin/mass-mail', [AdminMailController::class, 'massMailCreate'], ['admin']);

@@ -192,6 +192,44 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
         <button class="btn btn--primary" type="button" data-prize-close><?= e(t('cases.great')) ?></button>
     </dialog>
 
+    <?php if (!empty($promos)): ?>
+        <section class="section" id="promos">
+            <div class="section__head">
+                <h2 class="section__title"><?= e(t('promo.available')) ?></h2>
+                <a class="btn btn--ghost btn--sm" href="/promo">&#127873; <?= e(t('promo.link')) ?></a>
+            </div>
+            <div class="promo-grid">
+                <?php foreach ($promos as $p):
+                    $item = $p['itemid'] !== '-1' && (int) $p['item_num'] > 0 && ctype_digit((string) $p['itemid']) ? \Sam\Repo\GameItems::find((int) $p['itemid']) : null;
+                    $rewards = array_filter([
+                        (int) $p['gold'] ? number((int) $p['gold']) . ' ' . t('promo.gold') : null,
+                        (int) $p['ydiamond'] ? number((int) $p['ydiamond']) . ' ' . t('promo.diamonds') : null,
+                        (int) $p['bdiamon'] ? number((int) $p['bdiamon']) . ' ' . t('promo.bound_diamonds') : null,
+                        (int) $p['exp'] ? number((int) $p['exp']) . ' ' . t('promo.exp') : null,
+                        (int) $p['vipexp'] ? number((int) $p['vipexp']) . ' ' . t('promo.vipexp') : null,
+                    ]);
+                ?>
+                    <article class="promo-card">
+                        <div class="promo-card__head">
+                            <code class="promo-card__code"><?= e($p['card_num']) ?></code>
+                            <button type="button" class="btn btn--ghost btn--sm" data-copy="<?= e($p['card_num']) ?>" title="<?= e(t('promo.copy')) ?>">&#128203;</button>
+                        </div>
+                        <p class="promo-card__title"><?= e($p['title']) ?></p>
+                        <?php if ($item): ?>
+                            <p class="promo-card__item rarity--<?= e($item['rarity']) ?>"><span class="item__icon item__icon--sm"><img src="<?= e($item['icon']) ?>" alt="" width="32" height="32" loading="lazy"></span> <?= e($item['name']) ?> &times;<?= (int) $p['item_num'] ?></p>
+                        <?php endif; ?>
+                        <?php if ($rewards): ?><p class="promo-card__rewards"><?= e(implode(' · ', $rewards)) ?></p><?php endif; ?>
+                        <p class="promo-card__meta">
+                            <?= e(t('promo.left', ['n' => max(0, (int) $p['used_max'] - (int) $p['used_count'])])) ?>
+                            <?php if ((int) $p['time_expired'] !== 0): ?> · <?= e(t('promo.until', ['date' => date('d.m.Y H:i', (int) $p['time_expired'])])) ?><?php endif; ?>
+                        </p>
+                        <a class="btn btn--primary btn--sm" href="/promo?code=<?= e(rawurlencode($p['card_num'])) ?>"><?= e(t('promo.redeem')) ?></a>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
+
     <section class="section">
         <h2 class="section__title"><?= e(t('cabinet.characters')) ?></h2>
         <?php if (!$characters): ?>
