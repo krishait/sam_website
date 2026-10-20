@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Controller;
+
+use Sam\Core\Request;
+use Sam\Domain\RoleImport;
+use Sam\Security\SignedRequest;
+
+/** Endpoints for scripts on the game server; every request is HMAC-signed (route guard 'signed'). */
+final class ApiController
+{
+    /** POST /api/characters/import?cluster=N, body: listrole CSV (gzip allowed). */
+    public function importRoles(Request $request): void
+    {
+        $cluster = (int) $request->query('cluster');
+        try {
+            $r = RoleImport::import($cluster, SignedRequest::body());
+            error_log(sprintf('roles import cluster %d: %s', $cluster, json_encode($r)));
+            json_response(['ok' => true] + $r);
+        } catch (\RuntimeException $e) {
+            json_response(['ok' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
+}

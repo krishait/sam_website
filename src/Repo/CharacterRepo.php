@@ -14,14 +14,24 @@ final class CharacterRepo
         if ($accountId === '') {
             return [];
         }
+        // Profession (class 1-6) is an optional column filled by the role import (see RoleImport / DEPLOY.md).
+        $prof = self::hasProfession() ? ', Profession' : ', NULL AS Profession';
         return Db::get()->all(
-            'SELECT CharacterId, ServerClusterId, ServerName, HostPlayerName, CharacterName, HostPlayerLevel, Level,
-                    HostPlayerFightPower, Gender, LastLoginTime, GameWorldInstInfoName
+            "SELECT CharacterId, ServerClusterId, ServerName, HostPlayerName, CharacterName, HostPlayerLevel, Level,
+                    HostPlayerFightPower, Gender, LastLoginTime, GameWorldInstInfoName$prof
                FROM characters
               WHERE AccountID = ?
-              ORDER BY CAST(HostPlayerFightPower AS UNSIGNED) DESC',
+              ORDER BY CAST(HostPlayerFightPower AS UNSIGNED) DESC",
             [$accountId]
         );
+    }
+
+    private static function hasProfession(): bool
+    {
+        static $has = null;
+        return $has ??= Db::get()->value(
+            "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'characters' AND COLUMN_NAME = 'Profession'"
+        ) !== null;
     }
 
     /** LastLoginTime is a varchar written by the game: unix seconds, milliseconds or a date string. */

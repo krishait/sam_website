@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use Sam\Controller\AdminController;
 use Sam\Controller\AdminMailController;
+use Sam\Controller\ApiController;
 use Sam\Controller\PromoController;
 use Sam\Controller\AuthController;
 use Sam\Controller\AvatarController;
@@ -27,6 +28,7 @@ return static function (Router $r): void {
     $r->get('/', [HomeController::class, 'index']);
     $r->get('/lang/{code}', [HomeController::class, 'lang']);
     $r->post('/cookies', [HomeController::class, 'cookies']);
+    $r->post('/api/characters/import', [ApiController::class, 'importRoles'], ['signed']);
     $r->get('/news', [NewsController::class, 'index']);
     $r->get('/news/{id}', [NewsController::class, 'show']);
     $r->get('/rating', [RatingController::class, 'index']);

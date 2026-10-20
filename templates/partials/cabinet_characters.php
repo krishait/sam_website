@@ -28,7 +28,12 @@ $syncServers = CharacterSync::servers();
         ?>
             <article class="char card">
                 <header class="char__head">
-                    <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $name, 0, 1))) ?></span>
+                    <?php $prof = (int) ($c['Profession'] ?? 0); $classKeys = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'archer', 6 => 'blade']; ?>
+                    <?php if (isset($classKeys[$prof])): ?>
+                        <img class="char__class" src="<?= e(asset('img/class/icon-' . $prof . '.webp')) ?>" alt="<?= e(t('class.' . $classKeys[$prof])) ?>" title="<?= e(t('class.' . $classKeys[$prof])) ?>" width="38" height="38">
+                    <?php else: ?>
+                        <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $name, 0, 1))) ?></span>
+                    <?php endif; ?>
                     <div>
                         <h3 class="char__name"><?= e($name) ?></h3>
                         <p class="char__server"><?= e($c['ServerName'] ?: ($serverNames[$cluster] ?? t('cabinet.server_n', ['n' => $cluster]))) ?> · ID <?= e((string) $c['CharacterId']) ?></p>

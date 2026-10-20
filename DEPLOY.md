@@ -144,3 +144,20 @@ php bin/build_game_items.php <client>/Assets/bundleresources/data/data_base.byte
 
 Names come from `en_/ru_/zhcn_data_name_essence.bytes` (the game has no Ukrainian names). `--items-txt` also writes
 the old site's `adm/items.txt` in its format (id, Russian name, icon file).
+
+## Characters from the game server (all characters, every hour)
+
+The game client no longer sends character data. Two sources keep `characters` current:
+
+1. **Role export (main source, every character):** `tools/game_export_roles.sh` runs on the *game server* host.
+   It copies the game DB (fresh copy of dbdata + dblogs, or the last daily backup) into a temp folder,
+   gives the `db` tool a private gamesys.conf (home_dir, backupdir and lock files inside the temp folder),
+   runs `./db gamesys.conf listrole` on the copy and sends the CSV to the site. The live database is never opened.
+   - In the site's `config.php`: `'api' => ['secret' => '<48 hex chars>']` (`php -r "echo bin2hex(random_bytes(24));"`).
+   - Copy the script to the game host (e.g. `/opt/sam/`), set CLUSTER, DB_DIR, SITE_URL and the same API_SECRET; one copy per game server.
+     If the site runs on the same host, set SITE_DIR instead (imports with `php bin/import_roles.php`, no HTTP).
+   - Cron on the game host: `15 * * * * /opt/sam/game_export_roles.sh >> /var/log/sam_export_roles.log 2>&1`
+   - nginx: allow the upload size, e.g. `client_max_body_size 20m;` (the gzipped list is usually well under 1 MB).
+   - Optional class icons in the cabinet: `ALTER TABLE characters ADD COLUMN Profession TINYINT NULL;` (filled by the import).
+2. **IWEB refresh (cabinet, instant):** `cron/sync_characters.php` and the cabinet's Refresh button ask the game
+   (GetAccCharList / GetChar) for one account at a time.

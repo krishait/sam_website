@@ -33,9 +33,14 @@ final class Router
                 continue;
             }
 
-            // Every state-changing request must carry a valid CSRF token - no exceptions.
+            // Every state-changing request must carry a valid CSRF token. The only other way in is a 'signed'
+            // route: a request from a script, authenticated by an HMAC signature instead (SignedRequest).
             if ($request->method === 'POST') {
-                Csrf::verify($request);
+                if (in_array('signed', $guards, true)) {
+                    \Sam\Security\SignedRequest::verify();
+                } else {
+                    Csrf::verify($request);
+                }
             }
             foreach ($guards as $guard) {
                 $this->guard($guard);
@@ -79,6 +84,11 @@ final class Router
             case 'guest':
                 if (Auth::check()) {
                     redirect('/cabinet');
+                }
+                break;
+            case 'signed': // checked before the guards (it replaces the CSRF check), see dispatch()
+                if (Request::current()?->method !== 'POST') {
+                    throw new HttpException(405);
                 }
                 break;
             default:

@@ -150,4 +150,7 @@ return [
         'windows_version' => '',
         'windows_url' => '',
     ],
+    // Scripts on the game server (tools/game_export_roles.sh) sign their uploads with this secret (32+ characters).
+    // Empty = the /api endpoints are off. Generate one with: php -r "echo bin2hex(random_bytes(24));"
+    'api' => ['secret' => ''],
 ];
