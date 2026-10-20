@@ -39,9 +39,21 @@ $flashes = Session::takeFlashes();
 
         <nav class="nav" id="main-nav" data-nav>
             <a href="/" class="nav__link <?= $current === '/' ? 'is-active' : '' ?>"><?= e(t('nav.home')) ?></a>
-            <a href="/news" class="nav__link <?= str_starts_with($current, '/news') ? 'is-active' : '' ?>"><?= e(t('nav.news')) ?></a>
-            <a href="/rating" class="nav__link <?= str_starts_with($current, '/rating') ? 'is-active' : '' ?>"><?= e(t('nav.rating')) ?></a>
+            <?php
+            $community = ['/news' => t('nav.news'), '/guides' => t('nav.guides'), '/gallery' => t('nav.gallery'), '/rating' => t('nav.rating')];
+            $inCommunity = (bool) array_filter(array_keys($community), static fn ($p) => str_starts_with($current, $p));
+            ?>
+            <details class="nav__drop <?= $inCommunity ? 'is-active' : '' ?>" data-nav-drop>
+                <summary class="nav__link"><?= e(t('nav.community')) ?> <span aria-hidden="true">&#9662;</span></summary>
+                <div class="nav__menu">
+                    <?php foreach ($community as $href => $label): ?>
+                        <a href="<?= e($href) ?>" class="nav__link <?= str_starts_with($current, $href) ? 'is-active' : '' ?>"><?= e($label) ?></a>
+                    <?php endforeach; ?>
+                </div>
+            </details>
             <?php if ($me): ?>
+                <?php $unread = \Sam\Domain\Chat::unreadCount((int) $me['id']); ?>
+                <a href="/chat" class="nav__link <?= str_starts_with($current, '/chat') ? 'is-active' : '' ?>"><?= e(t('nav.chat')) ?><?php if ($unread > 0): ?><span class="nav__badge" title="<?= e(t('chat.unread')) ?>"><?= $unread > 99 ? '99+' : $unread ?></span><?php endif; ?></a>
                 <a href="/cabinet" class="nav__link <?= str_starts_with($current, '/cabinet') ? 'is-active' : '' ?>"><?= e(t('nav.cabinet')) ?></a>
                 <a href="/shop" class="nav__link <?= str_starts_with($current, '/shop') ? 'is-active' : '' ?>"><?= e(t('nav.shop')) ?></a>
                 <a href="/inventory" class="nav__link <?= str_starts_with($current, '/inventory') ? 'is-active' : '' ?>"><?= e(t('nav.inventory')) ?></a>

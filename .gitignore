@@ -9,3 +9,5 @@ Thumbs.db
 /config/config.server.php
 /storage/data/*
 !/storage/data/.gitkeep
+/storage/chat/*
+!/storage/chat/.gitkeep

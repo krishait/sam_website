@@ -139,4 +139,6 @@ return [
     'legacy' => [
         'site_dir' => '/www/wwwroot/sam',
     ],
+    // Chat: who gets the "Support" private messages (user.id; the old site used 1), messages per minute per user.
+    'chat' => ['support_user_id' => 1, 'rate_per_minute' => 15],
 ];

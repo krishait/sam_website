@@ -13,7 +13,7 @@ final class UserRepo
     public const ROLE_FROZEN = 3;
     public const ROLE_MODERATOR = 4;
 
-    private const COLUMNS = 'id, userId, username, password, email, verified, ban, ban_until, usertype,
+    private const COLUMNS = 'id, userId, username, password, email, verified, ban, ban_until, chatban, chatban_until, usertype,
         trn_date, realName, photo, lang, premium, premium_until, bonus_svr, two_factor_method,
         two_factor_code, two_factor_expiry, two_factor_secret, regist_token_expiry, notify_on_new_login, google_id, telegram_id';
 

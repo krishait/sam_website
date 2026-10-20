@@ -1,0 +1,198 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Controller;
+
+use Sam\Auth\Auth;
+use Sam\Core\HttpException;
+use Sam\Core\Request;
+use Sam\Core\Session;
+use Sam\Core\View;
+use Sam\Domain\Chat;
+use Sam\Domain\ChatException;
+
+final class ChatController
+{
+    public function index(Request $request, string $c = 'general'): void
+    {
+        $me = Auth::user();
+        [$ch, $access] = $this->open($me, $c);
+        $messages = Chat::messages($me, $ch);
+        if ($ch['type'] === 'user') {
+            Chat::markRead($me, $ch['id']);
+        }
+        render('chat/index', [
+            'title' => t('chat.title'),
+            'channel' => $c,
+            'ch' => $ch,
+            'access' => $access,
+            'messages' => $messages,
+            'conversations' => Chat::conversations($me),
+            'groups' => Chat::groups($me),
+            'members' => $ch['type'] === 'group' ? Chat::groupMembers($ch['id']) : [],
+            'supportId' => Chat::supportUserId(),
+        ]);
+    }
+
+    /** New messages after ?after=id, or older before ?before=id, as rendered HTML. */
+    public function feed(Request $request, string $c): void
+    {
+        $me = Auth::user();
+        [$ch] = $this->open($me, $c);
+        $after = (int) $request->query('after');
+        $before = (int) $request->query('before');
+        $messages = Chat::messages($me, $ch, $after, $before, $before > 0 ? 40 : 100);
+        if ($ch['type'] === 'user' && $messages !== []) {
+            Chat::markRead($me, $ch['id']);
+        }
+        json_response([
+            'html' => View::partial('chat_messages', ['messages' => $messages, 'me' => $me, 'channel' => $c]),
+            'last' => $messages ? (int) end($messages)['message_id'] : $after,
+            'first' => $messages ? (int) $messages[0]['message_id'] : $before,
+            'count' => count($messages),
+        ]);
+    }
+
+    public function send(Request $request, string $c): void
+    {
+        try {
+            $id = Chat::send(Auth::user(), $c, $request->raw('text'), $_FILES['image'] ?? null);
+            if ($request->wantsJson()) {
+                json_response(['ok' => true, 'id' => $id]);
+                return;
+            }
+        } catch (ChatException $e) {
+            if ($request->wantsJson()) {
+                json_response(['ok' => false, 'error' => t('chat.err_' . $e->getMessage())], 422);
+                return;
+            }
+            Session::flash('error', t('chat.err_' . $e->getMessage()));
+        }
+        redirect('/chat/' . $c . '#composer');
+    }
+
+    public function delete(Request $request): void
+    {
+        $back = Chat::channel($request->input('c')) !== null ? $request->input('c') : 'general';
+        try {
+            Chat::delete(Auth::user(), (int) $request->input('id'));
+            if ($request->wantsJson()) {
+                json_response(['ok' => true]);
+                return;
+            }
+        } catch (ChatException $e) {
+            if ($request->wantsJson()) {
+                json_response(['ok' => false, 'error' => t('chat.err_' . $e->getMessage())], 422);
+                return;
+            }
+            Session::flash('error', t('chat.err_' . $e->getMessage()));
+        }
+        redirect('/chat/' . $back);
+    }
+
+    public function users(Request $request): void
+    {
+        json_response(['users' => array_map(static fn ($u) => [
+            'id' => (int) $u['id'], 'name' => (string) ($u['realName'] ?: $u['username']), 'username' => (string) $u['username'],
+        ], Chat::searchUsers(Auth::user(), $request->query('q')))]);
+    }
+
+    /** Start a private chat by user name (works without JS). */
+    public function start(Request $request): void
+    {
+        $found = Chat::searchUsers(Auth::user(), $request->input('username'));
+        $exact = array_values(array_filter($found, static fn ($u) => strcasecmp((string) $u['username'], trim($request->input('username'))) === 0));
+        $user = $exact[0] ?? (count($found) === 1 ? $found[0] : null);
+        if ($user === null) {
+            Session::flash('error', t('chat.err_user_not_found'));
+            redirect('/chat');
+        }
+        redirect('/chat/u' . (int) $user['id']);
+    }
+
+    public function createGroup(Request $request): void
+    {
+        try {
+            $ids = array_map('intval', (array) ($_POST['members'] ?? []));
+            foreach (preg_split('/[\s,]+/', $request->input('usernames'), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $name) {
+                foreach (Chat::searchUsers(Auth::user(), $name) as $u) {
+                    if (strcasecmp((string) $u['username'], $name) === 0) {
+                        $ids[] = (int) $u['id'];
+                    }
+                }
+            }
+            $gid = Chat::createGroup(Auth::user(), $request->input('name'), $ids);
+            redirect('/chat/g' . $gid);
+        } catch (ChatException $e) {
+            Session::flash('error', t('chat.err_' . $e->getMessage()));
+            redirect('/chat');
+        }
+    }
+
+    public function members(Request $request, string $c): void
+    {
+        $ch = Chat::channel($c);
+        if ($ch === null || $ch['type'] !== 'group') {
+            throw new HttpException(404);
+        }
+        $me = Auth::user();
+        try {
+            $op = $request->input('op');
+            if ($op === 'leave') {
+                Chat::removeMember($me, $ch['id'], (int) $me['id']);
+                redirect('/chat');
+            }
+            $target = (int) $request->input('user');
+            if ($op === 'add' && $target === 0) {
+                $found = array_values(array_filter(Chat::searchUsers($me, $request->input('username')), static fn ($u) => strcasecmp((string) $u['username'], trim($request->input('username'))) === 0));
+                $target = (int) ($found[0]['id'] ?? 0);
+                if ($target === 0) {
+                    throw new ChatException('user_not_found');
+                }
+            }
+            match ($op) {
+                'add' => Chat::addMember($me, $ch['id'], $target),
+                'remove' => Chat::removeMember($me, $ch['id'], $target),
+                default => throw new ChatException('forbidden'),
+            };
+            Session::flash('success', t('admin.done'));
+        } catch (ChatException $e) {
+            Session::flash('error', t('chat.err_' . $e->getMessage()));
+        }
+        redirect('/chat/' . $c);
+    }
+
+    /** Attachment, only for people who can read the message. */
+    public function file(Request $request, string $id): void
+    {
+        $a = ctype_digit($id) ? Chat::attachment(Auth::user(), (int) $id) : null;
+        if ($a === null) {
+            throw new HttpException(404);
+        }
+        $info = $a['image'] ? @getimagesize($a['path']) : false;
+        $types = [IMAGETYPE_JPEG => 'image/jpeg', IMAGETYPE_PNG => 'image/png', IMAGETYPE_GIF => 'image/gif', IMAGETYPE_WEBP => 'image/webp'];
+        if ($info && isset($types[$info[2]])) {
+            header('Content-Type: ' . $types[$info[2]]);
+        } else {
+            // Not a real image (old site allowed any file): never shown inline, only downloaded.
+            header('Content-Type: application/octet-stream');
+            header('Content-Disposition: attachment; filename="' . preg_replace('/[^\w.\-]/', '_', basename($a['path'])) . '"');
+        }
+        header('Content-Length: ' . filesize($a['path']));
+        header('Cache-Control: private, max-age=86400');
+        header('X-Content-Type-Options: nosniff');
+        header("Content-Security-Policy: default-src 'none'; sandbox");
+        readfile($a['path']);
+    }
+
+    /** @return array{0: array, 1: array} */
+    private function open(array $me, string $c): array
+    {
+        $ch = Chat::channel($c);
+        $access = $ch ? Chat::access($me, $ch) : null;
+        if ($ch === null || !$access['read']) {
+            throw new HttpException(404);
+        }
+        return [$ch, $access];
+    }
+}

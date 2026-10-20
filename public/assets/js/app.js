@@ -57,6 +57,10 @@
             toggle.setAttribute('aria-expanded', String(open));
         });
     }
+    // Close the menu dropdown when clicking elsewhere
+    document.addEventListener('click', (e) => {
+        document.querySelectorAll('[data-nav-drop][open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+    });
 
     // Close alerts
     document.querySelectorAll('[data-dismiss]').forEach((btn) => {
@@ -542,6 +546,123 @@
         });
         input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; if (/^\d{1,10}$/.test(input.value.trim())) exact(); }, 200));
         exact();
+    });
+
+    // Chat: live updates by polling, sending and deleting without a reload (the forms work without JS too)
+    const chat = document.querySelector('[data-chat]');
+    if (chat) {
+        const c = chat.dataset.chat;
+        const log = chat.querySelector('[data-chat-log]');
+        const list = chat.querySelector('[data-chat-list]');
+        const form = chat.querySelector('[data-chat-form]');
+        const status = chat.querySelector('[data-chat-status]');
+        let last = Number(chat.dataset.last) || 0;
+        let first = Number(chat.dataset.first) || 0;
+        let busy = false;
+        const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+        const toBottom = () => { log.scrollTop = log.scrollHeight; };
+        const getJson = async (url) => {
+            const r = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            return r.ok ? r.json() : null;
+        };
+        const wireDeletes = (root) => root.querySelectorAll('[data-chat-delete]').forEach((f) => {
+            if (f.dataset.wired) return;
+            f.dataset.wired = '1';
+            f.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!window.confirm(document.documentElement.lang === 'en' ? 'Delete the message?' : (document.documentElement.lang === 'ru' ? 'Удалить сообщение?' : 'Видалити повідомлення?'))) return;
+                const r = await fetch(f.action, { method: 'POST', body: new FormData(f), headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                if (r.ok) f.closest('[data-msg]')?.remove();
+            });
+        });
+        const poll = async () => {
+            if (busy || document.hidden) return;
+            busy = true;
+            try {
+                const data = await getJson(`/chat/${c}/feed?after=${last}`);
+                if (data && data.count > 0) {
+                    const stick = nearBottom();
+                    list.insertAdjacentHTML('beforeend', data.html);
+                    // a message may already be on the page (sent from here): drop duplicates
+                    const seen = new Set();
+                    list.querySelectorAll('[data-msg]').forEach((m) => { if (seen.has(m.dataset.msg)) m.remove(); else seen.add(m.dataset.msg); });
+                    last = data.last;
+                    chat.querySelector('[data-chat-empty]')?.remove();
+                    wireDeletes(list);
+                    if (stick) toBottom();
+                }
+            } finally {
+                busy = false;
+            }
+        };
+        wireDeletes(list);
+        toBottom();
+        setInterval(poll, 4000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+        chat.querySelector('[data-chat-older]')?.addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            const data = await getJson(`/chat/${c}/feed?before=${first}`);
+            if (!data) return;
+            const h = log.scrollHeight;
+            list.insertAdjacentHTML('afterbegin', data.html);
+            log.scrollTop += log.scrollHeight - h;
+            first = data.first || first;
+            wireDeletes(list);
+            if (data.count < 40) btn.remove();
+        });
+
+        if (form) {
+            const input = form.querySelector('[data-chat-input]');
+            const file = form.querySelector('[data-chat-file]');
+            file?.addEventListener('change', () => { status.textContent = file.files[0] ? `📎 ${file.files[0].name}` : ''; });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+            });
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (input.value.trim() === '' && !(file && file.files.length)) return;
+                const btn = form.querySelector('button[type="submit"]');
+                btn.disabled = true;
+                status.textContent = '';
+                try {
+                    const r = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                    const data = await r.json().catch(() => null);
+                    if (r.ok && data && data.ok) {
+                        input.value = '';
+                        if (file) file.value = '';
+                        await poll();
+                        toBottom();
+                    } else {
+                        status.textContent = (data && data.error) || 'Error';
+                    }
+                } finally {
+                    btn.disabled = false;
+                    input.focus();
+                }
+            });
+        }
+    }
+
+    // Chat: user name suggestions for "new private chat" / group members
+    const userList = document.getElementById('chat-user-list');
+    document.querySelectorAll('[data-chat-user-search]').forEach((inp) => {
+        let t;
+        inp.addEventListener('input', () => {
+            clearTimeout(t);
+            t = setTimeout(async () => {
+                if (inp.value.trim().length < 2 || !userList) return;
+                const r = await fetch(`/chat/users?q=${encodeURIComponent(inp.value.trim())}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                const data = r.ok ? await r.json() : { users: [] };
+                userList.textContent = '';
+                (data.users || []).forEach((u) => {
+                    const o = document.createElement('option');
+                    o.value = u.username;
+                    o.label = u.name !== u.username ? u.name : '';
+                    userList.append(o);
+                });
+            }, 250);
+        });
     });
 
     // Full-page item views (no JS sheet) get the same behaviour.

@@ -8,6 +8,7 @@ use Sam\Controller\AuthController;
 use Sam\Controller\AvatarController;
 use Sam\Controller\CabinetController;
 use Sam\Controller\CaseController;
+use Sam\Controller\ChatController;
 use Sam\Controller\HomeController;
 use Sam\Controller\InventoryController;
 use Sam\Controller\NewsController;
@@ -70,6 +71,17 @@ return static function (Router $r): void {
     $r->post('/topup/paypal/mock', [TopUpController::class, 'paypalMock'], ['auth']);
 
     $r->get('/avatar/{id}', [AvatarController::class, 'legacy'], ['auth']);
+
+    $r->get('/chat', [ChatController::class, 'index'], ['auth']);
+    $r->get('/chat/users', [ChatController::class, 'users'], ['auth']);
+    $r->get('/chat/file/{id}', [ChatController::class, 'file'], ['auth']);
+    $r->post('/chat/start', [ChatController::class, 'start'], ['auth']);
+    $r->post('/chat/groups', [ChatController::class, 'createGroup'], ['auth']);
+    $r->post('/chat/delete', [ChatController::class, 'delete'], ['auth']);
+    $r->get('/chat/{c}/feed', [ChatController::class, 'feed'], ['auth']);
+    $r->post('/chat/{c}/send', [ChatController::class, 'send'], ['auth']);
+    $r->post('/chat/{c}/members', [ChatController::class, 'members'], ['auth']);
+    $r->get('/chat/{c}', [ChatController::class, 'index'], ['auth']);
     $r->get('/settings', [SettingsController::class, 'index'], ['auth']);
     $r->post('/settings/profile', [SettingsController::class, 'profile'], ['auth']);
     $r->post('/settings/password', [SettingsController::class, 'password'], ['auth']);

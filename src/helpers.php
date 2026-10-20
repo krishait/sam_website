@@ -96,3 +96,18 @@ function number(int|float|null $n): string
 {
     return number_format((float) ($n ?? 0), 0, ',', ' ');
 }
+
+/** Chat / comment text: escaped, line breaks kept, http(s) links clickable (rel=nofollow). */
+function chat_text(string $text): string
+{
+    $html = nl2br(e($text), false);
+    return (string) preg_replace_callback(
+        '~\bhttps?://[^\s<>"\']{2,300}~i',
+        static function (array $m): string {
+            $url = rtrim($m[0], '.,:!?)');
+            $tail = substr($m[0], strlen($url));
+            return '<a href="' . $url . '" target="_blank" rel="nofollow noopener ugc">' . $url . '</a>' . $tail;
+        },
+        $html
+    );
+}
