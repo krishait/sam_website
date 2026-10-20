@@ -37,7 +37,7 @@ final class TopUpController
             'lastWinners' => Giveaway::lastWinners(),
             'title' => t('topup.title'),
             'funpayOn' => $funpayOn,
-            'agreed' => $funpayOn && FunPay::hasAgreed((int) $user['id']),
+            'agreed' => FunPay::hasAgreed((int) $user['id']),
             'paypalOn' => PayPal::enabled(),
             'history' => TopUp::history((string) $user['username']),
         ]);
@@ -48,7 +48,7 @@ final class TopUpController
         if ($request->input('agree') === '1') {
             FunPay::agree((int) Auth::id(), (string) Auth::user()['username']);
         }
-        redirect('/topup#funpay');
+        redirect('/topup#methods');
     }
 
     public function funpay(Request $request): void
@@ -67,6 +67,10 @@ final class TopUpController
 
     public function paypalCreate(Request $request): void
     {
+        if (!FunPay::hasAgreed((int) Auth::id())) {
+            Session::flash('error', t('topup.err_agree_first'));
+            redirect('/topup#rules');
+        }
         try {
             redirect_external(PayPal::create(Auth::user(), (int) $request->input('coins')));
         } catch (PaymentException $e) {

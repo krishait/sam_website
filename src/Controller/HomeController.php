@@ -36,4 +36,21 @@ final class HomeController
         }
         redirect($request->query('back', '/'));
     }
+
+    /** POST /cookies - remembers that the cookie notice was accepted (one year). */
+    public function cookies(Request $request): void
+    {
+        setcookie('sam3_cookies', '1', [
+            'expires' => time() + 86400 * 365,
+            'path' => '/',
+            'secure' => $request->isSecure(),
+            'httponly' => false,
+            'samesite' => 'Lax',
+        ]);
+        if ($request->wantsJson()) {
+            json_response(['ok' => true]);
+            return;
+        }
+        redirect($request->input('back', '/'));
+    }
 }

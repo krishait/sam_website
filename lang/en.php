@@ -830,4 +830,12 @@ return [
     'gallery.tab_creativity' => 'Creativity',
     'gallery.tab_Halloween2024' => 'Halloween 2024',
     'gallery.tab_videos' => 'Videos',
+    'cookies.text' => 'This site uses only necessary cookies: signing in, form protection and the chosen language. No ads and no third-party tracking.',
+    'cookies.accept' => 'Got it',
+    'topup.rules_title' => 'Top-up rules',
+    'topup.rule_account' => 'G-Coins go to the account that made the top-up; they cannot be moved to another account.',
+    'topup.rule_order' => 'A FunPay order number can be credited only once. After you get the coins, confirm the order on FunPay.',
+    'topup.rule_support' => 'If the coins have not arrived within a few minutes, write to Support in the chat with the order number.',
+    'topup.rules_accepted' => 'You have accepted the top-up rules.',
+    'topup.accept_first' => 'First accept the top-up rules above.',
 ];

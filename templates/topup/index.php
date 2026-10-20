@@ -8,6 +8,7 @@ $min = (int) Config::get('topup.paypal.min', 100);
 $max = (int) Config::get('topup.paypal.max', 50000);
 $bonusMin = (int) Config::get('topup.premium_bonus.min_coins', 100);
 $bonusDays = (int) Config::get('topup.premium_bonus.days', 7);
+$acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('topup.accept_first')) . '</a></span></p>';
 ?>
 <div class="container store">
     <header class="store__head">
@@ -17,7 +18,26 @@ $bonusDays = (int) Config::get('topup.premium_bonus.days', 7);
         </div>
     </header>
 
-    <div class="pay-grid">
+    <section class="card rules-card <?= $agreed ? 'is-agreed' : '' ?>" id="rules">
+        <h2 class="pay-card__title"><?= e(t('topup.rules_title')) ?></h2>
+        <ul class="rules-card__list">
+            <li><?= e(t('topup.agreement')) ?></li>
+            <li><?= e(t('topup.rule_account')) ?></li>
+            <li><?= e(t('topup.rule_order')) ?></li>
+            <li><?= e(t('topup.rule_support')) ?></li>
+        </ul>
+        <?php if ($agreed): ?>
+            <p class="rules-card__ok">&#10004; <?= e(t('topup.rules_accepted')) ?></p>
+        <?php else: ?>
+            <form method="post" action="/topup/agree" class="form--inline rules-card__form">
+                <?= csrf_field() ?>
+                <label class="check"><input type="checkbox" name="agree" value="1" required> <span><?= e(t('topup.agree_label')) ?></span></label>
+                <button type="submit" class="btn btn--primary btn--sm"><?= e(t('topup.agree_btn')) ?></button>
+            </form>
+        <?php endif; ?>
+    </section>
+
+    <div class="pay-grid <?= $agreed ? '' : 'is-locked' ?>" id="methods">
         <?php if ($funpayOn): ?>
             <section class="card pay-card" id="funpay">
                 <h2 class="pay-card__title">FunPay</h2>
@@ -30,14 +50,8 @@ $bonusDays = (int) Config::get('topup.premium_bonus.days', 7);
                     <li><span><?= e(t('topup.funpay_step2')) ?></span></li>
                     <li><span><?= e(t('topup.funpay_step3')) ?></span></li>
                 </ol>
-
                 <?php if (!$agreed): ?>
-                    <form method="post" action="/topup/agree" class="form agree-box">
-                        <?= csrf_field() ?>
-                        <p class="agree-box__text"><?= e(t('topup.agreement')) ?></p>
-                        <label class="check"><input type="checkbox" name="agree" value="1" required> <span><?= e(t('topup.agree_label')) ?></span></label>
-                        <button type="submit" class="btn btn--ghost btn--block"><?= e(t('topup.agree_btn')) ?></button>
-                    </form>
+                    <?= $acceptFirst ?>
                 <?php else: ?>
                     <form method="post" action="/topup/funpay" class="form">
                         <?= csrf_field() ?>
@@ -57,21 +71,25 @@ $bonusDays = (int) Config::get('topup.premium_bonus.days', 7);
             <section class="card pay-card" id="paypal">
                 <h2 class="pay-card__title">PayPal</h2>
                 <p class="muted"><?= e(t('topup.paypal_text')) ?></p>
-                <form method="post" action="/topup/paypal" class="form" data-paypal-form data-price="<?= e((string) $price) ?>">
-                    <?= csrf_field() ?>
-                    <div class="presets" role="group" aria-label="<?= e(t('topup.presets')) ?>">
-                        <?php foreach ([100, 300, 500, 1000, 3000] as $p): if ($p < $min || $p > $max) continue; ?>
-                            <button type="button" class="chip" data-coins="<?= $p ?>"><?= number($p) ?></button>
-                        <?php endforeach; ?>
-                    </div>
-                    <label class="field">
-                        <span class="field__label"><?= e(t('topup.coins', ['min' => $min, 'max' => number($max)])) ?></span>
-                        <input class="input" type="number" name="coins" value="<?= $min ?>" min="<?= $min ?>" max="<?= $max ?>" step="1" required inputmode="numeric">
-                    </label>
-                    <p class="buy-form__total"><?= e(t('topup.to_pay')) ?> <strong data-usd>$<?= e(number_format($min * $price, 2)) ?></strong></p>
-                    <button type="submit" class="btn btn--primary btn--block"><?= e(t('topup.paypal_btn')) ?></button>
-                </form>
-                <p class="field__hint"><?= e(t('topup.paypal_note')) ?></p>
+                <?php if (!$agreed): ?>
+                    <?= $acceptFirst ?>
+                <?php else: ?>
+                    <form method="post" action="/topup/paypal" class="form" data-paypal-form data-price="<?= e((string) $price) ?>">
+                        <?= csrf_field() ?>
+                        <div class="presets" role="group" aria-label="<?= e(t('topup.presets')) ?>">
+                            <?php foreach ([100, 300, 500, 1000, 3000] as $p): if ($p < $min || $p > $max) continue; ?>
+                                <button type="button" class="chip" data-coins="<?= $p ?>"><?= number($p) ?></button>
+                            <?php endforeach; ?>
+                        </div>
+                        <label class="field">
+                            <span class="field__label"><?= e(t('topup.coins', ['min' => $min, 'max' => number($max)])) ?></span>
+                            <input class="input" type="number" name="coins" value="<?= $min ?>" min="<?= $min ?>" max="<?= $max ?>" step="1" required inputmode="numeric">
+                        </label>
+                        <p class="buy-form__total"><?= e(t('topup.to_pay')) ?> <strong data-usd>$<?= e(number_format($min * $price, 2)) ?></strong></p>
+                        <button type="submit" class="btn btn--primary btn--block"><?= e(t('topup.paypal_btn')) ?></button>
+                    </form>
+                    <p class="field__hint"><?= e(t('topup.paypal_note')) ?></p>
+                <?php endif; ?>
             </section>
         <?php endif; ?>
 

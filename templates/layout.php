@@ -129,5 +129,15 @@ $flashes = Session::takeFlashes();
         <p class="footer__copy">&copy; <?= date('Y') ?> Sword &amp; Magic. <?= e(t('footer.rights')) ?></p>
     </div>
 </footer>
+<?php if (empty($_COOKIE['sam3_cookies'])): ?>
+    <div class="cookie-bar" role="region" aria-label="Cookies" data-cookie-bar>
+        <p class="cookie-bar__text">&#127850; <?= e(t('cookies.text')) ?></p>
+        <form method="post" action="/cookies" class="inline-form" data-cookie-form>
+            <?= csrf_field() ?>
+            <input type="hidden" name="back" value="<?= e($current) ?>">
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('cookies.accept')) ?></button>
+        </form>
+    </div>
+<?php endif; ?>
 </body>
 </html>

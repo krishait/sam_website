@@ -57,6 +57,14 @@
             toggle.setAttribute('aria-expanded', String(open));
         });
     }
+    // Cookie notice: accept without leaving the page
+    document.querySelector('[data-cookie-form]')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = e.currentTarget;
+        await fetch(f.action, { method: 'POST', body: new FormData(f), headers: { Accept: 'application/json' }, credentials: 'same-origin' }).catch(() => null);
+        document.querySelector('[data-cookie-bar]')?.remove();
+    });
+
     // Close the menu dropdown when clicking elsewhere
     document.addEventListener('click', (e) => {
         document.querySelectorAll('[data-nav-drop][open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; });

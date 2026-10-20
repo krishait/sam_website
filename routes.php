@@ -26,6 +26,7 @@ use Sam\Core\Router;
 return static function (Router $r): void {
     $r->get('/', [HomeController::class, 'index']);
     $r->get('/lang/{code}', [HomeController::class, 'lang']);
+    $r->post('/cookies', [HomeController::class, 'cookies']);
     $r->get('/news', [NewsController::class, 'index']);
     $r->get('/news/{id}', [NewsController::class, 'show']);
     $r->get('/rating', [RatingController::class, 'index']);
