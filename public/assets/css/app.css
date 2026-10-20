@@ -996,3 +996,10 @@ body {
     .send-item { grid-template-columns: auto 1fr auto; }
     .send-item__field { grid-column: span 1; }
 }
+
+/* Item id fields with search (data-item-pick) */
+.item-pick { position: relative; display: grid; gap: 6px; flex: 1 1 200px; min-width: 0; }
+.item-pick > .input { width: 100%; }
+.item-pick__preview { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.item-pick__name { font-weight: 600; color: color-mix(in srgb, var(--r, var(--text)) 75%, #fff); }
+.item-pick .pick-list { top: 46px; }

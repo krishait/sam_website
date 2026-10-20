@@ -474,6 +474,76 @@
         });
     }
 
+    // Admin: any itemid field with data-item-pick gets search by name or id (the field still takes a plain id)
+    document.querySelectorAll('input[data-item-pick]').forEach((input) => {
+        const make = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+        const wrap = make('div', 'item-pick');
+        input.parentNode.insertBefore(wrap, input);
+        wrap.append(input);
+        input.setAttribute('autocomplete', 'off');
+        const list = make('ul', 'pick-list pick-list--items');
+        list.hidden = true;
+        const preview = make('div', 'item-pick__preview');
+        preview.hidden = true;
+        wrap.append(list, preview);
+        const show = (it) => {
+            preview.textContent = '';
+            if (!it) { preview.hidden = true; return; }
+            const ic = make('span', `item__icon item__icon--sm rarity--${it.rarity}`);
+            const img = make('img'); img.src = it.icon; img.alt = ''; img.width = 32; img.height = 32;
+            ic.append(img);
+            const name = make('span', `item-pick__name rarity--${it.rarity}`, it.name);
+            if (it.alt) name.append(make('small', 'muted', ` · ${it.alt}`));
+            preview.append(ic, name, make('span', 'muted', `#${it.id} · ×${it.stack}`));
+            preview.hidden = false;
+        };
+        const lookup = async (q) => {
+            const r = await fetch(`/admin/game-items?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            return r.ok ? ((await r.json()).items || []) : [];
+        };
+        const exact = async () => {
+            const v = input.value.trim();
+            if (!/^\d{1,10}$/.test(v)) { show(null); return; }
+            show((await lookup(v)).find((x) => String(x.id) === v) || null);
+        };
+        let timer;
+        input.addEventListener('input', () => {
+            clearTimeout(timer);
+            timer = setTimeout(async () => {
+                const q = input.value.trim();
+                list.textContent = '';
+                if (q === '' || q === '-1' || (q.length < 2 && !/^\d+$/.test(q))) { list.hidden = true; show(null); return; }
+                (await lookup(q)).forEach((it) => {
+                    const li = make('li');
+                    const b = make('button', `pick-list__btn pick-list__item rarity--${it.rarity}`);
+                    b.type = 'button';
+                    const ic = make('span', 'item__icon item__icon--sm');
+                    const img = make('img'); img.src = it.icon; img.alt = ''; img.width = 32; img.height = 32; img.loading = 'lazy';
+                    ic.append(img);
+                    const label = make('span', 'item__name', it.name);
+                    if (it.alt) label.append(make('small', 'muted', ` · ${it.alt}`));
+                    b.append(ic, label, make('span', 'muted', `#${it.id}`));
+                    b.addEventListener('click', () => {
+                        input.value = it.id;
+                        list.hidden = true;
+                        show(it);
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    });
+                    li.append(b);
+                    list.append(li);
+                });
+                if (!list.children.length) list.append(make('li', 'muted pick-list__empty', '—'));
+                list.hidden = false;
+            }, 250);
+        });
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !list.hidden) { e.preventDefault(); list.querySelector('button')?.click(); }
+            if (e.key === 'Escape') list.hidden = true;
+        });
+        input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; if (/^\d{1,10}$/.test(input.value.trim())) exact(); }, 200));
+        exact();
+    });
+
     // Full-page item views (no JS sheet) get the same behaviour.
     if (document.querySelector('.sheet-page')) enhance(document.querySelector('.sheet-page'));
 

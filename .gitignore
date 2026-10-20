@@ -8,3 +8,4 @@ Thumbs.db
 !/public/uploads/avatars/.gitkeep
 /config/config.server.php
 /storage/data/*
+!/storage/data/.gitkeep

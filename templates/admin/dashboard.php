@@ -3,6 +3,13 @@
     <header class="store__head"><h1 class="page-title"><?= e(t('admin.title')) ?></h1></header>
     <?= \Sam\Core\View::partial('admin_nav') ?>
 
+    <?php if (!empty($unwritable)): ?>
+        <div class="alert alert--error alert--wide" role="alert">
+            <span><?= e(t('admin.unwritable', ['dirs' => implode(', ', $unwritable)])) ?>
+                <code>chown -R www:www <?= e(BASE_PATH) ?>/storage <?= e(BASE_PATH) ?>/public/uploads</code></span>
+        </div>
+    <?php endif; ?>
+
     <div class="stat-grid">
         <?php foreach ($stats as $k => $v): ?>
             <div class="stat card <?= $k === 'stuck' && $v > 0 ? 'stat--warn' : '' ?>">

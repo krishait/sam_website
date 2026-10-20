@@ -731,4 +731,7 @@ return [
     'account.err_send_currency' => 'Invalid amount of gold or diamonds.',
     'account.err_send_nothing' => 'Add at least one item or some currency.',
     'account.err_send_too_many_letters' => 'Too many letters at once (over 50). Reduce the amount.',
+    'admin.action_failed' => 'The action failed with an internal error (written to the error log): :error',
+    'admin.unwritable' => 'The site cannot write to: :dirs. The admin audit log and item names are not saved. Fix it on the server with:',
+    'admin.item_pick_hint' => 'Item name or ID…',
 ];

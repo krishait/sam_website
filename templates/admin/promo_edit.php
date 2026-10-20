@@ -41,7 +41,7 @@ $field = static fn (string $name, string $label, $value, string $type = 'number'
 
         <h3 class="admin-box__title"><?= e(t('promo.reward')) ?></h3>
         <div class="form-grid">
-            <?= $field('itemid', 'itemid (-1 = ' . t('promo.no_item') . ')', $v['itemid'], 'text', 'pattern="-1|[0-9]{1,10}"') ?>
+            <?= $field('itemid', 'itemid (-1 = ' . t('promo.no_item') . ')', $v['itemid'], 'text', 'pattern="-1|[0-9]{1,10}" data-item-pick placeholder="' . e(t('admin.item_pick_hint')) . '"') ?>
             <?= $field('item_num', t('admin.count'), $v['item_num'], 'number', 'min="0"') ?>
             <?= $field('gold', t('promo.gold'), $v['gold'], 'number', 'min="0"') ?>
             <?= $field('ydiamond', t('promo.diamonds'), $v['ydiamond'], 'number', 'min="0"') ?>

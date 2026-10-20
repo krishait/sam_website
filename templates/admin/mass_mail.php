@@ -36,7 +36,7 @@ $statusBadge = ['pending' => 'badge', 'in_progress' => 'badge badge--premium', '
                 <?php for ($i = 0; $i < 5; $i++): ?>
                     <label class="field"><span class="field__label"><?= e(t('mass.item', ['n' => $i + 1])) ?></span>
                         <span class="form--inline">
-                            <input class="input" name="item_id[]" placeholder="itemid" pattern="[0-9]{1,10}" value="<?= e(((array) ($_SESSION['_old_now']['item_id'] ?? []))[$i] ?? '') ?>">
+                            <input class="input" name="item_id[]" placeholder="<?= e(t('admin.item_pick_hint')) ?>" pattern="[0-9]{1,10}" data-item-pick value="<?= e(((array) ($_SESSION['_old_now']['item_id'] ?? []))[$i] ?? '') ?>">
                             <input class="input" type="number" name="item_num[]" placeholder="×" min="0" value="<?= e(((array) ($_SESSION['_old_now']['item_num'] ?? []))[$i] ?? '') ?>">
                         </span></label>
                 <?php endfor; ?>

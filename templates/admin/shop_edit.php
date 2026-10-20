@@ -56,7 +56,7 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
 
         <div class="form-grid">
             <?php $gameItem = ctype_digit((string) $it['itemid']) ? \Sam\Repo\GameItems::find((int) $it['itemid']) : null; ?>
-            <label class="field"><span class="field__label">itemid (<?= e(t('admin.in_game')) ?>)</span><input class="input" name="itemid" value="<?= e($it['itemid']) ?>" required pattern="-?[0-9]{1,10}">
+            <label class="field"><span class="field__label">itemid (<?= e(t('admin.in_game')) ?>)</span><input class="input" name="itemid" value="<?= e($it['itemid']) ?>" required pattern="-?[0-9]{1,10}" data-item-pick placeholder="<?= e(t('admin.item_pick_hint')) ?>">
                 <?php if ($gameItem): ?><span class="field__hint"><?= e(t('admin.game_name')) ?>: <?= e($gameItem['name']) ?> · <?= e(t('rarity.' . $gameItem['rarity'])) ?> · ×<?= (int) $gameItem['stack'] ?></span><?php endif; ?></label>
             <label class="field"><span class="field__label">name_key</span><input class="input" name="name_key" value="<?= e($it['name_key']) ?>" pattern="[A-Za-z0-9_.\-]{1,50}" <?= $it['id'] ? 'required' : 'placeholder="' . e(t('admin.key_auto')) . '"' ?>></label>
             <label class="field"><span class="field__label">description_key</span><input class="input" name="description_key" value="<?= e($it['description_key']) ?>" pattern="[A-Za-z0-9_.\-]{0,100}" placeholder="<?= e(t('admin.key_auto')) ?>"></label>

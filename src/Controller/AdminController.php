@@ -10,6 +10,7 @@ use Sam\Admin\UserAdmin;
 use Sam\Auth\Auth;
 use Sam\Core\Config;
 use Sam\Core\Db;
+use Sam\Core\ErrorHandler;
 use Sam\Core\HttpException;
 use Sam\Core\Request;
 use Sam\Core\Session;
@@ -38,6 +39,7 @@ final class AdminController
                 'stuck' => count(ShopAdmin::stuckDeliveries()),
             ],
             'audit' => Audit::recent(15),
+            'unwritable' => Audit::unwritableDirs(),
         ]);
     }
 
@@ -86,6 +88,8 @@ final class AdminController
             Session::flash('error', t('account.err_' . $e->getMessage()));
         } catch (BalanceException $e) {
             Session::flash('error', t('balance.' . $e->getMessage()));
+        } catch (\Throwable $e) {
+            $this->failed($e);
         }
         redirect('/admin/users/' . (int) $u['id']);
     }
@@ -100,6 +104,8 @@ final class AdminController
             Session::flash('success', t('admin.mass_done', ['n' => $n]));
         } catch (AccountException $e) {
             Session::flash('error', t('account.err_' . $e->getMessage()));
+        } catch (\Throwable $e) {
+            $this->failed($e);
         }
         redirect('/admin');
     }
@@ -177,6 +183,9 @@ final class AdminController
         } catch (AccountException $e) {
             Session::flash('error', t('account.err_' . $e->getMessage()));
             redirect('/admin/shop/' . ($id > 0 ? $id : 'new'));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+            redirect('/admin/shop/' . ($id > 0 ? $id : 'new'));
         }
     }
 
@@ -238,6 +247,8 @@ final class AdminController
             Session::flash('error', t('account.err_' . $e->getMessage()));
         } catch (\InvalidArgumentException) {
             Session::flash('error', t('account.err_send_items'));
+        } catch (\Throwable $e) {
+            $this->failed($e);
         }
         redirect('/admin/mail' . (preg_match('/^\d{1,20}$/', $charId) ? '?character=' . $charId : ''));
     }
@@ -265,6 +276,13 @@ final class AdminController
     public function audit(Request $request): void
     {
         render('admin/audit', ['title' => t('admin.audit'), 'rows' => Audit::recent(300)]);
+    }
+
+    /** An unexpected error in an admin action: logged, and shown to the admin instead of a bare 500 page. */
+    private function failed(\Throwable $e): void
+    {
+        ErrorHandler::log($e);
+        Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
     }
 
     private function isAdmin(): bool

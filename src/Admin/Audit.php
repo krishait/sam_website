@@ -25,7 +25,32 @@ final class Audit
             'target' => $target ? ['id' => (int) $target['id'], 'username' => $target['username']] : null,
             'details' => $details,
         ], JSON_UNESCAPED_UNICODE);
-        file_put_contents(BASE_PATH . '/storage/logs/admin.log', $line . "\n", FILE_APPEND | LOCK_EX);
+        // The action itself is already done: a log that cannot be written (storage/logs not writable by PHP)
+        // must not turn it into an error page. The line then goes to the web server's error log instead.
+        if (@file_put_contents(self::file(), $line . "\n", FILE_APPEND | LOCK_EX) === false) {
+            @error_log('[admin audit, storage/logs/admin.log not writable] ' . $line, 4);
+        }
+    }
+
+    public static function file(): string
+    {
+        return BASE_PATH . '/storage/logs/admin.log';
+    }
+
+    /** Folders the site writes to and that are not writable now (shown on the admin dashboard). @return list<string> */
+    public static function unwritableDirs(): array
+    {
+        $bad = [];
+        foreach (['storage/logs', 'storage/data', 'public/uploads/avatars'] as $dir) {
+            $path = BASE_PATH . '/' . $dir;
+            if (!is_dir($path)) {
+                @mkdir($path, 0775, true);
+            }
+            if (!is_writable($path) || ($dir === 'storage/logs' && is_file(self::file()) && !is_writable(self::file()))) {
+                $bad[] = $dir;
+            }
+        }
+        return $bad;
     }
 
     /** @return list<array<string, mixed>> newest first, optionally only about one user */
