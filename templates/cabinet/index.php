@@ -179,14 +179,17 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
     </section>
 
     <dialog class="prize" data-prize-dialog aria-labelledby="prize-title">
-        <div class="prize__rays" aria-hidden="true"></div>
+        <button type="button" class="sheet__close" data-prize-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
         <p class="prize__eyebrow"><?= e(t('cases.you_got')) ?></p>
-        <div class="prize__icon" data-prize-icon aria-hidden="true"></div>
+        <div class="prize__stage" aria-hidden="true">
+            <span class="prize__burst"></span>
+            <span class="prize__rays"></span>
+            <span class="prize__sparks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <div class="prize__icon" data-prize-icon></div>
+        </div>
         <h2 class="prize__title" id="prize-title" data-prize-title></h2>
         <p class="prize__subtitle" data-prize-subtitle></p>
-        <form method="dialog">
-            <button class="btn btn--primary" type="submit"><?= e(t('cases.great')) ?></button>
-        </form>
+        <button class="btn btn--primary" type="button" data-prize-close><?= e(t('cases.great')) ?></button>
     </dialog>
 
     <section class="section">

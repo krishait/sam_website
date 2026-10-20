@@ -163,7 +163,21 @@
         } else {
             icon.textContent = prize.icon === 'gold' ? '✦' : prize.icon === 'coins' ? '◉' : '❓';
         }
+        if (dialog.open) dialog.close();
+        // Restart the reveal animation every time.
+        dialog.classList.remove('is-revealed');
+        void dialog.offsetWidth;
         dialog.showModal();
+        dialog.classList.add('is-revealed');
+        dialog.querySelector('button[data-prize-close]:not(.sheet__close)')?.focus();
+    }
+    if (dialog) {
+        dialog.querySelectorAll('[data-prize-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+        // A click on the dark backdrop (outside the window) closes it too; Esc works natively.
+        dialog.addEventListener('click', (e) => {
+            const r = dialog.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+        });
     }
 
     function showError(message) {
@@ -668,12 +682,19 @@
     // Full-page item views (no JS sheet) get the same behaviour.
     if (document.querySelector('.sheet-page')) enhance(document.querySelector('.sheet-page'));
 
-    // Prevent double submit
-    document.querySelectorAll('form:not([data-case-form])').forEach((form) => {
-        form.addEventListener('submit', () => {
-            form.querySelectorAll('button[type="submit"]').forEach((b) => {
-                setTimeout(() => { b.disabled = true; }, 0);
-            });
+    // Prevent double submit of forms that really reload the page. Forms handled by script (fetch) and
+    // <form method="dialog"> are left alone: locking them is what kept the prize window's button disabled.
+    document.querySelectorAll('form').forEach((form) => {
+        if (form.method === 'dialog' || form.hasAttribute('data-case-form')) return;
+        form.addEventListener('submit', (e) => {
+            setTimeout(() => {
+                if (e.defaultPrevented) return;
+                form.querySelectorAll('button[type="submit"]:not([disabled])').forEach((b) => { b.disabled = true; b.dataset.locked = '1'; });
+            }, 0);
         });
+    });
+    // Coming back with the browser's Back button must not leave buttons locked.
+    window.addEventListener('pageshow', (e) => {
+        if (e.persisted) document.querySelectorAll('button[data-locked]').forEach((b) => { b.disabled = false; delete b.dataset.locked; });
     });
 })();
