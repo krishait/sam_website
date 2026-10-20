@@ -130,6 +130,8 @@ return static function (Router $r): void {
     $r->post('/admin/shop/save', [AdminController::class, 'shopSave'], ['admin']);
     $r->get('/admin/deliveries', [AdminController::class, 'deliveries'], ['admin']);
     $r->post('/admin/deliveries', [AdminController::class, 'resolveDelivery'], ['admin']);
+    $r->get('/admin/site', [AdminController::class, 'site'], ['admin']);
+    $r->post('/admin/site', [AdminController::class, 'siteSave'], ['admin']);
     $r->get('/admin/mail', [AdminController::class, 'mail'], ['admin']);
     $r->post('/admin/mail', [AdminController::class, 'mailSend'], ['admin']);
     $r->get('/admin/game-items', [AdminController::class, 'gameItems'], ['admin']);

@@ -141,4 +141,13 @@ return [
     ],
     // Chat: who gets the "Support" private messages (user.id; the old site used 1), messages per minute per user.
     'chat' => ['support_user_id' => 1, 'rate_per_minute' => 15],
+    // Home page defaults (the admin can change them in Admin -> Home page; saved in storage/data/site.json).
+    'site' => [
+        'trailer' => '0njGDsSpXCs',
+        'android_version' => '2.9.9',
+        'android_apk' => 'https://snmo.fun/download/apk/sam2.9.9.apk',
+        'android_play' => '',
+        'windows_version' => '',
+        'windows_url' => '',
+    ],
 ];

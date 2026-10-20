@@ -14,6 +14,8 @@ final class HomeController
 {
     public function index(Request $request): void
     {
+        // Trailer poster from YouTube's image host; the player itself loads only after a click.
+        csp_header(['img-src' => "'self' data: https://i.ytimg.com", 'frame-src' => 'https://www.youtube-nocookie.com']);
         render('home', ['title' => Config::get('app.name'), 'news' => \Sam\Repo\NewsRepo::page(1, 3)]);
     }
 

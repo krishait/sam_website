@@ -13,6 +13,7 @@ if ($isAdmin) {
         ['/admin/mail', t('admin.mail'), true],
         ['/admin/mass-mail', t('mass.title'), true],
         ['/admin/promos', t('promo.admin_title'), true],
+        ['/admin/site', t('admin.site'), true],
         ['/admin/audit', t('admin.audit'), true],
     );
 }

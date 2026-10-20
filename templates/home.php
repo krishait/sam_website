@@ -4,6 +4,7 @@ use Sam\Core\Config;
 
 $classes = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'archer', 6 => 'blade'];
 $difficulty = [1 => 2, 2 => 5, 3 => 3, 4 => 1, 5 => 3, 6 => 5];
+$site = \Sam\Repo\SiteSettings::all();
 ?>
 <section class="hero">
     <div class="hero__art hero__art--left" aria-hidden="true"><img src="<?= e(asset('img/class/1.webp')) ?>" alt="" width="560" height="616"></div>
@@ -23,11 +24,54 @@ $difficulty = [1 => 2, 2 => 5, 3 => 3, 4 => 1, 5 => 3, 6 => 5];
                 <a href="/login" class="btn btn--ghost btn--lg"><?= e(t('home.cta_login')) ?></a>
             <?php endif; ?>
         </div>
-        <?php if (Config::get('links.download_apk')): ?>
-            <a class="hero__download" href="<?= e(Config::get('links.download_apk')) ?>" rel="noopener">
-                <?= e(t('home.download_apk')) ?> &rarr;
-            </a>
+        <a class="hero__download" href="#download"><?= e(t('home.download_game')) ?> &darr;</a>
+    </div>
+</section>
+
+<section class="container section" id="download">
+    <h2 class="section__title section__title--ornate"><?= e(t('home.download_title')) ?></h2>
+    <div class="downloads">
+        <?php if ($site['trailer'] !== ''): ?>
+            <div class="trailer" data-trailer="<?= e($site['trailer']) ?>">
+                <a class="trailer__poster" href="https://www.youtube.com/watch?v=<?= e($site['trailer']) ?>" target="_blank" rel="noopener" data-trailer-play>
+                    <img src="https://i.ytimg.com/vi/<?= e($site['trailer']) ?>/hqdefault.jpg" alt="<?= e(t('home.trailer')) ?>" loading="lazy" width="480" height="360">
+                    <span class="trailer__play" aria-hidden="true">&#9654;</span>
+                    <span class="trailer__label"><?= e(t('home.trailer')) ?></span>
+                </a>
+            </div>
         <?php endif; ?>
+        <div class="dl-cards">
+            <article class="dl-card">
+                <span class="dl-card__icon" aria-hidden="true">&#129302;</span>
+                <div class="dl-card__body">
+                    <h3 class="dl-card__title">Android</h3>
+                    <p class="dl-card__ver"><?= $site['android_version'] !== '' ? e(t('home.version', ['v' => $site['android_version']])) : '&nbsp;' ?></p>
+                    <div class="dl-card__btns">
+                        <?php if ($site['android_play'] !== ''): ?>
+                            <a class="btn btn--primary btn--sm" href="<?= e($site['android_play']) ?>" target="_blank" rel="noopener">&#9654; Google Play</a>
+                        <?php endif; ?>
+                        <?php if ($site['android_apk'] !== ''): ?>
+                            <a class="btn btn--ghost btn--sm" href="<?= e($site['android_apk']) ?>" rel="noopener">&#11015; APK</a>
+                        <?php endif; ?>
+                        <?php if ($site['android_play'] === '' && $site['android_apk'] === ''): ?><span class="badge badge--warn"><?= e(t('home.soon')) ?></span><?php endif; ?>
+                    </div>
+                </div>
+            </article>
+            <article class="dl-card">
+                <span class="dl-card__icon" aria-hidden="true">&#128187;</span>
+                <div class="dl-card__body">
+                    <h3 class="dl-card__title">Windows</h3>
+                    <p class="dl-card__ver"><?= $site['windows_version'] !== '' ? e(t('home.version', ['v' => $site['windows_version']])) : '&nbsp;' ?></p>
+                    <div class="dl-card__btns">
+                        <?php if ($site['windows_url'] !== ''): ?>
+                            <a class="btn btn--primary btn--sm" href="<?= e($site['windows_url']) ?>" rel="noopener">&#11015; <?= e(t('home.download')) ?></a>
+                        <?php else: ?>
+                            <span class="badge badge--warn"><?= e(t('home.soon')) ?></span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </article>
+        </div>
     </div>
 </section>
 
@@ -101,13 +145,20 @@ $difficulty = [1 => 2, 2 => 5, 3 => 3, 4 => 1, 5 => 3, 6 => 5];
 
 <section class="container section">
     <h2 class="section__title section__title--ornate"><?= e(t('home.gallery_title')) ?></h2>
-    <div class="gallery">
-        <?php for ($n = 0; $n < 8; $n++): ?>
-            <a class="gallery__item" href="<?= e(asset('img/shots/' . $n . '.webp')) ?>" target="_blank" rel="noopener">
+    <div class="gallery" data-lightbox-group>
+        <?php for ($n = 0; $n <= 16; $n++): if (!is_file(BASE_PATH . '/public/assets/img/shots/full/' . $n . '.webp')) continue; ?>
+            <a class="gallery__item" href="<?= e(asset('img/shots/full/' . $n . '.webp')) ?>" target="_blank" rel="noopener" data-lightbox <?= $n >= 8 ? 'hidden' : '' ?>>
                 <img src="<?= e(asset('img/shots/' . $n . '.webp')) ?>" alt="<?= e(t('home.screenshot', ['n' => $n + 1])) ?>" loading="lazy" width="960" height="540">
             </a>
         <?php endfor; ?>
     </div>
+    <dialog class="lightbox" data-lightbox-dialog aria-label="<?= e(t('home.gallery_title')) ?>">
+        <button type="button" class="lightbox__close" data-lb-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+        <button type="button" class="lightbox__nav lightbox__nav--prev" data-lb-prev aria-label="&larr;">&#10094;</button>
+        <img class="lightbox__img" alt="" data-lb-img>
+        <button type="button" class="lightbox__nav lightbox__nav--next" data-lb-next aria-label="&rarr;">&#10095;</button>
+        <p class="lightbox__count" data-lb-count></p>
+    </dialog>
 </section>
 
 <?php if (!empty($news)): ?>

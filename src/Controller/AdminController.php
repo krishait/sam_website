@@ -283,6 +283,29 @@ final class AdminController
         render('admin/audit', ['title' => t('admin.audit'), 'rows' => Audit::recent(300)]);
     }
 
+    // ---------- home page settings (trailer, versions, downloads) ----------
+
+    public function site(Request $request): void
+    {
+        render('admin/site', ['title' => t('admin.site'), 's' => \Sam\Repo\SiteSettings::all()]);
+    }
+
+    public function siteSave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Repo\SiteSettings::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.site_bad', ['fields' => implode(', ', array_map(static fn ($k) => t('admin.site_' . $k), $bad))]));
+            } else {
+                Audit::log('site_settings', null, \Sam\Repo\SiteSettings::all());
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/site');
+    }
+
     /** One line about the game side of a ban: how many characters got it, which servers did not answer. */
     private function flashGameBans(array $game): void
     {

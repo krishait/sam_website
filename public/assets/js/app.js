@@ -57,6 +57,53 @@
             toggle.setAttribute('aria-expanded', String(open));
         });
     }
+    // Screenshot viewer: opens on the same page, arrows / keys / swipe to go through all pictures
+    const lb = document.querySelector('[data-lightbox-dialog]');
+    if (lb && typeof lb.showModal === 'function') {
+        const links = [...document.querySelectorAll('[data-lightbox-group] [data-lightbox]')];
+        const img = lb.querySelector('[data-lb-img]');
+        const count = lb.querySelector('[data-lb-count]');
+        let i = 0;
+        const show = (n) => {
+            i = (n + links.length) % links.length;
+            img.src = links[i].href;
+            img.alt = links[i].querySelector('img')?.alt || '';
+            count.textContent = `${i + 1} / ${links.length}`;
+        };
+        links.forEach((a, n) => a.addEventListener('click', (e) => { e.preventDefault(); show(n); lb.showModal(); }));
+        lb.querySelector('[data-lb-prev]').addEventListener('click', () => show(i - 1));
+        lb.querySelector('[data-lb-next]').addEventListener('click', () => show(i + 1));
+        lb.querySelector('[data-lb-close]').addEventListener('click', () => lb.close());
+        lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
+        lb.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') show(i - 1);
+            if (e.key === 'ArrowRight') show(i + 1);
+        });
+        let x0 = null;
+        lb.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+        lb.addEventListener('touchend', (e) => {
+            if (x0 === null) return;
+            const dx = e.changedTouches[0].clientX - x0;
+            if (Math.abs(dx) > 40) show(i + (dx < 0 ? 1 : -1));
+            x0 = null;
+        });
+    }
+
+    // Trailer: the YouTube player is loaded only after a click (no Google requests before that)
+    document.querySelectorAll('[data-trailer]').forEach((box) => {
+        box.querySelector('[data-trailer-play]')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            const f = document.createElement('iframe');
+            f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(box.dataset.trailer)}?autoplay=1&rel=0`;
+            f.title = 'YouTube';
+            f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+            f.allowFullscreen = true;
+            f.className = 'trailer__frame';
+            box.textContent = '';
+            box.append(f);
+        });
+    });
+
     // Cookie notice: accept without leaving the page
     document.querySelector('[data-cookie-form]')?.addEventListener('submit', async (e) => {
         e.preventDefault();
