@@ -134,3 +134,16 @@ function csp_header(array $extra = []): void
     }
     header('Content-Security-Policy: ' . implode('; ', $parts));
 }
+
+/** Coin picture for a currency (goldcoins = G-Coins, coins/coinsN = B-Coins). */
+function currency_icon(string $currency): string
+{
+    return asset($currency === 'goldcoins' ? 'img/ui/gold.webp' : 'img/ui/coins.webp');
+}
+
+/** Coin picture for an item price: G-Coins only when the item can be bought with nothing else. */
+function price_icon(string $allowedCurrencies): string
+{
+    $list = array_values(array_filter(array_map('trim', explode(',', $allowedCurrencies))));
+    return currency_icon($list === ['goldcoins'] ? 'goldcoins' : 'coins');
+}

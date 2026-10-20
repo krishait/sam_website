@@ -49,9 +49,9 @@ $desc = Lang::item((string) $slot['description_key']);
                     <label class="field">
                         <span class="field__label"><?= e(t('inventory.qty_max', ['n' => $sendMax])) ?></span>
                         <span class="stepper">
-                            <button type="button" class="stepper__btn" data-step="-1" aria-label="-1">&minus;</button>
+                            <button type="button" class="stepper__btn stepper__btn--edge" data-step="min" title="Min">Min</button><button type="button" class="stepper__btn" data-step="-1" aria-label="-1">&minus;</button>
                             <input class="input" type="number" name="qty" value="1" min="1" max="<?= $sendMax ?>" required inputmode="numeric">
-                            <button type="button" class="stepper__btn" data-step="1" aria-label="+1">+</button>
+                            <button type="button" class="stepper__btn" data-step="1" aria-label="+1">+</button><button type="button" class="stepper__btn stepper__btn--edge" data-step="max" title="Max">Max</button>
                         </span>
                     </label>
                     <p class="field__hint"><?= e(t('inventory.send_hint', ['n' => $stack])) ?></p>
@@ -72,9 +72,9 @@ $desc = Lang::item((string) $slot['description_key']);
                 <label class="field">
                     <span class="field__label"><?= e(t('inventory.qty_max', ['n' => $qty])) ?></span>
                     <span class="stepper">
-                        <button type="button" class="stepper__btn" data-step="-1" aria-label="-1">&minus;</button>
+                        <button type="button" class="stepper__btn stepper__btn--edge" data-step="min" title="Min">Min</button><button type="button" class="stepper__btn" data-step="-1" aria-label="-1">&minus;</button>
                         <input class="input" type="number" name="qty" value="1" min="1" max="<?= $qty ?>" required inputmode="numeric">
-                        <button type="button" class="stepper__btn" data-step="1" aria-label="+1">+</button>
+                        <button type="button" class="stepper__btn" data-step="1" aria-label="+1">+</button><button type="button" class="stepper__btn stepper__btn--edge" data-step="max" title="Max">Max</button>
                     </span>
                 </label>
                 <p class="buy-form__total"><?= e(t('inventory.refund')) ?> <strong data-refund><?= e(number(floor($price))) ?></strong> <?= e(currency_label($slot['currency_type'])) ?></p>

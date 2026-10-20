@@ -72,7 +72,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
                             <?= e(t('shop.free')) ?>
                         <?php else: ?>
                             <?php if ($price < (int) $it['price']): ?><s><?= e(number($it['price'])) ?></s><?php endif; ?>
-                            <?= e(number($price)) ?>
+                            <?= e(number($price)) ?><img class="coin" src="<?= e(price_icon((string) $it['allowed_currencies'])) ?>" alt="" width="16" height="16">
                         <?php endif; ?>
                     </span>
                     <?php if ($left !== null): ?>

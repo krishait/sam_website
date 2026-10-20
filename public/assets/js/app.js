@@ -230,8 +230,15 @@
             st.querySelectorAll('[data-step]').forEach((b) => {
                 b.addEventListener('click', () => {
                     const min = Number(input.min || 1);
-                    const max = Number(input.max || 999999);
-                    const v = Math.min(max, Math.max(min, (Number(input.value) || min) + Number(b.dataset.step)));
+                    let max = Number(input.max || 999999);
+                    // Buying: "Max" is also limited by what the chosen balance can pay for.
+                    const buy = st.closest('[data-buy-form]');
+                    const price = buy ? Number(buy.dataset.price) : 0;
+                    const cur = buy?.querySelector('input[name="currency"]:checked');
+                    if (b.dataset.step === 'max' && price > 0 && cur) max = Math.max(min, Math.min(max, Math.floor(Number(cur.dataset.balance) / price)));
+                    const step = b.dataset.step;
+                    const v = step === 'min' ? min : step === 'max' ? max
+                        : Math.min(max, Math.max(min, (Number(input.value) || min) + Number(step)));
                     input.value = v;
                     input.dispatchEvent(new Event('input', { bubbles: true }));
                 });

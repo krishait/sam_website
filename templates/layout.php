@@ -67,13 +67,17 @@ $flashes = Session::takeFlashes();
 
             <div class="nav__spacer"></div>
 
-            <div class="lang-switch" role="group" aria-label="<?= e(t('nav.language')) ?>">
-                <?php foreach (Config::get('app.langs', []) as $code): ?>
-                    <a href="/lang/<?= e($code) ?>?back=<?= e(rawurlencode($current)) ?>"
-                       class="lang-switch__item <?= Lang::locale() === $code ? 'is-active' : '' ?>"
-                       hreflang="<?= e($code) ?>"><?= e(strtoupper($code)) ?></a>
-                <?php endforeach; ?>
-            </div>
+            <?php $langNames = ['uk' => 'Українська', 'en' => 'English', 'ru' => 'Русский']; ?>
+            <details class="lang-drop" data-nav-drop>
+                <summary class="lang-drop__current" aria-label="<?= e(t('nav.language')) ?>"><span aria-hidden="true">&#127760;</span> <?= e(strtoupper(Lang::locale())) ?> <span aria-hidden="true">&#9662;</span></summary>
+                <div class="lang-drop__menu">
+                    <?php foreach (Config::get('app.langs', []) as $code): ?>
+                        <a href="/lang/<?= e($code) ?>?back=<?= e(rawurlencode($current)) ?>"
+                           class="lang-drop__item <?= Lang::locale() === $code ? 'is-active' : '' ?>"
+                           hreflang="<?= e($code) ?>" lang="<?= e($code) ?>"><b><?= e(strtoupper($code)) ?></b> <?= e($langNames[$code] ?? $code) ?></a>
+                    <?php endforeach; ?>
+                </div>
+            </details>
 
             <?php if ($me): ?>
                 <a href="/settings" class="nav__user <?= str_starts_with($current, '/settings') ? 'is-active' : '' ?>" title="<?= e(t('nav.settings')) ?>">
