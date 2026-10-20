@@ -309,6 +309,49 @@
         setInterval(tick, 1000);
     });
 
+    // Admin item editor: icon picker (the text field still works without JS) and live rarity preview
+    const picker = document.querySelector('[data-icon-picker]');
+    const iconInput = document.querySelector('[data-icon-input]');
+    if (picker && iconInput) {
+        const preview = document.querySelector('[data-icon-preview]');
+        const search = picker.querySelector('[data-icon-search]');
+        const count = picker.querySelector('[data-icon-count]');
+        const buttons = [...picker.querySelectorAll('[data-icon]')];
+        const filter = () => {
+            const q = search.value.trim().toLowerCase();
+            let n = 0;
+            buttons.forEach((b) => {
+                const show = q === '' || b.dataset.icon.toLowerCase().includes(q);
+                b.hidden = !show;
+                if (show) n += 1;
+            });
+            count.textContent = `${n} / ${buttons.length}`;
+        };
+        document.querySelector('[data-icon-picker-open]')?.addEventListener('click', () => {
+            picker.showModal();
+            search.focus();
+            filter();
+            picker.querySelector('.icon-grid__btn.is-active')?.scrollIntoView({ block: 'center' });
+        });
+        picker.querySelector('[data-icon-picker-close]')?.addEventListener('click', () => picker.close());
+        picker.addEventListener('click', (e) => { if (e.target === picker) picker.close(); });
+        search.addEventListener('input', filter);
+        buttons.forEach((b) => b.addEventListener('click', () => {
+            buttons.forEach((x) => x.classList.toggle('is-active', x === b));
+            iconInput.value = b.dataset.icon;
+            if (preview) preview.src = `/assets/${b.dataset.icon}`;
+            picker.close();
+        }));
+        iconInput.addEventListener('change', () => {
+            if (preview && /^(items|items_new)\/[\w\-.]+\.png$/.test(iconInput.value.trim())) preview.src = `/assets/${iconInput.value.trim()}`;
+        });
+    }
+    const raritySelect = document.querySelector('[data-rarity-select]');
+    raritySelect?.addEventListener('change', () => {
+        const head = document.querySelector('.admin .product__head');
+        if (head) head.className = `product__head rarity--${raritySelect.value}`;
+    });
+
     // Full-page item views (no JS sheet) get the same behaviour.
     if (document.querySelector('.sheet-page')) enhance(document.querySelector('.sheet-page'));
 

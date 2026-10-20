@@ -7,3 +7,4 @@ Thumbs.db
 /public/uploads/avatars/*
 !/public/uploads/avatars/.gitkeep
 /config/config.server.php
+/storage/data/*

@@ -700,4 +700,13 @@ return [
     'vip.title_19' => 'Divine',
     'vip.title_20' => 'Creator',
     'vip.rank' => 'VIP-ранг',
+    'admin.item_texts' => 'Назва та опис',
+    'admin.item_name' => 'Назва',
+    'admin.item_desc' => 'Опис',
+    'admin.item_texts_hint' => 'Мова без назви показує англійську (або українську). Крапка біля мови — назви ще немає.',
+    'admin.key_auto' => 'порожньо — створиться автоматично',
+    'admin.icon_pick' => 'Обрати іконку',
+    'admin.icon_search' => 'Пошук за назвою файлу…',
+    'admin.icon_found' => 'Знайдено: :n',
+    'account.err_admin_item_name' => 'Вкажи назву предмета хоча б однією мовою.',
 ];

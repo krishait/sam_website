@@ -161,7 +161,7 @@ final class AdminController
         if ($id !== 'new' && $item === null) {
             throw new HttpException(404);
         }
-        render('admin/shop_edit', ['title' => t('admin.shop'), 'item' => $item]);
+        render('admin/shop_edit', ['title' => t('admin.shop'), 'item' => $item, 'icons' => ShopRepo::allIcons()]);
     }
 
     public function shopSave(Request $request): void

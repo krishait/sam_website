@@ -1,6 +1,7 @@
 <?php
 use Sam\Core\Lang;
 use Sam\Repo\BalanceRepo;
+use Sam\Repo\ItemNames;
 use Sam\Repo\ShopRepo;
 
 $it = $item ?? [
@@ -11,11 +12,14 @@ $it = $item ?? [
 ];
 $allowed = array_map('trim', explode(',', (string) $it['allowed_currencies']));
 $check = static fn (string $name) => '<label class="check"><input type="checkbox" name="' . $name . '" value="1"' . ((int) $it[$name] ? ' checked' : '') . '> <span>' . e(t('admin.f_' . $name)) . '</span></label>';
+$names = $it['name_key'] !== '' ? ItemNames::get((string) $it['name_key']) : array_fill_keys(ItemNames::LANGS, '');
+$descs = $it['description_key'] !== '' ? ItemNames::get((string) $it['description_key']) : array_fill_keys(ItemNames::LANGS, '');
+$iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
 ?>
 <div class="container store admin">
     <header class="store__head">
-        <div class="product__head">
-            <span class="item__icon item__icon--lg"><img src="<?= e(ShopRepo::iconUrl($it['icon'])) ?>" alt="" width="76" height="76"></span>
+        <div class="product__head rarity--<?= e($it['rarity']) ?>">
+            <span class="item__icon item__icon--lg"><img src="<?= e(ShopRepo::iconUrl($it['icon'])) ?>" alt="" width="76" height="76" data-icon-preview></span>
             <div>
                 <h1 class="page-title"><?= e($it['id'] ? Lang::item((string) $it['name_key']) : t('admin.item_new')) ?></h1>
                 <?php if ($it['id']): ?><p class="page-sub">id <?= (int) $it['id'] ?> · itemid <?= e($it['itemid']) ?></p><?php endif; ?>
@@ -28,15 +32,43 @@ $check = static fn (string $name) => '<label class="check"><input type="checkbox
     <form method="post" action="/admin/shop/save" class="card admin-form form">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int) $it['id'] ?>">
+
+        <fieldset class="texts">
+            <legend class="field__label"><?= e(t('admin.item_texts')) ?></legend>
+            <?php foreach (ItemNames::LANGS as $n => $lang): ?>
+                <input class="texts__radio" type="radio" name="_texts_tab" id="texts-<?= e($lang) ?>" <?= $n === 0 ? 'checked' : '' ?>>
+            <?php endforeach; ?>
+            <div class="texts__tabs">
+                <?php foreach (ItemNames::LANGS as $lang): ?>
+                    <label class="chip texts__tab texts__tab--<?= e($lang) ?>" for="texts-<?= e($lang) ?>"><?= e(strtoupper($lang)) ?><?= $names[$lang] === '' ? ' ·' : '' ?></label>
+                <?php endforeach; ?>
+            </div>
+            <?php foreach (ItemNames::LANGS as $lang): ?>
+                <div class="texts__panel texts__panel--<?= e($lang) ?>">
+                    <label class="field"><span class="field__label"><?= e(t('admin.item_name')) ?> (<?= e(strtoupper($lang)) ?>)</span>
+                        <input class="input" name="name[<?= e($lang) ?>]" value="<?= e($names[$lang]) ?>" maxlength="120" lang="<?= e($lang) ?>"></label>
+                    <label class="field"><span class="field__label"><?= e(t('admin.item_desc')) ?> (<?= e(strtoupper($lang)) ?>)</span>
+                        <textarea class="input texts__desc" name="desc[<?= e($lang) ?>]" maxlength="2000" rows="4" lang="<?= e($lang) ?>"><?= e($descs[$lang]) ?></textarea></label>
+                </div>
+            <?php endforeach; ?>
+            <p class="field__hint"><?= e(t('admin.item_texts_hint')) ?></p>
+        </fieldset>
+
         <div class="form-grid">
             <label class="field"><span class="field__label">itemid (<?= e(t('admin.in_game')) ?>)</span><input class="input" name="itemid" value="<?= e($it['itemid']) ?>" required pattern="-?[0-9]{1,10}"></label>
-            <label class="field"><span class="field__label">name_key</span><input class="input" name="name_key" value="<?= e($it['name_key']) ?>" required pattern="[A-Za-z0-9_.\-]{1,50}"></label>
-            <label class="field"><span class="field__label">description_key</span><input class="input" name="description_key" value="<?= e($it['description_key']) ?>" pattern="[A-Za-z0-9_.\-]{0,100}"></label>
-            <label class="field"><span class="field__label"><?= e(t('admin.icon')) ?> (public/assets/items)</span><input class="input" name="icon" value="<?= e((string) $it['icon']) ?>" required></label>
+            <label class="field"><span class="field__label">name_key</span><input class="input" name="name_key" value="<?= e($it['name_key']) ?>" pattern="[A-Za-z0-9_.\-]{1,50}" <?= $it['id'] ? 'required' : 'placeholder="' . e(t('admin.key_auto')) . '"' ?>></label>
+            <label class="field"><span class="field__label">description_key</span><input class="input" name="description_key" value="<?= e($it['description_key']) ?>" pattern="[A-Za-z0-9_.\-]{0,100}" placeholder="<?= e(t('admin.key_auto')) ?>"></label>
+            <div class="field">
+                <span class="field__label"><?= e(t('admin.icon')) ?></span>
+                <div class="icon-field">
+                    <input class="input" name="icon" value="<?= e($iconPath) ?>" required data-icon-input>
+                    <button type="button" class="btn btn--ghost btn--sm" data-icon-picker-open><?= e(t('admin.icon_pick')) ?></button>
+                </div>
+            </div>
             <label class="field"><span class="field__label"><?= e(t('shop.categories')) ?></span>
                 <select class="input input--select input--full" name="category"><?php foreach (ShopRepo::CATEGORIES as $c): ?><option value="<?= e($c) ?>" <?= $c === $it['category'] ? 'selected' : '' ?>><?= e(t('category.' . $c)) ?></option><?php endforeach; ?></select></label>
             <label class="field"><span class="field__label"><?= e(t('admin.rarity')) ?></span>
-                <select class="input input--select input--full" name="rarity"><?php foreach (['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'overlord'] as $r): ?><option value="<?= $r ?>" <?= $r === $it['rarity'] ? 'selected' : '' ?>><?= e(t('rarity.' . $r)) ?></option><?php endforeach; ?></select></label>
+                <select class="input input--select input--full" name="rarity" data-rarity-select><?php foreach (['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'overlord'] as $r): ?><option value="<?= $r ?>" <?= $r === $it['rarity'] ? 'selected' : '' ?>><?= e(t('rarity.' . $r)) ?></option><?php endforeach; ?></select></label>
             <label class="field"><span class="field__label"><?= e(t('shop.price_pack')) ?> (0 = <?= e(t('shop.free')) ?>)</span><input class="input" type="number" name="price" value="<?= (int) $it['price'] ?>" min="0"></label>
             <label class="field"><span class="field__label"><?= e(t('shop.pack')) ?></span><input class="input" type="number" name="quantity_per_price" value="<?= (int) $it['quantity_per_price'] ?>" min="1"></label>
             <label class="field"><span class="field__label">max_stack (<?= e(t('admin.per_letter')) ?>)</span><input class="input" type="number" name="max_stack" value="<?= (int) $it['max_stack'] ?>" min="1"></label>
@@ -53,4 +85,16 @@ $check = static fn (string $name) => '<label class="check"><input type="checkbox
         </div>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
+
+    <dialog class="sheet icon-picker" data-icon-picker aria-label="<?= e(t('admin.icon_pick')) ?>">
+        <button type="button" class="sheet__close" data-icon-picker-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+        <h2 class="settings-card__title"><?= e(t('admin.icon_pick')) ?></h2>
+        <input class="input" type="search" placeholder="<?= e(t('admin.icon_search')) ?>" data-icon-search>
+        <p class="field__hint" data-icon-count></p>
+        <div class="icon-grid" data-icon-grid>
+            <?php foreach ($icons as $path): ?>
+                <button type="button" class="icon-grid__btn<?= $path === $iconPath ? ' is-active' : '' ?>" data-icon="<?= e($path) ?>" title="<?= e($path) ?>"><img src="/assets/<?= e($path) ?>" alt="" loading="lazy" width="48" height="48"></button>
+            <?php endforeach; ?>
+        </div>
+    </dialog>
 </div>

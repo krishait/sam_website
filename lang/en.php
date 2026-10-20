@@ -700,4 +700,13 @@ return [
     'vip.title_19' => 'Divine',
     'vip.title_20' => 'Creator',
     'vip.rank' => 'VIP rank',
+    'admin.item_texts' => 'Name and description',
+    'admin.item_name' => 'Name',
+    'admin.item_desc' => 'Description',
+    'admin.item_texts_hint' => 'A language without a name shows English (or Ukrainian). A dot next to a language means there is no name yet.',
+    'admin.key_auto' => 'empty — generated automatically',
+    'admin.icon_pick' => 'Choose icon',
+    'admin.icon_search' => 'Search by file name…',
+    'admin.icon_found' => 'Found: :n',
+    'account.err_admin_item_name' => 'Enter the item name in at least one language.',
 ];

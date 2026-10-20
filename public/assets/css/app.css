@@ -952,3 +952,24 @@ body {
 .nav__user:hover .nav__gear { color: var(--gold-2); }
 .profile .vip-frame { margin: 4px 6px 12px 4px; }
 @media (min-width: 1181px) { .nav__link--settings { display: none; } }
+
+/* ---------- Admin item editor: texts per language, icon picker ---------- */
+.texts { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 16px; margin: 0; display: grid; gap: 12px; background: rgba(0, 0, 0, .15); }
+.texts__radio { position: absolute; opacity: 0; pointer-events: none; }
+.texts__tabs { display: flex; gap: 6px; }
+.texts__tab { cursor: pointer; }
+.texts__panel { display: none; gap: 12px; }
+.texts__desc { min-height: 96px; resize: vertical; }
+#texts-uk:checked ~ .texts__panel--uk, #texts-en:checked ~ .texts__panel--en, #texts-ru:checked ~ .texts__panel--ru { display: grid; }
+#texts-uk:checked ~ .texts__tabs .texts__tab--uk, #texts-en:checked ~ .texts__tabs .texts__tab--en, #texts-ru:checked ~ .texts__tabs .texts__tab--ru { color: #1a1206; background: var(--gold); border-color: var(--gold); font-weight: 600; }
+.icon-field { display: flex; gap: 8px; }
+.icon-field .input { flex: 1; min-width: 0; }
+.icon-picker { width: min(96vw, 900px); display: none; }
+.icon-picker[open] { display: grid; gap: 12px; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; max-height: 60vh; overflow-y: auto; padding: 2px; }
+.icon-grid__btn { aspect-ratio: 1; display: grid; place-items: center; padding: 4px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0, 0, 0, .3); cursor: pointer; }
+.icon-grid__btn img { width: 44px; height: 44px; object-fit: contain; }
+.icon-grid__btn:hover { border-color: var(--gold-3); background: rgba(226, 181, 90, .08); }
+.icon-grid__btn.is-active { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(226, 181, 90, .35); }
+.icon-grid__btn[hidden] { display: none; }
+.product__desc { white-space: pre-line; }

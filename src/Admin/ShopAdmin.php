@@ -9,6 +9,7 @@ use Sam\Domain\AccountException;
 use Sam\Game\Iweb;
 use Sam\Repo\BalanceRepo;
 use Sam\Repo\InventoryRepo;
+use Sam\Repo\ItemNames;
 use Sam\Repo\ShopRepo;
 
 final class ShopAdmin
@@ -74,7 +75,25 @@ final class ShopAdmin
 
     public static function save(?int $id, array $in): int
     {
+        // Keys are only labels for the texts: a new item may leave them empty and get generated ones.
+        if (trim((string) ($in['name_key'] ?? '')) === '') {
+            $in['name_key'] = 'item_site_' . bin2hex(random_bytes(4));
+        }
+        $descTexts = array_filter(array_map('trim', array_map('strval', (array) ($in['desc'] ?? []))));
+        if (trim((string) ($in['description_key'] ?? '')) === '' && $descTexts !== []) {
+            $in['description_key'] = mb_substr(trim((string) $in['name_key']), 0, 95) . '_desc';
+        }
         $v = self::validate($in);
+        if (array_filter(array_map('trim', array_map('strval', (array) ($in['name'] ?? [])))) === [] && !isset(ItemNames::all()[$v['name_key']])) {
+            throw new AccountException('admin_item_name');
+        }
+        $texts = [];
+        if (ItemNames::put($v['name_key'], (array) ($in['name'] ?? []))) {
+            $texts[$v['name_key']] = ItemNames::get($v['name_key']);
+        }
+        if ($v['description_key'] !== '' && ItemNames::put($v['description_key'], (array) ($in['desc'] ?? []), true)) {
+            $texts[$v['description_key']] = ItemNames::get($v['description_key']);
+        }
         $db = Db::get();
         $cols = array_keys($v);
         if ($id === null) {
@@ -83,7 +102,7 @@ final class ShopAdmin
                 array_values($v)
             );
             $id = $db->lastId();
-            Audit::log('shop_create', null, ['item' => $id] + $v);
+            Audit::log('shop_create', null, ['item' => $id] + $v + ['texts' => $texts]);
         } else {
             $before = self::find($id);
             $db->exec('UPDATE shop_items SET ' . implode(', ', array_map(static fn ($c) => "$c = ?", $cols)) . ' WHERE id = ?', [...array_values($v), $id]);
@@ -93,7 +112,7 @@ final class ShopAdmin
                     $changed[$k] = [$before[$k] ?? null, $val];
                 }
             }
-            Audit::log('shop_update', null, ['item' => $id, 'changed' => $changed]);
+            Audit::log('shop_update', null, ['item' => $id, 'changed' => $changed, 'texts' => $texts]);
         }
         return $id;
     }

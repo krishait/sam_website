@@ -43,19 +43,19 @@ final class Lang
         return $line;
     }
 
-    /** Names of shop items (lang/items.json, shared format with the old site). */
+    /** Names / descriptions of shop items (lang/items.json + admin edits), the key itself when unknown. */
     public static function item(string $key): string
     {
-        static $items = null;
-        if ($items === null) {
-            $json = json_decode((string) @file_get_contents(BASE_PATH . '/lang/items.json'), true);
-            $items = is_array($json) ? $json : [];
-        }
-        $entry = $items[$key] ?? null;
+        $entry = \Sam\Repo\ItemNames::all()[$key] ?? null;
         if (!is_array($entry)) {
             return $key;
         }
-        return (string) ($entry[self::$locale] ?? $entry['en'] ?? $entry['uk'] ?? $key);
+        foreach ([self::$locale, 'en', 'uk', 'ru'] as $lang) {
+            if (is_string($entry[$lang] ?? null) && $entry[$lang] !== '') {
+                return $entry[$lang];
+            }
+        }
+        return $key;
     }
 
     private static function file(string $locale): array
