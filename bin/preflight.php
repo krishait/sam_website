@@ -93,7 +93,7 @@ foreach ((array) Config::get('iweb', []) as $cluster => $s) {
 }
 
 // --- files ---
-foreach (['storage/logs', 'storage/data', 'public/uploads/avatars'] as $dir) {
+foreach (['storage/logs', 'storage/data', 'storage/chat', 'public/uploads/avatars', 'public/uploads/gallery'] as $dir) {
     is_writable(BASE_PATH . '/' . $dir) ? $line('OK', "$dir writable") : $line('FAIL', "$dir is not writable by PHP");
 }
 is_file(BASE_PATH . '/public/index.php') && !is_file(BASE_PATH . '/public/config.php') ? $line('OK', 'public/ contains no config') : $line('FAIL', 'unexpected files in public/');

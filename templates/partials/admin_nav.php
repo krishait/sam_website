@@ -4,7 +4,7 @@ use Sam\Core\Request;
 
 $p = Request::current()?->path ?? '';
 $isAdmin = (int) (Auth::user()['usertype'] ?? 0) === 2;
-$links = [['/admin', t('admin.dashboard'), true], ['/admin/users', t('admin.users'), true]];
+$links = [['/admin', t('admin.dashboard'), true], ['/admin/users', t('admin.users'), true], ['/admin/guides', t('nav.guides'), true], ['/admin/gallery', t('nav.gallery'), true]];
 if ($isAdmin) {
     array_push($links,
         ['/admin/news', t('admin.news'), true],

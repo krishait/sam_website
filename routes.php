@@ -9,6 +9,9 @@ use Sam\Controller\AvatarController;
 use Sam\Controller\CabinetController;
 use Sam\Controller\CaseController;
 use Sam\Controller\ChatController;
+use Sam\Controller\CommentController;
+use Sam\Controller\GalleryController;
+use Sam\Controller\GuideController;
 use Sam\Controller\HomeController;
 use Sam\Controller\InventoryController;
 use Sam\Controller\NewsController;
@@ -71,6 +74,7 @@ return static function (Router $r): void {
     $r->post('/topup/paypal/mock', [TopUpController::class, 'paypalMock'], ['auth']);
 
     $r->get('/avatar/{id}', [AvatarController::class, 'legacy'], ['auth']);
+    $r->get('/legacy-file', [AvatarController::class, 'legacyFile']);
 
     $r->get('/chat', [ChatController::class, 'index'], ['auth']);
     $r->get('/chat/users', [ChatController::class, 'users'], ['auth']);
@@ -82,6 +86,24 @@ return static function (Router $r): void {
     $r->post('/chat/{c}/send', [ChatController::class, 'send'], ['auth']);
     $r->post('/chat/{c}/members', [ChatController::class, 'members'], ['auth']);
     $r->get('/chat/{c}', [ChatController::class, 'index'], ['auth']);
+
+    $r->get('/guides', [GuideController::class, 'index']);
+    $r->get('/guides/{id}', [GuideController::class, 'show']);
+    $r->get('/gallery', [GalleryController::class, 'index']);
+    $r->get('/gallery/new', [GalleryController::class, 'create'], ['auth']);
+    $r->post('/gallery', [GalleryController::class, 'store'], ['auth']);
+    $r->get('/gallery/{id}', [GalleryController::class, 'show']);
+    $r->post('/gallery/{id}/update', [GalleryController::class, 'update'], ['auth']);
+    $r->post('/gallery/{id}/delete', [GalleryController::class, 'delete'], ['auth']);
+    $r->post('/comments', [CommentController::class, 'add'], ['auth']);
+    $r->post('/comments/delete', [CommentController::class, 'delete'], ['auth']);
+    $r->post('/comments/react', [CommentController::class, 'react'], ['auth']);
+    $r->post('/likes', [CommentController::class, 'like'], ['auth']);
+    $r->get('/admin/guides', [GuideController::class, 'admin'], ['staff']);
+    $r->post('/admin/guides/save', [GuideController::class, 'save'], ['staff']);
+    $r->post('/admin/guides/delete', [GuideController::class, 'delete'], ['staff']);
+    $r->get('/admin/guides/{id}', [GuideController::class, 'edit'], ['staff']);
+    $r->get('/admin/gallery', [GalleryController::class, 'admin'], ['staff']);
     $r->get('/settings', [SettingsController::class, 'index'], ['auth']);
     $r->post('/settings/profile', [SettingsController::class, 'profile'], ['auth']);
     $r->post('/settings/password', [SettingsController::class, 'password'], ['auth']);

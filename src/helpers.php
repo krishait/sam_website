@@ -111,3 +111,26 @@ function chat_text(string $text): string
         $html
     );
 }
+
+/**
+ * Sends the Content-Security-Policy. Pages with admin-written content (guides, gallery) widen single directives,
+ * e.g. csp_header(['img-src' => "'self' data: https:", 'frame-src' => 'https://www.youtube-nocookie.com']).
+ */
+function csp_header(array $extra = []): void
+{
+    $policy = array_merge([
+        'default-src' => "'self'",
+        'img-src' => "'self' data:",
+        'style-src' => "'self' https://fonts.googleapis.com",
+        'font-src' => 'https://fonts.gstatic.com',
+        'script-src' => "'self'",
+        'form-action' => "'self' https://www.paypal.com https://www.sandbox.paypal.com",
+        'frame-ancestors' => "'none'",
+        'base-uri' => "'self'",
+    ], $extra);
+    $parts = [];
+    foreach ($policy as $k => $v) {
+        $parts[] = $k . ' ' . $v;
+    }
+    header('Content-Security-Policy: ' . implode('; ', $parts));
+}

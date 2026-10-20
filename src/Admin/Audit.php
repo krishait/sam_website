@@ -41,7 +41,7 @@ final class Audit
     public static function unwritableDirs(): array
     {
         $bad = [];
-        foreach (['storage/logs', 'storage/data', 'public/uploads/avatars'] as $dir) {
+        foreach (['storage/logs', 'storage/data', 'storage/chat', 'public/uploads/avatars', 'public/uploads/gallery'] as $dir) {
             $path = BASE_PATH . '/' . $dir;
             if (!is_dir($path)) {
                 @mkdir($path, 0775, true);

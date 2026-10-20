@@ -17,7 +17,7 @@ final class HtmlSanitizer
     private const TAGS = [
         'p' => [], 'br' => [], 'b' => [], 'strong' => [], 'i' => [], 'em' => [], 'u' => [], 's' => [],
         'h2' => [], 'h3' => [], 'h4' => [], 'blockquote' => [], 'ul' => [], 'ol' => [], 'li' => [],
-        'hr' => [], 'code' => [], 'pre' => [], 'span' => [],
+        'hr' => [], 'code' => [], 'pre' => [], 'span' => [], 'div' => [], 'h5' => [], 'h6' => [], 'sup' => [], 'sub' => [], 'small' => [],
         'a' => ['href'], 'img' => ['src', 'alt', 'width', 'height'],
         'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => [], 'td' => [],
     ];

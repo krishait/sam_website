@@ -11,3 +11,6 @@ Thumbs.db
 !/storage/data/.gitkeep
 /storage/chat/*
 !/storage/chat/.gitkeep
+/public/uploads/gallery/*
+!/public/uploads/gallery/.gitkeep
+/storage/cache/*
