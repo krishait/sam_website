@@ -962,4 +962,5 @@ return [
     'month.12' => 'Грудень',
     'promo.activated' => 'Активовано',
     'promo.activated_at' => 'Активовано :date',
+    'chat.back' => 'До списку чатів',
 ];

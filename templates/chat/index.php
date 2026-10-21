@@ -17,7 +17,8 @@ $isCreator = $ch['type'] === 'group' && ((int) $access['group']['creator_id'] ==
         </div>
     </header>
 
-    <div class="chat">
+    <?php /* Phones show one pane: /chat = the list of chats, /chat/{c} = that conversation (with a back arrow). */ ?>
+    <div class="chat <?= $opened ? 'chat--open' : 'chat--list' ?>">
         <aside class="chat__side card">
             <nav class="chat-nav" aria-label="<?= e(t('chat.title')) ?>">
                 <?= $link('general', t('chat.general'), '<span class="chat-nav__icon" aria-hidden="true">&#127758;</span>') ?>
@@ -65,7 +66,10 @@ $isCreator = $ch['type'] === 'group' && ((int) $access['group']['creator_id'] ==
 
         <section class="chat__main card" data-chat="<?= e($channel) ?>" data-last="<?= $messages ? (int) end($messages)['message_id'] : 0 ?>" data-first="<?= $messages ? (int) $messages[0]['message_id'] : 0 ?>">
             <header class="chat__head">
-                <h2 class="chat__title"><?= e($access['title']) ?></h2>
+                <div class="chat__head-top">
+                    <a class="chat__back" href="/chat" aria-label="<?= e(t('chat.back')) ?>" title="<?= e(t('chat.back')) ?>">&larr;</a>
+                    <h2 class="chat__title"><?= e($access['title']) ?></h2>
+                </div>
                 <?php if ($ch['type'] === 'user' && (int) $ch['id'] === $supportId): ?>
                     <p class="muted chat__hint"><?= e(t('chat.support_hint')) ?></p>
                 <?php elseif ($ch['type'] === 'general'): ?>

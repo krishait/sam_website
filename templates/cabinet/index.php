@@ -27,15 +27,18 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
             <?php endif; ?>
         </a>
         <div class="profile__main">
-            <h1 class="profile__name"><?= e($user['realName'] ?: $user['username']) ?></h1>
-            <p class="profile__meta">
-                @<?= e($user['username']) ?> · <?= e(t('cabinet.since', ['date' => date('d.m.Y', strtotime((string) $user['trn_date']))])) ?>
-            </p>
-            <?php if ($vipLevel > 0): ?>
-                <p class="profile__vip-title"><span class="vip-title">&#9813; <?= e(t('vip.title_' . $vipLevel)) ?></span></p>
-            <?php endif; ?>
+            <div class="profile__id">
+                <h1 class="profile__name"><?= e($user['realName'] ?: $user['username']) ?></h1>
+                <p class="profile__meta">
+                    @<?= e($user['username']) ?> · <?= e(t('cabinet.since', ['date' => date('d.m.Y', strtotime((string) $user['trn_date']))])) ?>
+                </p>
+                <?php if ($vipLevel > 0): ?>
+                    <p class="profile__vip-title"><span class="vip-title">&#9813; <?= e(t('vip.title_' . $vipLevel)) ?></span></p>
+                <?php endif; ?>
+            </div>
             <div class="badges">
-                <span class="badge badge--vip"><?= e(t('cabinet.vip_level', ['n' => $vip['level']])) ?></span>
+                <?php /* On phones the avatar's VIP ribbon already says it: the chip is hidden there when the ribbon exists. */ ?>
+                <span class="badge badge--vip <?= $vipLevel > 0 ? 'badge--vip-dup' : '' ?>"><?= e(t('cabinet.vip_level', ['n' => $vip['level']])) ?></span>
                 <?php if ($premiumActive): ?>
                     <span class="badge badge--premium">
                         <?= e(t('cabinet.premium')) ?><?php if ($user['premium_until']): ?> · <?= e(t('cabinet.until', ['date' => date('d.m.Y', strtotime((string) $user['premium_until']))])) ?><?php endif; ?>

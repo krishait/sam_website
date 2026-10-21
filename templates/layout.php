@@ -13,7 +13,7 @@ $flashes = Session::takeFlashes();
 <html lang="<?= e(Lang::locale()) ?>">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title><?= e(($title ?? '') !== Config::get('app.name') && !empty($title) ? $title . ' · ' . Config::get('app.name') : Config::get('app.name')) ?></title>
     <meta name="description" content="<?= e(t('meta.description')) ?>">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">

@@ -306,22 +306,10 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
     .footer__inner { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-    .container { padding: 0 16px; }
+    /* Side gutters only: a shorthand here used to wipe the pages' own top padding (e.g. the cabinet). */
+    .container { padding-left: 14px; padding-right: 14px; }
     .hero { padding: 72px 0 60px; }
     .case-grid { grid-template-columns: repeat(2, 1fr); }
-    /* Phone: small avatar on the left, name, badges and buttons beside it; the support meter full width below. */
-    .profile { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 14px 16px; padding: 18px 16px; }
-    .profile .vip-photo { width: 78px; height: 78px; }
-    .profile .vip-frame { margin: 2px 0 12px; }
-    .profile .vip-badge { font-size: 11px; padding: 2px 8px; bottom: -9px; }
-    .profile__name { font-size: 21px; }
-    .profile__meta { margin: 4px 0 8px; font-size: 13px; }
-    .profile__vip-title { margin: 0 0 8px; }
-    .profile .badges { gap: 6px; }
-    .profile .badge { font-size: 12px; padding: 3px 9px; }
-    .profile__links { margin-top: 10px; gap: 6px; }
-    .profile__links .btn { padding: 7px 10px; font-size: 13px; }
-    .profile__vip { grid-column: 1 / -1; width: 100%; min-width: 0; }
     .auth__card { padding: 28px 20px; }
     .balance__value { font-size: 26px; }
     .table__ua { display: none; }
@@ -1378,3 +1366,58 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
 .promo-card.is-used { border-style: solid; border-color: var(--line); background: rgba(16, 19, 29, .6); filter: grayscale(1); opacity: .55; }
 .promo-card.is-used .promo-card__code { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 .promo-card__used { border-color: var(--line-2); color: var(--muted); white-space: nowrap; }
+
+/* ==========================================================================
+   Phone: cabinet header (kept last so it wins over the general rules above)
+   Avatar + name/login/role on top; badges and buttons in a full-width row below; support meter last.
+   ========================================================================== */
+@media (max-width: 560px) {
+    .cabinet { padding-top: 16px; }
+    .profile { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px; padding: 16px 14px; }
+    .profile__main { display: contents; }
+    .profile__id { min-width: 0; }
+    .profile .vip-photo { width: 76px; height: 76px; }
+    .profile .vip-frame { margin: 2px 2px 10px; }
+    .profile .vip-badge { font-size: 11px; padding: 2px 8px; bottom: -9px; }
+    .profile .avatar-edit__hint { width: 24px; height: 24px; font-size: 12px; right: -2px; top: -2px; }
+    .profile__name { font-size: 20px; }
+    .profile__meta { margin: 3px 0 4px; font-size: 12.5px; }
+    .profile__vip-title { margin: 0; }
+    .profile .badges, .profile__links { grid-column: 1 / -1; margin: 0; gap: 6px; }
+    .profile .badge { font-size: 12px; padding: 3px 9px; }
+    .profile .badge--vip-dup { display: none; }
+    .profile__links { display: flex; flex-wrap: wrap; }
+    .profile__links .btn { padding: 7px 11px; font-size: 13px; }
+    .profile__vip { grid-column: 1 / -1; width: 100%; min-width: 0; padding: 12px 14px; }
+}
+@media (max-width: 380px) {
+    .container { padding-left: 12px; padding-right: 12px; }
+    .profile { padding: 14px 12px; }
+}
+
+/* ==========================================================================
+   Chat: one pane at a time on phones/tablets (desktop keeps both columns)
+   ========================================================================== */
+.chat__head-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.chat__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat__back { display: none; flex: none; width: 36px; height: 36px; place-items: center; border-radius: 10px; border: 1px solid var(--line-2); color: var(--text); font-size: 20px; line-height: 1; }
+.chat__back:hover { color: var(--gold-2); border-color: var(--gold); }
+@media (max-width: 820px) {
+    .chat-page.store { padding-top: 12px; padding-bottom: 12px; }
+    .chat-page .store__head { display: none; }
+    .chat { gap: 0; }
+    /* List view */
+    .chat--list .chat__main { display: none; }
+    .chat--list .chat__side { height: auto; min-height: 0; max-height: none; overflow: visible; }
+    .chat--list .chat-nav__item { padding: 12px; font-size: 15px; }
+    /* Conversation view: fills the screen under the top bar (67px), the log scrolls, the input stays at the bottom */
+    .chat--open .chat__side { display: none; }
+    .chat--open .chat__main { height: calc(100dvh - 67px - 24px); min-height: 300px; }
+    .chat__back { display: inline-grid; }
+    .chat__head { padding: 10px 12px; }
+    .chat__title { font-size: 17px; }
+    .chat--open .chat__hint { display: none; }
+    .chat__log { padding: 10px 10px; overscroll-behavior: contain; }
+    .chat__composer { padding: 8px 10px; gap: 6px; }
+    body:has(.chat--open) .footer { display: none; }
+}

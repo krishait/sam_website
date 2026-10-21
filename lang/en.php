@@ -962,4 +962,5 @@ return [
     'month.12' => 'December',
     'promo.activated' => 'Activated',
     'promo.activated_at' => 'Activated :date',
+    'chat.back' => 'Back to chats',
 ];

@@ -24,6 +24,7 @@ final class ChatController
         render('chat/index', [
             'title' => t('chat.title'),
             'channel' => $c,
+            'opened' => str_starts_with($request->path, '/chat/'), // a chat was picked (phones then show only it)
             'ch' => $ch,
             'access' => $access,
             'messages' => $messages,
