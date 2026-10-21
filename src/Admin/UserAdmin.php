@@ -24,18 +24,18 @@ final class UserAdmin
         $q = trim($q);
         if ($q === '') {
             return $db->all(
-                'SELECT id, userId, username, email, usertype, verified, ban, ban_until, trn_date FROM user ORDER BY id DESC LIMIT ?',
+                'SELECT id, userId, username, realName, email, usertype, verified, ban, ban_until, trn_date FROM user ORDER BY id DESC LIMIT ?',
                 [$limit]
             );
         }
         $like = '%' . addcslashes($q, '%_\\') . '%';
         return $db->all(
-            "SELECT DISTINCT u.id, u.userId, u.username, u.email, u.usertype, u.verified, u.ban, u.ban_until, u.trn_date
+            "SELECT DISTINCT u.id, u.userId, u.username, u.realName, u.email, u.usertype, u.verified, u.ban, u.ban_until, u.trn_date
                FROM user u
                LEFT JOIN characters c ON c.AccountID = u.userId
-              WHERE u.username LIKE ? OR u.email LIKE ? OR u.userId = ? OR u.id = ? OR c.HostPlayerName LIKE ? OR c.CharacterId = ?
+              WHERE u.username LIKE ? OR u.realName LIKE ? OR u.email LIKE ? OR u.userId = ? OR u.id = ? OR c.HostPlayerName LIKE ? OR c.CharacterId = ?
               ORDER BY u.id DESC LIMIT ?",
-            [$like, $like, $q, ctype_digit($q) ? (int) $q : 0, $like, $q, $limit]
+            [$like, $like, $like, $q, ctype_digit($q) ? (int) $q : 0, $like, $q, $limit]
         );
     }
 

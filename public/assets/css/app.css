@@ -1486,3 +1486,23 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
     .wallet__item strong { font-size: 14px; }
 }
 .gallery__item[hidden] { display: none; }
+
+/* ==========================================================================
+   Players' mini profile (modal or /u/{id}) and clickable names
+   ========================================================================== */
+.profile-link { color: inherit; cursor: pointer; }
+.profile-link:hover { color: var(--gold-2); text-decoration: underline; text-underline-offset: 3px; }
+.info-dialog--profile { width: min(94vw, 440px); }
+.pcard { display: grid; gap: 14px; }
+.pcard__head { display: flex; gap: 16px; align-items: center; }
+.pcard__head .vip-frame { margin-bottom: 10px; }
+.pcard__id { min-width: 0; display: grid; gap: 4px; }
+.pcard__name { font: 700 22px/1.2 var(--font-display); color: var(--gold-2); margin: 0 26px 0 0; word-break: break-word; }
+.pcard__meta { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.pcard__since { margin: 0; font-size: 13px; }
+.pcard__sub { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); }
+.pcard__chars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pcard__chars li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, .2); font-size: 14px; }
+.pcard__char { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcard__chars .muted { white-space: nowrap; font-size: 13px; }
+.pcard__actions { display: flex; gap: 8px; }

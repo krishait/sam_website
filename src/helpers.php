@@ -98,6 +98,45 @@ function number(int|float|null $n): string
 }
 
 /**
+ * Display names for logins stored as text (news, guides, gallery authors): realName when set, else the login.
+ * Call with every login of a list first (one query), then person() per row.
+ * @param list<string> $logins
+ * @return array<string, array{id: int, name: string}> lower-case login => person
+ */
+function people(array $logins): array
+{
+    static $cache = [];
+    $missing = array_values(array_unique(array_filter(array_map(static fn ($l) => mb_strtolower(trim((string) $l)), $logins),
+        static fn ($l) => $l !== '' && !array_key_exists($l, $cache))));
+    if ($missing) {
+        foreach ($missing as $l) {
+            $cache[$l] = null;
+        }
+        $in = implode(',', array_fill(0, count($missing), '?'));
+        foreach (\Sam\Core\Db::get()->all("SELECT id, username, realName FROM user WHERE username IN ($in)", $missing) as $u) {
+            $cache[mb_strtolower((string) $u['username'])] = ['id' => (int) $u['id'], 'name' => (string) ($u['realName'] ?: $u['username'])];
+        }
+    }
+    return array_filter($cache);
+}
+
+/** @return array{id: int, name: string} the account behind a stored login (id 0 when there is none) */
+function person(string $login): array
+{
+    $key = mb_strtolower(trim($login));
+    return people([$login])[$key] ?? ['id' => 0, 'name' => $login];
+}
+
+/** A player's name that opens their mini profile (rating, comments, chat, authors). */
+function profile_link(int $userId, string $name, string $class = ''): string
+{
+    if ($userId <= 0) {
+        return '<span class="' . e($class) . '">' . e($name) . '</span>';
+    }
+    return '<a class="profile-link ' . e($class) . '" href="/u/' . $userId . '" data-profile>' . e($name) . '</a>';
+}
+
+/**
  * Comment text. The old site stored comments as editor HTML ("<p>Hi</p>"): those go through the same whitelist
  * as news (scripts, styles and event handlers removed). Plain text is shown like chat text.
  */

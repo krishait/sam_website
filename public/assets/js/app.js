@@ -348,11 +348,13 @@
         infoDialog.querySelector('[data-info-close]').addEventListener('click', () => infoDialog.close());
         infoDialog.addEventListener('click', (e) => { if (e.target === infoDialog) infoDialog.close(); });
         document.addEventListener('click', async (e) => {
-            const link = e.target.closest('a[data-info]');
+            // Info pages and players' mini profiles (a[data-profile]) share this modal.
+            const link = e.target.closest('a[data-info], a[data-profile]');
             if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
             e.preventDefault();
             infoBody.innerHTML = '<p class="sheet__loading">…</p>';
-            infoDialog.showModal();
+            infoDialog.classList.toggle('info-dialog--profile', link.hasAttribute('data-profile'));
+            if (!infoDialog.open) infoDialog.showModal();
             try {
                 const url = new URL(link.href);
                 url.searchParams.set('partial', '1');

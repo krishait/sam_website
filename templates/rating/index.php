@@ -51,7 +51,7 @@ $faction = static fn (?string $f): array => match ($f) {
                         <td class="num"><span class="place"><?= $i + 1 ?></span></td>
                         <td>
                             <span class="gender" title="<?= (string) $r['Gender'] === '0' ? 'M' : 'F' ?>"><?= (string) $r['Gender'] === '0' ? '&#9794;' : '&#9792;' ?></span>
-                            <?= e($r['HostPlayerName']) ?>
+                            <?= profile_link($owners[(string) $r['AccountID']] ?? 0, (string) $r['HostPlayerName']) ?>
                             <?php if ($lv = $vip[(string) $r['AccountID']] ?? 0): ?>
                                 <span class="vip-level-<?= (int) $lv ?>"><span class="vip-badge vip-badge--inline" title="<?= e(t('vip.title_' . $lv)) ?>">VIP <?= (int) $lv ?></span></span>
                             <?php endif; ?>

@@ -18,7 +18,7 @@ foreach ($messages as $m):
         <div class="msg__body">
             <header class="msg__head">
                 <?php if (!$mine): ?>
-                    <a class="msg__name" href="/chat/u<?= $sid ?>" title="<?= e(t('chat.write_private')) ?>"><?= e($name) ?></a>
+                    <?= profile_link($sid, $name, 'msg__name') ?>
                 <?php else: ?>
                     <span class="msg__name"><?= e($name) ?></span>
                 <?php endif; ?>

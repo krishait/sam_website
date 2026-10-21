@@ -1,0 +1,47 @@
+<?php
+use Sam\Core\Config;
+use Sam\Domain\Account;
+
+$name = (string) ($person['realName'] ?: $person['username']);
+$role = (int) ($person['usertype'] ?? 1);
+$servers = Config::get('servers', []);
+?>
+<div class="pcard">
+    <div class="pcard__head">
+        <span class="vip-frame vip-frame--md vip-level-<?= (int) $vipLevel ?>">
+            <img class="vip-photo" src="<?= e(Account::avatarOrDefault($person)) ?>" alt="" width="84" height="84">
+            <?php if ($vipLevel > 0): ?><span class="vip-badge">VIP <?= (int) $vipLevel ?></span><?php endif; ?>
+        </span>
+        <div class="pcard__id">
+            <h2 class="pcard__name" id="info-title"><?= e($name) ?></h2>
+            <p class="pcard__meta">
+                <?php if ($role === 2): ?><span class="msg__role"><?= e(t('admin.role_2')) ?></span>
+                <?php elseif ($role === 4): ?><span class="msg__role"><?= e(t('admin.role_4')) ?></span><?php endif; ?>
+                <?php if ($vipLevel > 0): ?><span class="vip-title">&#9813; <?= e(t('vip.title_' . $vipLevel)) ?></span><?php endif; ?>
+            </p>
+            <p class="muted pcard__since"><?= e(t('cabinet.since', ['date' => date('d.m.Y', strtotime((string) $person['trn_date']))])) ?></p>
+        </div>
+    </div>
+
+    <h3 class="pcard__sub"><?= e(t('cabinet.characters')) ?></h3>
+    <?php if (!$characters): ?>
+        <p class="muted"><?= e(t('profile.no_characters')) ?></p>
+    <?php else: ?>
+        <ul class="pcard__chars">
+            <?php foreach ($characters as $c): $cl = (int) $c['ServerClusterId']; ?>
+                <li>
+                    <span class="pcard__char"><?= e(($c['HostPlayerName'] ?: $c['CharacterName']) ?: '—') ?></span>
+                    <span class="muted"><?= e(t('profile.level', ['n' => ($c['HostPlayerLevel'] ?: $c['Level']) ?: '?'])) ?> · <?= e($c['ServerName'] ?: ($servers[$cl] ?? '#' . $cl)) ?></span>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+
+    <div class="pcard__actions">
+        <?php if ($me === null): ?>
+            <a class="btn btn--primary btn--sm" href="/login"><?= e(t('profile.login_to_write')) ?></a>
+        <?php elseif ((int) $me['id'] !== (int) $person['id']): ?>
+            <a class="btn btn--primary btn--sm" href="/chat/u<?= (int) $person['id'] ?>">&#9993; <?= e(t('profile.write')) ?></a>
+        <?php endif; ?>
+    </div>
+</div>

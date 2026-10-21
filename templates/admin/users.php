@@ -15,7 +15,7 @@
                 <?php foreach ($users as $u): $banned = (int) $u['ban'] === 1 && ($u['ban_until'] === null || strtotime((string) $u['ban_until']) > time()); ?>
                     <tr>
                         <td><?= (int) $u['id'] ?></td>
-                        <td><a href="/admin/users/<?= (int) $u['id'] ?>"><strong><?= e($u['username']) ?></strong></a></td>
+                        <td><a href="/admin/users/<?= (int) $u['id'] ?>"><strong><?= e(($u['realName'] ?? '') ?: $u['username']) ?></strong></a><?php if (($u['realName'] ?? '') !== '' && $u['realName'] !== $u['username']): ?> <small class="muted">@<?= e($u['username']) ?></small><?php endif; ?></td>
                         <td><?= e($u['email'] ?: '—') ?></td>
                         <td><?= e(t('admin.role_' . (int) $u['usertype'])) ?></td>
                         <td>

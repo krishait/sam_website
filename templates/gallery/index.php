@@ -1,5 +1,6 @@
 <?php
 use Sam\Auth\Auth;
+people(array_column($items ?? [], 'username')); // display names of all authors in one query
 ?>
 <div class="container store">
     <header class="store__head">
@@ -33,7 +34,7 @@ use Sam\Auth\Auth;
                     </span>
                     <span class="media-card__body">
                         <strong class="media-card__title"><?= e($it['title'] ?: t('news.untitled')) ?></strong>
-                        <span class="media-card__meta">@<?= e($it['username'] ?: '?') ?> · &#10084; <?= (int) ($likes[$id] ?? 0) ?> · &#128172; <?= (int) ($comments[$id] ?? 0) ?></span>
+                        <span class="media-card__meta"><?= e(person((string) ($it['username'] ?: '?'))['name']) ?> · &#10084; <?= (int) ($likes[$id] ?? 0) ?> · &#128172; <?= (int) ($comments[$id] ?? 0) ?></span>
                     </span>
                 </a>
             <?php endforeach; ?>

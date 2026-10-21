@@ -966,4 +966,8 @@ return [
     'nav.bonuses' => 'Bonuses',
     'nav.topup_short' => 'Top up',
     'promo.none_available' => 'No promo codes available right now. Have a code? Enter it with the button above.',
+    'profile.no_characters' => 'No characters on the site yet.',
+    'profile.level' => 'lv. :n',
+    'profile.write' => 'Message',
+    'profile.login_to_write' => 'Log in to message',
 ];

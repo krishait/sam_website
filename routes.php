@@ -5,6 +5,7 @@ use Sam\Controller\AdminController;
 use Sam\Controller\AdminMailController;
 use Sam\Controller\ApiController;
 use Sam\Controller\PromoController;
+use Sam\Controller\ProfileController;
 use Sam\Controller\AuthController;
 use Sam\Controller\AvatarController;
 use Sam\Controller\CabinetController;
@@ -33,6 +34,7 @@ return static function (Router $r): void {
     $r->get('/news', [NewsController::class, 'index']);
     $r->get('/news/{id}', [NewsController::class, 'show']);
     $r->get('/rating', [RatingController::class, 'index']);
+    $r->get('/u/{id}', [ProfileController::class, 'show']);
     $r->get('/finance', [InfoController::class, 'finance']);
     $r->get('/info/{page}', [InfoController::class, 'show']);
 

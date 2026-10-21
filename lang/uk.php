@@ -966,4 +966,8 @@ return [
     'nav.bonuses' => 'Бонуси',
     'nav.topup_short' => 'Поповнити',
     'promo.none_available' => 'Зараз немає доступних промокодів. Якщо маєш код — введи його кнопкою вище.',
+    'profile.no_characters' => 'Персонажів ще не видно на сайті.',
+    'profile.level' => 'рів. :n',
+    'profile.write' => 'Написати',
+    'profile.login_to_write' => 'Увійти, щоб написати',
 ];

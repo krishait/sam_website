@@ -175,9 +175,27 @@ final class Chat
         }
         $like = '%' . addcslashes($q, '%_\\') . '%';
         return Db::get()->all(
-            'SELECT id, username, realName FROM user WHERE id <> ? AND (username LIKE ? OR realName LIKE ?) ORDER BY username = ? DESC, username LIMIT 10',
-            [(int) $user['id'], $like, $like, $q]
+            'SELECT id, username, realName FROM user WHERE id <> ? AND (username LIKE ? OR realName LIKE ?) ORDER BY username = ? DESC, realName = ? DESC, username LIMIT 10',
+            [(int) $user['id'], $like, $like, $q, $q]
         );
+    }
+
+    /**
+     * One player by what people see: the login, or the display name (realName) when exactly one account has it.
+     * @return array{id: int, username: string, realName: ?string}|null
+     */
+    public static function findByName(array $user, string $name): ?array
+    {
+        $name = trim($name);
+        if ($name === '') {
+            return null;
+        }
+        $byLogin = Db::get()->one('SELECT id, username, realName FROM user WHERE id <> ? AND username = ? LIMIT 1', [(int) $user['id'], $name]);
+        if ($byLogin !== null) {
+            return $byLogin;
+        }
+        $byName = Db::get()->all('SELECT id, username, realName FROM user WHERE id <> ? AND realName = ? LIMIT 2', [(int) $user['id'], $name]);
+        return count($byName) === 1 ? $byName[0] : null;
     }
 
     /** @return int new message id */

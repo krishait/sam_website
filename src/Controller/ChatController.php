@@ -111,9 +111,11 @@ final class ChatController
     /** Start a private chat by user name (works without JS). */
     public function start(Request $request): void
     {
-        $found = Chat::searchUsers(Auth::user(), $request->input('username'));
-        $exact = array_values(array_filter($found, static fn ($u) => strcasecmp((string) $u['username'], trim($request->input('username'))) === 0));
-        $user = $exact[0] ?? (count($found) === 1 ? $found[0] : null);
+        $user = Chat::findByName(Auth::user(), $request->input('username'));
+        if ($user === null) {
+            $found = Chat::searchUsers(Auth::user(), $request->input('username'));
+            $user = count($found) === 1 ? $found[0] : null;
+        }
         if ($user === null) {
             Session::flash('error', t('chat.err_user_not_found'));
             redirect('/chat');
@@ -125,9 +127,15 @@ final class ChatController
     {
         try {
             $ids = array_map('intval', (array) ($_POST['members'] ?? []));
-            foreach (preg_split('/[\s,]+/', $request->input('usernames'), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $name) {
-                foreach (Chat::searchUsers(Auth::user(), $name) as $u) {
-                    if (strcasecmp((string) $u['username'], $name) === 0) {
+            // Logins or display names, separated by commas (or spaces when a part is not a name as a whole).
+            foreach (preg_split('/,/', $request->input('usernames'), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
+                $u = Chat::findByName(Auth::user(), $part);
+                if ($u !== null) {
+                    $ids[] = (int) $u['id'];
+                    continue;
+                }
+                foreach (preg_split('/\s+/', trim($part), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
+                    if (($u = Chat::findByName(Auth::user(), $word)) !== null) {
                         $ids[] = (int) $u['id'];
                     }
                 }
@@ -155,8 +163,7 @@ final class ChatController
             }
             $target = (int) $request->input('user');
             if ($op === 'add' && $target === 0) {
-                $found = array_values(array_filter(Chat::searchUsers($me, $request->input('username')), static fn ($u) => strcasecmp((string) $u['username'], trim($request->input('username'))) === 0));
-                $target = (int) ($found[0]['id'] ?? 0);
+                $target = (int) (Chat::findByName($me, $request->input('username'))['id'] ?? 0);
                 if ($target === 0) {
                     throw new ChatException('user_not_found');
                 }

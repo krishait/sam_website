@@ -38,6 +38,21 @@ final class RatingController
             'sort' => $sort,
             'rows' => $rows,
             'vip' => \Sam\Domain\Vip::levelsByAccount(array_column($rows, 'AccountID')), // account VIP next to names
+            'owners' => self::owners(array_column($rows, 'AccountID')),                // names open the owner's mini profile
         ]);
+    }
+
+    /** @return array<string, int> characters.AccountID => user.id, one query for the whole page */
+    private static function owners(array $accountIds): array
+    {
+        $accountIds = array_values(array_unique(array_filter(array_map('strval', $accountIds))));
+        if ($accountIds === []) {
+            return [];
+        }
+        $out = [];
+        foreach (Db::get()->all('SELECT id, userId FROM user WHERE userId IN (' . implode(',', array_fill(0, count($accountIds), '?')) . ')', $accountIds) as $u) {
+            $out[(string) $u['userId']] = (int) $u['id'];
+        }
+        return $out;
     }
 }

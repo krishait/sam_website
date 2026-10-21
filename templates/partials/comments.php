@@ -15,7 +15,7 @@ $staff = $me !== null && Chat::isStaff($me);
             <img class="msg__avatar" src="<?= e(Account::avatarOrDefault(['id' => (int) $c['user_id'], 'photo' => $c['photo'] ?? null])) ?>" alt="" width="36" height="36" loading="lazy">
             <div class="msg__body">
                 <header class="msg__head">
-                    <span class="msg__name"><?= e(($c['realName'] ?? '') ?: ($c['username'] ?? '?')) ?></span>
+                    <?= profile_link((int) $c['user_id'], (string) ((($c['realName'] ?? '') ?: ($c['username'] ?? '?'))), 'msg__name') ?>
                     <time class="msg__time"><?= e(date('d.m.Y H:i', strtotime((string) $c['created_at']))) ?></time>
                 </header>
                 <div class="msg__text comment__text"><?= comment_html((string) $c['comment']) ?></div>
