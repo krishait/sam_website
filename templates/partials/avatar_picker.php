@@ -51,11 +51,5 @@ if ($avTab === 'stock') {
             </form>
         <?php endforeach; ?>
     </div>
-    <?php if ($avTab === 'players' && $avPages > 1): ?>
-        <nav class="pager" aria-label="<?= e(t('shop.pages')) ?>">
-            <?php for ($i = 1; $i <= $avPages; $i++): ?>
-                <a class="pager__page <?= $i === $avPage ? 'is-active' : '' ?>" href="<?= e($tabUrl('players', $i)) ?>" data-avatar-nav><?= $i ?></a>
-            <?php endfor; ?>
-        </nav>
-    <?php endif; ?>
+    <?php if ($avTab === 'players'): ?><?= pager($avPage, $avPages, static fn (int $p) => $tabUrl('players', $p), 'data-avatar-nav') ?><?php endif; ?>
 <?php endif; ?>

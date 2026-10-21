@@ -15,12 +15,6 @@
                 </article>
             <?php endforeach; ?>
         </div>
-        <?php if ($pages > 1): ?>
-            <nav class="pager" aria-label="<?= e(t('shop.pages')) ?>">
-                <?php for ($i = 1; $i <= $pages; $i++): ?>
-                    <a class="pager__page <?= $i === $page ? 'is-active' : '' ?>" href="/news?page=<?= $i ?>"><?= $i ?></a>
-                <?php endfor; ?>
-            </nav>
-        <?php endif; ?>
+        <?= pager($page, $pages, static fn (int $p) => '/news?page=' . $p) ?>
     <?php endif; ?>
 </div>

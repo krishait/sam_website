@@ -970,4 +970,6 @@ return [
     'profile.level' => 'рів. :n',
     'profile.write' => 'Написати',
     'profile.login_to_write' => 'Увійти, щоб написати',
+    'pager.prev' => 'Попередня сторінка',
+    'pager.next' => 'Наступна сторінка',
 ];

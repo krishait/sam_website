@@ -837,11 +837,19 @@ body {
 }
 
 /* Top rarities: animated light sweep and pulsing glow */
-.rarity--legendary .item__icon, .rarity--mythic .item__icon, .rarity--overlord .item__icon { position: relative; overflow: hidden; animation: rarityPulse 2.6s ease-in-out infinite; }
+/* Cheap to draw: the pulse only fades a pre-drawn glow layer (opacity) and the sweep only moves (transform),
+   so the browser composites them instead of repainting every card each frame. */
+.rarity--legendary .item__icon, .rarity--mythic .item__icon, .rarity--overlord .item__icon { position: relative; overflow: hidden; box-shadow: 0 0 22px color-mix(in srgb, var(--r) 75%, transparent), inset 0 0 14px rgba(0, 0, 0, .55); }
+.rarity--legendary .item__icon::before, .rarity--mythic .item__icon::before, .rarity--overlord .item__icon::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: radial-gradient(circle at 50% 50%, transparent 45%, color-mix(in srgb, var(--r) 35%, transparent));
+    animation: rarityGlow 2.6s ease-in-out infinite; will-change: opacity;
+}
+@keyframes rarityGlow { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 .rarity--legendary .item__icon::after, .rarity--mythic .item__icon::after, .rarity--overlord .item__icon::after {
     content: ""; position: absolute; inset: -40%; pointer-events: none;
     background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .35) 50%, transparent 60%);
-    animation: raritySweep 3.2s ease-in-out infinite;
+    animation: raritySweep 3.2s ease-in-out infinite; will-change: transform;
 }
 .rarity--overlord .item__icon { border-image: linear-gradient(135deg, #ff5dc8, #ffd23b, #ff5dc8) 1; border-radius: 0; }
 @keyframes rarityPulse { 0%, 100% { box-shadow: 0 0 10px color-mix(in srgb, var(--r) 40%, transparent), inset 0 0 14px rgba(0, 0, 0, .55); } 50% { box-shadow: 0 0 22px color-mix(in srgb, var(--r) 75%, transparent), inset 0 0 14px rgba(0, 0, 0, .55); } }
@@ -1506,3 +1514,10 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
 .pcard__char { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pcard__chars .muted { white-space: nowrap; font-size: 13px; }
 .pcard__actions { display: flex; gap: 8px; }
+.pager__gap { min-width: 22px; padding: 8px 0; text-align: center; color: var(--faint); }
+.pager__arrow { font-size: 18px; line-height: 1; padding: 6px 10px; }
+@media (max-width: 420px) { .pager { gap: 4px; } .pager__page { min-width: 32px; padding: 6px 8px; } }
+
+/* Long item lists: cards outside the screen are not laid out or painted (and their animations idle) */
+.item-grid > .item { content-visibility: auto; contain-intrinsic-size: auto 220px; }
+@media (prefers-reduced-motion: reduce) { .item__icon::before, .item__icon::after { animation: none !important; } }

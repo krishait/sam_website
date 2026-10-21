@@ -103,7 +103,28 @@ final class ItemNames
         if (!is_file($file)) {
             return [];
         }
+        // The names JSON is large: it is compiled once into a PHP array file that OPcache keeps in memory,
+        // and rebuilt whenever the JSON changes (mtime + size in the cache name).
+        $prefix = BASE_PATH . '/storage/cache/items_' . substr(md5($file), 0, 8) . '_';
+        $cache = $prefix . md5(filemtime($file) . '|' . filesize($file)) . '.php';
+        if (is_file($cache)) {
+            $data = @include $cache;
+            if (is_array($data)) {
+                return $data;
+            }
+        }
         $json = json_decode((string) file_get_contents($file), true);
-        return is_array($json) ? $json : [];
+        $json = is_array($json) ? $json : [];
+        $dir = dirname($cache);
+        if (is_dir($dir) || @mkdir($dir, 0775, true)) {
+            foreach (glob($prefix . '*.php') ?: [] as $old) { // older versions of this file only
+                @unlink($old);
+            }
+            $tmp = $cache . '.' . bin2hex(random_bytes(4));
+            if (@file_put_contents($tmp, '<?php return ' . var_export($json, true) . ';') !== false) {
+                @rename($tmp, $cache);
+            }
+        }
+        return $json;
     }
 }

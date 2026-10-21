@@ -116,6 +116,12 @@ final class ShopRepo
      */
     public static function iconPath(string $icon): ?string
     {
+        static $known = []; // shop/inventory pages ask for the same icons per card: one file check each
+        return array_key_exists($icon, $known) ? $known[$icon] : ($known[$icon] = self::findIcon($icon));
+    }
+
+    private static function findIcon(string $icon): ?string
+    {
         $icon = trim(str_replace('\\', '/', $icon));
         if (preg_match('#^(?:css/img/)?(items|items_new)/([\w\-.]+\.png)$#', $icon, $m)) {
             return is_file(BASE_PATH . "/public/assets/$m[1]/$m[2]") ? "$m[1]/$m[2]" : null;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Sam\Controller;
 
 use Sam\Auth\Auth;
+use Sam\Core\Config;
 use Sam\Core\HttpException;
 use Sam\Core\Request;
 use Sam\Core\Session;
@@ -29,11 +30,19 @@ final class InventoryController
             $cat = 'all';
         }
 
+        // A page at a time (smart pager): big inventories no longer render every slot at once.
+        $shown = $cat === 'all' ? $slots : array_values(array_filter($slots, static fn ($s) => $s['category'] === $cat));
+        $perPage = (int) Config::get('shop.per_page', 48);
+        $pages = max(1, (int) ceil(count($shown) / $perPage));
+        $page = min($pages, max(1, (int) $request->query('page', '1')));
+
         render('inventory/index', [
             'title' => t('inventory.title'),
-            'slots' => $cat === 'all' ? $slots : array_values(array_filter($slots, static fn ($s) => $s['category'] === $cat)),
+            'slots' => array_slice($shown, ($page - 1) * $perPage, $perPage),
             'categories' => $categories,
             'cat' => $cat,
+            'page' => $page,
+            'pages' => $pages,
             'count' => array_sum(array_column($slots, 'quantity')),
         ]);
     }

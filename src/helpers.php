@@ -98,6 +98,40 @@ function number(int|float|null $n): string
 }
 
 /**
+ * Page links: ‹ 1 … 4 5 [6] 7 8 … 20 › (first, last, current ±2). $url(int $page) builds each link;
+ * $attrs is added to every link (e.g. data-avatar-nav). Empty when there is one page.
+ */
+function pager(int $page, int $pages, callable $url, string $attrs = ''): string
+{
+    if ($pages <= 1) {
+        return '';
+    }
+    $page = max(1, min($pages, $page));
+    $show = array_unique(array_filter([1, $pages, ...range(max(1, $page - 2), min($pages, $page + 2))]));
+    sort($show);
+    foreach ($show as $i => $p) { // an ellipsis never hides just one page: show that page instead
+        if ($i > 0 && $p - $show[$i - 1] === 2) {
+            $show[] = $p - 1;
+        }
+    }
+    sort($show);
+    $link = static fn (int $p, string $label, string $class = '', string $aria = '') =>
+        '<a class="pager__page ' . $class . '" href="' . e($url($p)) . '" ' . $attrs . ($aria !== '' ? ' aria-label="' . e($aria) . '"' : '')
+        . ($p === $page && $class === 'is-active' ? ' aria-current="page"' : '') . '>' . $label . '</a>';
+    $html = $page > 1 ? $link($page - 1, '&lsaquo;', 'pager__arrow', t('pager.prev')) : '';
+    $prev = 0;
+    foreach ($show as $p) {
+        if ($p - $prev > 1) {
+            $html .= '<span class="pager__gap" aria-hidden="true">&hellip;</span>';
+        }
+        $html .= $link($p, (string) $p, $p === $page ? 'is-active' : '');
+        $prev = $p;
+    }
+    $html .= $page < $pages ? $link($page + 1, '&rsaquo;', 'pager__arrow', t('pager.next')) : '';
+    return '<nav class="pager" aria-label="' . e(t('shop.pages')) . '">' . $html . '</nav>';
+}
+
+/**
  * Display names for logins stored as text (news, guides, gallery authors): realName when set, else the login.
  * Call with every login of a list first (one query), then person() per row.
  * @param list<string> $logins

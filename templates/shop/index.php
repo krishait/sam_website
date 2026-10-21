@@ -82,13 +82,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
             <?php endforeach; ?>
         </div>
 
-        <?php if ($pages > 1): ?>
-            <nav class="pager" aria-label="<?= e(t('shop.pages')) ?>">
-                <?php for ($p = 1; $p <= $pages; $p++): ?>
-                    <a class="pager__page <?= $p === $page ? 'is-active' : '' ?>" href="<?= e($qs(['page' => $p])) ?>" <?= $p === $page ? 'aria-current="page"' : '' ?>><?= $p ?></a>
-                <?php endfor; ?>
-            </nav>
-        <?php endif; ?>
+        <?= pager($page, $pages, static fn (int $p) => $qs(['page' => $p])) ?>
     <?php endif; ?>
 </div>
 

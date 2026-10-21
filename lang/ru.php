@@ -970,4 +970,6 @@ return [
     'profile.level' => 'ур. :n',
     'profile.write' => 'Написать',
     'profile.login_to_write' => 'Войти, чтобы написать',
+    'pager.prev' => 'Предыдущая страница',
+    'pager.next' => 'Следующая страница',
 ];

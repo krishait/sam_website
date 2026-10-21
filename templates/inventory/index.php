@@ -36,6 +36,7 @@
                 </a>
             <?php endforeach; ?>
         </div>
+        <?= pager($page, $pages, static fn (int $p) => '/inventory?' . http_build_query(array_filter(['cat' => $cat === 'all' ? null : $cat, 'page' => $p > 1 ? $p : null]))) ?>
     <?php endif; ?>
 </div>
 

@@ -970,4 +970,6 @@ return [
     'profile.level' => 'lv. :n',
     'profile.write' => 'Message',
     'profile.login_to_write' => 'Log in to message',
+    'pager.prev' => 'Previous page',
+    'pager.next' => 'Next page',
 ];
