@@ -60,6 +60,10 @@ final class ShopAdmin
             'can_be_sent_to_char' => !empty($in['can_be_sent_to_char']) ? 1 : 0,
             'can_sell' => !empty($in['can_sell']) ? 1 : 0,
         ];
+        if (ShopRepo::hasNewBadge()) {
+            $badge = (string) ($in['new_badge'] ?? '');
+            $v['new_badge'] = $badge === '1' || $badge === '0' ? (int) $badge : null;
+        }
         if (!preg_match('/^-?\d{1,10}$/', $v['itemid']) || !preg_match('/^[\w.\-]{1,50}$/', $v['name_key'])
             || !preg_match('/^[\w.\-]{0,100}$/', $v['description_key'])
             || !in_array($v['category'], ShopRepo::CATEGORIES, true) || !in_array($v['rarity'], self::RARITIES, true)

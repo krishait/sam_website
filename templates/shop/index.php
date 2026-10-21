@@ -65,6 +65,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
                    href="/shop/item/<?= (int) $it['id'] ?>?back=<?= e(rawurlencode($back)) ?>" data-modal>
                     <span class="item__icon"><img src="<?= e(ShopRepo::iconUrl($it['icon'])) ?>" alt="" loading="lazy" width="64" height="64"></span>
                     <?php if ($perPack > 1): ?><span class="item__pack">&times;<?= $perPack ?></span><?php endif; ?>
+                    <?php if (ShopRepo::isNew($it)): ?><span class="item__new"><?= e(t('shop.new')) ?></span><?php endif; ?>
                     <span class="item__name"><?= e($it['name']) ?></span>
                     <span class="item__rarity"><?= e(t('rarity.' . $it['rarity'])) ?></span>
                     <span class="item__price">

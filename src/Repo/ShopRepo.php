@@ -13,6 +13,33 @@ final class ShopRepo
     private const COLUMNS = 'id, itemid, name_key, description_key, icon, price, max_stack, category, can_be_sent_to_char,
         daily_limit, allowed_currencies, quantity_per_price, rarity, can_sell, created_at';
 
+    /** Items added within this many days show the "New" badge (unless new_badge says otherwise). */
+    public const NEW_DAYS = 14;
+
+    private static function columns(): string
+    {
+        return self::COLUMNS . (self::hasNewBadge() ? ', new_badge' : ', NULL AS new_badge');
+    }
+
+    /** Optional column new_badge: NULL = by date, 1 = always "New", 0 = never (see DEPLOY.md). */
+    public static function hasNewBadge(): bool
+    {
+        static $has = null;
+        return $has ??= Db::get()->value(
+            "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'shop_items' AND COLUMN_NAME = 'new_badge'"
+        ) !== null;
+    }
+
+    public static function isNew(array $item): bool
+    {
+        $flag = $item['new_badge'] ?? null;
+        if ($flag !== null && $flag !== '') {
+            return (int) $flag === 1;
+        }
+        $added = strtotime((string) ($item['created_at'] ?? ''));
+        return $added !== false && $added > time() - self::NEW_DAYS * 86400;
+    }
+
     /**
      * Every item for sale, with its translated name, so search works on what players actually read.
      * @return list<array<string, mixed>>
@@ -20,7 +47,7 @@ final class ShopRepo
     public static function catalog(bool $includeTest): array
     {
         $rows = Db::get()->all(
-            'SELECT ' . self::COLUMNS . ' FROM shop_items WHERE is_visible_in_shop = 1' . ($includeTest ? '' : " AND category <> 'test'")
+            'SELECT ' . self::columns() . ' FROM shop_items WHERE is_visible_in_shop = 1' . ($includeTest ? '' : " AND category <> 'test'")
         );
         foreach ($rows as &$row) {
             $row['name'] = Lang::item((string) $row['name_key']);
@@ -30,7 +57,7 @@ final class ShopRepo
 
     public static function forSale(int $id): ?array
     {
-        $row = Db::get()->one('SELECT ' . self::COLUMNS . ' FROM shop_items WHERE id = ? AND is_visible_in_shop = 1', [$id]);
+        $row = Db::get()->one('SELECT ' . self::columns() . ' FROM shop_items WHERE id = ? AND is_visible_in_shop = 1', [$id]);
         if ($row) {
             $row['name'] = Lang::item((string) $row['name_key']);
         }

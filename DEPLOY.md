@@ -65,6 +65,14 @@ server {
         include fastcgi_params;
     }
 
+    # Static files: long browser cache. Pages link CSS/JS/icons with ?v=<mtime>, the background as ?v=N in app.css.
+    location ^~ /assets/ {
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000";
+        access_log off;
+        try_files $uri =404;
+    }
+
     location ~ /\. { deny all; }
 }
 server {
@@ -124,7 +132,14 @@ so nothing has to be migrated back.
 - Website → Add site `test.snmo.fun`, root `/www/wwwroot/sam_v3`, PHP 8.3/8.4.
 - Site → **Site directory** → *Running directory*: `/public` → Save.
 - Site → **URL rewrite** → template `laravel5` (= `location / { try_files $uri $uri/ /index.php?$query_string; }`) → Save.
-- Site → **SSL** → Let's Encrypt → Force HTTPS.
+- Site → **SSL** → Let's Encrypt → **Force HTTPS** (switch it on: without it http:// pages still open, with a
+  non-secure session cookie).
+- Site → **Config**: aaPanel's default static rule caches only `gif|jpg|jpeg|png|bmp|swf`, so `.webp`/`.svg` come with
+  no cache headers and the background is fetched again on every page. Add above the `location ~ .*\.(gif|...` lines:
+  ```nginx
+  location ^~ /assets/ { expires 30d; add_header Cache-Control "public, max-age=2592000"; access_log off; try_files $uri =404; }
+  ```
+  (or add `webp|svg|woff2` to that rule). Then Save; nginx reloads.
 - aaPanel puts `index.html` / `404.html` into a new site: delete them (they would hide `index.php`).
 - If pages show "open_basedir restriction", the anti-XSS option limited PHP to `public/`:
   Site directory → set it to `/www/wwwroot/sam_v3/` (the whole project), not `/public`.
@@ -165,6 +180,12 @@ The game client no longer sends character data. Two sources keep `characters` cu
      (INSERT IGNORE, without Password); import that file to put them back.
 2. **IWEB refresh (cabinet, instant):** `cron/sync_characters.php` and the cabinet's Refresh button ask the game
    (GetAccCharList / GetChar) for one account at a time.
+
+## Shop "New" badge
+
+Items show "New" for 14 days after `shop_items.created_at` (no SQL needed). To force or hide the badge per item
+from the admin item form, add the optional column (the form shows the switch once it exists):
+`ALTER TABLE shop_items ADD COLUMN new_badge TINYINT NULL;` (NULL = by date, 1 = always, 0 = never)
 
 ## Avatar picker (settings)
 

@@ -189,7 +189,10 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
         </div>
         <h2 class="prize__title" id="prize-title" data-prize-title></h2>
         <p class="prize__subtitle" data-prize-subtitle></p>
-        <button class="btn btn--primary" type="button" data-prize-close><?= e(t('cases.great')) ?></button>
+        <div class="prize__actions">
+            <button class="btn btn--ghost" type="button" data-prize-again hidden><span><?= e(t('cases.open_again')) ?> (<span data-prize-again-count>0</span>)</span></button>
+            <button class="btn btn--primary" type="button" data-prize-close><?= e(t('cases.great')) ?></button>
+        </div>
     </dialog>
 
     <?php if (!empty($promos)): ?>

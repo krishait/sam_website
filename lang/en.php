@@ -897,4 +897,11 @@ return [
     'avatars.hide' => 'Hide',
     'avatars.show' => 'Show',
     'account.err_avatar_pick' => 'This avatar can no longer be chosen.',
+    'shop.new' => 'New',
+    'shop.new_badge' => '"New" badge',
+    'shop.new_auto' => 'Automatic: the first :n days after it was added',
+    'shop.new_always' => 'Always show',
+    'shop.new_never' => 'Never show',
+    'shop.new_sql' => 'To set it by hand, run in the database:',
+    'cases.open_again' => 'Open another',
 ];

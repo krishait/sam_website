@@ -28,7 +28,11 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; background: #0b0d14; }
+/* Page to page navigation as one smooth cross-fade (Chrome/Edge/Safari): the background does not blink. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 body {
     margin: 0;
     min-height: 100vh;
@@ -305,8 +309,19 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
     .container { padding: 0 16px; }
     .hero { padding: 72px 0 60px; }
     .case-grid { grid-template-columns: repeat(2, 1fr); }
-    .profile { grid-template-columns: 1fr; justify-items: start; padding: 20px; }
-    .profile__vip { width: 100%; min-width: 0; }
+    /* Phone: small avatar on the left, name, badges and buttons beside it; the support meter full width below. */
+    .profile { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 14px 16px; padding: 18px 16px; }
+    .profile .vip-photo { width: 78px; height: 78px; }
+    .profile .vip-frame { margin: 2px 0 12px; }
+    .profile .vip-badge { font-size: 11px; padding: 2px 8px; bottom: -9px; }
+    .profile__name { font-size: 21px; }
+    .profile__meta { margin: 4px 0 8px; font-size: 13px; }
+    .profile__vip-title { margin: 0 0 8px; }
+    .profile .badges { gap: 6px; }
+    .profile .badge { font-size: 12px; padding: 3px 9px; }
+    .profile__links { margin-top: 10px; gap: 6px; }
+    .profile__links .btn { padding: 7px 10px; font-size: 13px; }
+    .profile__vip { grid-column: 1 / -1; width: 100%; min-width: 0; }
     .auth__card { padding: 28px 20px; }
     .balance__value { font-size: 26px; }
     .table__ua { display: none; }
@@ -641,7 +656,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 body {
     background:
         linear-gradient(180deg, rgba(11, 13, 20, .55) 0, rgba(11, 13, 20, .86) 420px, var(--bg) 900px),
-        url("../img/hero.webp") center top / 1920px auto no-repeat,
+        url("/assets/img/hero.webp?v=2") center top / 1920px auto no-repeat,
         var(--bg);
 }
 .brand__logo { height: 50px; width: auto; display: block; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .6)); transition: filter .2s; }
@@ -654,7 +669,7 @@ body {
 .hero { position: relative; overflow: hidden; padding: 64px 0 80px; text-align: center; isolation: isolate; }
 .hero::before {
     content: ""; position: absolute; inset: 0; z-index: -2;
-    background: url("../img/hero.webp") center 20% / cover no-repeat;
+    background: url("/assets/img/hero.webp?v=2") center 20% / cover no-repeat;
     -webkit-mask: linear-gradient(180deg, #000 55%, transparent); mask: linear-gradient(180deg, #000 55%, transparent);
 }
 .hero::after {
@@ -806,6 +821,11 @@ body {
 .item__icon--lg img { width: 78px; height: 78px; }
 .item__name { color: color-mix(in srgb, var(--r) 70%, #fff); }
 .item__rarity { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--r); }
+.item__new {
+    position: absolute; top: 8px; left: 8px; z-index: 1; padding: 2px 8px; border-radius: 999px;
+    font: 800 10px/1.4 var(--font); letter-spacing: .08em; text-transform: uppercase; color: #06231f;
+    background: linear-gradient(135deg, #8ff5e6, var(--magic)); box-shadow: 0 0 10px rgba(111, 220, 207, .55);
+}
 
 /* Top rarities: animated light sweep and pulsing glow */
 .rarity--legendary .item__icon, .rarity--mythic .item__icon, .rarity--overlord .item__icon { position: relative; overflow: hidden; animation: rarityPulse 2.6s ease-in-out infinite; }
@@ -1154,6 +1174,8 @@ a.msg__name:hover { color: var(--gold-2); }
 .prize.is-revealed .prize__icon { animation: iconPop .6s cubic-bezier(.2, 1.6, .4, 1) .1s both; }
 .prize.is-revealed .prize__title { animation: riseIn .4s ease-out .35s both; }
 .prize.is-revealed .prize__subtitle { animation: riseIn .4s ease-out .45s both; }
+.prize__actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.prize__actions [hidden] { display: none; }
 .prize.is-revealed .prize__sparks i { animation: spark .9s ease-out .15s both; }
 .prize__sparks i:nth-child(1) { --dx: 0px; --dy: -95px; }
 .prize__sparks i:nth-child(2) { --dx: 70px; --dy: -65px; }
@@ -1201,6 +1223,12 @@ a.msg__name:hover { color: var(--gold-2); }
 .rules-card.is-agreed { border-color: var(--line); }
 .rules-card__list { margin: 10px 0 14px; padding-left: 20px; display: grid; gap: 6px; color: #d6d2c6; font-size: 14px; }
 .rules-card__ok { margin: 0; color: var(--ok); font-weight: 600; }
+.rules-card__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; cursor: pointer; list-style: none; }
+.rules-card__summary::-webkit-details-marker { display: none; }
+.rules-card__summary::after { content: "\25BE"; margin-left: auto; color: var(--faint); transition: transform .2s; }
+details[open] > .rules-card__summary::after { transform: rotate(180deg); }
+.rules-card__summary .rules-card__ok { font-size: 13px; }
+details.rules-card[open] .rules-card__list { margin-bottom: 0; }
 .rules-card__form { align-items: center; gap: 14px; }
 .pay-grid.is-locked .pay-card { opacity: .75; }
 

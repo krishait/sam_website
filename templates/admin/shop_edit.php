@@ -85,6 +85,18 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
         <div class="admin-checks">
             <?= $check('is_visible_in_shop') ?><?= $check('is_visible_in_inventory') ?><?= $check('is_visible') ?><?= $check('can_be_sent_to_char') ?><?= $check('can_sell') ?>
         </div>
+        <?php if (ShopRepo::hasNewBadge()): $nb = isset($it['new_badge']) && $it['new_badge'] !== null ? (string) (int) $it['new_badge'] : ''; ?>
+            <label class="field">
+                <span class="field__label"><?= e(t('shop.new_badge')) ?></span>
+                <select class="input input--select" name="new_badge">
+                    <option value="" <?= $nb === '' ? 'selected' : '' ?>><?= e(t('shop.new_auto', ['n' => ShopRepo::NEW_DAYS])) ?></option>
+                    <option value="1" <?= $nb === '1' ? 'selected' : '' ?>><?= e(t('shop.new_always')) ?></option>
+                    <option value="0" <?= $nb === '0' ? 'selected' : '' ?>><?= e(t('shop.new_never')) ?></option>
+                </select>
+            </label>
+        <?php else: ?>
+            <p class="field__hint"><?= e(t('shop.new_auto', ['n' => ShopRepo::NEW_DAYS])) ?>. <?= e(t('shop.new_sql')) ?> <code>ALTER TABLE shop_items ADD COLUMN new_badge TINYINT NULL;</code></p>
+        <?php endif; ?>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 

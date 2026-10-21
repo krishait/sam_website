@@ -3,6 +3,15 @@
     'use strict';
     document.documentElement.classList.add('js');
 
+    // Page-to-page cross-fade (@view-transition in app.css): a skipped transition (fast clicks, resize) is normal,
+    // so its rejected promises are not reported as errors.
+    const quietTransition = (e) => {
+        const vt = e.viewTransition;
+        if (vt) [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => p?.catch(() => {}));
+    };
+    window.addEventListener('pageswap', quietTransition);
+    window.addEventListener('pagereveal', quietTransition);
+
     // Dangerous admin actions ask first. Registered before every other submit handler,
     // so a "Cancel" stops the double-submit lock and AJAX handlers too.
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
@@ -219,6 +228,7 @@
                 if (!data.ok) throw new Error(data.error || 'Error');
                 showPrize(data.prize);
                 updateCard(card, button, data);
+                offerAgain(form, data.remaining);
             } catch (err) {
                 button.disabled = false;
                 showError(err.message);
@@ -243,6 +253,27 @@
             dialog.addEventListener('close', () => window.location.reload(), { once: true });
         }
     }
+
+    // "Open another" in the prize window: same form, same flow, only while that chest still has charges.
+    const again = dialog?.querySelector('[data-prize-again]');
+    let againForm = null;
+    function offerAgain(form, remaining) {
+        if (!again) return;
+        const left = remaining === null ? 0 : remaining;
+        againForm = left > 0 ? form : null;
+        again.hidden = left <= 0;
+        again.disabled = false;
+        const n = again.querySelector('[data-prize-again-count]');
+        if (n) n.textContent = left;
+    }
+    again?.addEventListener('click', () => {
+        if (!againForm) return;
+        const form = againForm;
+        againForm = null;
+        again.disabled = true;
+        dialog.close();
+        form.requestSubmit();
+    });
 
     function showPrize(prize) {
         dialog.className = `prize prize--${prize.rarity}`;

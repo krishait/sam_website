@@ -18,24 +18,34 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
         </div>
     </header>
 
-    <section class="card rules-card <?= $agreed ? 'is-agreed' : '' ?>" id="rules">
-        <h2 class="pay-card__title"><?= e(t('topup.rules_title')) ?></h2>
+    <?php ob_start(); ?>
         <ul class="rules-card__list">
             <li><?= e(t('topup.agreement')) ?></li>
             <li><?= e(t('topup.rule_account')) ?></li>
             <li><?= e(t('topup.rule_order')) ?></li>
             <li><?= e(t('topup.rule_support')) ?></li>
         </ul>
-        <?php if ($agreed): ?>
-            <p class="rules-card__ok">&#10004; <?= e(t('topup.rules_accepted')) ?></p>
-        <?php else: ?>
-            <form method="post" action="/topup/agree" class="form--inline rules-card__form">
-                <?= csrf_field() ?>
-                <label class="check"><input type="checkbox" name="agree" value="1" required> <span><?= e(t('topup.agree_label')) ?></span></label>
-                <button type="submit" class="btn btn--primary btn--sm"><?= e(t('topup.agree_btn')) ?></button>
-            </form>
-        <?php endif; ?>
+    <?php $rulesList = ob_get_clean(); ?>
+    <?php if ($agreed): ?>
+        <!-- Already accepted: the rules stay one click away instead of taking the top of the page. -->
+        <details class="card rules-card is-agreed" id="rules">
+            <summary class="rules-card__summary">
+                <span class="pay-card__title"><?= e(t('topup.rules_title')) ?></span>
+                <span class="rules-card__ok">&#10004; <?= e(t('topup.rules_accepted')) ?></span>
+            </summary>
+            <?= $rulesList ?>
+        </details>
+    <?php else: ?>
+    <section class="card rules-card" id="rules">
+        <h2 class="pay-card__title"><?= e(t('topup.rules_title')) ?></h2>
+        <?= $rulesList ?>
+        <form method="post" action="/topup/agree" class="form--inline rules-card__form">
+            <?= csrf_field() ?>
+            <label class="check"><input type="checkbox" name="agree" value="1" required> <span><?= e(t('topup.agree_label')) ?></span></label>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('topup.agree_btn')) ?></button>
+        </form>
     </section>
+    <?php endif; ?>
 
     <div class="pay-grid <?= $agreed ? '' : 'is-locked' ?>" id="methods">
         <?php if ($funpayOn): ?>

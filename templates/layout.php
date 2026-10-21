@@ -20,6 +20,9 @@ $flashes = Session::takeFlashes();
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+    <meta name="theme-color" content="#0b0d14">
+    <?php /* Same URL as in app.css (versioned by hand there): fetched early, then reused from cache on every page. */ ?>
+    <link rel="preload" as="image" href="/assets/img/hero.webp?v=2" fetchpriority="high">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
     <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 </head>
