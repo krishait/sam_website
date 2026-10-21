@@ -1448,3 +1448,16 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
     body:has(.chat__input:focus) .tabbar { display: none; }
     body:has(.tabbar):has(.chat__input:focus) .chat--open .chat__main { height: calc(100dvh - 67px - 24px); }
 }
+
+/* Rating: account VIP level next to the character name (same colours as the avatar ribbon) */
+.vip-badge--inline { position: static; transform: none; display: inline-block; margin-left: 6px; padding: 0 7px; font-size: 10px; line-height: 16px; vertical-align: 1px; box-shadow: none; animation: none; }
+@media (max-width: 560px) {
+    /* Rating on phones: tighter cells, numbers on one line */
+    .rating th, .rating td { padding: 10px 6px; }
+    .rating th:first-child, .rating td:first-child { padding-left: 10px; }
+    .rating td.num { white-space: nowrap; font-size: 13px; }
+    .rating .place { width: 26px; height: 26px; font-size: 12px; }
+    /* Tab bar labels must fit 5 across at 320px */
+    .tabbar__item { padding-left: 0; padding-right: 0; }
+    .tabbar__label { font-size: 10.5px; letter-spacing: -.01em; }
+}

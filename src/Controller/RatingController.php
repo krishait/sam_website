@@ -23,7 +23,7 @@ final class RatingController
         $sort = array_key_exists($request->query('sort'), self::SORTS) ? $request->query('sort') : 'power';
 
         $rows = $server === '' ? [] : $db->all(
-            'SELECT HostPlayerName, HostPlayerLevel, HostPlayerFightPower, Gender, HostPlayerCampFaction, HostPlayerFlowers, HostPlayerPKLevel
+            'SELECT AccountID, HostPlayerName, HostPlayerLevel, HostPlayerFightPower, Gender, HostPlayerCampFaction, HostPlayerFlowers, HostPlayerPKLevel
                FROM characters
               WHERE ServerName = ? AND HostPlayerName IS NOT NULL AND HostPlayerName <> \'\'
               ORDER BY ' . self::SORTS[$sort] . ' DESC, CAST(HostPlayerFightPower AS UNSIGNED) DESC
@@ -37,6 +37,7 @@ final class RatingController
             'server' => $server,
             'sort' => $sort,
             'rows' => $rows,
+            'vip' => \Sam\Domain\Vip::levelsByAccount(array_column($rows, 'AccountID')), // account VIP next to names
         ]);
     }
 }

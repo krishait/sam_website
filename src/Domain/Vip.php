@@ -28,6 +28,35 @@ final class Vip
         );
     }
 
+    /**
+     * VIP levels of many site accounts at once (rating): characters.AccountID = user.userId, totals by username as above.
+     * @param list<string> $accountIds
+     * @return array<string, int> userId => VIP level (accounts with level 0 or unknown are left out)
+     */
+    public static function levelsByAccount(array $accountIds): array
+    {
+        $accountIds = array_values(array_unique(array_filter(array_map('strval', $accountIds), static fn ($a) => $a !== '')));
+        if ($accountIds === []) {
+            return [];
+        }
+        $ids = implode(',', array_fill(0, count($accountIds), '?'));
+        $actions = implode(',', array_fill(0, count(self::DONATION_ACTIONS), '?'));
+        $out = [];
+        foreach (Db::get()->all(
+            "SELECT u.userId, COALESCE(SUM(p.amount), 0) AS total
+               FROM user u JOIN payments p ON p.username = u.username AND p.action IN ($actions)
+              WHERE u.userId IN ($ids)
+              GROUP BY u.userId",
+            [...self::DONATION_ACTIONS, ...$accountIds]
+        ) as $r) {
+            $level = self::info((int) $r['total'])['level'];
+            if ($level > 0) {
+                $out[(string) $r['userId']] = $level;
+            }
+        }
+        return $out;
+    }
+
     /** @return array{level: int, discount: int, next_at: ?int, current_at: int} */
     public static function info(int $total): array
     {
