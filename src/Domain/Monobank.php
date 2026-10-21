@@ -18,7 +18,7 @@ use Sam\Repo\UserRepo;
  * floor(UAH × coins_per_uah) G-Coins. Each Monobank transaction id is credited once (payments.order_id "mono:<id>").
  *
  * The code is permanent per account: the account id in base 36 plus a 2-character HMAC check (security.balance_secret),
- * so it cannot be guessed for someone else and needs no table. Settings: config.php topup.monobank.token / jar_id
+ * so it cannot be guessed for someone else and needs no table. Settings: config.php topup.monobank.token (jar_id optional)
  * (secret), admin → Payments for on/off, jar link, rate, minimum and the text for players.
  */
 final class Monobank
@@ -31,8 +31,64 @@ final class Monobank
     {
         return (bool) Config::get('topup.monobank.enabled', false)
             && (string) Config::get('topup.monobank.token', '') !== ''
-            && (string) Config::get('topup.monobank.jar_id', '') !== ''
             && (string) Config::get('topup.monobank.jar_url', '') !== '';
+    }
+
+    /**
+     * The jar's account id for the statement API. The public link (send.monobank.ua/jar/<sendId>) holds the jar's
+     * sendId, not that id. config.php jar_id may be the real id, the link or the sendId; when it is empty the jar link
+     * from admin → Payments is used. Anything that is not already known is matched once against client-info
+     * (jars[].id, then jars[].sendId with or without "jar/") and the answer is remembered in storage/data/monobank.json.
+     */
+    public static function jarId(): string
+    {
+        $given = trim((string) Config::get('topup.monobank.jar_id', '')) ?: (string) Config::get('topup.monobank.jar_url', '');
+        $key = self::normalizeJar($given);
+        if ($key === '') {
+            throw new RuntimeException('Monobank: set the jar link in admin → Payments (or topup.monobank.jar_id in config.php)');
+        }
+        $state = self::state();
+        if (($state['jar_key'] ?? '') === $key && ($state['jar_id'] ?? '') !== '') {
+            return (string) $state['jar_id'];
+        }
+        $found = null;
+        $jars = self::jars();
+        foreach ($jars as $jar) {
+            if ((string) ($jar['id'] ?? '') === $key) {
+                $found = (string) $jar['id'];
+            }
+        }
+        foreach ($jars as $jar) {
+            if ($found === null && self::normalizeJar((string) ($jar['sendId'] ?? '')) === $key) {
+                $found = (string) $jar['id'];
+            }
+        }
+        if ($found === null) {
+            throw new RuntimeException('Monobank: none of the jars of this token matches "' . $given . '" (check the jar link / jar_id; php bin/monobank.php jars lists them)');
+        }
+        $state = self::state(); // re-read: sync() may have written meanwhile
+        $state['jar_key'] = $key;
+        $state['jar_id'] = $found;
+        self::saveState($state);
+        return $found;
+    }
+
+    /** Jar status for the admin page: the id once it has been resolved for the current link / jar_id, else null. */
+    public static function resolvedJar(): ?string
+    {
+        $given = trim((string) Config::get('topup.monobank.jar_id', '')) ?: (string) Config::get('topup.monobank.jar_url', '');
+        $state = self::state();
+        return ($state['jar_key'] ?? '') === self::normalizeJar($given) && ($state['jar_id'] ?? '') !== '' ? (string) $state['jar_id'] : null;
+    }
+
+    /** "https://send.monobank.ua/jar/3vJuCMq9iA", "jar/3vJuCMq9iA" or "3vJuCMq9iA" → "3vJuCMq9iA"; a real id stays as is. */
+    private static function normalizeJar(string $value): string
+    {
+        $value = trim($value);
+        if (preg_match('~(?:^|/)jar/([A-Za-z0-9_\-]+)~', $value, $m)) {
+            return $m[1];
+        }
+        return preg_match('~^[A-Za-z0-9_\-]+$~', $value) ? $value : '';
     }
 
     /** "SM-<id base36>-<check>" for a site account. */
@@ -96,7 +152,7 @@ final class Monobank
             self::saveState($state);
             $res['ran'] = true;
             $to = time();
-            $items = self::api('/personal/statement/' . rawurlencode((string) Config::get('topup.monobank.jar_id')) . '/' . ($to - self::LOOKBACK) . '/' . $to);
+            $items = self::api('/personal/statement/' . rawurlencode(self::jarId()) . '/' . ($to - self::LOOKBACK) . '/' . $to);
             foreach ($items as $it) {
                 $amount = (int) ($it['amount'] ?? 0);
                 $txn = (string) ($it['id'] ?? '');

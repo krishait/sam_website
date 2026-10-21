@@ -213,8 +213,9 @@ links and a text shown under each method (saved in `storage/data/payments.json`,
 A switched-off method is hidden on the top-up page and refused by the server. Secrets stay in config.php only.
 
 Monobank jar ("банка"):
-1. config.php → `'topup' => ['monobank' => ['token' => '…', 'jar_id' => '…']]`. The token is the jar owner's personal
-   API token from https://api.monobank.ua/ (read-only). Find the jar id: `php bin/monobank.php jars`.
+1. config.php → `'topup' => ['monobank' => ['token' => '…']]` (`jar_id` may stay empty: it is found by the jar link). The token is the jar owner's personal
+   API token from https://api.monobank.ua/ (read-only). jar_id is optional: the site finds the jar by its link (jar link in admin;
+   jar_id may also be the link, its sendId or the real id). `php bin/monobank.php jars` lists the jars, `php bin/monobank.php check` resolves it now.
 2. Admin → Оплата → Monobank: jar link (https://send.monobank.ua/jar/…), G-Coins per 1 UAH, minimum, Enabled.
 3. Cron (safety net): `*/2 * * * * php /www/wwwroot/sam_v3/cron/monobank_sync.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1`
 4. Optional, for instant credit: `php bin/monobank.php webhook https://snmo.fun/api/monobank/webhook`.

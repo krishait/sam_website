@@ -5,6 +5,7 @@ declare(strict_types=1);
 //   php bin/monobank.php jars                    - your jars with their ids (copy the id into topup.monobank.jar_id)
 //   php bin/monobank.php webhook https://…/api/monobank/webhook   - make Monobank call the site on new payments
 //   php bin/monobank.php webhook ""              - switch the webhook off
+//   php bin/monobank.php check                   - which jar the site reads (resolves the link once)
 //   php bin/monobank.php code <user id>          - the payment code a player sees
 
 if (PHP_SAPI !== 'cli') {
@@ -20,8 +21,13 @@ try {
     switch ($cmd) {
         case 'jars':
             foreach (Monobank::jars() as $j) {
-                printf("%s  %-30s  balance %.2f  link https://send.monobank.ua/jar/%s\n", $j['id'] ?? '?', $j['title'] ?? '', ((int) ($j['balance'] ?? 0)) / 100, $j['sendId'] ?? '');
+                $send = preg_replace('~^jar/~', '', (string) ($j['sendId'] ?? ''));
+                printf("id %s  sendId %s  %-30s  balance %.2f  link https://send.monobank.ua/jar/%s\n", $j['id'] ?? '?', $send, $j['title'] ?? '', ((int) ($j['balance'] ?? 0)) / 100, $send);
             }
+            break;
+        case 'check':
+            // Which jar the site will read (resolves the link / jar_id once and remembers it).
+            echo 'jar id: ', Monobank::jarId(), "\n";
             break;
         case 'webhook':
             Monobank::setWebhook((string) $arg);
@@ -31,7 +37,7 @@ try {
             echo Monobank::codeFor((int) $arg), "\n";
             break;
         default:
-            fwrite(STDERR, "usage: php bin/monobank.php jars | webhook <url> | code <user id>\n");
+            fwrite(STDERR, "usage: php bin/monobank.php jars | check | webhook <url> | code <user id>\n");
             exit(1);
     }
 } catch (Throwable $e) {

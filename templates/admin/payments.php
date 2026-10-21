@@ -49,8 +49,9 @@ $secret = static fn (string $key) => (string) Config::get($key, '') !== '';
                 <?= $input('monobank', 'coins_per_uah', 'number', 'step="0.01" min="0.01"') ?>
                 <?= $input('monobank', 'min_uah', 'number', 'min="1"') ?>
             </div>
-            <p class="field__hint"><?= e(t('pay.secrets', ['keys' => 'topup.monobank.token, topup.monobank.jar_id'])) ?>
-                <?= $secret('topup.monobank.token') && $secret('topup.monobank.jar_id') ? '&#10004; ' . e(t('pay.secrets_set')) : '&#9888; ' . e(t('pay.secrets_missing')) ?></p>
+            <p class="field__hint"><?= e(t('pay.secrets', ['keys' => 'topup.monobank.token'])) ?>
+                <?= $secret('topup.monobank.token') ? '&#10004; ' . e(t('pay.secrets_set')) : '&#9888; ' . e(t('pay.secrets_missing')) ?>
+                <br><?= ($jar = \Sam\Domain\Monobank::resolvedJar()) !== null ? '&#10004; ' . e(t('pay.jar_found')) : '&#8230; ' . e(t('pay.jar_pending')) ?></p>
             <?= $note('monobank') ?>
         </fieldset>
 

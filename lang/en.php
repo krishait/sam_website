@@ -1045,4 +1045,6 @@ return [
     'bp.random_hint' => 'Fill all 20 levels with random rewards (the form is not saved by itself)',
     'bp.random_note' => 'Levels filled at random. Review, change if needed and press "Save".',
     'bp.saved' => 'Levels saved: :n.',
+    'pay.jar_found' => 'jar found by its link',
+    'pay.jar_pending' => 'the jar is looked up by its link on the first check (php bin/monobank.php check to do it now)',
 ];
