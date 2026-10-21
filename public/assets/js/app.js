@@ -321,6 +321,31 @@
         document.querySelector('#cases .case-grid')?.before(box);
     }
 
+    // ---------- Rules / Privacy / About in a modal (footer, registration form); the links are real pages too ----------
+    const infoDialog = document.querySelector('[data-info-dialog]');
+    if (infoDialog && typeof infoDialog.showModal === 'function') {
+        const infoBody = infoDialog.querySelector('[data-info-body]');
+        infoDialog.querySelector('[data-info-close]').addEventListener('click', () => infoDialog.close());
+        infoDialog.addEventListener('click', (e) => { if (e.target === infoDialog) infoDialog.close(); });
+        document.addEventListener('click', async (e) => {
+            const link = e.target.closest('a[data-info]');
+            if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            e.preventDefault();
+            infoBody.innerHTML = '<p class="sheet__loading">…</p>';
+            infoDialog.showModal();
+            try {
+                const url = new URL(link.href);
+                url.searchParams.set('partial', '1');
+                const r = await fetch(url, { credentials: 'same-origin' });
+                if (!r.ok) throw new Error(String(r.status));
+                infoBody.innerHTML = await r.text();
+                infoDialog.scrollTop = 0;
+            } catch {
+                window.location.href = link.href;
+            }
+        });
+    }
+
     // ---------- Avatar dialog (cabinet, settings): click your avatar ----------
     const avDialog = document.querySelector('[data-avatar-dialog]');
     if (avDialog && typeof avDialog.showModal === 'function') {

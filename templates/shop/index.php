@@ -44,7 +44,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
     <?php if ($q === ''): ?>
         <nav class="tabs" aria-label="<?= e(t('shop.categories')) ?>">
             <?php foreach ($categories as $c): ?>
-                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="<?= e($qs(['cat' => $c, 'page' => null])) ?>"><?= e(t('category.' . $c)) ?></a>
+                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="<?= e($qs(['cat' => $c, 'page' => null])) ?>"><?= e(t('category.' . $c)) ?><?php if (isset($newIn[$c])): ?><span class="tab__new" title="<?= e(t('shop.new_in_category')) ?>"><span class="sr-only"><?= e(t('shop.new_in_category')) ?></span></span><?php endif; ?></a>
             <?php endforeach; ?>
         </nav>
     <?php else: ?>
@@ -67,7 +67,6 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
                     <?php if ($perPack > 1): ?><span class="item__pack">&times;<?= $perPack ?></span><?php endif; ?>
                     <?php if (ShopRepo::isNew($it)): ?><span class="item__new"><?= e(t('shop.new')) ?></span><?php endif; ?>
                     <span class="item__name"><?= e($it['name']) ?></span>
-                    <span class="item__rarity"><?= e(t('rarity.' . $it['rarity'])) ?></span>
                     <span class="item__price">
                         <?php if ($price === 0): ?>
                             <?= e(t('shop.free')) ?>

@@ -29,7 +29,6 @@
                     <span class="item__icon"><img src="<?= e(ShopRepo::iconUrl($s['icon'])) ?>" alt="" loading="lazy" width="64" height="64"></span>
                     <span class="item__qty">&times;<?= e(number($s['quantity'])) ?></span>
                     <span class="item__name"><?= e($s['name']) ?></span>
-                    <span class="item__rarity"><?= e(t('rarity.' . $s['rarity'])) ?></span>
                     <span class="item__tags">
                         <?php if ((int) $s['can_be_sent_to_char'] === 1): ?><span class="tag tag--magic"><?= e(t('inventory.tag_send')) ?></span><?php endif; ?>
                         <?php if ((float) $s['buy_price'] <= 0): ?><span class="tag"><?= e(t('inventory.tag_free')) ?></span><?php endif; ?>

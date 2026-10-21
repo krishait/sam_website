@@ -108,6 +108,21 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
         <?php endif; ?>
     </div>
 
+    <?php $fin = \Sam\Domain\Finance::stats(); ?>
+    <a class="card finance-mini" href="/finance">
+        <span class="finance-mini__main">
+            <span class="finance__label"><?= e(t('finance.goal')) ?></span>
+            <strong><?= e(number($fin['month_total'])) ?> / <?= e(number($fin['goal'])) ?> G-Coins</strong>
+            <progress class="progress" value="<?= (int) $fin['percent'] ?>" max="100"><?= (int) $fin['percent'] ?>%</progress>
+        </span>
+        <span class="finance-mini__side">
+            <span class="finance__label"><?= e(t('finance.reserve')) ?></span>
+            <strong>$<?= e(number($fin['reserve_usd'])) ?></strong>
+            <small class="muted"><?= e(t('finance.reserve_months', ['n' => $fin['reserve_months']])) ?></small>
+        </span>
+        <span class="finance-mini__more"><?= e(t('finance.more')) ?> &rarr;</span>
+    </a>
+
     <?= \Sam\Core\View::partial('giveaway', ['giveaway' => $giveaway, 'gw' => $gw, 'lastWinners' => $lastWinners]) ?>
 
     <section class="section">

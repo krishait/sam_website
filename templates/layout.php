@@ -42,7 +42,7 @@ $flashes = Session::takeFlashes();
 
         <nav class="nav" id="main-nav" data-nav>
             <?php
-            $community = ['/news' => t('nav.news'), '/guides' => t('nav.guides'), '/gallery' => t('nav.gallery'), '/rating' => t('nav.rating')];
+            $community = ['/news' => t('nav.news'), '/guides' => t('nav.guides'), '/gallery' => t('nav.gallery'), '/rating' => t('nav.rating'), '/finance' => t('finance.title')];
             $inCommunity = (bool) array_filter(array_keys($community), static fn ($p) => str_starts_with($current, $p));
             ?>
             <details class="nav__drop <?= $inCommunity ? 'is-active' : '' ?>" data-nav-drop>
@@ -128,9 +128,20 @@ $flashes = Session::takeFlashes();
                 <li><a href="<?= e($href) ?>" rel="noopener" target="_blank"><?= e(t('links.' . $name)) ?></a></li>
             <?php endforeach; ?>
         </ul>
+        <ul class="footer__links footer__info">
+            <?php foreach (\Sam\Repo\InfoPages::PAGES as $page): ?>
+                <li><a href="/info/<?= e($page) ?>" data-info><?= e(t('info.' . $page)) ?></a></li>
+            <?php endforeach; ?>
+            <li><a href="/finance"><?= e(t('finance.title')) ?></a></li>
+        </ul>
         <p class="footer__copy">&copy; <?= date('Y') ?> Sword &amp; Magic. <?= e(t('footer.rights')) ?></p>
     </div>
 </footer>
+<?php /* Rules / Privacy / About open here (links with data-info); the links also work as normal pages. */ ?>
+<dialog class="sheet info-dialog" data-info-dialog aria-labelledby="info-title">
+    <button type="button" class="sheet__close" data-info-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+    <div data-info-body></div>
+</dialog>
 <?php if (empty($_COOKIE['sam3_cookies'])): ?>
     <div class="cookie-bar" role="region" aria-label="Cookies" data-cookie-bar>
         <p class="cookie-bar__text">&#127850; <?= e(t('cookies.text')) ?></p>

@@ -194,3 +194,14 @@ class portraits); a pick is stored as `uploads/avatars/<file>`, the same value t
 The "From players" tab lists photos other accounts use (one per file content, none of banned accounts); a pick reuses
 the same path, and an uploaded file is only deleted once no account uses it. Staff hide pictures at `/admin/avatars`
 (saved in `storage/data/hidden_avatars.json`; file hashes are cached in `storage/cache/avatar_hashes.json`).
+
+## Rules / Privacy / About, project finances
+
+No SQL needed.
+- `/info/rules`, `/info/privacy`, `/info/about`: footer links and the sign-up form open them in a modal; the URLs work as pages too.
+  Default texts are the old site's (`data/info_pages.json`, from `lang/aboutlng.php`); admins edit them at `/admin/pages`
+  (saved in `storage/data/info_pages.json`, HTML cleaned by the same whitelist as news).
+- `/finance` (old `donations.php`): this month's top-ups (funpay_claim + paypal_topup) against the monthly need, reserve fund,
+  12-month chart, TOP-10 and the latest top-ups, cached 10 minutes (`storage/cache/finance.json`). Settings at `/admin/pages#finance`
+  (`storage/data/finance.json`): defaults are the old page's $188/month, 123 G-Coins per $1, reserve $627 as of 2026-10 (old
+  `reserve.json`), excluded logins Admin, Admin0, Bdhdjks. The top-up page shows a short summary linking to it.

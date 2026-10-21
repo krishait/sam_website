@@ -23,6 +23,8 @@ final class ShopController
     {
         $all = ShopRepo::catalog(Auth::isStaff());
         $categories = array_values(array_intersect(ShopRepo::CATEGORIES, array_unique(array_column($all, 'category'))));
+        // Categories with at least one "New" item get a dot on their tab.
+        $newIn = array_fill_keys(array_unique(array_column(array_filter($all, [ShopRepo::class, 'isNew']), 'category')), true);
 
         $q = mb_substr($request->query('q'), 0, 50);
         $cat = $request->query('cat');
@@ -58,6 +60,7 @@ final class ShopController
             'items' => array_slice($items, ($page - 1) * $perPage, $perPage),
             'total' => count($items),
             'categories' => $categories,
+            'newIn' => $newIn,
             'cat' => $cat,
             'q' => $q,
             'sort' => $sort,

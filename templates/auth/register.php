@@ -35,7 +35,10 @@
             </label>
             <label class="check">
                 <input type="checkbox" name="rules" value="1" required>
-                <span><?= e(t('auth.rules_accept')) ?></span>
+                <span><?= strtr(e(t('auth.rules_accept_links')), [
+                    ':rules' => '<a href="/info/rules" data-info target="_blank">' . e(t('auth.rules_link')) . '</a>',
+                    ':privacy' => '<a href="/info/privacy" data-info target="_blank">' . e(t('auth.privacy_link')) . '</a>',
+                ]) ?></span>
             </label>
             <button type="submit" class="btn btn--primary btn--block"><?= e(t('auth.register_button')) ?></button>
         </form>

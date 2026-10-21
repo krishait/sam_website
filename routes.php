@@ -14,6 +14,7 @@ use Sam\Controller\CommentController;
 use Sam\Controller\GalleryController;
 use Sam\Controller\GuideController;
 use Sam\Controller\HomeController;
+use Sam\Controller\InfoController;
 use Sam\Controller\InventoryController;
 use Sam\Controller\NewsController;
 use Sam\Controller\RatingController;
@@ -32,6 +33,8 @@ return static function (Router $r): void {
     $r->get('/news', [NewsController::class, 'index']);
     $r->get('/news/{id}', [NewsController::class, 'show']);
     $r->get('/rating', [RatingController::class, 'index']);
+    $r->get('/finance', [InfoController::class, 'finance']);
+    $r->get('/info/{page}', [InfoController::class, 'show']);
 
     $r->get('/auth/google/callback', [SocialController::class, 'googleCallback']);
     $r->get('/auth/telegram/callback', [SocialController::class, 'telegramCallback']);
@@ -146,6 +149,9 @@ return static function (Router $r): void {
     $r->get('/admin/game-items', [AdminController::class, 'gameItems'], ['admin']);
     $r->get('/admin/characters', [AdminController::class, 'characters'], ['admin']);
     $r->get('/admin/audit', [AdminController::class, 'audit'], ['admin']);
+    $r->get('/admin/pages', [InfoController::class, 'admin'], ['admin']);
+    $r->post('/admin/pages', [InfoController::class, 'adminSave'], ['admin']);
+    $r->post('/admin/pages/finance', [InfoController::class, 'adminFinance'], ['admin']);
 
     // ---- promo codes (players) ----
     $r->get('/promo', [PromoController::class, 'show'], ['auth']);
