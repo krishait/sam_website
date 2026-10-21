@@ -65,7 +65,9 @@ final class BattlePassController
             'title' => t('bp.admin_title'),
             's' => BattlePass::settings(),
             'ready' => BattlePass::ready(),
-            'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity FROM shop_items WHERE is_visible_in_inventory = 1 AND category <> 'test' ORDER BY category, name_key"),
+            // Every site item (rewards go to the site inventory, which needs a shop_items row), hidden ones included;
+            // only the 'test' category is left out. Items hidden in the inventory are marked in the list.
+            'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity, is_visible_in_inventory FROM shop_items WHERE category <> 'test' ORDER BY id"),
         ]);
     }
 

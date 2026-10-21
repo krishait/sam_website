@@ -3,7 +3,14 @@ use Sam\Core\Lang;
 
 $levels = $s['levels'];
 $rows = max(count($levels) + 3, 20); // at least 20 slots; empty rows are ignored on save
-$rewardFields = static function (int $i, string $track, ?array $r): string {
+// "123 · Назва / Name / Название": the list is searchable by ID or by the name in any language (the save reads the ID).
+$itemLabel = [];
+foreach ($items as $it) {
+    $names = array_values(array_unique(array_filter(\Sam\Repo\ItemNames::get((string) $it['name_key'])))) ?: [(string) $it['name_key']];
+    $itemLabel[(int) $it['id']] = (int) $it['id'] . ' · ' . implode(' / ', $names)
+        . ((int) $it['is_visible_in_inventory'] === 1 ? '' : ' (' . t('bp.hidden_in_inventory') . ')');
+}
+$rewardFields = static function (int $i, string $track, ?array $r) use ($itemLabel): string {
     $type = $r['type'] ?? 'none';
     $opts = '';
     foreach (['none' => t('bp.r_none'), 'coins' => 'G-Coins', 'premium' => t('bp.r_premium'), 'item' => t('bp.r_item')] as $k => $label) {
@@ -13,7 +20,7 @@ $rewardFields = static function (int $i, string $track, ?array $r): string {
     return '<div class="bp-edit__reward">'
         . '<select class="input input--select" name="' . $name . '[type]" aria-label="' . e(t('bp.' . $track)) . '">' . $opts . '</select>'
         . '<input class="input" type="number" min="1" name="' . $name . '[amount]" value="' . e((string) ($r['amount'] ?? '')) . '" placeholder="' . e(t('bp.r_amount')) . '">'
-        . '<input class="input" type="number" min="1" name="' . $name . '[item]" value="' . e((string) ($r['item'] ?? '')) . '" placeholder="' . e(t('bp.r_item_id')) . '" list="bp-items">'
+        . '<input class="input" type="text" name="' . $name . '[item]" value="' . e(isset($r['item']) ? ($itemLabel[(int) $r['item']] ?? (string) $r['item']) : '') . '" placeholder="' . e(t('bp.r_item_id')) . '" list="bp-items" autocomplete="off">'
         . '</div>';
 };
 ?>
@@ -49,7 +56,7 @@ $rewardFields = static function (int $i, string $track, ?array $r): string {
         </div>
         <p class="field__hint"><?= e(t('bp.levels_hint')) ?></p>
         <datalist id="bp-items">
-            <?php foreach ($items as $it): ?><option value="<?= (int) $it['id'] ?>" data-rarity="<?= e((string) $it['rarity']) ?>"><?= e(Lang::item((string) $it['name_key'])) ?></option><?php endforeach; ?>
+            <?php foreach ($items as $it): ?><option value="<?= e($itemLabel[(int) $it['id']]) ?>" data-rarity="<?= e((string) $it['rarity']) ?>" <?= (int) $it['is_visible_in_inventory'] === 1 ? '' : 'data-hidden' ?>></option><?php endforeach; ?>
         </datalist>
         <div class="bp-edit__actions">
             <button type="button" class="btn btn--ghost" data-bp-random title="<?= e(t('bp.random_hint')) ?>">&#127922; <?= e(t('bp.random')) ?></button>

@@ -275,7 +275,8 @@ final class BattlePass
         }
         $out = ['type' => $type, 'amount' => $amount];
         if ($type === 'item') {
-            $item = (int) ($r['item'] ?? 0);
+            // The admin field holds "123 · Name / …" (or just the ID): the leading number is the shop item id.
+            $item = preg_match('/^\s*(\d{1,10})/', (string) ($r['item'] ?? ''), $m) ? (int) $m[1] : 0;
             if ($item < 1 || Db::get()->value('SELECT 1 FROM shop_items WHERE id = ?', [$item]) === null) {
                 $bad[] = $label . ': ' . t('bp.err_item');
                 return null;

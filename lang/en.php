@@ -1034,7 +1034,7 @@ return [
     'bp.r_premium' => 'Premium, days',
     'bp.r_item' => 'Item',
     'bp.r_amount' => 'Qty',
-    'bp.r_item_id' => 'Item ID',
+    'bp.r_item_id' => 'Item: ID or name',
     'bp.levels_hint' => 'You do not have to fill everything: empty rows are skipped, an empty track means "no reward", an empty XP continues the previous step, an empty amount means 1 item / 1 premium day / 50 G-Coins per level. Level XP is the XP needed since the start of the month. For an item, give its ID (suggested by name).',
     'admin.fields_bad' => 'Check the fields: :fields. Nothing was saved.',
     'bp.row' => 'Row :n',
@@ -1047,4 +1047,5 @@ return [
     'bp.saved' => 'Levels saved: :n.',
     'pay.jar_found' => 'jar found by its link',
     'pay.jar_pending' => 'the jar is looked up by its link on the first check (php bin/monobank.php check to do it now)',
+    'bp.hidden_in_inventory' => 'hidden in the inventory',
 ];

@@ -371,7 +371,8 @@
     // ---------- Admin → battle pass: "random rewards" fills the form (nothing is saved until "Save") ----------
     const bpForm = document.querySelector('[data-bp-form]');
     bpForm?.querySelector('[data-bp-random]')?.addEventListener('click', () => {
-        const items = [...bpForm.querySelectorAll('#bp-items option')].map((o) => ({ id: o.value, rarity: o.dataset.rarity || 'common' }));
+        // Same list as the item field (all site items); items hidden in the inventory are never picked at random.
+        const items = [...bpForm.querySelectorAll('#bp-items option:not([data-hidden])')].map((o) => ({ id: o.value, rarity: o.dataset.rarity || 'common' }));
         const pool = (rarities) => { const p = items.filter((it) => rarities.includes(it.rarity)); return p.length ? p : items; };
         const freePool = pool(['common', 'uncommon', 'rare']);
         const paidPool = pool(['epic', 'legendary', 'mythic', 'overlord']);
