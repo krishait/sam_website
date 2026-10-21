@@ -1,4 +1,4 @@
-<div class="container info-page">
+<div class="container store info-page">
     <article class="card info-page__card">
         <?= \Sam\Core\View::partial('info_page', $info + ['page' => $page]) ?>
     </article>

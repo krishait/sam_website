@@ -30,6 +30,8 @@ final class CabinetController
         $characters = CharacterRepo::forAccount((string) $user['userId']);
         try {
             $promos = \Sam\Domain\Promo::availableFor($user, $characters);
+            // Already activated codes follow, greyed out.
+            $promos = [...$promos, ...array_map(static fn ($g) => $g + ['used' => true], \Sam\Domain\Promo::usedBy($user, $promos))];
         } catch (\Throwable $e) {
             \Sam\Core\ErrorHandler::log($e); // promo DB down: the cabinet still opens
             $promos = [];

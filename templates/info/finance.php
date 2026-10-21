@@ -4,7 +4,7 @@ $usd = static fn (int $gc) => '$' . number(intdiv($gc, max(1, (int) $f['gc_per_u
 $max = max(1, ...array_column($f['chart'], 'total'));
 $coin = '<img class="coin" src="' . e(currency_icon('goldcoins')) . '" alt="G-Coins" width="16" height="16">';
 ?>
-<div class="container finance">
+<div class="container store finance">
     <h1 class="sr-only"><?= e(t('finance.title')) ?></h1>
     <div class="finance__grid">
         <section class="card finance__card finance__goal">

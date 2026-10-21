@@ -960,4 +960,6 @@ return [
     'month.10' => 'October',
     'month.11' => 'November',
     'month.12' => 'December',
+    'promo.activated' => 'Activated',
+    'promo.activated_at' => 'Activated :date',
 ];

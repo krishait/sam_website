@@ -1055,7 +1055,7 @@ body {
 
 /* ---------- Chat ---------- */
 .chat { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
-.chat__side { padding: 12px; display: grid; gap: 10px; box-shadow: none; position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; }
+.chat__side { padding: 12px; display: grid; gap: 10px; align-content: start; box-shadow: none; height: calc(100vh - 210px); min-height: 460px; overflow-y: auto; overscroll-behavior: contain; }
 .chat-nav { display: grid; gap: 2px; }
 .chat-nav__title { margin: 10px 8px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); }
 .chat-nav__item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; color: var(--muted); font-size: 14px; }
@@ -1108,7 +1108,7 @@ a.msg__name:hover { color: var(--gold-2); }
 
 @media (max-width: 820px) {
     .chat { grid-template-columns: 1fr; }
-    .chat__side { position: static; max-height: none; }
+    .chat__side { height: auto; min-height: 0; max-height: 45vh; }
     .chat__main { height: 70vh; }
     .msg__del { opacity: 1; }
 }
@@ -1365,7 +1365,7 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
 .finance__recent li > span { display: grid; min-width: 0; }
 .finance__plus { color: var(--ok); white-space: nowrap; }
 .finance__updated { font-size: 12px; text-align: center; margin: 16px 0 0; }
-.finance-mini { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px 22px; align-items: center; padding: 16px 20px; margin-bottom: 18px; color: var(--text); box-shadow: none; }
+.finance-mini { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px 22px; align-items: center; padding: 16px 20px; margin: 24px 0; color: var(--text); box-shadow: none; }
 .finance-mini:hover { color: var(--text); border-color: var(--gold); }
 .finance-mini__main, .finance-mini__side { display: grid; gap: 4px; }
 .finance-mini__more { color: var(--gold-2); font-weight: 600; font-size: 14px; white-space: nowrap; }
@@ -1374,3 +1374,7 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
     .finance-mini { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 420px) { .finance__tops { grid-template-columns: minmax(0, 1fr); } }
+/* Already activated codes in the cabinet: greyed, no actions */
+.promo-card.is-used { border-style: solid; border-color: var(--line); background: rgba(16, 19, 29, .6); filter: grayscale(1); opacity: .55; }
+.promo-card.is-used .promo-card__code { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.promo-card__used { border-color: var(--line-2); color: var(--muted); white-space: nowrap; }

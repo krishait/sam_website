@@ -215,6 +215,35 @@ final class Promo
         return [...array_map(static fn ($g) => $g + ['personal' => true], self::personalFor($user)), ...self::publicFor($user, $characters)];
     }
 
+    /**
+     * The last codes this account activated (gift_logs), for the cabinet's greyed "activated" cards. Codes still
+     * listed in $available (they can be used again) are left out. Used BNS- codes are deleted from gift_code,
+     * so a card may only have the code and the date.
+     * @param list<array<string, mixed>> $available
+     * @return list<array<string, mixed>> gift_code row (or just card_num) + used_at
+     */
+    public static function usedBy(array $user, array $available, int $limit = 10): array
+    {
+        $logs = self::db()->all(
+            'SELECT card_num, MAX(time) AS used_at FROM gift_logs WHERE userid = ? GROUP BY card_num ORDER BY used_at DESC LIMIT 50',
+            [(string) $user['userId']]
+        );
+        $skip = array_fill_keys(array_map(static fn ($g) => (string) $g['card_num'], $available), true);
+        $logs = array_slice(array_values(array_filter($logs, static fn ($l) => !isset($skip[(string) $l['card_num']]))), 0, $limit);
+        if ($logs === []) {
+            return [];
+        }
+        $codes = array_column($logs, 'card_num');
+        $rows = [];
+        foreach (self::db()->all('SELECT * FROM gift_code WHERE card_num IN (' . implode(',', array_fill(0, count($codes), '?')) . ')', $codes) as $g) {
+            $rows[(string) $g['card_num']] = $g;
+        }
+        return array_map(static fn ($l) => ($rows[(string) $l['card_num']] ?? ['card_num' => (string) $l['card_num']]) + [
+            'used_at' => (string) $l['used_at'],
+            'personal' => str_starts_with((string) $l['card_num'], self::PERSONAL_PREFIX),
+        ], $logs);
+    }
+
     /** @return list<array<string, mixed>> */
     private static function publicFor(array $user, array $characters): array
     {
