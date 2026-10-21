@@ -18,7 +18,7 @@ $staff = $me !== null && Chat::isStaff($me);
                     <span class="msg__name"><?= e(($c['realName'] ?? '') ?: ($c['username'] ?? '?')) ?></span>
                     <time class="msg__time"><?= e(date('d.m.Y H:i', strtotime((string) $c['created_at']))) ?></time>
                 </header>
-                <p class="msg__text"><?= chat_text((string) $c['comment']) ?></p>
+                <div class="msg__text comment__text"><?= comment_html((string) $c['comment']) ?></div>
                 <div class="comment__actions">
                     <?php if ($me): ?>
                         <?php foreach (['like' => '&#128077;', 'dislike' => '&#128078;'] as $r => $icon): ?>

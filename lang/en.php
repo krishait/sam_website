@@ -965,4 +965,5 @@ return [
     'chat.back' => 'Back to chats',
     'nav.bonuses' => 'Bonuses',
     'nav.topup_short' => 'Top up',
+    'promo.none_available' => 'No promo codes available right now. Have a code? Enter it with the button above.',
 ];

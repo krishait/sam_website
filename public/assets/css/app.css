@@ -1461,3 +1461,28 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
     .tabbar__item { padding-left: 0; padding-right: 0; }
     .tabbar__label { font-size: 10.5px; letter-spacing: -.01em; }
 }
+@media (max-width: 560px) { .gallery__item--wide { display: none; } }
+.comment__text > * { margin: 0; }
+.comment__text > * + * { margin-top: .5em; }
+.comment__text img { max-width: min(100%, 360px); height: auto; border-radius: 8px; }
+.tabbar__dot { display: none; }
+@media (max-width: 820px) {
+    .tabbar__dot { display: block; position: absolute; top: 5px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--magic); box-shadow: 0 0 8px rgba(111, 220, 207, .9); }
+}
+/* Chat send: icon + text on wide screens, a round icon button on phones; shop wallet smaller on phones */
+.chat__send { gap: 8px; height: 46px; }
+.chat__send-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+@media (max-width: 820px) {
+    .chat__composer { grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; }
+    .chat__input { min-height: 42px; }
+    .chat__attach, .chat__send { width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 50%; }
+    .chat__send-label { display: none; }
+    .chat__send-icon { width: 20px; height: 20px; }
+}
+@media (max-width: 560px) {
+    .wallet { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 6px; width: 100%; }
+    .wallet__item { min-width: 0; padding: 6px 10px; }
+    .wallet__item small { font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wallet__item strong { font-size: 14px; }
+}
+.gallery__item[hidden] { display: none; }

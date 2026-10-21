@@ -146,8 +146,10 @@ $site = \Sam\Repo\SiteSettings::all();
 <section class="container section">
     <h2 class="section__title section__title--ornate"><?= e(t('home.gallery_title')) ?></h2>
     <div class="gallery" data-lightbox-group>
-        <?php for ($n = 0; $n <= 16; $n++): if (!is_file(BASE_PATH . '/public/assets/img/shots/full/' . $n . '.webp')) continue; ?>
-            <a class="gallery__item" href="<?= e(asset('img/shots/full/' . $n . '.webp')) ?>" target="_blank" rel="noopener" data-lightbox <?= $n >= 8 ? 'hidden' : '' ?>>
+        <?php /* Thumbnails: 12 on wide screens, 4 on phones (CSS); the lightbox still pages through all of them. */
+        $shown = 0;
+        for ($n = 0; $n <= 16; $n++): if (!is_file(BASE_PATH . '/public/assets/img/shots/full/' . $n . '.webp')) continue; $shown++; ?>
+            <a class="gallery__item <?= $shown > 4 ? 'gallery__item--wide' : '' ?>" href="<?= e(asset('img/shots/full/' . $n . '.webp')) ?>" target="_blank" rel="noopener" data-lightbox <?= $shown > 12 ? 'hidden' : '' ?>>
                 <img src="<?= e(asset('img/shots/' . $n . '.webp')) ?>" alt="<?= e(t('home.screenshot', ['n' => $n + 1])) ?>" loading="lazy" width="960" height="540">
             </a>
         <?php endfor; ?>

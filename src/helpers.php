@@ -97,6 +97,18 @@ function number(int|float|null $n): string
     return number_format((float) ($n ?? 0), 0, ',', ' ');
 }
 
+/**
+ * Comment text. The old site stored comments as editor HTML ("<p>Hi</p>"): those go through the same whitelist
+ * as news (scripts, styles and event handlers removed). Plain text is shown like chat text.
+ */
+function comment_html(string $text): string
+{
+    if (preg_match('~</?(p|br|b|strong|i|em|u|s|a|span|div|ul|ol|li|blockquote|img|h[2-6])\b[^>]*>~i', $text)) {
+        return \Sam\Security\HtmlSanitizer::clean($text);
+    }
+    return chat_text($text);
+}
+
 /** Chat / comment text: escaped, line breaks kept, http(s) links clickable (rel=nofollow). */
 function chat_text(string $text): string
 {

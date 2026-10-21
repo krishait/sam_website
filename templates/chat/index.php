@@ -122,7 +122,10 @@ $isCreator = $ch['type'] === 'group' && ((int) $access['group']['creator_id'] ==
                     <?= csrf_field() ?>
                     <textarea class="input chat__input" name="text" rows="2" maxlength="<?= Chat::MAX_TEXT ?>" placeholder="<?= e(t('chat.placeholder')) ?>" data-chat-input></textarea>
                     <label class="btn btn--ghost btn--sm chat__attach" title="<?= e(t('chat.attach')) ?>">&#128247;<input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp" class="sr-only" data-chat-file></label>
-                    <button type="submit" class="btn btn--primary"><?= e(t('chat.send')) ?></button>
+                    <button type="submit" class="btn btn--primary chat__send" title="<?= e(t('chat.send')) ?>" aria-label="<?= e(t('chat.send')) ?>">
+                        <svg class="chat__send-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/></svg>
+                        <span class="chat__send-label"><?= e(t('chat.send')) ?></span>
+                    </button>
                     <p class="field__hint chat__status" data-chat-status></p>
                 </form>
             <?php else: ?>

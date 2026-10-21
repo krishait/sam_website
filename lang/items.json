@@ -5333,5 +5333,175 @@
         "uk": "Застосовуються для розблокування скакуна Серце Майї",
         "en": "Used to unlock the Maya's Heart mount.",
         "ru": "Применяются для разблокировки скакуна Сердце Майи"
+    },
+    "4649_Item_feixingqicanpian": {
+        "uk": "Частини сплаву",
+        "en": "Alloy components",
+        "ru": "Части сплава"
+    },
+    "4649_Item_feixingqicanpian_desc": {
+        "uk": "Для відкриття маунта Небесна колісниця",
+        "en": "To unlock the Celestial Chariot mount",
+        "ru": "Для открытия маунта Небесная колесница"
+    },
+    "4642_Item_shenmishiban": {
+        "uk": "Піщана буря",
+        "en": "Crazy Sand",
+        "ru": "Песчаная буря"
+    },
+    "4642_Item_shenmishiban_desc": {
+        "uk": "Предмет для відкриття та зростання Пустельний колос",
+        "en": "Item for unlocking and growth: Desert Spike",
+        "ru": "Предмет для открытия и роста Пустынный колос"
+    },
+    "4641_Home_Material_Stone": {
+        "uk": "Валун",
+        "en": "Stubborn stone",
+        "ru": "Валун"
+    },
+    "4641_Home_Material_Stone_desc": {
+        "uk": "Предмет для відкриття та зростання Кам'яний цератопс",
+        "en": "Unlock and Growth Item: Stone Ceratops",
+        "ru": "Предмет для открытия и роста Каменный цератопс"
+    },
+    "4913_Equip_WN_20_Weapon": {
+        "uk": "Морський камінь душ",
+        "en": "Sea Soul Gem",
+        "ru": "Морской камень душ"
+    },
+    "4913_Equip_WN_20_Weapon_desc": {
+        "uk": "Предмет для відкриття та зростання Веселий роджер",
+        "en": "\"Jolly Roger\" Item for Unlocking and Progression",
+        "ru": "Предмет для открытия и роста Веселый роджер"
+    },
+    "4581_Item_wanzhengshiban": {
+        "uk": "Камінь алхіміка",
+        "en": "Alchemist Stone",
+        "ru": "Камень алхимика"
+    },
+    "4581_Item_wanzhengshiban_desc": {
+        "uk": "Використовується для розблокування маунта",
+        "en": "Used to unlock the mount.",
+        "ru": "Используеться для разблокировки маунта"
+    },
+    "4915_EquipMeta_Zi_ShiPing_TaoZhuang": {
+        "uk": "Крижаний дракон",
+        "en": "Ice Dragon",
+        "ru": "Ледяной дракон"
+    },
+    "4915_EquipMeta_Zi_ShiPing_TaoZhuang_desc": {
+        "uk": "Предмет розвитку Громодух - Буря",
+        "en": "Development Item: Thunder-Spirit – Storm",
+        "ru": "Предмет для развития Громодух - Буря"
+    },
+    "4481_Item_MLZB12_Shuangyuzuo1": {
+        "uk": "Ядро сили",
+        "en": "Core of strength",
+        "ru": "Ядро силы"
+    },
+    "4481_Item_MLZB12_Shuangyuzuo1_desc": {
+        "uk": "Герой, це зіркове ядро ​​подарує тобі Серце сили!",
+        "en": "Hero, this star core will grant you the Heart of Power!",
+        "ru": "Герой, это звездное ядро подарит тебе Сердце силы!"
+    },
+    "4483_Item_MLZB12_Shuangyuzuo3": {
+        "uk": "Ядро мудрості",
+        "en": "Core of Wisdom",
+        "ru": "Ядро мудрости"
+    },
+    "4483_Item_MLZB12_Shuangyuzuo3_desc": {
+        "uk": "Герой, це зіркове ядро ​​подарує тобі Чисту душу!",
+        "en": "Hero, this star core will grant you a Pure Soul!",
+        "ru": "Герой, это звездное ядро подарит тебе Чистую душу!"
+    },
+    "4484_Item_MLZB12_Shuangyuzuo4": {
+        "uk": "Ядро реальності",
+        "en": "Core of Reality",
+        "ru": "Ядро реальности"
+    },
+    "4484_Item_MLZB12_Shuangyuzuo4_desc": {
+        "uk": "Герой, це зіркове ядро ​​подарує тобі Силу демонічного втілення!",
+        "en": "Hero, this star core will grant you the Power of Demonic Incarnation!",
+        "ru": "Герой, это звездное ядро подарит тебе Силу демонического воплощения!"
+    },
+    "4482_Item_MLZB12_Shuangyuzuo2": {
+        "uk": "Ядро часу",
+        "en": "Core of time",
+        "ru": "Ядро времени"
+    },
+    "4482_Item_MLZB12_Shuangyuzuo2_desc": {
+        "uk": "Герой, це зіркове ядро ​​подарує тобі Силу викривлення континіуму!",
+        "en": "Hero, this star core will grant you the power to warp the continuum!",
+        "ru": "Герой, это звездное ядро подарит тебе Силу искривления континиума!"
+    },
+    "4333_Item_Horcrux_WX": {
+        "uk": "Душа природи",
+        "en": "The Soul of Nature",
+        "ru": "Душа природы"
+    },
+    "4333_Item_Horcrux_WX_desc": {
+        "uk": "Можна обміняти на предмети розвитку",
+        "en": "Can be exchanged for development items",
+        "ru": "Можно обменять на предметы развития"
+    },
+    "2526_Item_Horcrux_train": {
+        "uk": "Вогонь драконідів",
+        "en": "Dragonkin Fire",
+        "ru": "Огонь драконидов"
+    },
+    "2526_Item_Horcrux_train_desc": {
+        "uk": "Матеріал початкового рівня для розвитку оберегів",
+        "en": "Entry-level material for developing protective charms",
+        "ru": "Материал начального уровня для развития оберегов"
+    },
+    "4582_Item_shenmishiban": {
+        "uk": "Душа алхіміка",
+        "en": "The Alchemist's Soul",
+        "ru": "Душа алхимика"
+    },
+    "4582_Item_shenmishiban_desc": {
+        "uk": "Використовується для поліпшення маунта.",
+        "en": "Used to upgrade the Nine-Tailed mount.",
+        "ru": "Используется для улучшения маунта Девятихвостый"
+    },
+    "3545_Equip_Soul_duihuan": {
+        "uk": "Кришталева монета",
+        "en": "Crystal Coin",
+        "ru": "Хрустальная монета"
+    },
+    "3545_Equip_Soul_duihuan_desc": {
+        "uk": "Стара монета має таємничу силу. Можна обміняти на дари.",
+        "en": "An old coin possessing a mysterious power. Can be exchanged for gifts.",
+        "ru": "Старая монета, обладающая таинственной силой. Можно обменять на дары."
+    },
+    "4514_Item_MLZB00_JieJing": {
+        "uk": "Кристал зоряної сили",
+        "en": "Star Power Crystal",
+        "ru": "Кристал звездной силы"
+    },
+    "4514_Item_MLZB00_JieJing_desc": {
+        "uk": "3 кристали зоряної сили можна обміняти на ядро",
+        "en": "3 Star Power Crystals can be exchanged for a core.",
+        "ru": "3 кристалла звездной силы можно обменять на ядро"
+    },
+    "4513_Item_MLZB00_JieJing": {
+        "uk": "Кристал зоряної сили",
+        "en": "Star Power Crystal",
+        "ru": "Кристал звездной силы"
+    },
+    "4513_Item_MLZB00_JieJing_desc": {
+        "uk": "3 кристали зоряної сили можна обміняти на ядро",
+        "en": "3 Star Power Crystals can be exchanged for a core.",
+        "ru": "3 кристалла звездной силы можно обменять на ядро"
+    },
+    "4897_Korea_Item_HuaBan_Ico": {
+        "uk": "Весняний бриз",
+        "en": "Spring Breeze",
+        "ru": "Весенний бриз"
+    },
+    "4897_Korea_Item_HuaBan_Ico_desc": {
+        "uk": "",
+        "en": "",
+        "ru": ""
     }
 }

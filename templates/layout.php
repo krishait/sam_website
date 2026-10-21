@@ -142,13 +142,14 @@ $flashes = Session::takeFlashes();
     // Phones/tablets: a fixed bottom bar with the account's main sections (hidden on wide screens by CSS).
     $tabs = [
         ['/chat', 'nav.chat', '<path d="M4 5h16v11H9l-5 4z"/>', str_starts_with($current, '/chat')],
+        ['/cabinet#cases', 'nav.bonuses', '<rect x="4" y="10" width="16" height="10" rx="1"/><path d="M3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', str_starts_with($current, '/cabinet')],
+        ['/topup', 'nav.topup_short', '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>', str_starts_with($current, '/topup')],
         ['/shop', 'nav.shop', '<path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', str_starts_with($current, '/shop')],
         ['/inventory', 'nav.inventory', '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5h6v2M4 12h16M11 12v2h2v-2"/>', str_starts_with($current, '/inventory')],
-        ['/topup', 'nav.topup_short', '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>', str_starts_with($current, '/topup')],
-        ['/cabinet#cases', 'nav.bonuses', '<rect x="4" y="10" width="16" height="10" rx="1"/><path d="M3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', str_starts_with($current, '/cabinet')],
     ];
     $caseSum = \Sam\Repo\CaseRepo::summary((int) $me['id']);
     $badges = ['/chat' => (int) ($unread ?? 0), '/cabinet#cases' => $caseSum['daily'] + $caseSum['weekly'] + $caseSum['premium'] + $caseSum['mystery']];
+    $shopNew = \Sam\Repo\ShopRepo::hasNewItems();
     ?>
     <nav class="tabbar" aria-label="<?= e(t('nav.menu')) ?>">
         <?php foreach ($tabs as [$href, $key, $icon, $active]): ?>
@@ -156,6 +157,7 @@ $flashes = Session::takeFlashes();
                 <svg class="tabbar__icon" viewBox="0 0 24 24" aria-hidden="true"><?= $icon ?></svg>
                 <span class="tabbar__label"><?= e(t($key)) ?></span>
                 <?php if (($badges[$href] ?? 0) > 0): ?><span class="tabbar__badge <?= $href === '/chat' ? '' : 'tabbar__badge--ok' ?>"><?= $badges[$href] > 99 ? '99+' : $badges[$href] ?></span><?php endif; ?>
+                <?php if ($href === '/shop' && $shopNew): ?><span class="tabbar__dot" title="<?= e(t('shop.new_in_category')) ?>"></span><?php endif; ?>
             </a>
         <?php endforeach; ?>
     </nav>

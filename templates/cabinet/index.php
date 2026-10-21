@@ -112,7 +112,6 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
     <section class="section" id="cases">
         <div class="section__head">
             <h2 class="section__title"><?= e(t('cabinet.cases')) ?></h2>
-            <a class="btn btn--ghost btn--sm" href="/promo">&#127873; <?= e(t('promo.link')) ?></a>
             <form method="post" action="/cabinet/bonus-server" class="server-pick">
                 <?= csrf_field() ?>
                 <label for="bonus_svr" class="server-pick__label"><?= e(t('cases.server_label')) ?></label>
@@ -199,12 +198,13 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
         </div>
     </dialog>
 
-    <?php if (!empty($promos)): ?>
+    <?php /* Always shown: it holds the only "Enter a promo code" button. */ ?>
         <section class="section" id="promos">
             <div class="section__head">
                 <h2 class="section__title"><?= e(t('promo.available')) ?></h2>
                 <a class="btn btn--ghost btn--sm" href="/promo">&#127873; <?= e(t('promo.link')) ?></a>
             </div>
+            <?php if (!$promos): ?><p class="muted"><?= e(t('promo.none_available')) ?></p><?php else: ?>
             <div class="promo-grid">
                 <?php foreach ($promos as $p):
                     $used = !empty($p['used']);
@@ -246,8 +246,8 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
                     </article>
                 <?php endforeach; ?>
             </div>
+            <?php endif; ?>
         </section>
-    <?php endif; ?>
 
     <section class="section" id="characters" data-char-section>
         <?= \Sam\Core\View::partial('cabinet_characters', ['characters' => $characters]) ?>

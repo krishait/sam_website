@@ -40,6 +40,15 @@ final class ShopRepo
         return $added !== false && $added > time() - self::NEW_DAYS * 86400;
     }
 
+    /** Is anything in the shop "New" right now (the dot on the mobile Shop button)? One small query. */
+    public static function hasNewItems(): bool
+    {
+        $flag = self::hasNewBadge()
+            ? '(new_badge = 1 OR (new_badge IS NULL AND created_at > NOW() - INTERVAL ' . self::NEW_DAYS . ' DAY))'
+            : 'created_at > NOW() - INTERVAL ' . self::NEW_DAYS . ' DAY';
+        return Db::get()->value("SELECT 1 FROM shop_items WHERE is_visible_in_shop = 1 AND category <> 'test' AND $flag LIMIT 1") !== null;
+    }
+
     /**
      * Every item for sale, with its translated name, so search works on what players actually read.
      * @return list<array<string, mixed>>
