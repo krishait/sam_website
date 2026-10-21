@@ -26,7 +26,7 @@ $flashes = Session::takeFlashes();
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
     <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 </head>
-<body>
+<body<?= $me ? ' data-uid="' . (int) $me['id'] . '"' : '' ?>>
 <a class="skip-link" href="#main"><?= e(t('nav.skip')) ?></a>
 
 <header class="topbar">

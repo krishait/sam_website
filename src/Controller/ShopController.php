@@ -26,13 +26,23 @@ final class ShopController
         // Categories with at least one "New" item get a dot on their tab.
         $newIn = array_fill_keys(array_unique(array_column(array_filter($all, [ShopRepo::class, 'isNew']), 'category')), true);
 
+        // The last sort and category are remembered in this browser (per account); what the URL says wins.
+        $cookie = 'sam3_shop_' . (int) Auth::id();
+        [$savedSort, $savedDir, $savedCat] = explode('|', (string) ($_COOKIE[$cookie] ?? '')) + ['', '', ''];
         $q = mb_substr($request->query('q'), 0, 50);
-        $cat = $request->query('cat');
+        $cat = $request->query('cat') !== '' ? $request->query('cat') : $savedCat;
         if (!in_array($cat, $categories, true)) {
             $cat = $categories[0] ?? '';
         }
-        $sort = in_array($request->query('sort'), self::SORTS, true) ? $request->query('sort') : 'price';
-        $dir = $request->query('dir') === 'desc' ? 'desc' : 'asc';
+        $sortIn = $request->query('sort') !== '' ? $request->query('sort') : $savedSort;
+        $sort = in_array($sortIn, self::SORTS, true) ? $sortIn : 'price';
+        $dir = ($request->query('sort') !== '' ? $request->query('dir') : $savedDir) === 'desc' ? 'desc' : 'asc';
+        $value = "$sort|$dir|$cat";
+        if (($_COOKIE[$cookie] ?? '') !== $value) {
+            setcookie($cookie, $value, [
+                'expires' => time() + 180 * 86400, 'path' => '/shop', 'secure' => $request->isSecure(), 'httponly' => true, 'samesite' => 'Lax',
+            ]);
+        }
 
         // Searching looks through every category; otherwise show the chosen one.
         $items = array_values(array_filter($all, static fn (array $i): bool => $q !== ''

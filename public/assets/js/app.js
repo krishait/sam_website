@@ -12,6 +12,26 @@
     window.addEventListener('pageswap', quietTransition);
     window.addEventListener('pagereveal', quietTransition);
 
+    // Small per-user preferences in this browser (keyed by user id, so a shared browser does not mix accounts).
+    const uid = document.body.dataset.uid || '';
+    const pref = {
+        get(key) { try { return uid ? window.localStorage.getItem(`sam3:${uid}:${key}`) : null; } catch { return null; } },
+        set(key, value) { try { if (uid) window.localStorage.setItem(`sam3:${uid}:${key}`, value); } catch { /* storage off: nothing to remember */ } },
+    };
+    // The character items are sent to: the last one chosen is preselected next time, if it is still on the list.
+    function rememberCharacter(root) {
+        root.querySelectorAll('select[name="character"]').forEach((sel) => {
+            if (sel.dataset.remembered) return;
+            sel.dataset.remembered = '1';
+            const saved = pref.get('character');
+            if (saved && [...sel.options].some((o) => o.value === saved)) sel.value = saved;
+            const save = () => { if (sel.value) pref.set('character', sel.value); };
+            sel.addEventListener('change', save);
+            sel.form?.addEventListener('submit', save);
+        });
+    }
+    rememberCharacter(document);
+
     // Dangerous admin actions ask first. Registered before every other submit handler,
     // so a "Cancel" stops the double-submit lock and AJAX handlers too.
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
@@ -437,6 +457,7 @@
     }
 
     function enhance(root) {
+        rememberCharacter(root);
         // +/- buttons around number inputs
         root.querySelectorAll('.stepper').forEach((st) => {
             const input = st.querySelector('input');
