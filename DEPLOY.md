@@ -224,3 +224,23 @@ How it works: every player has a permanent code (e.g. `SM-1K3-Q7`, shown on the 
 The sync reads the jar statement (Monobank allows one call a minute; the last 7 days are re-read) and credits each incoming
 payment with a valid code: floor(UAH × rate) G-Coins, action `monobank_jar`, order id `mono:<transaction id>` (credited once).
 Payments without a valid code (or below the minimum) are listed in `storage/logs/monobank_unmatched.log` to credit by hand.
+
+## Battle pass (cabinet → Bonuses)
+
+**SQL (run once on the site database):** the file `sql_battlepass.sql` in the project root:
+```sql
+CREATE TABLE IF NOT EXISTS bp_progress (
+    user_id INT NOT NULL, season CHAR(7) NOT NULL, xp INT NOT NULL DEFAULT 0, last_checkin DATE NULL,
+    PRIMARY KEY (user_id, season)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS bp_claims (
+    user_id INT NOT NULL, season CHAR(7) NOT NULL, level SMALLINT NOT NULL, track ENUM('free', 'paid') NOT NULL,
+    claimed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, season, level, track)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+Admin → **Бойовий пропуск** (`/admin/battlepass`): on/off for everyone, XP per daily check-in / opened case / shop purchase,
+the paid-track threshold (G-Coins topped up this month via FunPay / PayPal / Monobank) and the levels: the XP each level needs
+since the start of the month, and a reward per track (G-Coins, premium days, or a shop item into the site inventory).
+Saved in `storage/data/battlepass.json`. A season is the calendar month ('YYYY-MM' in the tables): on the 1st everyone starts
+from zero, no cron needed. Players claim rewards themselves; each reward once per month.

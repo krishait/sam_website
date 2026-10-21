@@ -181,6 +181,10 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
         </div>
     </section>
 
+    <?php if ($pass): ?>
+        <?= \Sam\Core\View::partial('battle_pass', ['p' => $pass]) ?>
+    <?php endif; ?>
+
     <dialog class="prize" data-prize-dialog aria-labelledby="prize-title">
         <button type="button" class="sheet__close" data-prize-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
         <p class="prize__eyebrow"><?= e(t('cases.you_got')) ?></p>

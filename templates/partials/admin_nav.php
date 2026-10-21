@@ -15,6 +15,7 @@ if ($isAdmin) {
         ['/admin/promos', t('promo.admin_title'), true],
         ['/admin/site', t('admin.site'), true],
         ['/admin/payments', t('pay.admin_title'), true],
+        ['/admin/battlepass', t('bp.admin_title'), true],
         ['/admin/pages', t('info.admin_title'), true],
         ['/admin/audit', t('admin.audit'), true],
     );

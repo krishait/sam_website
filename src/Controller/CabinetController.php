@@ -46,6 +46,7 @@ final class CabinetController
             'cases' => $cases,
             'vipCooldown' => CaseRepo::vipCooldownLeft($cases['vip_last_opened']),
             'vip' => $vip,
+            'pass' => \Sam\Domain\BattlePass::enabled() ? \Sam\Domain\BattlePass::state($user) : null,
             'logins' => UserRepo::recentLogins($id, 5),
         ]);
     }

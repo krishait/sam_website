@@ -318,7 +318,7 @@ final class AdminController
         try {
             $bad = \Sam\Repo\PaymentSettings::save($_POST);
             if ($bad) {
-                Session::flash('error', t('admin.site_bad', ['fields' => implode(', ', $bad)]));
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', $bad)]));
             } else {
                 Audit::log('payment_settings', null, \Sam\Repo\PaymentSettings::current());
                 Session::flash('success', t('admin.done'));

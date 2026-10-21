@@ -111,6 +111,7 @@ final class ShopController
         $back = $this->safeBack($request->input('back'));
         try {
             $r = Shop::buy(Auth::user(), (int) $request->input('item_id'), (int) $request->input('packs', '1'), $request->input('currency'));
+            \Sam\Domain\BattlePass::addXp(Auth::user(), 'shop'); // battle pass XP
             Session::flash('success', $r['cost'] > 0
                 ? t('shop.bought', ['n' => $r['items'], 'cost' => number($r['cost']), 'cur' => currency_label($r['currency'])])
                 : t('shop.bought_free', ['n' => $r['items']]));

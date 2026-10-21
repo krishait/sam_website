@@ -1,0 +1,262 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Domain;
+
+use RuntimeException;
+use Sam\Core\Db;
+use Sam\Core\ErrorHandler;
+use Sam\Repo\BalanceRepo;
+use Sam\Repo\InventoryRepo;
+
+/**
+ * Monthly battle pass ("Бонуси"). A season is a calendar month: progress and claims are stored per 'YYYY-MM',
+ * so a new month simply starts from zero (no reset job needed).
+ *
+ * XP comes from site activity: the daily check-in, opening bonus cases and shop purchases (amounts set by the admin).
+ * Both tracks use the same XP. The free track is open to everyone; the paid track opens once the player's real
+ * top-ups this month (FunPay / PayPal / Monobank) reach the admin's threshold. Rewards are claimed by hand:
+ * an item into the site inventory, G-Coins, or premium days.
+ *
+ * Settings and levels: storage/data/battlepass.json (admin → Бойовий пропуск). Tables: bp_progress, bp_claims (DEPLOY.md).
+ */
+final class BattlePass
+{
+    public const TRACKS = ['free', 'paid'];
+    public const REWARDS = ['coins', 'premium', 'item'];
+    private const TOPUP_ACTIONS = ['funpay_claim', 'paypal_topup', 'monobank_jar'];
+    private const DEFAULTS = [
+        'enabled' => false,
+        'xp_checkin' => 20,
+        'xp_case' => 10,
+        'xp_shop' => 15,
+        'paid_threshold' => 300,
+        'levels' => [],
+    ];
+
+    public static function season(): string
+    {
+        return date('Y-m');
+    }
+
+    /** Tables exist (the SQL from DEPLOY.md has been run). */
+    public static function ready(): bool
+    {
+        static $ready = null;
+        return $ready ??= Db::get()->value(
+            "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('bp_progress', 'bp_claims')"
+        ) == 2;
+    }
+
+    public static function enabled(): bool
+    {
+        return (bool) self::settings()['enabled'] && self::settings()['levels'] !== [] && self::ready();
+    }
+
+    /** @return array{enabled: bool, xp_checkin: int, xp_case: int, xp_shop: int, paid_threshold: int, levels: list<array>} */
+    public static function settings(): array
+    {
+        static $s = null;
+        if ($s === null) {
+            $saved = json_decode((string) @file_get_contents(self::file()), true);
+            $s = array_intersect_key(array_merge(self::DEFAULTS, is_array($saved) ? $saved : []), self::DEFAULTS);
+        }
+        return $s;
+    }
+
+    /**
+     * Everything the cabinet block needs for one player.
+     * @return array{season: string, days_left: int, xp: int, checked_in: bool, paid_open: bool, topped_up: int,
+     *               threshold: int, levels: list<array>, claimed: array<string, true>}
+     */
+    public static function state(array $user): array
+    {
+        $s = self::settings();
+        $season = self::season();
+        $db = Db::get();
+        $row = $db->one('SELECT xp, last_checkin FROM bp_progress WHERE user_id = ? AND season = ?', [(int) $user['id'], $season]);
+        $claimed = [];
+        foreach ($db->all('SELECT level, track FROM bp_claims WHERE user_id = ? AND season = ?', [(int) $user['id'], $season]) as $c) {
+            $claimed[$c['track'] . ':' . $c['level']] = true;
+        }
+        $toppedUp = self::toppedUp((int) $user['id']);
+        return [
+            'season' => $season,
+            'days_left' => (int) date('t') - (int) date('j') + 1,
+            'xp' => (int) ($row['xp'] ?? 0),
+            'checked_in' => ($row['last_checkin'] ?? null) === date('Y-m-d'),
+            'paid_open' => $toppedUp >= (int) $s['paid_threshold'],
+            'topped_up' => $toppedUp,
+            'threshold' => (int) $s['paid_threshold'],
+            'levels' => $s['levels'],
+            'claimed' => $claimed,
+        ];
+    }
+
+    /** Daily check-in: once per calendar day. @return bool false when already done today */
+    public static function checkIn(array $user): bool
+    {
+        if (!self::enabled()) {
+            throw new RuntimeException('off');
+        }
+        $db = Db::get();
+        $done = $db->exec(
+            'INSERT INTO bp_progress (user_id, season, xp, last_checkin) VALUES (?, ?, ?, CURDATE())
+             ON DUPLICATE KEY UPDATE xp = IF(last_checkin <=> CURDATE(), xp, xp + VALUES(xp)), last_checkin = CURDATE()',
+            [(int) $user['id'], self::season(), (int) self::settings()['xp_checkin']]
+        );
+        return $done !== 0; // MySQL reports 0 rows when nothing changed (already checked in today)
+    }
+
+    /** XP for an action ('case' | 'shop'). Never breaks the action itself. */
+    public static function addXp(array $user, string $action): void
+    {
+        try {
+            if (!self::enabled()) {
+                return;
+            }
+            $xp = (int) (self::settings()['xp_' . $action] ?? 0);
+            if ($xp <= 0) {
+                return;
+            }
+            Db::get()->exec(
+                'INSERT INTO bp_progress (user_id, season, xp) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE xp = xp + VALUES(xp)',
+                [(int) $user['id'], self::season(), $xp]
+            );
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+        }
+    }
+
+    /**
+     * Gives one reward. Throws BattlePassException: off, level, locked, paid_locked, claimed.
+     * @return array{type: string, amount: int, item?: int}
+     */
+    public static function claim(array $user, int $level, string $track): array
+    {
+        if (!self::enabled()) {
+            throw new BattlePassException('off');
+        }
+        $levels = self::settings()['levels'];
+        $def = $levels[$level - 1] ?? null;
+        $reward = $def[$track] ?? null;
+        if (!in_array($track, self::TRACKS, true) || $def === null || !is_array($reward)) {
+            throw new BattlePassException('level');
+        }
+        $userId = (int) $user['id'];
+        $season = self::season();
+        $db = Db::get();
+        return $db->transaction(static function (Db $db) use ($userId, $season, $level, $track, $def, $reward): array {
+            $xp = (int) $db->value('SELECT xp FROM bp_progress WHERE user_id = ? AND season = ? FOR UPDATE', [$userId, $season]);
+            if ($xp < (int) $def['xp']) {
+                throw new BattlePassException('locked');
+            }
+            if ($track === 'paid' && self::toppedUp($userId) < (int) self::settings()['paid_threshold']) {
+                throw new BattlePassException('paid_locked');
+            }
+            if ($db->value('SELECT 1 FROM bp_claims WHERE user_id = ? AND season = ? AND level = ? AND track = ?', [$userId, $season, $level, $track]) !== null) {
+                throw new BattlePassException('claimed');
+            }
+            $db->exec('INSERT INTO bp_claims (user_id, season, level, track) VALUES (?, ?, ?, ?)', [$userId, $season, $level, $track]);
+            $amount = (int) $reward['amount'];
+            switch ($reward['type']) {
+                case 'coins':
+                    BalanceRepo::change($db, $userId, 'goldcoins', $amount);
+                    break;
+                case 'premium':
+                    $db->exec(
+                        'UPDATE user SET premium = 1, premium_until = GREATEST(COALESCE(premium_until, NOW()), NOW()) + INTERVAL ? DAY WHERE id = ?',
+                        [$amount, $userId]
+                    );
+                    break;
+                case 'item':
+                    InventoryRepo::add($db, $userId, (int) $reward['item'], $amount, 0.0, 'goldcoins');
+                    break;
+            }
+            return $reward;
+        });
+    }
+
+    /** G-Coins bought this month (real top-ups only), for the paid track. */
+    public static function toppedUp(int $userId): int
+    {
+        $in = implode(',', array_fill(0, count(self::TOPUP_ACTIONS), '?'));
+        return (int) Db::get()->value(
+            "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE user_id = ? AND action IN ($in) AND created_at >= ?",
+            [$userId, ...self::TOPUP_ACTIONS, date('Y-m-01 00:00:00')]
+        );
+    }
+
+    /** Admin form → settings. @return list<string> bad fields (nothing saved then) */
+    public static function save(array $in): array
+    {
+        $bad = [];
+        $out = [
+            'enabled' => !empty($in['enabled']),
+            'xp_checkin' => max(0, min(100000, (int) ($in['xp_checkin'] ?? 0))),
+            'xp_case' => max(0, min(100000, (int) ($in['xp_case'] ?? 0))),
+            'xp_shop' => max(0, min(100000, (int) ($in['xp_shop'] ?? 0))),
+            'paid_threshold' => max(0, min(10_000_000, (int) ($in['paid_threshold'] ?? 0))),
+            'levels' => [],
+        ];
+        $prevXp = -1;
+        foreach (array_values((array) ($in['levels'] ?? [])) as $i => $row) {
+            if (!is_array($row) || trim((string) ($row['xp'] ?? '')) === '') {
+                continue; // empty row of the form
+            }
+            $xp = (int) $row['xp'];
+            if ($xp <= $prevXp || $xp < 0) {
+                $bad[] = 'level ' . ($i + 1) . ': XP';
+            }
+            $prevXp = $xp;
+            $level = ['xp' => $xp];
+            foreach (self::TRACKS as $track) {
+                $level[$track] = self::reward((array) ($row[$track] ?? []), $bad, 'level ' . ($i + 1) . " $track");
+            }
+            $out['levels'][] = $level;
+        }
+        if (count($out['levels']) > 100) {
+            $bad[] = 'levels (max 100)';
+        }
+        if ($bad) {
+            return $bad;
+        }
+        $dir = dirname(self::file());
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+            throw new RuntimeException('Cannot create ' . $dir);
+        }
+        if (@file_put_contents(self::file(), json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) {
+            throw new RuntimeException('Cannot write ' . self::file());
+        }
+        return [];
+    }
+
+    /** @return array{type: string, amount: int, item?: int}|null */
+    private static function reward(array $r, array &$bad, string $label): ?array
+    {
+        $type = (string) ($r['type'] ?? '');
+        if ($type === '' || $type === 'none') {
+            return null;
+        }
+        $amount = (int) ($r['amount'] ?? 0);
+        if (!in_array($type, self::REWARDS, true) || $amount < 1 || $amount > 1_000_000) {
+            $bad[] = $label;
+            return null;
+        }
+        $out = ['type' => $type, 'amount' => $amount];
+        if ($type === 'item') {
+            $item = (int) ($r['item'] ?? 0);
+            if ($item < 1 || Db::get()->value('SELECT 1 FROM shop_items WHERE id = ?', [$item]) === null) {
+                $bad[] = $label . ' (item)';
+                return null;
+            }
+            $out['item'] = $item;
+        }
+        return $out;
+    }
+
+    private static function file(): string
+    {
+        return BASE_PATH . '/storage/data/battlepass.json';
+    }
+}

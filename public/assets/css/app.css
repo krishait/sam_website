@@ -1523,3 +1523,49 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { .item__icon::before, .item__icon::after { animation: none !important; } }.mono-code { display: inline-flex; align-items: center; gap: 8px; }
 .mono-code code { font-size: 17px; font-weight: 700; letter-spacing: .08em; color: var(--gold-2); padding: 4px 10px; border-radius: 8px; border: 1px dashed rgba(226, 181, 90, .5); }
 .pay-card__note { white-space: normal; }
+
+/* ==========================================================================
+   Battle pass (cabinet → Bonuses)
+   ========================================================================== */
+.pass__top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 18px; align-items: center; padding: 16px 18px; margin-bottom: 14px; box-shadow: none; }
+.pass__xp { display: grid; gap: 4px; }
+.pass__xp strong { font-size: 22px; color: var(--magic); }
+.pass__how, .pass__paid { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+.pass__paid { color: var(--warn); }
+.pass__paid.is-open { color: var(--ok); }
+.pass__track { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.pass__legend, .pass__col { flex: none; display: grid; grid-template-rows: 44px 118px 118px; gap: 8px; }
+.pass__legend { position: sticky; left: 0; z-index: 2; width: 74px; background: var(--bg); }
+.pass__row-label { display: grid; place-items: center; text-align: center; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.pass__row-label--paid { color: var(--gold-2); border-color: rgba(226, 181, 90, .45); }
+.pass__col { width: 112px; scroll-snap-align: start; }
+.pass__lvl { display: grid; place-items: center; align-content: center; border-radius: 10px; background: rgba(0, 0, 0, .25); border: 1px solid var(--line); line-height: 1.1; }
+.pass__lvl b { font-size: 16px; }
+.pass__lvl small { font-size: 10px; color: var(--faint); }
+.pass__col.is-reached .pass__lvl { border-color: var(--magic); color: var(--magic); }
+.pass__reward { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 8px 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); text-align: center; }
+.pass__reward--empty { color: var(--faint); }
+.pass__icon { display: grid; place-items: center; width: 40px; height: 40px; font-size: 22px; color: var(--gold-2); }
+.pass__label { font-size: 11px; line-height: 1.25; color: var(--muted); }
+.pass__reward.is-ready { border-color: var(--gold); box-shadow: 0 0 12px rgba(226, 181, 90, .35); }
+.pass__reward.is-claimed { opacity: .55; }
+.pass__reward.is-locked { filter: grayscale(.7); opacity: .7; }
+.pass__state { position: absolute; top: 4px; right: 6px; font-size: 13px; }
+.pass__claim { margin: 0; }
+.pass__claim .btn { padding: 4px 10px; font-size: 12px; }
+@media (max-width: 560px) {
+    .pass__top { grid-template-columns: minmax(0, 1fr); }
+    .pass__legend { width: 56px; }
+    .pass__col { width: 96px; }
+    .pass__legend, .pass__col { grid-template-rows: 40px 110px 110px; }
+}
+.bp-edit { display: grid; gap: 6px; overflow-x: auto; }
+.bp-edit__row { display: grid; grid-template-columns: 28px 90px repeat(2, minmax(260px, 1fr)); gap: 8px; align-items: center; min-width: 680px; }
+.bp-edit__row--head { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+.bp-edit__n { color: var(--faint); text-align: right; }
+.bp-edit__reward { display: grid; grid-template-columns: 1.2fr .8fr 1fr; gap: 4px; }
+.bp-edit .input { padding: 7px 8px; font-size: 13px; }
+/* Track labels as narrow vertical tabs, so they never cover the first level */
+.pass__legend, .pass__legend:is(*) { width: 34px; }
+.pass__row-label { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; letter-spacing: .08em; padding: 6px 0; }
+@media (max-width: 560px) { .pass__legend { width: 30px; } }

@@ -8,6 +8,7 @@ use Sam\Controller\PromoController;
 use Sam\Controller\ProfileController;
 use Sam\Controller\AuthController;
 use Sam\Controller\AvatarController;
+use Sam\Controller\BattlePassController;
 use Sam\Controller\CabinetController;
 use Sam\Controller\CaseController;
 use Sam\Controller\ChatController;
@@ -63,6 +64,8 @@ return static function (Router $r): void {
     $r->post('/cabinet/resend-verification', [AuthController::class, 'resendVerification'], ['auth']);
     $r->post('/cabinet/cases/{type}', [CaseController::class, 'open'], ['auth']);
     $r->post('/cabinet/bonus-server', [CaseController::class, 'selectServer'], ['auth']);
+    $r->post('/cabinet/pass/checkin', [BattlePassController::class, 'checkIn'], ['auth']);
+    $r->post('/cabinet/pass/claim', [BattlePassController::class, 'claim'], ['auth']);
     $r->post('/cabinet/characters/sync', [CabinetController::class, 'syncCharacters'], ['auth']);
     $r->post('/cabinet/characters/add', [CabinetController::class, 'addCharacter'], ['auth']);
     $r->post('/cabinet/characters/remove', [CabinetController::class, 'removeCharacter'], ['auth']);
@@ -150,6 +153,8 @@ return static function (Router $r): void {
     $r->get('/admin/site', [AdminController::class, 'site'], ['admin']);
     $r->post('/admin/site', [AdminController::class, 'siteSave'], ['admin']);
     $r->get('/admin/payments', [AdminController::class, 'payments'], ['admin']);
+    $r->get('/admin/battlepass', [BattlePassController::class, 'admin'], ['admin']);
+    $r->post('/admin/battlepass', [BattlePassController::class, 'adminSave'], ['admin']);
     $r->post('/admin/payments', [AdminController::class, 'paymentsSave'], ['admin']);
     $r->get('/admin/mail', [AdminController::class, 'mail'], ['admin']);
     $r->post('/admin/mail', [AdminController::class, 'mailSend'], ['admin']);

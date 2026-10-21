@@ -26,6 +26,7 @@ final class CaseController
             $this->fail($request, t('balance.' . $e->getMessage()));
         }
 
+        \Sam\Domain\BattlePass::addXp(Auth::user(), 'case'); // battle pass XP (never breaks the case)
         $prize = $this->describe($result);
         if ($request->wantsJson()) {
             json_response(['ok' => true, 'type' => $type, 'prize' => $prize, 'remaining' => $result['remaining'], 'balance' => $result['balance'] ?? null, 'currency' => $result['currency'] ?? null]);
