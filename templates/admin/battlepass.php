@@ -2,7 +2,7 @@
 use Sam\Core\Lang;
 
 $levels = $s['levels'];
-$rows = max(count($levels) + 3, 10); // a few empty rows to add levels without JS
+$rows = max(count($levels) + 3, 20); // at least 20 slots; empty rows are ignored on save
 $rewardFields = static function (int $i, string $track, ?array $r): string {
     $type = $r['type'] ?? 'none';
     $opts = '';
@@ -23,7 +23,7 @@ $rewardFields = static function (int $i, string $track, ?array $r): string {
     <?php if (!$ready): ?>
         <div class="alert alert--warn"><span><?= e(t('bp.not_ready')) ?></span></div>
     <?php endif; ?>
-    <form method="post" action="/admin/battlepass" class="card admin-form form">
+    <form method="post" action="/admin/battlepass" class="card admin-form form" data-bp-form>
         <?= csrf_field() ?>
         <p class="muted"><?= e(t('bp.admin_hint')) ?></p>
         <label class="check"><input type="checkbox" name="enabled" value="1" <?= $s['enabled'] ? 'checked' : '' ?>> <span><?= e(t('bp.enabled')) ?></span></label>
@@ -49,8 +49,12 @@ $rewardFields = static function (int $i, string $track, ?array $r): string {
         </div>
         <p class="field__hint"><?= e(t('bp.levels_hint')) ?></p>
         <datalist id="bp-items">
-            <?php foreach ($items as $it): ?><option value="<?= (int) $it['id'] ?>"><?= e(Lang::item((string) $it['name_key'])) ?></option><?php endforeach; ?>
+            <?php foreach ($items as $it): ?><option value="<?= (int) $it['id'] ?>" data-rarity="<?= e((string) $it['rarity']) ?>"><?= e(Lang::item((string) $it['name_key'])) ?></option><?php endforeach; ?>
         </datalist>
-        <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
+        <div class="bp-edit__actions">
+            <button type="button" class="btn btn--ghost" data-bp-random title="<?= e(t('bp.random_hint')) ?>">&#127922; <?= e(t('bp.random')) ?></button>
+            <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
+        </div>
+        <p class="field__hint" data-bp-random-note hidden><?= e(t('bp.random_note')) ?></p>
     </form>
 </div>

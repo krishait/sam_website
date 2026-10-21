@@ -368,6 +368,42 @@
         });
     }
 
+    // ---------- Admin → battle pass: "random rewards" fills the form (nothing is saved until "Save") ----------
+    const bpForm = document.querySelector('[data-bp-form]');
+    bpForm?.querySelector('[data-bp-random]')?.addEventListener('click', () => {
+        const items = [...bpForm.querySelectorAll('#bp-items option')].map((o) => ({ id: o.value, rarity: o.dataset.rarity || 'common' }));
+        const pool = (rarities) => { const p = items.filter((it) => rarities.includes(it.rarity)); return p.length ? p : items; };
+        const freePool = pool(['common', 'uncommon', 'rare']);
+        const paidPool = pool(['epic', 'legendary', 'mythic', 'overlord']);
+        const pick = (list) => list[Math.floor(Math.random() * list.length)];
+        const round10 = (n) => Math.max(10, Math.round(n / 10) * 10);
+        const field = (name) => bpForm.querySelector(`[name="${name}"]`);
+        const setReward = (i, track, type, amount, item) => {
+            field(`levels[${i}][${track}][type]`).value = type;
+            field(`levels[${i}][${track}][amount]`).value = amount ?? '';
+            field(`levels[${i}][${track}][item]`).value = item ?? '';
+        };
+        const rows = bpForm.querySelectorAll('input[name$="[xp]"]').length;
+        let prevXp = -1;
+        for (let i = 0; i < Math.min(rows, 20); i++) {
+            const lvl = i + 1;
+            const xp = field(`levels[${i}][xp]`);
+            // Keep an XP the admin typed if it still rises; otherwise ~60 per level (a month of check-ins + cases ≈ level 20).
+            if (xp.value === '' || Number(xp.value) <= prevXp) xp.value = Math.max(lvl * 60, prevXp + 60);
+            prevXp = Number(xp.value);
+            // Free track: G-Coins and common items, a premium day every 5th level.
+            if (lvl % 5 === 0) setReward(i, 'free', 'premium', 1);
+            else if (lvl % 2 === 0 || !items.length) setReward(i, 'free', 'coins', round10(20 + lvl * 15 + Math.random() * 20));
+            else setReward(i, 'free', 'item', 1 + Math.floor(Math.random() * 2), pick(freePool).id);
+            // Paid track: about three times richer, rare items, more premium.
+            if (lvl % 5 === 0) setReward(i, 'paid', 'premium', [1, 2, 3, 5][lvl / 5 - 1] || 3);
+            else if (lvl % 2 === 1 || !items.length) setReward(i, 'paid', 'coins', round10(80 + lvl * 45 + Math.random() * 50));
+            else setReward(i, 'paid', 'item', 1 + Math.floor(Math.random() * 2), pick(paidPool).id);
+        }
+        const note = bpForm.querySelector('[data-bp-random-note]');
+        if (note) note.hidden = false;
+    });
+
     // ---------- Avatar dialog (cabinet, settings): click your avatar ----------
     const avDialog = document.querySelector('[data-avatar-dialog]');
     if (avDialog && typeof avDialog.showModal === 'function') {

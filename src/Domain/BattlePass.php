@@ -199,19 +199,36 @@ final class BattlePass
             'paid_threshold' => max(0, min(10_000_000, (int) ($in['paid_threshold'] ?? 0))),
             'levels' => [],
         ];
+        // Forgiving on purpose: fully empty rows are skipped, an empty track means "no reward there", an empty XP
+        // continues the previous step, an empty amount gets a sensible default. Errors name the row and the field.
         $prevXp = -1;
+        $step = 50;
         foreach (array_values((array) ($in['levels'] ?? [])) as $i => $row) {
-            if (!is_array($row) || trim((string) ($row['xp'] ?? '')) === '') {
+            if (!is_array($row)) {
+                continue;
+            }
+            $xpRaw = trim((string) ($row['xp'] ?? ''));
+            $hasReward = false;
+            foreach (self::TRACKS as $track) {
+                $type = (string) ($row[$track]['type'] ?? 'none');
+                $hasReward = $hasReward || ($type !== '' && $type !== 'none');
+            }
+            if ($xpRaw === '' && !$hasReward) {
                 continue; // empty row of the form
             }
-            $xp = (int) $row['xp'];
+            $n = count($out['levels']) + 1;
+            $label = t('bp.row', ['n' => $i + 1]);
+            $xp = $xpRaw === '' ? max(0, $prevXp) + $step : (int) $xpRaw;
             if ($xp <= $prevXp || $xp < 0) {
-                $bad[] = 'level ' . ($i + 1) . ': XP';
+                $bad[] = $label . ': ' . t('bp.err_xp_order');
+            }
+            if ($prevXp >= 0 && $xp > $prevXp) {
+                $step = $xp - $prevXp;
             }
             $prevXp = $xp;
             $level = ['xp' => $xp];
             foreach (self::TRACKS as $track) {
-                $level[$track] = self::reward((array) ($row[$track] ?? []), $bad, 'level ' . ($i + 1) . " $track");
+                $level[$track] = self::reward((array) ($row[$track] ?? []), $bad, $label . ', ' . t('bp.' . $track), $n);
             }
             $out['levels'][] = $level;
         }
@@ -231,23 +248,36 @@ final class BattlePass
         return [];
     }
 
+    /** Levels in the saved file (read fresh, after a save in the same request). */
+    public static function savedLevels(): int
+    {
+        $saved = json_decode((string) @file_get_contents(self::file()), true);
+        return is_array($saved['levels'] ?? null) ? count($saved['levels']) : 0;
+    }
+
     /** @return array{type: string, amount: int, item?: int}|null */
-    private static function reward(array $r, array &$bad, string $label): ?array
+    private static function reward(array $r, array &$bad, string $label, int $level): ?array
     {
         $type = (string) ($r['type'] ?? '');
         if ($type === '' || $type === 'none') {
             return null;
         }
-        $amount = (int) ($r['amount'] ?? 0);
-        if (!in_array($type, self::REWARDS, true) || $amount < 1 || $amount > 1_000_000) {
+        if (!in_array($type, self::REWARDS, true)) {
             $bad[] = $label;
+            return null;
+        }
+        // Empty amount: 1 item / 1 day of premium / 50 G-Coins per level.
+        $raw = trim((string) ($r['amount'] ?? ''));
+        $amount = $raw === '' ? ($type === 'coins' ? 50 * $level : 1) : (int) $raw;
+        if ($amount < 1 || $amount > 1_000_000) {
+            $bad[] = $label . ': ' . t('bp.err_amount');
             return null;
         }
         $out = ['type' => $type, 'amount' => $amount];
         if ($type === 'item') {
             $item = (int) ($r['item'] ?? 0);
             if ($item < 1 || Db::get()->value('SELECT 1 FROM shop_items WHERE id = ?', [$item]) === null) {
-                $bad[] = $label . ' (item)';
+                $bad[] = $label . ': ' . t('bp.err_item');
                 return null;
             }
             $out['item'] = $item;

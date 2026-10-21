@@ -1569,3 +1569,4 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
 .pass__legend, .pass__legend:is(*) { width: 34px; }
 .pass__row-label { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; letter-spacing: .08em; padding: 6px 0; }
 @media (max-width: 560px) { .pass__legend { width: 30px; } }
+.bp-edit__actions { display: flex; flex-wrap: wrap; gap: 10px; }

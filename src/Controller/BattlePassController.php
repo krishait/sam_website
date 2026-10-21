@@ -76,8 +76,9 @@ final class BattlePassController
             if ($bad) {
                 Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', $bad)]));
             } else {
-                Audit::log('battlepass', null, ['enabled' => !empty($_POST['enabled']), 'levels' => count(BattlePass::settings()['levels'] ?? [])]);
-                Session::flash('success', t('admin.done'));
+                $saved = BattlePass::savedLevels();
+                Audit::log('battlepass', null, ['enabled' => !empty($_POST['enabled']), 'levels' => $saved]);
+                Session::flash('success', t('bp.saved', ['n' => $saved])); // the number shows at once if rows were skipped
             }
         } catch (\Throwable $e) {
             ErrorHandler::log($e);
