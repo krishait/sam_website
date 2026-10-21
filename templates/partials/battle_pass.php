@@ -64,18 +64,21 @@ $cell = static function (int $lvl, string $track, ?array $r, array $def) use ($p
         </p>
     </div>
 
-    <div class="pass__track" role="list">
+    <?php /* The track labels sit in their own column; only the levels scroll, so no slot ever slides under a label. */ ?>
+    <div class="pass__track">
         <div class="pass__legend" aria-hidden="true">
-            <span class="pass__lvl">&nbsp;</span>
+            <span class="pass__lvl pass__lvl--blank"></span>
             <span class="pass__row-label"><?= e(t('bp.free')) ?></span>
             <span class="pass__row-label pass__row-label--paid"><?= e(t('bp.paid')) ?></span>
         </div>
-        <?php foreach ($p['levels'] as $i => $def): $lvl = $i + 1; ?>
-            <div class="pass__col <?= $p['xp'] >= (int) $def['xp'] ? 'is-reached' : '' ?>" role="listitem">
-                <span class="pass__lvl"><b><?= $lvl ?></b><small><?= e(number((int) $def['xp'])) ?> XP</small></span>
-                <?= $cell($lvl, 'free', $def['free'] ?? null, $def) ?>
-                <?= $cell($lvl, 'paid', $def['paid'] ?? null, $def) ?>
-            </div>
-        <?php endforeach; ?>
+        <div class="pass__levels" role="list">
+            <?php foreach ($p['levels'] as $i => $def): $lvl = $i + 1; ?>
+                <div class="pass__col <?= $p['xp'] >= (int) $def['xp'] ? 'is-reached' : '' ?>" role="listitem">
+                    <span class="pass__lvl"><b><?= $lvl ?></b><small><?= e(number((int) $def['xp'])) ?> XP</small></span>
+                    <?= $cell($lvl, 'free', $def['free'] ?? null, $def) ?>
+                    <?= $cell($lvl, 'paid', $def['paid'] ?? null, $def) ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
     </div>
 </section>
