@@ -845,7 +845,7 @@ return [
     'home.download' => 'Download',
     'home.soon' => 'Coming soon',
     'admin.site' => 'Home page',
-    'admin.site_hint' => 'The trailer and client download links on the home page. An empty link hides its button; Windows without a link shows "Coming soon".',
+    'admin.site_hint' => 'The trailer, client versions and download links on the home page. These values override the \'site\' block in config.php: once this form has been saved, the home page takes everything from here (storage/data/site.json), so change the version here. An empty link hides its button; Windows without a link shows "Coming soon".',
     'admin.site_trailer' => 'Trailer (YouTube link or ID)',
     'admin.site_android_version' => 'Android version',
     'admin.site_android_apk' => 'APK link',
