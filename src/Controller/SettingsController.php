@@ -8,16 +8,30 @@ use Sam\Core\Request;
 use Sam\Core\Session;
 use Sam\Domain\Account;
 use Sam\Domain\AccountException;
+use Sam\Domain\AvatarGallery;
 use Sam\Security\Qr;
 use Sam\Security\Totp;
 
 final class SettingsController
 {
+    private const AVATARS_PER_PAGE = 40;
+
     public function index(Request $request): void
     {
         $user = Auth::user();
         $pendingSecret = Session::get('totp_setup');
+        // Avatar picker: ?av=players shows other players' photos, paginated with ?ap=.
+        $avTab = $request->query('av') === 'players' ? 'players' : 'stock';
+        $players = $avTab === 'players' ? AvatarGallery::players() : [];
+        $avPages = max(1, (int) ceil(count($players) / self::AVATARS_PER_PAGE));
+        $avPage = min($avPages, max(1, (int) $request->query('ap')));
         render('settings/index', [
+            'avTab' => $avTab,
+            'avPage' => $avPage,
+            'avPages' => $avPages,
+            'stockAvatars' => AvatarGallery::stock(),
+            'playerAvatars' => array_slice($players, ($avPage - 1) * self::AVATARS_PER_PAGE, self::AVATARS_PER_PAGE),
+            'currentPhoto' => (string) ($user['photo'] ?? ''),
             'title' => t('settings.title'),
             'user' => $user,
             'hasPassword' => Account::hasPassword($user),
@@ -43,6 +57,11 @@ final class SettingsController
     public function avatar(Request $request): void
     {
         $this->run(fn () => Account::saveAvatar(Auth::user(), $_FILES['avatar'] ?? []), 'settings.avatar_saved', '#profile');
+    }
+
+    public function pickAvatar(Request $request): void
+    {
+        $this->run(fn () => Account::pickAvatar(Auth::user(), $request->input('choice')), 'settings.avatar_saved', '#profile');
     }
 
     // ---- two-factor ----

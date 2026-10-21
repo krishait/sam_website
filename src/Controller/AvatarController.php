@@ -3,15 +3,34 @@ declare(strict_types=1);
 
 namespace Sam\Controller;
 
+use Sam\Admin\Audit;
 use Sam\Core\HttpException;
 use Sam\Core\Request;
+use Sam\Core\Session;
 use Sam\Domain\Account;
+use Sam\Domain\AvatarGallery;
 use Sam\Repo\UserRepo;
 
 /** Serves photos that users uploaded on the old site (they live in the old site's uploads folder). */
 final class AvatarController
 {
     private const TYPES = [IMAGETYPE_JPEG => 'image/jpeg', IMAGETYPE_PNG => 'image/png', IMAGETYPE_GIF => 'image/gif', IMAGETYPE_WEBP => 'image/webp'];
+
+    /** Staff: players' photos offered in the avatar picker, with a hide/show toggle. */
+    public function admin(Request $request): void
+    {
+        render('admin/avatars', ['title' => t('avatars.admin_title'), 'items' => AvatarGallery::players(true)]);
+    }
+
+    public function adminToggle(Request $request): never
+    {
+        $hash = $request->input('hash');
+        $hide = $request->input('hide') === '1';
+        AvatarGallery::setHidden($hash, $hide);
+        Audit::log($hide ? 'avatar_hide' : 'avatar_show', null, ['hash' => $hash]);
+        Session::flash('success', t('admin.done'));
+        redirect('/admin/avatars');
+    }
 
     public function legacy(Request $request, string $id): void
     {

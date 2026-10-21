@@ -115,6 +115,9 @@ return static function (Router $r): void {
     $r->post('/settings/profile', [SettingsController::class, 'profile'], ['auth']);
     $r->post('/settings/password', [SettingsController::class, 'password'], ['auth']);
     $r->post('/settings/avatar', [SettingsController::class, 'avatar'], ['auth']);
+    $r->post('/settings/avatar/pick', [SettingsController::class, 'pickAvatar'], ['auth']);
+    $r->get('/admin/avatars', [AvatarController::class, 'admin'], ['staff']);
+    $r->post('/admin/avatars', [AvatarController::class, 'adminToggle'], ['staff']);
     $r->post('/settings/2fa/email', [SettingsController::class, 'twoFactorEmail'], ['auth']);
     $r->post('/settings/2fa/totp', [SettingsController::class, 'totpStart'], ['auth']);
     $r->post('/settings/2fa/totp/confirm', [SettingsController::class, 'totpConfirm'], ['auth']);

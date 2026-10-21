@@ -41,6 +41,48 @@ $method = (int) $user['two_factor_method'];
             </form>
         </section>
 
+        <section class="card settings-card settings-card--wide" id="avatars">
+            <h2 class="settings-card__title"><?= e(t('avatars.title')) ?></h2>
+            <nav class="tabs" aria-label="<?= e(t('avatars.title')) ?>">
+                <a class="tab <?= $avTab === 'stock' ? 'is-active' : '' ?>" href="/settings#avatars"><?= e(t('avatars.tab_stock')) ?></a>
+                <a class="tab <?= $avTab === 'players' ? 'is-active' : '' ?>" href="/settings?av=players#avatars"><?= e(t('avatars.tab_players')) ?></a>
+            </nav>
+            <?php
+            $choices = [];
+            if ($avTab === 'stock') {
+                foreach ($stockAvatars as $f) {
+                    $choices[] = ['stock:' . $f, \Sam\Domain\AvatarGallery::stockUrl($f), $currentPhoto === 'uploads/avatars/' . $f];
+                }
+            } else {
+                foreach ($playerAvatars as $p) {
+                    $choices[] = ['h:' . $p['hash'], $p['url'], $currentPhoto === $p['photo']];
+                }
+            }
+            ?>
+            <?php if (!$choices): ?>
+                <p class="muted"><?= e(t('avatars.empty')) ?></p>
+            <?php else: ?>
+                <div class="avatar-pick">
+                    <?php foreach ($choices as [$value, $url, $isCurrent]): ?>
+                        <form method="post" action="/settings/avatar/pick" class="avatar-pick__item <?= $isCurrent ? 'is-current' : '' ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="choice" value="<?= e($value) ?>">
+                            <button type="submit" class="avatar-pick__btn" title="<?= e($isCurrent ? t('avatars.current') : t('avatars.choose')) ?>" <?= $isCurrent ? 'disabled' : '' ?>>
+                                <img src="<?= e($url) ?>" alt="<?= e(t('avatars.choose')) ?>" width="84" height="84" loading="lazy">
+                            </button>
+                        </form>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($avTab === 'players' && $avPages > 1): ?>
+                <nav class="pager" aria-label="<?= e(t('shop.pages')) ?>">
+                    <?php for ($i = 1; $i <= $avPages; $i++): ?>
+                        <a class="pager__page <?= $i === $avPage ? 'is-active' : '' ?>" href="/settings?av=players&amp;ap=<?= $i ?>#avatars"><?= $i ?></a>
+                    <?php endfor; ?>
+                </nav>
+            <?php endif; ?>
+        </section>
+
         <section class="card settings-card" id="password">
             <h2 class="settings-card__title"><?= e($hasPassword ? t('settings.change_password') : t('settings.set_password')) ?></h2>
             <?php if (!$hasPassword): ?><p class="muted"><?= e(t('settings.no_password_hint')) ?></p><?php endif; ?>

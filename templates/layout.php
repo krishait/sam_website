@@ -38,7 +38,6 @@ $flashes = Session::takeFlashes();
         </button>
 
         <nav class="nav" id="main-nav" data-nav>
-            <a href="/" class="nav__link <?= $current === '/' ? 'is-active' : '' ?>"><?= e(t('nav.home')) ?></a>
             <?php
             $community = ['/news' => t('nav.news'), '/guides' => t('nav.guides'), '/gallery' => t('nav.gallery'), '/rating' => t('nav.rating')];
             $inCommunity = (bool) array_filter(array_keys($community), static fn ($p) => str_starts_with($current, $p));

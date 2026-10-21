@@ -165,3 +165,11 @@ The game client no longer sends character data. Two sources keep `characters` cu
      (INSERT IGNORE, without Password); import that file to put them back.
 2. **IWEB refresh (cabinet, instant):** `cron/sync_characters.php` and the cabinet's Refresh button ask the game
    (GetAccCharList / GetChar) for one account at a time.
+
+## Avatar picker (settings)
+
+No SQL needed. Stock avatars ship in `public/assets/img/avatars/` (the old site's set from `uploads/avatars/` plus
+class portraits); a pick is stored as `uploads/avatars/<file>`, the same value the old site used, and served from assets.
+The "From players" tab lists photos other accounts use (one per file content, none of banned accounts); a pick reuses
+the same path, and an uploaded file is only deleted once no account uses it. Staff hide pictures at `/admin/avatars`
+(saved in `storage/data/hidden_avatars.json`; file hashes are cached in `storage/cache/avatar_hashes.json`).

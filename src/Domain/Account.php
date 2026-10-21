@@ -200,13 +200,31 @@ final class Account
             throw new AccountException('avatar_upload');
         }
 
-        $old = (string) ($user['photo'] ?? '');
         $path = ltrim(self::AVATAR_DIR, '/') . '/' . $name;
-        Db::get()->exec('UPDATE user SET photo = ? WHERE id = ?', [$path, (int) $user['id']]);
-        if (str_starts_with($old, ltrim(self::AVATAR_DIR, '/') . '/' . (int) $user['id'] . '_')) {
+        self::setPhoto($user, $path);
+        return $path;
+    }
+
+    /** A picture from the avatar picker: a stock one ("stock:<file>") or a photo another player uses (same path, no copy). */
+    public static function pickAvatar(array $user, string $choice): void
+    {
+        $path = AvatarGallery::resolveChoice($choice);
+        if ($path === null) {
+            throw new AccountException('avatar_pick');
+        }
+        self::setPhoto($user, $path);
+    }
+
+    private static function setPhoto(array $user, string $path): void
+    {
+        $old = (string) ($user['photo'] ?? '');
+        $db = Db::get();
+        $db->exec('UPDATE user SET photo = ? WHERE id = ?', [$path, (int) $user['id']]);
+        // The user's own upload is deleted once nobody uses it any more (others may have picked it from the gallery).
+        if ($old !== $path && str_starts_with($old, ltrim(self::AVATAR_DIR, '/') . '/' . (int) $user['id'] . '_')
+            && $db->value('SELECT 1 FROM user WHERE photo = ? LIMIT 1', [$old]) === null) {
             @unlink(BASE_PATH . '/public/' . $old);
         }
-        return $path;
     }
 
     /**
@@ -218,6 +236,10 @@ final class Account
         $photo = (string) $photo;
         if (preg_match('#^uploads/avatars/\d+_[a-f0-9]{12}\.(webp|png)$#', $photo) && is_file(BASE_PATH . '/public/' . $photo)) {
             return '/' . $photo;
+        }
+        // Stock avatars: the old site stored them as uploads/avatars/<file>; the same files ship in assets/img/avatars.
+        if (preg_match('#^uploads/avatars/([\w.-]+)$#', $photo, $m) && AvatarGallery::isStock($m[1])) {
+            return AvatarGallery::stockUrl($m[1]);
         }
         if ($userId > 0 && self::legacyAvatarFile($photo) !== null) {
             return '/avatar/' . $userId . '?v=' . substr(hash('sha256', $photo), 0, 10);

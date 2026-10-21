@@ -501,6 +501,17 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .settings-card__title { font-size: 18px; }
 .avatar-row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 .avatar-form { flex: 1 1 220px; gap: 8px; }
+.settings-card .tabs { margin-bottom: 0; }
+.avatar-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px; }
+.avatar-pick__item { display: grid; justify-items: center; gap: 6px; margin: 0; }
+.avatar-pick__btn { padding: 0; border: 2px solid var(--line); border-radius: 50%; overflow: hidden; background: rgba(0, 0, 0, .25); cursor: pointer; aspect-ratio: 1; width: 100%; max-width: 96px; transition: border-color .15s, transform .15s; }
+.avatar-pick__btn:hover, .avatar-pick__btn:focus-visible { border-color: var(--gold); transform: translateY(-2px); }
+.avatar-pick__btn img, .avatar-pick--admin img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.avatar-pick__item.is-current .avatar-pick__btn { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232, 185, 79, .35); cursor: default; transform: none; }
+.avatar-pick--admin { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.avatar-pick--admin img { width: 96px; height: 96px; border-radius: 50%; }
+.avatar-pick__item.is-hidden img { opacity: .35; filter: grayscale(1); }
+.avatar-pick__meta { font-size: 12px; color: var(--muted); }
 .twofa-state { margin: 0; display: flex; gap: 8px; align-items: center; color: var(--muted); }
 .twofa-actions { display: grid; gap: 10px; max-width: 560px; }
 .totp-setup { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
