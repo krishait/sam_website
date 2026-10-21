@@ -321,6 +321,68 @@
         document.querySelector('#cases .case-grid')?.before(box);
     }
 
+    // ---------- Avatar dialog (cabinet, settings): click your avatar ----------
+    const avDialog = document.querySelector('[data-avatar-dialog]');
+    if (avDialog && typeof avDialog.showModal === 'function') {
+        const avBody = avDialog.querySelector('[data-avatar-body]');
+        const avStatus = (text) => {
+            const s = avBody.querySelector('[data-avatar-status]');
+            if (s) { s.textContent = text; s.hidden = !text; }
+        };
+        // Opened by the server (?pick=1: no-JS link or an upload error): turn it into a real modal.
+        if (avDialog.hasAttribute('open')) { avDialog.close(); avDialog.showModal(); }
+        document.querySelectorAll('[data-avatar-open]').forEach((a) => a.addEventListener('click', (e) => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+            e.preventDefault();
+            avStatus('');
+            avDialog.showModal();
+        }));
+        avDialog.querySelector('[data-avatar-close]').addEventListener('click', (e) => { e.preventDefault(); avDialog.close(); });
+        avDialog.addEventListener('click', (e) => { if (e.target === avDialog) avDialog.close(); });
+        // Tabs and pages: load only the dialog content.
+        avBody.addEventListener('click', async (e) => {
+            const link = e.target.closest('a[data-avatar-nav]');
+            if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            e.preventDefault();
+            const from = new URL(link.href);
+            const url = new URL('/settings', location.origin);
+            url.searchParams.set('partial', 'avatars');
+            url.searchParams.set('back', from.pathname);
+            ['av', 'ap'].forEach((k) => { if (from.searchParams.get(k)) url.searchParams.set(k, from.searchParams.get(k)); });
+            avBody.setAttribute('aria-busy', 'true');
+            try {
+                const r = await fetch(url, { credentials: 'same-origin' });
+                if (r.ok) avBody.innerHTML = await r.text();
+            } finally {
+                avBody.removeAttribute('aria-busy');
+            }
+        });
+        // A picture: saved by the server (it checks the choice), then swapped in on the page.
+        avBody.addEventListener('submit', async (e) => {
+            const form = e.target.closest('form[data-avatar-pick]');
+            if (!form) return; // the upload form is a normal POST
+            e.preventDefault();
+            const btn = form.querySelector('button');
+            if (btn.disabled) return;
+            btn.disabled = true;
+            try {
+                const r = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                const data = r.ok ? await r.json() : null;
+                if (!data || !data.ok) throw new Error((data && data.error) || 'Error');
+                document.querySelectorAll('img[data-my-avatar]').forEach((img) => { img.src = data.url; });
+                avBody.querySelectorAll('.avatar-pick__item.is-current').forEach((it) => {
+                    it.classList.remove('is-current');
+                    it.querySelector('button').disabled = false;
+                });
+                form.classList.add('is-current');
+                avDialog.close();
+            } catch (err) {
+                btn.disabled = false;
+                avStatus(err.message);
+            }
+        });
+    }
+
     // ---------- Shop / inventory ----------
 
     // Item cards open in a sheet; the content is the same server-rendered page (?partial=1).

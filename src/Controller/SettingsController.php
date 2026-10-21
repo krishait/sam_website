@@ -6,6 +6,7 @@ namespace Sam\Controller;
 use Sam\Auth\Auth;
 use Sam\Core\Request;
 use Sam\Core\Session;
+use Sam\Core\View;
 use Sam\Domain\Account;
 use Sam\Domain\AccountException;
 use Sam\Domain\AvatarGallery;
@@ -14,24 +15,20 @@ use Sam\Security\Totp;
 
 final class SettingsController
 {
-    private const AVATARS_PER_PAGE = 40;
+    /** Pages the avatar dialog may send the player back to. */
+    private const AVATAR_BACK = ['/settings', '/cabinet'];
 
     public function index(Request $request): void
     {
         $user = Auth::user();
+        // The avatar dialog loads its tabs from here (?partial=avatars&av=stock|players|upload&ap=N).
+        if ($request->query('partial') === 'avatars') {
+            header('Cache-Control: no-store');
+            echo View::partial('avatar_picker', AvatarGallery::pickerData($request->query('av'), (int) $request->query('ap'), (string) ($user['photo'] ?? '')) + ['back' => self::back($request)]);
+            return;
+        }
         $pendingSecret = Session::get('totp_setup');
-        // Avatar picker: ?av=players shows other players' photos, paginated with ?ap=.
-        $avTab = $request->query('av') === 'players' ? 'players' : 'stock';
-        $players = $avTab === 'players' ? AvatarGallery::players() : [];
-        $avPages = max(1, (int) ceil(count($players) / self::AVATARS_PER_PAGE));
-        $avPage = min($avPages, max(1, (int) $request->query('ap')));
         render('settings/index', [
-            'avTab' => $avTab,
-            'avPage' => $avPage,
-            'avPages' => $avPages,
-            'stockAvatars' => AvatarGallery::stock(),
-            'playerAvatars' => array_slice($players, ($avPage - 1) * self::AVATARS_PER_PAGE, self::AVATARS_PER_PAGE),
-            'currentPhoto' => (string) ($user['photo'] ?? ''),
             'title' => t('settings.title'),
             'user' => $user,
             'hasPassword' => Account::hasPassword($user),
@@ -56,12 +53,41 @@ final class SettingsController
 
     public function avatar(Request $request): void
     {
-        $this->run(fn () => Account::saveAvatar(Auth::user(), $_FILES['avatar'] ?? []), 'settings.avatar_saved', '#profile');
+        $back = self::back($request);
+        try {
+            Account::saveAvatar(Auth::user(), $_FILES['avatar'] ?? []);
+            Session::flash('success', t('settings.avatar_saved'));
+            redirect($back);
+        } catch (AccountException $e) {
+            Session::flash('error', t('account.err_' . $e->getMessage()));
+            redirect($back . '?pick=1&av=upload');
+        }
     }
 
+    /** A picture from the dialog. JSON for the page script (the avatar is swapped in place), a redirect otherwise. */
     public function pickAvatar(Request $request): void
     {
-        $this->run(fn () => Account::pickAvatar(Auth::user(), $request->input('choice')), 'settings.avatar_saved', '#profile');
+        $error = null;
+        try {
+            Account::pickAvatar(Auth::user(), $request->input('choice'));
+        } catch (AccountException $e) {
+            $error = t('account.err_' . $e->getMessage());
+        }
+        if ($request->wantsJson()) {
+            $user = Auth::user();
+            json_response($error === null
+                ? ['ok' => true, 'url' => Account::avatarOrDefault(\Sam\Repo\UserRepo::find((int) $user['id']) ?? $user), 'message' => t('settings.avatar_saved')]
+                : ['ok' => false, 'error' => $error]);
+            return;
+        }
+        Session::flash($error === null ? 'success' : 'error', $error ?? t('settings.avatar_saved'));
+        redirect(self::back($request));
+    }
+
+    private static function back(Request $request): string
+    {
+        $back = $request->input('back') ?: $request->query('back');
+        return in_array($back, self::AVATAR_BACK, true) ? $back : '/settings';
     }
 
     // ---- two-factor ----

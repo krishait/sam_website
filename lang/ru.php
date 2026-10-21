@@ -885,7 +885,7 @@ return [
     'account.err_char_not_yours' => 'Этот персонаж принадлежит другому аккаунту.',
     'account.err_char_deleted' => 'Этот персонаж удалён в игре.',
     'promo.personal' => 'твой бонус',
-    'avatars.title' => 'Выбрать аватар',
+    'avatars.title' => 'Аватар',
     'avatars.tab_stock' => 'Стандартные',
     'avatars.tab_players' => 'От игроков',
     'avatars.choose' => 'Выбрать этот аватар',
@@ -904,4 +904,7 @@ return [
     'shop.new_never' => 'Никогда не показывать',
     'shop.new_sql' => 'Чтобы задавать её вручную, выполните в базе:',
     'cases.open_again' => 'Открыть ещё',
+    'avatars.change' => 'Сменить аватар',
+    'avatars.click_hint' => 'Нажми на аватар, чтобы выбрать стандартный, от игроков или загрузить свой.',
+    'avatars.tab_upload' => 'Загрузить свой',
 ];

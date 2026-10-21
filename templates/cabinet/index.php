@@ -19,8 +19,9 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
 
     <section class="profile card">
         <?php $vipLevel = (int) $vip['level']; ?>
-        <a class="vip-frame vip-level-<?= $vipLevel ?>" href="/settings#profile" title="<?= e(t('nav.settings')) ?>">
-            <img class="vip-photo" src="<?= e(\Sam\Domain\Account::avatarOrDefault($user)) ?>" alt="" width="120" height="120">
+        <a class="avatar-edit vip-frame vip-level-<?= $vipLevel ?>" href="/cabinet?pick=1" data-avatar-open title="<?= e(t('avatars.change')) ?>" aria-label="<?= e(t('avatars.change')) ?>">
+            <img class="vip-photo" src="<?= e(\Sam\Domain\Account::avatarOrDefault($user)) ?>" alt="" width="120" height="120" data-my-avatar>
+            <span class="avatar-edit__hint" aria-hidden="true">&#9998;</span>
             <?php if ($vipLevel > 0): ?>
                 <span class="vip-badge">VIP <?= $vipLevel ?></span>
             <?php endif; ?>
@@ -257,3 +258,4 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
         </div>
     </section>
 </div>
+<?= \Sam\Core\View::partial('avatar_dialog', ['back' => '/cabinet']) ?>

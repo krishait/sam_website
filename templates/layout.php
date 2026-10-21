@@ -83,7 +83,7 @@ $flashes = Session::takeFlashes();
 
             <?php if ($me): ?>
                 <a href="/settings" class="nav__user <?= str_starts_with($current, '/settings') ? 'is-active' : '' ?>" title="<?= e(t('nav.settings')) ?>">
-                    <img class="avatar avatar--sm avatar--img" src="<?= e(\Sam\Domain\Account::avatarOrDefault($me)) ?>" alt="" width="28" height="28">
+                    <img class="avatar avatar--sm avatar--img" src="<?= e(\Sam\Domain\Account::avatarOrDefault($me)) ?>" alt="" width="28" height="28" data-my-avatar>
                     <span class="nav__username"><?= e($me['username']) ?></span>
                     <span class="nav__gear" aria-hidden="true">&#9881;</span>
                 </a>

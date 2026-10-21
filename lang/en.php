@@ -885,7 +885,7 @@ return [
     'account.err_char_not_yours' => 'This character belongs to another account.',
     'account.err_char_deleted' => 'This character is deleted in the game.',
     'promo.personal' => 'your bonus',
-    'avatars.title' => 'Choose an avatar',
+    'avatars.title' => 'Avatar',
     'avatars.tab_stock' => 'Standard',
     'avatars.tab_players' => 'From players',
     'avatars.choose' => 'Use this avatar',
@@ -904,4 +904,7 @@ return [
     'shop.new_never' => 'Never show',
     'shop.new_sql' => 'To set it by hand, run in the database:',
     'cases.open_again' => 'Open another',
+    'avatars.change' => 'Change avatar',
+    'avatars.click_hint' => 'Click your avatar to pick a standard one, one from players, or upload your own.',
+    'avatars.tab_upload' => 'Upload your own',
 ];

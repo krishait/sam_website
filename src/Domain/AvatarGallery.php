@@ -16,6 +16,7 @@ final class AvatarGallery
     private const STOCK_DIR = '/public/assets/img/avatars';
     private const NAME = '/^[\w.-]+\.(gif|jpe?g|png|webp)$/i';
     private const DEFAULT_PHOTO = 'uploads/player_m.gif';
+    private const PER_PAGE = 40;
 
     /** @return list<string> file names */
     public static function stock(): array
@@ -93,6 +94,26 @@ final class AvatarGallery
             self::saveJson(BASE_PATH . '/storage/cache/avatar_hashes.json', $hashes);
         }
         return $out;
+    }
+
+    /**
+     * What the avatar dialog shows: tab "stock", "players" (paginated) or "upload".
+     * @return array{avTab: string, avPage: int, avPages: int, stockAvatars: list<string>, playerAvatars: list<array>, currentPhoto: string}
+     */
+    public static function pickerData(string $tab, int $page, string $currentPhoto): array
+    {
+        $tab = in_array($tab, ['stock', 'players', 'upload'], true) ? $tab : 'stock';
+        $players = $tab === 'players' ? self::players() : [];
+        $pages = max(1, (int) ceil(count($players) / self::PER_PAGE));
+        $page = min($pages, max(1, $page));
+        return [
+            'avTab' => $tab,
+            'avPage' => $page,
+            'avPages' => $pages,
+            'stockAvatars' => $tab === 'stock' ? self::stock() : [],
+            'playerAvatars' => array_slice($players, ($page - 1) * self::PER_PAGE, self::PER_PAGE),
+            'currentPhoto' => $currentPhoto,
+        ];
     }
 
     /** Photo path for a picker choice ("stock:<file>" or "h:<sha1>"), or null if it is not offered. */

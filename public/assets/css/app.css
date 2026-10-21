@@ -510,13 +510,34 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .presets .chip { background: none; cursor: pointer; font: inherit; font-size: 13px; }
 .mock-pay { text-align: center; }
 
-.settings-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+.settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .settings-card { padding: 24px; display: grid; gap: 16px; align-content: start; box-shadow: none; }
 .settings-card--wide { grid-column: 1 / -1; }
 .settings-card__title { font-size: 18px; }
 .avatar-row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 .avatar-form { flex: 1 1 220px; gap: 8px; }
-.settings-card .tabs { margin-bottom: 0; }
+/* Your own avatar opens the avatar dialog: a pencil badge shows it is clickable */
+.avatar-edit { position: relative; cursor: pointer; border-radius: 50%; }
+.avatar-edit__hint {
+    position: absolute; right: 2px; top: 2px; z-index: 3; width: 28px; height: 28px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 14px; line-height: 1; color: #1a1206;
+    background: linear-gradient(180deg, var(--gold-2), var(--gold)); border: 2px solid var(--bg-2);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .6); transition: transform .15s;
+}
+.avatar-edit:hover .avatar-edit__hint, .avatar-edit:focus-visible .avatar-edit__hint { transform: scale(1.12); }
+.avatar-edit:hover .vip-photo { filter: brightness(1.08); }
+.avatar-row__hint { margin: 0; flex: 1 1 160px; }
+.avatar-dialog { width: min(94vw, 640px); }
+.avatar-dialog .settings-card__title { margin: 0 34px 10px 0; }
+.avatar-dialog .tabs { margin-bottom: 14px; }
+.avatar-dialog a.sheet__close { text-decoration: none; }
+.avatar-dialog__body[aria-busy="true"] { opacity: .55; pointer-events: none; }
+.avatar-dialog__status { margin: 0 0 12px; color: var(--danger); font-size: 14px; }
+@media (max-width: 560px) {
+    .avatar-dialog { padding: 22px 14px 16px; }
+    .avatar-dialog .avatar-pick { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px; }
+    .avatar-dialog .tab { padding: 8px 9px; font-size: 13px; }
+}
 .avatar-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px; }
 .avatar-pick__item { display: grid; justify-items: center; gap: 6px; margin: 0; }
 .avatar-pick__btn { padding: 0; border: 2px solid var(--line); border-radius: 50%; overflow: hidden; background: rgba(0, 0, 0, .25); cursor: pointer; aspect-ratio: 1; width: 100%; max-width: 96px; transition: border-color .15s, transform .15s; }
@@ -536,7 +557,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .secret { display: inline-block; padding: 4px 8px; border-radius: 6px; background: rgba(0, 0, 0, .3); font-size: 14px; letter-spacing: .06em; word-break: break-all; }
 
 @media (max-width: 820px) {
-    .settings-grid { grid-template-columns: 1fr; }
+    .settings-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- News, rating, giveaway, social ---------- */
