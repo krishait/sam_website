@@ -246,7 +246,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .case__count strong { font-size: 20px; color: var(--text); }
 .case__refill { margin: 0; font-size: 12px; color: var(--faint); }
 
-.char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px; }
 .char { padding: 18px; box-shadow: none; }
 .char__head { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
 .char__name { font-size: 16px; word-break: break-word; }
@@ -386,7 +386,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .chip:hover { color: var(--text); border-color: var(--line-2); }
 .chip.is-active { color: #1a1206; background: var(--gold); border-color: var(--gold); font-weight: 600; }
 
-.tabs { display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.tabs { position: relative; display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
 .tab { flex: none; padding: 9px 14px; color: var(--muted); font-weight: 500; font-size: 14px; border-bottom: 2px solid transparent; }
 .tab:hover { color: var(--text); }
 .tab.is-active { color: var(--gold-2); border-bottom-color: var(--gold); }
@@ -485,7 +485,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .input--file { padding: 9px; font-size: 13px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 
-.pay-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+.pay-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 18px; }
 .pay-card { padding: 24px; display: grid; gap: 14px; align-content: start; box-shadow: none; }
 .pay-card__title { font: 700 22px/1.2 var(--font-display); color: var(--gold-2); }
 .pay-card .muted { margin: 0; }
@@ -499,7 +499,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .mock-pay { text-align: center; }
 
 .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.settings-card { padding: 24px; display: grid; gap: 16px; align-content: start; box-shadow: none; }
+.settings-card { padding: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; box-shadow: none; }
 .settings-card--wide { grid-column: 1 / -1; }
 .settings-card__title { font-size: 18px; }
 .avatar-row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
@@ -551,7 +551,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 /* ---------- News, rating, giveaway, social ---------- */
 .narrow--wide { max-width: 820px; }
 .news-list { display: grid; gap: 14px; }
-.news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 14px; }
 .news-card { padding: 20px 22px; box-shadow: none; display: grid; gap: 8px; align-content: start; }
 .news-card__date { font-size: 12px; color: var(--magic); letter-spacing: .05em; }
 .news-card__title { font-size: 18px; line-height: 1.3; }
@@ -610,8 +610,8 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .social__btn--google .social__icon { color: #8ab4f8; }
 .social__btn--telegram .social__icon { color: #5fb7ea; }
 .linked { display: grid; gap: 10px; max-width: 520px; }
-.linked__row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: rgba(0, 0, 0, .18); }
-.linked__name { font-weight: 600; flex: 1; }
+.linked__row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: rgba(0, 0, 0, .18); }
+.linked__name { font-weight: 600; flex: 1; min-width: 0; }
 .badge:not([class*="badge--"]) { color: var(--muted); border-color: var(--line-2); }
 
 @media (max-width: 720px) {
@@ -631,7 +631,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .stat--warn { border-color: rgba(240, 176, 74, .55); }
 .stat--warn strong { color: var(--warn); }
 .search--wide { max-width: 640px; margin-bottom: 8px; }
-.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 16px; }
 .admin-box { padding: 18px; box-shadow: none; display: grid; gap: 10px; align-content: start; }
 .admin-box__title { font-size: 16px; }
 .admin-box .table td { padding: 6px 8px; }
@@ -1112,7 +1112,7 @@ a.msg__name:hover { color: var(--gold-2); }
 }
 
 /* ---------- Guides ---------- */
-.guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; }
 .guide-card { display: grid; grid-template-rows: 160px auto; overflow: hidden; color: var(--text); box-shadow: none; transition: transform .2s, border-color .2s; }
 .guide-card:hover { color: var(--text); transform: translateY(-3px); border-color: var(--gold-3); }
 .guide-card__cover { display: grid; place-items: center; background: linear-gradient(135deg, rgba(226, 181, 90, .12), rgba(111, 157, 255, .1)); font-size: 46px; overflow: hidden; }
@@ -1420,4 +1420,31 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
     .chat__log { padding: 10px 10px; overscroll-behavior: contain; }
     .chat__composer { padding: 8px 10px; gap: 6px; }
     body:has(.chat--open) .footer { display: none; }
+}
+
+/* ==========================================================================
+   Bottom tab bar for signed-in players on phones/tablets
+   ========================================================================== */
+.tabbar { display: none; }
+#cases { scroll-margin-top: 80px; }
+@media (max-width: 820px) {
+    .tabbar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; display: grid; grid-template-columns: repeat(5, 1fr);
+        padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: rgba(10, 12, 19, .96);
+        border-top: 1px solid rgba(226, 181, 90, .25); box-shadow: 0 -8px 24px rgba(0, 0, 0, .45); backdrop-filter: blur(8px);
+    }
+    .tabbar__item { position: relative; display: grid; justify-items: center; gap: 2px; padding: 6px 2px 4px; border-radius: 10px; color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; }
+    .tabbar__item:hover { color: var(--text); }
+    .tabbar__item.is-active { color: var(--gold-2); background: rgba(226, 181, 90, .08); }
+    .tabbar__icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .tabbar__label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tabbar__badge { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 10px; line-height: 16px; }
+    .tabbar__badge--ok { background: var(--magic); color: #06231f; }
+    /* Room for the bar under the page, the cookie notice and the open chat */
+    body:has(.tabbar) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    body:has(.tabbar) .cookie-bar { bottom: calc(76px + env(safe-area-inset-bottom)); }
+    body:has(.tabbar) .chat--open .chat__main { height: calc(100dvh - 67px - 24px - 64px - env(safe-area-inset-bottom)); }
+    /* Typing in the chat: the keyboard needs the space */
+    body:has(.chat__input:focus) .tabbar { display: none; }
+    body:has(.tabbar):has(.chat__input:focus) .chat--open .chat__main { height: calc(100dvh - 67px - 24px); }
 }

@@ -963,4 +963,6 @@ return [
     'promo.activated' => 'Активирован',
     'promo.activated_at' => 'Активирован :date',
     'chat.back' => 'К списку чатов',
+    'nav.bonuses' => 'Бонусы',
+    'nav.topup_short' => 'Пополнить',
 ];

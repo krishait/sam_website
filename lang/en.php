@@ -963,4 +963,6 @@ return [
     'promo.activated' => 'Activated',
     'promo.activated_at' => 'Activated :date',
     'chat.back' => 'Back to chats',
+    'nav.bonuses' => 'Bonuses',
+    'nav.topup_short' => 'Top up',
 ];
