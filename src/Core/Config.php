@@ -16,6 +16,12 @@ final class Config
         self::$items = require $file;
     }
 
+    /** Values saved from the admin panel (e.g. payment settings) laid over config.php. */
+    public static function override(array $items): void
+    {
+        self::$items = array_replace_recursive(self::$items, $items);
+    }
+
     /** Dot-notation lookup: Config::get('db.host'). */
     public static function get(string $key, mixed $default = null): mixed
     {

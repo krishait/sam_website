@@ -1520,4 +1520,6 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
 
 /* Long item lists: cards outside the screen are not laid out or painted (and their animations idle) */
 .item-grid > .item { content-visibility: auto; contain-intrinsic-size: auto 220px; }
-@media (prefers-reduced-motion: reduce) { .item__icon::before, .item__icon::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .item__icon::before, .item__icon::after { animation: none !important; } }.mono-code { display: inline-flex; align-items: center; gap: 8px; }
+.mono-code code { font-size: 17px; font-weight: 700; letter-spacing: .08em; color: var(--gold-2); padding: 4px 10px; border-radius: 8px; border: 1px dashed rgba(226, 181, 90, .5); }
+.pay-card__note { white-space: normal; }

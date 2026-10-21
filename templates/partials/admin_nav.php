@@ -14,6 +14,7 @@ if ($isAdmin) {
         ['/admin/mass-mail', t('mass.title'), true],
         ['/admin/promos', t('promo.admin_title'), true],
         ['/admin/site', t('admin.site'), true],
+        ['/admin/payments', t('pay.admin_title'), true],
         ['/admin/pages', t('info.admin_title'), true],
         ['/admin/audit', t('admin.audit'), true],
     );

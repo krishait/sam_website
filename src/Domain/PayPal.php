@@ -41,6 +41,9 @@ final class PayPal
     /** @return string URL to send the player to */
     public static function create(array $user, int $coins): string
     {
+        if (!self::enabled()) {
+            throw new PaymentException('paypal_off'); // switched off in the admin panel
+        }
         $min = (int) Config::get('topup.paypal.min', 100);
         $max = (int) Config::get('topup.paypal.max', 50000);
         if ($coins < $min || $coins > $max) {

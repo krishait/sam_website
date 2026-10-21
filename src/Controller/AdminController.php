@@ -35,7 +35,7 @@ final class AdminController
                 'new_today' => (int) $db->value('SELECT COUNT(*) FROM user WHERE trn_date >= CURDATE()'),
                 'active_today' => (int) $db->value('SELECT COUNT(DISTINCT user_id) FROM login_history WHERE login_time >= CURDATE()'),
                 'banned' => (int) $db->value('SELECT COUNT(*) FROM user WHERE ban = 1 AND (ban_until IS NULL OR ban_until > NOW())'),
-                'coins_7d' => (int) $db->value("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE action IN ('funpay_claim', 'paypal_topup') AND created_at >= NOW() - INTERVAL 7 DAY"),
+                'coins_7d' => (int) $db->value("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE action IN ('funpay_claim', 'paypal_topup', 'monobank_jar') AND created_at >= NOW() - INTERVAL 7 DAY"),
                 'stuck' => count(ShopAdmin::stuckDeliveries()),
             ],
             'audit' => Audit::recent(15),
@@ -304,6 +304,29 @@ final class AdminController
             $this->failed($e);
         }
         redirect('/admin/site');
+    }
+
+    // ---------- payment methods (on/off, limits, rates, texts; secrets stay in config.php) ----------
+
+    public function payments(Request $request): void
+    {
+        render('admin/payments', ['title' => t('pay.admin_title')]);
+    }
+
+    public function paymentsSave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Repo\PaymentSettings::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.site_bad', ['fields' => implode(', ', $bad)]));
+            } else {
+                Audit::log('payment_settings', null, \Sam\Repo\PaymentSettings::current());
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/payments');
     }
 
     /** One line about the game side of a ban: how many characters got it, which servers did not answer. */

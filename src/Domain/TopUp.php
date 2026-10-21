@@ -66,7 +66,7 @@ final class TopUp
     {
         return Db::get()->all(
             "SELECT amount, action, order_id, created_at FROM payments
-              WHERE username = ? AND action IN ('add', 'funpay_claim', 'paypal_topup', 'admin_add')
+              WHERE username = ? AND action IN ('add', 'funpay_claim', 'paypal_topup', 'monobank_jar', 'admin_add')
               ORDER BY created_at DESC LIMIT ?",
             [$username, $limit]
         );

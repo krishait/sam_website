@@ -24,6 +24,8 @@ use Sam\Core\Config;
 use Sam\Core\ErrorHandler;
 
 Config::load(BASE_PATH . '/config/config.php');
+// Payment methods as set in the admin panel (non-secret settings only) win over config.php 'topup'.
+Config::override(['topup' => \Sam\Repo\PaymentSettings::saved()]);
 
 date_default_timezone_set(Config::get('app.timezone', 'Europe/Kyiv'));
 mb_internal_encoding('UTF-8');

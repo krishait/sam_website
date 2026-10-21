@@ -2,12 +2,14 @@
 use Sam\Core\Config;
 use Sam\Core\Session;
 
-$labels = ['funpay_claim' => 'FunPay', 'paypal_topup' => 'PayPal', 'add' => t('topup.src_admin'), 'admin_add' => t('topup.src_admin')];
+$labels = ['funpay_claim' => 'FunPay', 'paypal_topup' => 'PayPal', 'monobank_jar' => 'Monobank', 'add' => t('topup.src_admin'), 'admin_add' => t('topup.src_admin')];
 $price = (float) Config::get('topup.paypal.price_per_coin', 0.05);
 $min = (int) Config::get('topup.paypal.min', 100);
 $max = (int) Config::get('topup.paypal.max', 50000);
 $bonusMin = (int) Config::get('topup.premium_bonus.min_coins', 100);
 $bonusDays = (int) Config::get('topup.premium_bonus.days', 7);
+// Text the admin wrote for each method (admin → Payments), shown under its card.
+$note = static fn (string $m) => ($t = trim((string) Config::get("topup.$m.note", ''))) !== '' ? '<p class="field__hint pay-card__note">' . nl2br(e($t)) . '</p>' : '';
 $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('topup.accept_first')) . '</a></span></p>';
 ?>
 <div class="container store">
@@ -74,6 +76,7 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
                     </form>
                     <p class="field__hint"><?= e(t('topup.funpay_note')) ?></p>
                 <?php endif; ?>
+                <?= $note('funpay') ?>
             </section>
         <?php endif; ?>
 
@@ -100,10 +103,40 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
                     </form>
                     <p class="field__hint"><?= e(t('topup.paypal_note')) ?></p>
                 <?php endif; ?>
+                <?= $note('paypal') ?>
             </section>
         <?php endif; ?>
 
-        <?php if (!$funpayOn && !$paypalOn): ?>
+        <?php if ($monoOn): $rate = (float) Config::get('topup.monobank.coins_per_uah', 1); $monoMin = (int) Config::get('topup.monobank.min_uah', 1); ?>
+            <section class="card pay-card" id="monobank">
+                <h2 class="pay-card__title">Monobank</h2>
+                <p class="muted"><?= e(t('topup.mono_text', ['rate' => rtrim(rtrim(number_format($rate, 2, '.', ''), '0'), '.'), 'min' => $monoMin])) ?></p>
+                <?php if (!$agreed): ?>
+                    <?= $acceptFirst ?>
+                <?php else: ?>
+                    <ol class="pay-steps">
+                        <li>
+                            <span><?= e(t('topup.mono_step1')) ?></span>
+                            <span class="mono-code"><code data-copy-text><?= e($monoCode) ?></code>
+                                <button type="button" class="btn btn--ghost btn--sm" data-copy="<?= e($monoCode) ?>" title="<?= e(t('promo.copy')) ?>">&#128203;</button></span>
+                        </li>
+                        <li>
+                            <span><?= e(t('topup.mono_step2')) ?></span>
+                            <a class="btn btn--primary btn--sm" href="<?= e(\Sam\Domain\Monobank::payUrl((int) \Sam\Auth\Auth::id())) ?>" target="_blank" rel="noopener"><?= e(t('topup.mono_open')) ?> &#8599;</a>
+                        </li>
+                        <li><span><?= e(t('topup.mono_step3')) ?></span></li>
+                    </ol>
+                    <form method="post" action="/topup/monobank/check" class="form">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn btn--ghost btn--block"><?= e(t('topup.mono_check')) ?></button>
+                    </form>
+                    <p class="field__hint"><?= e(t('topup.mono_note')) ?></p>
+                <?php endif; ?>
+                <?= $note('monobank') ?>
+            </section>
+        <?php endif; ?>
+
+        <?php if (!$funpayOn && !$paypalOn && !$monoOn): ?>
             <div class="empty card"><p><?= e(t('topup.none')) ?></p></div>
         <?php endif; ?>
     </div>

@@ -205,3 +205,22 @@ No SQL needed.
   12-month chart, TOP-10 and the latest top-ups, cached 10 minutes (`storage/cache/finance.json`). Settings at `/admin/pages#finance`
   (`storage/data/finance.json`): defaults are the old page's $188/month, 123 G-Coins per $1, reserve $627 as of 2026-10 (old
   `reserve.json`), excluded logins Admin, Admin0, Bdhdjks. The top-up page shows a short summary linking to it.
+
+## Payment methods (admin → Оплата) and Monobank jar
+
+No SQL needed. Admin → **Оплата** (`/admin/payments`) switches FunPay / PayPal / Monobank on and off and sets limits, rates,
+links and a text shown under each method (saved in `storage/data/payments.json`, laid over config.php `topup`).
+A switched-off method is hidden on the top-up page and refused by the server. Secrets stay in config.php only.
+
+Monobank jar ("банка"):
+1. config.php → `'topup' => ['monobank' => ['token' => '…', 'jar_id' => '…']]`. The token is the jar owner's personal
+   API token from https://api.monobank.ua/ (read-only). Find the jar id: `php bin/monobank.php jars`.
+2. Admin → Оплата → Monobank: jar link (https://send.monobank.ua/jar/…), G-Coins per 1 UAH, minimum, Enabled.
+3. Cron (safety net): `*/2 * * * * php /www/wwwroot/sam_v3/cron/monobank_sync.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1`
+4. Optional, for instant credit: `php bin/monobank.php webhook https://snmo.fun/api/monobank/webhook`.
+   The webhook body is not trusted: it only wakes the sync, which reads the statement from Monobank itself.
+
+How it works: every player has a permanent code (e.g. `SM-1K3-Q7`, shown on the top-up page) to put in the payment comment.
+The sync reads the jar statement (Monobank allows one call a minute; the last 7 days are re-read) and credits each incoming
+payment with a valid code: floor(UAH × rate) G-Coins, action `monobank_jar`, order id `mono:<transaction id>` (credited once).
+Payments without a valid code (or below the minimum) are listed in `storage/logs/monobank_unmatched.log` to credit by hand.

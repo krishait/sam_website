@@ -16,7 +16,7 @@ final class Vip
         [1500, 5, 25], [1000, 4, 20], [500, 3, 15], [100, 2, 10], [30, 1, 5],
     ];
 
-    private const DONATION_ACTIONS = ['add', 'funpay_claim', 'paypal_topup', 'admin_add'];
+    private const DONATION_ACTIONS = ['add', 'funpay_claim', 'paypal_topup', 'monobank_jar', 'admin_add'];
 
     /** Counted by username, exactly like the old site, so both show the same VIP level. */
     public static function totalDonated(string $username): int

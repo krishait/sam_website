@@ -80,6 +80,9 @@ return static function (Router $r): void {
     $r->post('/topup/agree', [TopUpController::class, 'agree'], ['auth']);
     $r->post('/topup/funpay', [TopUpController::class, 'funpay'], ['auth']);
     $r->post('/topup/paypal', [TopUpController::class, 'paypalCreate'], ['auth']);
+    $r->post('/topup/monobank/check', [TopUpController::class, 'monobankCheck'], ['auth']);
+    $r->get('/api/monobank/webhook', [TopUpController::class, 'monobankWebhook']);
+    $r->post('/api/monobank/webhook', [TopUpController::class, 'monobankWebhook'], ['hook']);
     $r->get('/topup/paypal/return', [TopUpController::class, 'paypalReturn'], ['auth']);
     $r->get('/topup/paypal/mock', [TopUpController::class, 'paypalMock'], ['auth']);
     $r->post('/topup/paypal/mock', [TopUpController::class, 'paypalMock'], ['auth']);
@@ -146,6 +149,8 @@ return static function (Router $r): void {
     $r->post('/admin/deliveries', [AdminController::class, 'resolveDelivery'], ['admin']);
     $r->get('/admin/site', [AdminController::class, 'site'], ['admin']);
     $r->post('/admin/site', [AdminController::class, 'siteSave'], ['admin']);
+    $r->get('/admin/payments', [AdminController::class, 'payments'], ['admin']);
+    $r->post('/admin/payments', [AdminController::class, 'paymentsSave'], ['admin']);
     $r->get('/admin/mail', [AdminController::class, 'mail'], ['admin']);
     $r->post('/admin/mail', [AdminController::class, 'mailSend'], ['admin']);
     $r->get('/admin/game-items', [AdminController::class, 'gameItems'], ['admin']);

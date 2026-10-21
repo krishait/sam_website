@@ -5,10 +5,12 @@ namespace Sam\Controller;
 
 use Sam\Auth\Auth;
 use Sam\Core\Config;
+use Sam\Core\Db;
 use Sam\Core\HttpException;
 use Sam\Core\Request;
 use Sam\Core\Session;
 use Sam\Domain\FunPay;
+use Sam\Domain\Monobank;
 use Sam\Domain\Giveaway;
 use Sam\Domain\PaymentException;
 use Sam\Domain\PayPal;
@@ -39,6 +41,8 @@ final class TopUpController
             'funpayOn' => $funpayOn,
             'agreed' => FunPay::hasAgreed((int) $user['id']),
             'paypalOn' => PayPal::enabled(),
+            'monoOn' => Monobank::enabled(),
+            'monoCode' => Monobank::codeFor((int) $user['id']),
             'history' => TopUp::history((string) $user['username']),
         ]);
     }
@@ -77,6 +81,36 @@ final class TopUpController
             Session::flash('error', t('topup.err_' . $e->getMessage(), $e->params));
             redirect('/topup#paypal');
         }
+    }
+
+    /** "I have paid": reads the jar now (at most once a minute for everyone) and says what was credited to this player. */
+    public function monobankCheck(Request $request): void
+    {
+        if (!Monobank::enabled()) {
+            Session::flash('error', t('topup.err_method_off'));
+            redirect('/topup');
+        }
+        $user = Auth::user();
+        $sum = static fn () => (int) Db::get()->value("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE user_id = ? AND action = 'monobank_jar'", [(int) $user['id']]);
+        $before = $sum();
+        $r = Monobank::sync();
+        $got = $sum() - $before;
+        if ($got > 0) {
+            Session::flash('success', t('topup.credited', ['n' => number($got)]));
+        } else {
+            Session::flash('warn', $r['ran'] ? t('topup.mono_not_yet') : t('topup.mono_wait'));
+        }
+        redirect('/topup#monobank');
+    }
+
+    /** Monobank calls this on every new transaction. Nothing from the request is used: it only wakes the sync. */
+    public function monobankWebhook(Request $request): void
+    {
+        if ($request->method === 'POST' && Monobank::enabled()) {
+            Monobank::sync();
+        }
+        header('Content-Type: text/plain');
+        echo 'ok';
     }
 
     public function paypalReturn(Request $request): void

@@ -61,6 +61,16 @@ return [
             'min' => 100,
             'max' => 50000,
         ],
+        // Monobank jar ("банка"), players in Ukraine. Secrets here; on/off, jar link, rate and minimum in admin → Payments.
+        // token: personal API token of the jar owner (https://api.monobank.ua/), jar_id: php bin/monobank.php jars
+        'monobank' => [
+            'enabled' => false,
+            'token' => '',
+            'jar_id' => '',
+            'jar_url' => '',              // https://send.monobank.ua/jar/...
+            'coins_per_uah' => 1,
+            'min_uah' => 10,
+        ],
         'premium_bonus' => ['min_coins' => 100, 'days' => 7],
     ],
 

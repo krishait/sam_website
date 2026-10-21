@@ -38,6 +38,9 @@ final class Router
             if ($request->method === 'POST') {
                 if (in_array('signed', $guards, true)) {
                     \Sam\Security\SignedRequest::verify();
+                } elseif (in_array('hook', $guards, true)) {
+                    // 'hook': a third-party notification (Monobank webhook). Its body is never trusted: the handler
+                    // only wakes a rate-limited sync that reads the data from the provider's API itself.
                 } else {
                     Csrf::verify($request);
                 }
@@ -85,6 +88,8 @@ final class Router
                 if (Auth::check()) {
                     redirect('/cabinet');
                 }
+                break;
+            case 'hook': // see dispatch(): no CSRF, the handler trusts nothing from the request
                 break;
             case 'signed': // checked before the guards (it replaces the CSRF check), see dispatch()
                 if (Request::current()?->method !== 'POST') {

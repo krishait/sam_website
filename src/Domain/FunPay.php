@@ -39,6 +39,9 @@ final class FunPay
     /** @return array{coins: int, premium: bool, order: string} */
     public static function claim(array $user, string $rawOrderId): array
     {
+        if (!Config::get('topup.funpay.enabled', false)) {
+            throw new PaymentException('method_off'); // switched off in the admin panel
+        }
         $orderId = self::normalize($rawOrderId);
         if (!preg_match('/^[A-Z0-9]{6,20}$/', $orderId)) {
             throw new PaymentException('bad_order');
