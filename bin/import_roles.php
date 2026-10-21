@@ -21,3 +21,6 @@ $r = \Sam\Domain\RoleImport::import((int) $cluster, (string) file_get_contents($
 printf("%s cluster %d: rows %d, imported %d, deleted in game %d, removed from site %d, skipped %d%s, %.1f s\n",
     date('Y-m-d H:i:s'), $cluster, $r['rows'], $r['imported'], $r['deleted_in_game'], $r['removed'], $r['skipped'],
     $r['removal_skipped'] ? ' (file looks incomplete: nothing removed)' : '', microtime(true) - $t);
+if (!empty($r['backup'])) {
+    echo "removed rows saved to storage/data/removed_characters/{$r['backup']}\n";
+}

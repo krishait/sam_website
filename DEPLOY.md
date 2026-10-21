@@ -159,5 +159,9 @@ The game client no longer sends character data. Two sources keep `characters` cu
    - Cron on the game host: `15 * * * * /opt/sam/game_export_roles.sh >> /var/log/sam_export_roles.log 2>&1`
    - nginx: allow the upload size, e.g. `client_max_body_size 20m;` (the gzipped list is usually well under 1 MB).
    - Optional class icons in the cabinet: `ALTER TABLE characters ADD COLUMN Profession TINYINT NULL;` (filled by the import).
+   - Removal: only rows of the same ServerClusterId that the game no longer has (or marks deleted). Nothing is removed if
+     the list looks partial (alive roles < 50% of the site's rows for that cluster, or more than 40% would go:
+     `removal_skipped: true`). Removed rows are saved first to `storage/data/removed_characters/cluster<N>-<date>.sql`
+     (INSERT IGNORE, without Password); import that file to put them back.
 2. **IWEB refresh (cabinet, instant):** `cron/sync_characters.php` and the cabinet's Refresh button ask the game
    (GetAccCharList / GetChar) for one account at a time.

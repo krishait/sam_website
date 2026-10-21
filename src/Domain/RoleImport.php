@@ -19,10 +19,12 @@ final class RoleImport
     private const REQUIRED = ['roleid', 'accountid', 'name', 'level'];
     private const MAX_BYTES = 200_000_000;
     private const BATCH = 200;
+    /** More missing rows than this share of the cluster's site rows looks like a wrong or partial export: nothing is removed. */
+    private const MAX_REMOVE_SHARE = 0.4;
 
     /**
      * @param string $csv CSV text (gzip is unpacked)
-     * @return array{rows: int, imported: int, deleted_in_game: int, removed: int, skipped: int, removal_skipped: bool}
+     * @return array{rows: int, imported: int, deleted_in_game: int, removed: int, skipped: int, removal_skipped: bool, backup?: string}
      */
     public static function import(int $cluster, string $csv): array
     {
@@ -96,23 +98,55 @@ final class RoleImport
             $stats['imported'] += self::flush($db, $batch, $hasProf);
         }
 
-        // Deleted in the game: gone from the site too.
-        foreach (array_chunk($deleted, 500) as $chunk) {
-            $in = implode(',', array_fill(0, count($chunk), '?'));
-            $stats['removed'] += $db->exec("DELETE FROM characters WHERE ServerClusterId = ? AND CharacterId IN ($in)", [(string) $cluster, ...$chunk]);
-        }
-        // Not in the list at all: removed only if the file looks complete (a cut-off export must not wipe the table).
+        // Removal only ever touches rows of THIS cluster (key is CharacterId + ServerClusterId), and only when the
+        // file looks complete: a cut-off export must not wipe the table. Every removed row is saved first as an
+        // INSERT IGNORE file in storage/data/removed_characters/, so it can be put back with one SQL import.
         $existing = array_column($db->all('SELECT CharacterId FROM characters WHERE ServerClusterId = ?', [(string) $cluster]), 'CharacterId');
         $missing = array_values(array_filter($existing, static fn ($id) => !isset($alive[(string) $id])));
-        if ($missing && count($alive) >= 0.5 * count($existing)) {
-            foreach (array_chunk($missing, 500) as $chunk) {
+        $remove = $deleted;
+        if ($missing) {
+            if (count($alive) >= 0.5 * count($existing) && count($missing) <= self::MAX_REMOVE_SHARE * count($existing)) {
+                $remove = array_merge($remove, $missing);
+            } else {
+                $stats['removal_skipped'] = true;
+            }
+        }
+        $remove = array_values(array_unique(array_map('strval', $remove)));
+        if ($remove) {
+            $stats['backup'] = self::backupRows($db, $cluster, $remove);
+            foreach (array_chunk($remove, 500) as $chunk) {
                 $in = implode(',', array_fill(0, count($chunk), '?'));
                 $stats['removed'] += $db->exec("DELETE FROM characters WHERE ServerClusterId = ? AND CharacterId IN ($in)", [(string) $cluster, ...$chunk]);
             }
-        } elseif ($missing) {
-            $stats['removal_skipped'] = true;
         }
         return $stats;
+    }
+
+    /** Saves the rows about to be removed as INSERT IGNORE statements; returns the file name ('' if none matched). */
+    private static function backupRows(Db $db, int $cluster, array $ids): string
+    {
+        $dir = BASE_PATH . '/storage/data/removed_characters';
+        if (!is_dir($dir) && !mkdir($dir, 0750, true) && !is_dir($dir)) {
+            throw new RuntimeException('cannot create ' . $dir);
+        }
+        $sql = '';
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $in = implode(',', array_fill(0, count($chunk), '?'));
+            foreach ($db->all("SELECT * FROM characters WHERE ServerClusterId = ? AND CharacterId IN ($in)", [(string) $cluster, ...$chunk]) as $row) {
+                unset($row['Password']); // legacy plaintext column: never copied anywhere
+                $vals = array_map(static fn ($v) => $v === null ? 'NULL'
+                    : "'" . strtr((string) $v, ['\\' => '\\\\', "'" => "\\'", "\0" => '\\0', "\n" => '\\n', "\r" => '\\r', "\x1a" => '\\Z']) . "'", $row);
+                $sql .= 'INSERT IGNORE INTO characters (`' . implode('`,`', array_keys($row)) . '`) VALUES (' . implode(',', $vals) . ");\n";
+            }
+        }
+        if ($sql === '') {
+            return '';
+        }
+        $file = 'cluster' . $cluster . '-' . date('Ymd-His') . '.sql';
+        if (file_put_contents($dir . '/' . $file, "SET NAMES utf8mb4;\n" . $sql, LOCK_EX) === false) {
+            throw new RuntimeException('cannot write backup ' . $file);
+        }
+        return $file;
     }
 
     /** Character names are GB18030 in the game DB (also for Cyrillic); plain UTF-8 is kept as it is. */
