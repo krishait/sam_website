@@ -29,11 +29,10 @@ $desc = Lang::item((string) $item['description_key']);
 
     <ul class="facts">
         <li><span><?= e(t('shop.pack')) ?></span><strong>&times;<?= $perPack ?></strong></li>
-        <li><span><?= e(t('shop.price_pack')) ?></span><strong><?= $price === 0 ? e(t('shop.free')) : e(number($price)) . '<img class="coin" src="' . e(price_icon((string) $item['allowed_currencies'])) . '" alt="" width="16" height="16">' ?><?php if ($price > 0 && $price < (int) $item['price']): ?> <s><?= e(number($item['price'])) ?></s><?php endif; ?></strong></li>
+        <li><span><?= e(t('shop.price_pack')) ?></span><strong><?= $price === 0 ? e(t('shop.free')) : e(number($price)) . '<img class="coin" data-pay-coin src="' . e(currency_icon($currencies[0] ?? 'coins')) . '" alt="" width="16" height="16">' ?><?php if ($price > 0 && $price < (int) $item['price']): ?> <s><?= e(number($item['price'])) ?></s><?php endif; ?></strong></li>
         <?php if ($leftItems !== null): ?>
             <li><span><?= e(t('shop.limit')) ?></span><strong><?= e(t('shop.left_of', ['n' => $leftItems, 'max' => $limit])) ?></strong></li>
         <?php endif; ?>
-        <li><span><?= e(t('shop.to_game')) ?></span><strong><?= (int) $item['can_be_sent_to_char'] === 1 ? e(t('common.yes')) : e(t('common.no')) ?></strong></li>
     </ul>
 
     <?php if ($maxPacks < 1): ?>
@@ -56,21 +55,19 @@ $desc = Lang::item((string) $item['description_key']);
             </label>
 
             <?php if ($price > 0): ?>
-                <fieldset class="field currency-pick">
-                    <legend class="field__label"><?= e(t('shop.pay_with')) ?></legend>
-                    <?php foreach ($currencies as $i => $cur): $bal = $balances[$cur]['balance'] ?? 0; ?>
-                        <label class="currency-pick__opt">
-                            <input type="radio" name="currency" value="<?= e($cur) ?>" <?= $i === 0 ? 'checked' : '' ?> data-balance="<?= (int) $bal ?>">
-                            <span><img class="coin" src="<?= e(currency_icon($cur)) ?>" alt="" width="16" height="16"><?= e(currency_label($cur)) ?></span>
-                            <small><?= e(number($bal)) ?></small>
-                        </label>
-                    <?php endforeach; ?>
-                </fieldset>
+                <label class="field">
+                    <span class="field__label"><?= e(t('shop.pay_with')) ?></span>
+                    <select class="input currency-select" name="currency" data-currency-select>
+                        <?php foreach ($currencies as $i => $cur): $bal = $balances[$cur]['balance'] ?? 0; ?>
+                            <option value="<?= e($cur) ?>" <?= $i === 0 ? 'selected' : '' ?> data-balance="<?= (int) $bal ?>" data-icon="<?= e(currency_icon($cur)) ?>"><?= e(currency_label($cur)) ?> — <?= e(number($bal)) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
             <?php endif; ?>
 
             <p class="buy-form__total">
                 <?= e(t('shop.you_get')) ?> <strong data-total-items><?= $perPack ?></strong>
-                <?php if ($price > 0): ?> · <?= e(t('shop.total')) ?> <strong data-total-price><?= e(number($price)) ?></strong><img class="coin" src="<?= e(price_icon((string) $item['allowed_currencies'])) ?>" alt="" width="16" height="16"><?php endif; ?>
+                <?php if ($price > 0): ?> · <?= e(t('shop.total')) ?> <strong data-total-price><?= e(number($price)) ?></strong><img class="coin" data-pay-coin src="<?= e(currency_icon($currencies[0] ?? 'coins')) ?>" alt="" width="16" height="16"><?php endif; ?>
             </p>
             <p class="buy-form__warn" data-no-funds hidden><?= e(t('shop.err_no_funds')) ?></p>
             <button type="submit" class="btn btn--primary btn--block"><?= e($price > 0 ? t('shop.buy') : t('shop.take_free')) ?></button>

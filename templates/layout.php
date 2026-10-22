@@ -116,13 +116,6 @@ $flashes = Session::takeFlashes();
 
 <footer class="footer">
     <div class="container footer__inner">
-        <div class="footer__brand">
-            <img class="footer__logo" src="<?= e(asset('img/logo.webp')) ?>" alt="" width="120" height="60" loading="lazy">
-            <div>
-                <strong>Sword &amp; Magic</strong>
-                <p><?= e(t('footer.tagline')) ?></p>
-            </div>
-        </div>
         <ul class="footer__links">
             <?php foreach (Config::get('links', []) as $name => $href): ?>
                 <li><a href="<?= e($href) ?>" rel="noopener" target="_blank"><?= e(t('links.' . $name)) ?></a></li>
@@ -162,6 +155,7 @@ $flashes = Session::takeFlashes();
         <?php endforeach; ?>
     </nav>
 <?php endif; ?>
+<button type="button" class="to-top" data-to-top hidden aria-label="<?= e(t('common.to_top')) ?>" title="<?= e(t('common.to_top')) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 <?php /* Rules / Privacy / About open here (links with data-info); the links also work as normal pages. */ ?>
 <dialog class="sheet info-dialog" data-info-dialog aria-labelledby="info-title">
     <button type="button" class="sheet__close" data-info-close aria-label="<?= e(t('common.close')) ?>">&times;</button>

@@ -11,6 +11,7 @@ return [
     'nav.register' => 'Sign up',
     'nav.logout' => 'Log out',
     'common.close' => 'Close',
+    'common.to_top' => 'Back to top',
 
     'footer.tagline' => 'Mobile 3D MMORPG',
     'footer.rights' => 'All rights reserved.',
@@ -839,6 +840,9 @@ return [
     'topup.rules_accepted' => 'You have accepted the top-up rules.',
     'topup.accept_first' => 'First accept the top-up rules above.',
     'home.download_game' => 'Download the game',
+    'home.online_now' => 'In game now',
+    'home.online_peak' => 'Peak today (at once): :n',
+    'home.online_label' => 'Players online',
     'home.download_title' => 'Download the game',
     'home.trailer' => 'Game trailer',
     'home.version' => 'Current version: :v',

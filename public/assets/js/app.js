@@ -32,6 +32,37 @@
     }
     rememberCharacter(document);
 
+    // Back to top: only on long pages, once about a screen has been scrolled.
+    const toTop = document.querySelector('[data-to-top]');
+    if (toTop) {
+        let shown = false;
+        const check = () => {
+            const long = document.documentElement.scrollHeight > window.innerHeight * 2;
+            const show = long && window.scrollY > window.innerHeight * 0.9;
+            if (show === shown) return;
+            shown = show;
+            if (show) {
+                toTop.hidden = false;
+                requestAnimationFrame(() => toTop.classList.add('is-shown'));
+            } else {
+                toTop.classList.remove('is-shown');
+                toTop.hidden = true;
+            }
+        };
+        let ticking = false;
+        window.addEventListener('scroll', () => {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(() => { ticking = false; check(); });
+        }, { passive: true });
+        window.addEventListener('resize', check, { passive: true });
+        toTop.addEventListener('click', () => {
+            const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+        });
+        check();
+    }
+
     // Dangerous admin actions ask first. Registered before every other submit handler,
     // so a "Cancel" stops the double-submit lock and AJAX handlers too.
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
@@ -507,7 +538,7 @@
                     // Buying: "Max" is also limited by what the chosen balance can pay for.
                     const buy = st.closest('[data-buy-form]');
                     const price = buy ? Number(buy.dataset.price) : 0;
-                    const cur = buy?.querySelector('input[name="currency"]:checked');
+                    const cur = buy?.querySelector('[name="currency"]')?.selectedOptions[0];
                     if (b.dataset.step === 'max' && price > 0 && cur) max = Math.max(min, Math.min(max, Math.floor(Number(cur.dataset.balance) / price)));
                     const step = b.dataset.step;
                     const v = step === 'min' ? min : step === 'max' ? max
@@ -527,11 +558,20 @@
             const total = form.querySelector('[data-total-price]');
             const warn = form.querySelector('[data-no-funds]');
             const submit = form.querySelector('[type="submit"]');
+            const coins = form.closest('.product')?.querySelectorAll('[data-pay-coin]') ?? [];
+            // Payment currency: the one this user chose last time, if this item takes it; else the first one.
+            const currency = form.querySelector('[data-currency-select]');
+            if (currency) {
+                const saved = pref.get('currency');
+                if (saved && [...currency.options].some((o) => o.value === saved)) currency.value = saved;
+                currency.addEventListener('change', () => pref.set('currency', currency.value));
+            }
             const update = () => {
                 const n = Math.max(1, Number(packs.value) || 1);
                 items.textContent = fmt.format(n * perPack).replace(/ /g, ' ');
                 if (total) total.textContent = fmt.format(n * price).replace(/ /g, ' ');
-                const cur = form.querySelector('[name="currency"]:checked');
+                const cur = currency?.selectedOptions[0];
+                if (cur?.dataset.icon) coins.forEach((c) => { c.src = cur.dataset.icon; });
                 const short = cur ? Number(cur.dataset.balance) < n * price : false;
                 if (warn) warn.hidden = !short;
                 submit.disabled = short;

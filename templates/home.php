@@ -24,6 +24,20 @@ $site = \Sam\Repo\SiteSettings::all();
                 <a href="/login" class="btn btn--ghost btn--lg"><?= e(t('home.cta_login')) ?></a>
             <?php endif; ?>
         </div>
+        <?php $online = \Sam\Domain\Online::widget(); ?>
+        <?php if ($online['servers'] !== [] || $online['peak'] !== null): ?>
+            <div class="online" role="group" aria-label="<?= e(t('home.online_label')) ?>">
+                <?php if ($online['servers'] !== []): ?>
+                    <span class="online__now"><span class="online__dot" aria-hidden="true"></span><?= e(t('home.online_now')) ?>:</span>
+                    <?php foreach ($online['servers'] as $s): ?>
+                        <span class="online__srv"><?= e($s['name']) ?> <b><?= e(number($s['n'])) ?></b></span>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+                <?php if ($online['peak'] !== null): ?>
+                    <span class="online__peak"><?= e(t('home.online_peak', ['n' => number($online['peak'])])) ?></span>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
         <a class="hero__download" href="#download"><?= e(t('home.download_game')) ?> &darr;</a>
     </div>
 </section>

@@ -93,7 +93,16 @@ If the site is behind Cloudflare or another proxy, set `app.trusted_proxy` to it
 */10 * * * * php /www/wwwroot/sam_v3/cron/game_bans.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
 0 4 * * *    php /www/wwwroot/sam_v3/cron/promo_cleanup.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
 */30 * * * * php /www/wwwroot/sam_v3/cron/sync_characters.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
+*/5 * * * *  php /www/wwwroot/sam_v3/cron/online.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
 ```
+
+`cron/online.php` feeds the "players online" line on the home page: every 5 minutes it asks each server in
+`iweb` with the read-only IWEB command `AllLineRoleNum` (reply `rolecount="N"`, characters online on all lines)
+and writes `storage/cache/online.json` (must be writable by the cron user and readable by PHP). No SQL, no new
+tables. The page only reads that file, so a slow or dead game server never delays it; a server that does not
+answer is hidden (and all of them if cron stops for 20 minutes). The game has no command that lists who is online, so "today" is the peak of players
+online at the same time (all servers summed), shown as such. The site host must reach each IWEB port
+(Lumina :21800, Test :31800); without cron the line simply does not appear.
 
 Remove the old public `sam/cron_apply_bonus.php` from the web root (anyone can trigger it today) and run it
 from cron with `php` if the daily bonus coins are still wanted.

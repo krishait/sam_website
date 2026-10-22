@@ -48,7 +48,10 @@ while ($conn = @stream_socket_accept($server, -1)) {
     $cmd = $attrs['cmd_data'] ?? '';
     // Bans, answered like the real server (checked on the Test server): forbidtime in seconds, lasttime in minutes.
     $banKind = ['AddForbidTalk' => 't', 'DelForbidTalk' => 't', 'GetRoleForbidChat' => 't', 'AddForbidLogin' => 'l', 'DelForbidLogin' => 'l', 'GetRoleForbidLogin' => 'l'][$cmd] ?? null;
-    if (in_array($cmd, ['GetAccCharList', 'GetChar'], true)) {
+    if ($cmd === 'AllLineRoleNum') {
+        // Same spacing as the real reply (checked on the Test server).
+        $reply = '<cmd_command cmd_data = "AllLineRoleNum" return="true" rolecount= "' . random_int(5, 60) . '" />';
+    } elseif (in_array($cmd, ['GetAccCharList', 'GetChar'], true)) {
         // Character lookups are not simulated: "no record", so the site keeps its local test characters.
         $reply = '<cmd_command cmd_data="' . $cmd . '" return="false" desc="未找到相关记录" />';
     } elseif ($banKind !== null) {

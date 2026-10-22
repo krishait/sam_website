@@ -11,6 +11,7 @@ return [
     'nav.register' => 'Регистрация',
     'nav.logout' => 'Выйти',
     'common.close' => 'Закрыть',
+    'common.to_top' => 'Наверх',
 
     'footer.tagline' => 'Мобильная 3D MMORPG',
     'footer.rights' => 'Все права защищены.',
@@ -839,6 +840,9 @@ return [
     'topup.rules_accepted' => 'Ты согласился с правилами пополнения.',
     'topup.accept_first' => 'Сначала прими правила пополнения выше.',
     'home.download_game' => 'Скачать игру',
+    'home.online_now' => 'Сейчас в игре',
+    'home.online_peak' => 'Сегодня максимум одновременно: :n',
+    'home.online_label' => 'Игроки онлайн',
     'home.download_title' => 'Скачать игру',
     'home.trailer' => 'Трейлер игры',
     'home.version' => 'Актуальная версия: :v',

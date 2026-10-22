@@ -139,6 +139,20 @@ final class Iweb
         return isset($out['accountid']) ? $out : null;
     }
 
+    /**
+     * Characters online right now on all lines of a server (read-only AllLineRoleNum, reply rolecount="N").
+     * The game has no command that lists who is online, only this number.
+     * @return int|null null when the server could not be asked
+     */
+    public static function onlineCount(int $clusterId): ?int
+    {
+        $r = self::send($clusterId, self::command('AllLineRoleNum', []));
+        if ($r['status'] !== self::OK || !preg_match('/rolecount\s*=\s*"(\d+)"/', $r['raw'], $m)) {
+            return null;
+        }
+        return (int) $m[1];
+    }
+
     /** Ban kinds of the game server: chat (AddForbidTalk) and character login (AddForbidLogin). */
     public const BAN_COMMANDS = ['talk' => ['AddForbidTalk', 'DelForbidTalk', 'GetRoleForbidChat'], 'login' => ['AddForbidLogin', 'DelForbidLogin', 'GetRoleForbidLogin']];
     public const BAN_MAX_SECONDS = 315_360_000; // "forever" = 10 years

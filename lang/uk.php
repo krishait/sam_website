@@ -11,6 +11,7 @@ return [
     'nav.register' => 'Реєстрація',
     'nav.logout' => 'Вийти',
     'common.close' => 'Закрити',
+    'common.to_top' => 'Нагору',
 
     'footer.tagline' => 'Мобільна 3D MMORPG',
     'footer.rights' => 'Усі права захищено.',
@@ -839,6 +840,9 @@ return [
     'topup.rules_accepted' => 'Ти погодився з правилами поповнення.',
     'topup.accept_first' => 'Спочатку прийми правила поповнення вище.',
     'home.download_game' => 'Завантажити гру',
+    'home.online_now' => 'Зараз у грі',
+    'home.online_peak' => 'Сьогодні максимум одночасно: :n',
+    'home.online_label' => 'Гравці онлайн',
     'home.download_title' => 'Завантажити гру',
     'home.trailer' => 'Трейлер гри',
     'home.version' => 'Актуальна версія: :v',
