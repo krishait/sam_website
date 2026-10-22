@@ -111,6 +111,13 @@ it comes from the hourly role export (`tools/game_export_roles.sh`, see "Charact
 site users. The export must run on **both** game servers (Lumina's is not set up yet); until then Lumina players
 who did not open the site cabinet are missing from the number, and it lags up to an hour.
 
+The same cron also asks each answering server for its lines (IWEB `LineInfo line="1"`, `"2"`, ... until "invalid line";
+reply `rolecount` + `forbid` 是/否 = closed/open) for the public page `/status` (linked from the home page). The page
+only reads `online.json`. In-game VIP in the cabinet (`QueryChargeAndVipLevel accid`, read-only) is loaded by the page
+from `/cabinet/game-vip` after it opens and cached per account and server in `storage/cache/gamevip/` for 5 minutes
+(2 minutes when the server did not answer). It counts only payments made through the game's own billing, so for most
+players it is "VIP 0" (Test answers "no record" for every account).
+
 Remove the old public `sam/cron_apply_bonus.php` from the web root (anyone can trigger it today) and run it
 from cron with `php` if the daily bonus coins are still wanted.
 

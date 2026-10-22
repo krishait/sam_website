@@ -257,6 +257,24 @@
     // Opening cases without a page reload (the forms also work without JS)
     const dialog = document.querySelector('[data-prize-dialog]');
     const fmt = new Intl.NumberFormat('uk-UA');
+
+    // In-game VIP in the cabinet: asked after the page is shown, so a slow game server never holds it up.
+    const gameVip = document.querySelector('[data-game-vip]');
+    if (gameVip) {
+        fetch('/cabinet/game-vip', { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+            .then((r) => r.json())
+            .then((data) => {
+                const list = gameVip.querySelector('[data-game-vip-list]');
+                (data.servers || []).forEach((s) => {
+                    const li = document.createElement('li');
+                    li.textContent = (s.ok ? gameVip.dataset.row : gameVip.dataset.noAnswer)
+                        .replace(':server', s.server).replace(':vip', s.vip).replace(':charge', fmt.format(s.charge).replace(/ /g, ' '));
+                    list.append(li);
+                });
+                gameVip.hidden = list.children.length === 0;
+            })
+            .catch(() => { /* the block simply stays hidden */ });
+    }
     document.querySelectorAll('[data-case-form]').forEach((form) => {
         form.addEventListener('submit', async (event) => {
             if (!dialog || typeof dialog.showModal !== 'function') return; // old browser: normal POST

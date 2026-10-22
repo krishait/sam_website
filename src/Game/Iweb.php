@@ -153,6 +153,127 @@ final class Iweb
         return (int) $m[1];
     }
 
+    /**
+     * One line of a server (LineInfo line="N", read-only; checked on Test: lines start at 1, a line past the last one
+     * answers return="false" desc="invalid line"; forbid is "是" when the line is closed, "否" when open).
+     * @return array{n: int, closed: bool}|false|null false = no such line, null = server not reachable
+     */
+    public static function lineInfo(int $clusterId, int $line): array|false|null
+    {
+        $r = self::send($clusterId, self::command('LineInfo', ['line' => (string) $line]));
+        if ($r['status'] === self::OK && preg_match('/rolecount\s*=\s*"(\d+)"/', $r['raw'], $m)) {
+            preg_match('/forbid\s*=\s*"([^"]*)"/u', $r['raw'], $f);
+            return ['n' => (int) $m[1], 'closed' => ($f[1] ?? '') === '是'];
+        }
+        return $r['status'] === self::REJECTED ? false : null;
+    }
+
+    /**
+     * In-game charge total and VIP level of an account (QueryChargeAndVipLevel accid, read-only). Only payments made
+     * through the game's own billing count; "no record" (未找到相关记录, the usual answer on Test) means none.
+     * @return array{charge: int, vip: int}|null null = server not reachable
+     */
+    public static function chargeAndVip(int $clusterId, string $accountId): ?array
+    {
+        if (!preg_match('/^[0-9a-z]{1,40}$/i', $accountId)) {
+            throw new \InvalidArgumentException('Bad account id');
+        }
+        $r = self::send($clusterId, self::command('QueryChargeAndVipLevel', ['accid' => $accountId]));
+        if ($r['status'] === self::OK) {
+            preg_match('/charge_amount\s*=\s*"(\d+)"/', $r['raw'], $c);
+            preg_match('/vip_level\s*=\s*"(\d+)"/', $r['raw'], $v);
+            return ['charge' => (int) ($c[1] ?? 0), 'vip' => (int) ($v[1] ?? 0)];
+        }
+        return $r['status'] === self::REJECTED ? ['charge' => 0, 'vip' => 0] : null;
+    }
+
+    /**
+     * Account bans (checked on Test with Himura2's account): login = AddForbidAccount account forbidtime (seconds) desc,
+     * trade = AddForbidAccountTrade account, which ignores any duration and lasts until DelForbidAccountTrade.
+     * @return array{status: string, raw: string}
+     */
+    public static function banAccount(int $clusterId, string $accountId, string $kind, int $seconds, string $reason): array
+    {
+        if (!preg_match('/^[0-9a-z]{1,40}$/i', $accountId) || !in_array($kind, ['login', 'trade'], true)
+            || ($kind === 'login' && ($seconds < 1 || $seconds > self::BAN_MAX_SECONDS))) {
+            throw new \InvalidArgumentException('Bad ban request');
+        }
+        $attrs = ['account' => $accountId];
+        if ($kind === 'login') {
+            $attrs += ['forbidtime' => (string) $seconds, 'desc' => mb_substr($reason !== '' ? $reason : '-', 0, 100), 'notifytouser' => '1'];
+        }
+        return self::send($clusterId, self::command($kind === 'login' ? 'AddForbidAccount' : 'AddForbidAccountTrade', $attrs));
+    }
+
+    /** @return array{status: string, raw: string} */
+    public static function unbanAccount(int $clusterId, string $accountId, string $kind): array
+    {
+        if (!preg_match('/^[0-9a-z]{1,40}$/i', $accountId) || !in_array($kind, ['login', 'trade'], true)) {
+            throw new \InvalidArgumentException('Bad ban request');
+        }
+        return self::send($clusterId, self::command($kind === 'login' ? 'DelForbidAccount' : 'DelForbidAccountTrade', ['account' => $accountId]));
+    }
+
+    /** Duration the game reports for a trade ban (it has no end). */
+    public const TRADE_BAN_TIME = 100000000;
+
+    /**
+     * One page (from 0) of the game's ban list: QueryForbidRoles / QueryForbidAccounts page="N". The rows come inside
+     * desc with broken quoting, e.g. (Test): roleid="65536count="2type="" time="300" create_time="1792655297"
+     * reason="..." real_reason="... | type="" time="600" ... | ||. type is always empty and reason is garbled, so
+     * only the id, the duration (seconds) and the start are taken; the ban kind and reason come from GetRoleForbid*.
+     * total = number of banned roles / accounts.
+     * @return array{total: int, rows: list<array{id: string, bans: list<array{seconds: int, since: int}>}>}|null
+     */
+    public static function banList(int $clusterId, string $what, int $page): ?array
+    {
+        $cmd = ['roles' => 'QueryForbidRoles', 'accounts' => 'QueryForbidAccounts'][$what] ?? null;
+        if ($cmd === null || $page < 0) {
+            throw new \InvalidArgumentException('Bad ban list request');
+        }
+        $r = self::send($clusterId, self::command($cmd, ['page' => (string) $page]));
+        if ($r['status'] !== self::OK) {
+            return null;
+        }
+        preg_match('/total="(\d+)"/', $r['raw'], $t);
+        $rows = [];
+        $idKey = $what === 'roles' ? 'roleid' : 'accountid';
+        foreach (preg_split('/' . $idKey . '="/', $r['raw']) ?: [] as $i => $chunk) {
+            if ($i === 0 || !preg_match('/^([0-9A-Za-z]{1,40})count="/', $chunk, $id)) {
+                continue;
+            }
+            preg_match_all('/\btime="(\d+)"\s+create_time="(\d+)"/', $chunk, $m, PREG_SET_ORDER);
+            $rows[] = ['id' => $id[1], 'bans' => array_map(static fn ($x) => ['seconds' => (int) $x[1], 'since' => (int) $x[2]], $m)];
+        }
+        return ['total' => (int) ($t[1] ?? 0), 'rows' => $rows];
+    }
+
+    /**
+     * Game announcements (checked on Test): Bull text="..." shows once; LoopBull text starttime endtime (unix seconds)
+     * interval (seconds) repeats; StopLoopBull stops every repeating one (it takes no id).
+     * @return array{status: string, raw: string}
+     */
+    public static function announce(int $clusterId, string $text, ?int $start = null, ?int $end = null, int $interval = 0): array
+    {
+        $text = trim($text);
+        if ($text === '' || mb_strlen($text) > 200) {
+            throw new \InvalidArgumentException('Bad announcement');
+        }
+        if ($start === null) {
+            return self::send($clusterId, self::command('Bull', ['text' => $text]));
+        }
+        if ($end === null || $end <= $start || $interval < 10) {
+            throw new \InvalidArgumentException('Bad announcement');
+        }
+        return self::send($clusterId, self::command('LoopBull', ['text' => $text, 'starttime' => (string) $start, 'endtime' => (string) $end, 'interval' => (string) $interval]));
+    }
+
+    /** @return array{status: string, raw: string} */
+    public static function stopAnnouncements(int $clusterId): array
+    {
+        return self::send($clusterId, self::command('StopLoopBull', []));
+    }
+
     /** Ban kinds of the game server: chat (AddForbidTalk) and character login (AddForbidLogin). */
     public const BAN_COMMANDS = ['talk' => ['AddForbidTalk', 'DelForbidTalk', 'GetRoleForbidChat'], 'login' => ['AddForbidLogin', 'DelForbidLogin', 'GetRoleForbidLogin']];
     public const BAN_MAX_SECONDS = 315_360_000; // "forever" = 10 years

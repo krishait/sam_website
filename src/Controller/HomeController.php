@@ -19,6 +19,18 @@ final class HomeController
         render('home', ['title' => Config::get('app.name'), 'news' => \Sam\Repo\NewsRepo::page(1, 3)]);
     }
 
+    /** GET /status - servers and lines from the cron cache (cron/online.php); never asks the game itself. */
+    public function status(Request $request): void
+    {
+        $online = \Sam\Domain\Online::widget();
+        render('status', [
+            'title' => t('status.title'),
+            'online' => $online,
+            'all' => \Sam\Domain\Online::servers(),
+            'byId' => array_column($online['servers'], null, 'id'),
+        ]);
+    }
+
     /** GET /lang/{code}?back=/path - only switches language, nothing else. */
     public function lang(Request $request, string $code): void
     {

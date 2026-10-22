@@ -20,6 +20,9 @@ final class Online
     /** Counts older than this are not shown (cron stopped). */
     private const FRESH_SECONDS = 1200;
 
+    /** LineInfo is asked for lines 1..this (the game has up to 7 line servers per cluster). */
+    private const MAX_LINES = 12;
+
     /** Servers with an IWEB port, in the order of config 'servers': cluster id => name. */
     public static function servers(): array
     {
@@ -52,7 +55,7 @@ final class Online
             $counts[$id] = $n;
             if ($n !== null) {
                 $total += $n;
-                $data['servers'][(string) $id] = ['n' => $n, 'at' => $now];
+                $data['servers'][(string) $id] = ['n' => $n, 'at' => $now, 'lines' => self::lines($id)];
             } else {
                 // No answer: hidden on the page until it answers again.
                 unset($data['servers'][(string) $id]);
@@ -84,7 +87,7 @@ final class Online
     /**
      * For the page: fresh counts per server (unreachable or stale servers left out), accounts in game today
      * and today's peak of players online at once.
-     * @return array{servers: list<array{name: string, n: int}>, accounts: ?int, peak: ?int}
+     * @return array{servers: list<array{id: int, name: string, n: int, lines: list<array{line: int, n: int, closed: bool}>}>, accounts: ?int, peak: ?int}
      */
     public static function widget(): array
     {
@@ -93,7 +96,7 @@ final class Online
         foreach (self::servers() as $id => $name) {
             $s = $data['servers'][(string) $id] ?? null;
             if (is_array($s) && time() - (int) ($s['at'] ?? 0) <= self::FRESH_SECONDS) {
-                $servers[] = ['name' => $name, 'n' => (int) $s['n']];
+                $servers[] = ['id' => $id, 'name' => $name, 'n' => (int) $s['n'], 'lines' => array_values((array) ($s['lines'] ?? []))];
             }
         }
         $today = ($data['date'] ?? '') === date('Y-m-d');
@@ -119,6 +122,23 @@ final class Online
              )",
             [$since, $since * 1000, date('Y-m-d H:i:s', $since)]
         );
+    }
+
+    /**
+     * Lines of one server (LineInfo 1, 2, ... until "invalid line"), for the status page.
+     * @return list<array{line: int, n: int, closed: bool}>
+     */
+    private static function lines(int $clusterId): array
+    {
+        $out = [];
+        for ($line = 1; $line <= self::MAX_LINES; $line++) {
+            $info = Iweb::lineInfo($clusterId, $line);
+            if (!is_array($info)) {
+                break;
+            }
+            $out[] = ['line' => $line] + $info;
+        }
+        return $out;
     }
 
     private static function load(): array

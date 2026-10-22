@@ -29,6 +29,7 @@ use Sam\Core\Router;
 
 return static function (Router $r): void {
     $r->get('/', [HomeController::class, 'index']);
+    $r->get('/status', [HomeController::class, 'status']);
     $r->get('/lang/{code}', [HomeController::class, 'lang']);
     $r->post('/cookies', [HomeController::class, 'cookies']);
     $r->post('/api/characters/import', [ApiController::class, 'importRoles'], ['signed']);
@@ -61,6 +62,7 @@ return static function (Router $r): void {
     $r->post('/logout', [AuthController::class, 'logout'], ['auth']);
 
     $r->get('/cabinet', [CabinetController::class, 'index'], ['auth']);
+    $r->get('/cabinet/game-vip', [CabinetController::class, 'gameVip'], ['auth']);
     $r->post('/cabinet/resend-verification', [AuthController::class, 'resendVerification'], ['auth']);
     $r->post('/cabinet/cases/{type}', [CaseController::class, 'open'], ['auth']);
     $r->post('/cabinet/bonus-server', [CaseController::class, 'selectServer'], ['auth']);

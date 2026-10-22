@@ -36,6 +36,7 @@ $site = \Sam\Repo\SiteSettings::all();
                 <?php if ($online['accounts'] !== null): ?>
                     <span class="online__today"<?php if ($online['peak'] !== null): ?> title="<?= e(t('home.online_peak', ['n' => number($online['peak'])])) ?>"<?php endif; ?>><?= e(t('home.online_today', ['n' => number($online['accounts'])])) ?></span>
                 <?php endif; ?>
+                <a class="online__link" href="/status"><?= e(t('status.link')) ?> &rarr;</a>
             </div>
         <?php endif; ?>
         <a class="hero__download" href="#download"><?= e(t('home.download_game')) ?> &darr;</a>

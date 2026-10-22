@@ -51,6 +51,16 @@ while ($conn = @stream_socket_accept($server, -1)) {
     if ($cmd === 'AllLineRoleNum') {
         // Same spacing as the real reply (checked on the Test server).
         $reply = '<cmd_command cmd_data = "AllLineRoleNum" return="true" rolecount= "' . random_int(5, 60) . '" />';
+    } elseif ($cmd === 'LineInfo') {
+        // Test answers lines 1..5; here 1..3, line 3 closed.
+        $line = (int) ($attrs['line'] ?? 0);
+        $reply = $line >= 1 && $line <= 3
+            ? '<cmd_command cmd_data = "LineInfo" return="true" rolecount= "' . ($line === 3 ? 0 : random_int(0, 30)) . '" forbid= "' . ($line === 3 ? '是' : '否') . '" />'
+            : '<cmd_command cmd_data="LineInfo" return="false" desc="invalid line" />';
+    } elseif ($cmd === 'QueryChargeAndVipLevel') {
+        $reply = str_ends_with($attrs['accid'] ?? '', 'f')
+            ? '<cmd_command cmd_data="QueryChargeAndVipLevel" return="true" charge_amount="1500" vip_level="3" />'
+            : '<cmd_command cmd_data="QueryChargeAndVipLevel" return="false" desc="未找到相关记录" />';
     } elseif (in_array($cmd, ['GetAccCharList', 'GetChar'], true)) {
         // Character lookups are not simulated: "no record", so the site keeps its local test characters.
         $reply = '<cmd_command cmd_data="' . $cmd . '" return="false" desc="未找到相关记录" />';
