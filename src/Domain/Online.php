@@ -4,15 +4,16 @@ declare(strict_types=1);
 namespace Sam\Domain;
 
 use Sam\Core\Config;
+use Sam\Core\Db;
 use Sam\Game\Iweb;
 
 /**
  * Players online for the home page.
  *
  * cron/online.php asks every server (IWEB AllLineRoleNum, read-only) every 5 minutes and keeps the last counts
- * and today's peak in storage/cache/online.json. Pages only read that file, so a slow or dead game server
- * never delays a page. The game gives counts only (no list of who is online), so "today" is the peak of
- * players online at the same time, summed over all servers.
+ * and today's peak in storage/cache/online.json, plus the accounts that logged in today (characters.LastLoginTime).
+ * Pages only read that file, so a slow or dead game server or a slow query never delays a page. The game
+ * gives counts only (no list of who is online), so "today" comes from the role export, not from IWEB.
  */
 final class Online
 {
@@ -61,6 +62,12 @@ final class Online
             $data['peak'] = $total;
             $data['peak_at'] = $now;
         }
+        try {
+            $data['accounts'] = self::accountsSince(strtotime('today', $now));
+            $data['accounts_at'] = $now;
+        } catch (\Throwable $e) {
+            // DB down: keep the last number, it drops out once stale.
+        }
 
         $file = self::file();
         $dir = dirname($file);
@@ -75,8 +82,9 @@ final class Online
     }
 
     /**
-     * For the page: fresh counts per server (unreachable or stale servers left out) and today's peak.
-     * @return array{servers: list<array{name: string, n: int}>, peak: ?int}
+     * For the page: fresh counts per server (unreachable or stale servers left out), accounts in game today
+     * and today's peak of players online at once.
+     * @return array{servers: list<array{name: string, n: int}>, accounts: ?int, peak: ?int}
      */
     public static function widget(): array
     {
@@ -88,8 +96,29 @@ final class Online
                 $servers[] = ['name' => $name, 'n' => (int) $s['n']];
             }
         }
-        $peak = ($data['date'] ?? '') === date('Y-m-d') && (int) ($data['peak_at'] ?? 0) > 0 ? (int) $data['peak'] : null;
-        return ['servers' => $servers, 'peak' => $peak];
+        $today = ($data['date'] ?? '') === date('Y-m-d');
+        $peak = $today && (int) ($data['peak_at'] ?? 0) > 0 ? (int) $data['peak'] : null;
+        $fresh = time() - (int) ($data['accounts_at'] ?? 0) <= self::FRESH_SECONDS;
+        $accounts = $today && $fresh && isset($data['accounts']) ? (int) $data['accounts'] : null;
+        return ['servers' => $servers, 'accounts' => $accounts, 'peak' => $peak];
+    }
+
+    /**
+     * Accounts with a character that logged in since $since, all servers. LastLoginTime is a varchar filled by
+     * the hourly role export and the IWEB character sync: unix seconds now, older rows also milliseconds or a
+     * date string. Full scan of `characters`, fine every 5 minutes; pages never run it.
+     */
+    public static function accountsSince(int $since): int
+    {
+        return (int) Db::get()->value(
+            "SELECT COUNT(DISTINCT AccountID) FROM characters
+             WHERE AccountID IS NOT NULL AND AccountID <> '' AND (
+                 (LastLoginTime REGEXP '^[0-9]{9,10}$' AND CAST(LastLoginTime AS UNSIGNED) >= ?)
+                 OR (LastLoginTime REGEXP '^[0-9]{12,13}$' AND CAST(LastLoginTime AS UNSIGNED) >= ?)
+                 OR (LastLoginTime REGEXP '^[0-9]{4}-[0-9]{2}-[0-9]{2}' AND LastLoginTime >= ?)
+             )",
+            [$since, $since * 1000, date('Y-m-d H:i:s', $since)]
+        );
     }
 
     private static function load(): array

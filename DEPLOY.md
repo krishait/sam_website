@@ -98,11 +98,18 @@ If the site is behind Cloudflare or another proxy, set `app.trusted_proxy` to it
 
 `cron/online.php` feeds the "players online" line on the home page: every 5 minutes it asks each server in
 `iweb` with the read-only IWEB command `AllLineRoleNum` (reply `rolecount="N"`, characters online on all lines)
-and writes `storage/cache/online.json` (must be writable by the cron user and readable by PHP). No SQL, no new
-tables. The page only reads that file, so a slow or dead game server never delays it; a server that does not
-answer is hidden (and all of them if cron stops for 20 minutes). The game has no command that lists who is online, so "today" is the peak of players
-online at the same time (all servers summed), shown as such. The site host must reach each IWEB port
-(Lumina :21800, Test :31800); without cron the line simply does not appear.
+for "in game now" per server, and counts "accounts in game today" (distinct `characters.AccountID` with
+`LastLoginTime` since midnight in `app.timezone`, all servers). Both go to `storage/cache/online.json` (must be
+writable by the cron user and readable by PHP); the page only reads that file, so a slow or dead game server or
+a slow query never delays it. A server that does not answer is hidden; if cron stops for 20 minutes the line
+disappears. No new tables. The count is one full scan of `characters` every 5 minutes (LastLoginTime is a
+varchar, so an index would not help); fine for tens of thousands of rows. The day's peak of players online at
+once is kept as a tooltip. The site host must reach each IWEB port (Lumina :21800, Test :31800).
+
+"Accounts today" is only as fresh as `LastLoginTime`: the game has no IWEB command that lists who is online, so
+it comes from the hourly role export (`tools/game_export_roles.sh`, see "Characters from the game server" below) and the IWEB character sync for
+site users. The export must run on **both** game servers (Lumina's is not set up yet); until then Lumina players
+who did not open the site cabinet are missing from the number, and it lags up to an hour.
 
 Remove the old public `sam/cron_apply_bonus.php` from the web root (anyone can trigger it today) and run it
 from cron with `php` if the daily bonus coins are still wanted.

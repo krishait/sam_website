@@ -699,9 +699,9 @@ body {
 .online__now { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
 .online__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); animation: online-pulse 2s ease-in-out infinite; }
 @keyframes online-pulse { 50% { opacity: .45; } }
-.online__srv, .online__peak { padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(226, 181, 90, .25); background: rgba(11, 13, 20, .6); white-space: nowrap; }
+.online__srv, .online__today { padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(226, 181, 90, .25); background: rgba(11, 13, 20, .6); white-space: nowrap; }
 .online__srv b { color: var(--gold-2); }
-.online__peak { color: var(--muted); white-space: normal; }
+.online__today { color: var(--muted); white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .online__dot { animation: none; } }
 .hero__art { position: absolute; bottom: 0; z-index: 0; pointer-events: none; width: min(34vw, 470px); opacity: .95; }
 .hero__art img { width: 100%; height: auto; display: block; -webkit-mask: linear-gradient(180deg, #000 70%, transparent); mask: linear-gradient(180deg, #000 70%, transparent); }
