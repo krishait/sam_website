@@ -6,8 +6,9 @@ namespace Sam\Domain;
 use Sam\Core\Config;
 
 /**
- * Pictures the old site keeps in its uploads/ folder (gallery, guides): served by /legacy-file?p=uploads/...,
- * images only, confined to <legacy.site_dir>/uploads.
+ * Files the old site kept in its uploads/ folder (gallery, guides, chat, profile photos): served by
+ * /legacy-file?p=uploads/..., images (and gallery videos) only. Looked up in every folder of uploadDirs(), so the
+ * site keeps working when the old site folder is moved or removed after copying its uploads/ next to sam_v3.
  */
 final class LegacyMedia
 {
@@ -26,16 +27,52 @@ final class LegacyMedia
         if (!preg_match('#^uploads/[\w\-./ ]{1,200}\.(' . $ext . ')$#i', $path) || str_contains($path, '..')) {
             return null;
         }
-        // @: with open_basedir (aaPanel) the old site folder may be off-limits; then the picture is simply missing.
-        $dir = @realpath(rtrim((string) Config::get('legacy.site_dir', dirname(BASE_PATH) . '/sam'), '/\\') . '/uploads');
-        if ($dir === false) {
+        return self::find(substr($path, strlen('uploads/')), $video ? 200_000_000 : self::MAX_BYTES);
+    }
+
+    /**
+     * Folders that may hold the old uploads, in this order: legacy.uploads_dirs from config.php, else
+     * <legacy.site_dir>/uploads (the old site), sam_v3/public/uploads and sam_v3/storage/uploads (a copy).
+     * @return list<string> existing folders (realpath)
+     */
+    public static function uploadDirs(): array
+    {
+        static $dirs = null;
+        if ($dirs === null) {
+            $list = Config::get('legacy.uploads_dirs');
+            if (!is_array($list) || $list === []) {
+                $list = [
+                    rtrim((string) Config::get('legacy.site_dir', dirname(BASE_PATH) . '/sam'), '/\\') . '/uploads',
+                    BASE_PATH . '/public/uploads',
+                    BASE_PATH . '/storage/uploads',
+                ];
+            }
+            $dirs = [];
+            foreach ($list as $d) {
+                // @: with open_basedir (aaPanel) a folder outside the site may be off-limits: it is skipped.
+                $real = @realpath((string) $d);
+                if ($real !== false && @is_dir($real)) {
+                    $dirs[] = $real;
+                }
+            }
+            $dirs = array_values(array_unique($dirs));
+        }
+        return $dirs;
+    }
+
+    /** First existing file "<dir>/$relative" (a path under uploads/) inside one of uploadDirs(), or null. */
+    public static function find(string $relative, int $maxBytes): ?string
+    {
+        if ($relative === '' || str_contains($relative, '..')) {
             return null;
         }
-        $file = @realpath($dir . '/' . substr($path, strlen('uploads/')));
-        if ($file === false || !str_starts_with($file, $dir . DIRECTORY_SEPARATOR) || !@is_file($file) || @filesize($file) > ($video ? 200_000_000 : self::MAX_BYTES)) {
-            return null;
+        foreach (self::uploadDirs() as $dir) {
+            $file = @realpath($dir . '/' . $relative);
+            if ($file !== false && str_starts_with($file, $dir . DIRECTORY_SEPARATOR) && @is_file($file) && @filesize($file) <= $maxBytes) {
+                return $file;
+            }
         }
-        return $file;
+        return null;
     }
 
     /** video/mp4 or video/webm by the file's first bytes, null for anything else. */

@@ -170,6 +170,9 @@ return [
     // With aaPanel anti-XSS (open_basedir) add that folder to open_basedir, otherwise old photos are not shown.
     'legacy' => [
         'site_dir' => '/www/wwwroot/sam',
+        // Where the old uploads/ (gallery, guides, chat, photos) are looked for. Default: <site_dir>/uploads, then
+        // public/uploads and storage/uploads of this site, so a copy there keeps working after the old site is gone.
+        // 'uploads_dirs' => ['/www/wwwroot/sam_v3/public/uploads', '/www/wwwroot/sam/uploads'],
     ],
     // Chat: who gets the "Support" private messages (user.id; the old site used 1), messages per minute per user.
     'chat' => ['support_user_id' => 1, 'rate_per_minute' => 15, 'translate_key' => ''],   // translate_key: Google Cloud Translation API key (empty = no Translate button)

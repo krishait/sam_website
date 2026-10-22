@@ -253,22 +253,13 @@ final class Account
         return self::avatarUrl($user['photo'] ?? null, (int) ($user['id'] ?? 0)) ?? asset('img/ui/avatar.webp');
     }
 
-    /** Absolute path of an old-site photo, only inside <legacy.site_dir>/uploads and only raster image names. */
+    /** Absolute path of an old-site photo (LegacyMedia::uploadDirs), raster image names only. */
     public static function legacyAvatarFile(string $photo): ?string
     {
         if (!str_starts_with($photo, 'uploads/') || $photo === self::LEGACY_DEFAULT_PHOTO || str_contains($photo, '..')
             || !preg_match('/\.(jpe?g|png|gif|webp)$/i', $photo)) {
             return null;
         }
-        // @: with open_basedir (aaPanel) the old site folder may be off-limits; then old photos are simply not shown.
-        $dir = @realpath(rtrim((string) Config::get('legacy.site_dir', dirname(BASE_PATH) . '/sam'), '/\\') . '/uploads');
-        if ($dir === false) {
-            return null;
-        }
-        $file = @realpath($dir . '/' . substr($photo, strlen('uploads/')));
-        if ($file === false || !str_starts_with($file, $dir . DIRECTORY_SEPARATOR) || !@is_file($file) || @filesize($file) > self::LEGACY_MAX_BYTES) {
-            return null;
-        }
-        return $file;
+        return LegacyMedia::find(substr($photo, strlen('uploads/')), self::LEGACY_MAX_BYTES);
     }
 }

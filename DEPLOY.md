@@ -178,9 +178,12 @@ so nothing has to be migrated back.
 - If pages show "open_basedir restriction", the anti-XSS option limited PHP to `public/`:
   Site directory → set it to `/www/wwwroot/sam_v3/` (the whole project), not `/public`.
 - `config/config.php`: `'url' => 'https://test.snmo.fun'`.
-- Old-site profile photos are read from `/www/wwwroot/sam/uploads` (`legacy.site_dir`). If anti-XSS (open_basedir) is on,
-  add that folder in the site's `.user.ini` (`open_basedir=/www/wwwroot/sam_v3/:/www/wwwroot/sam/uploads/:/tmp/`),
-  otherwise those users see the default picture.
+- Old-site files (gallery, guide pictures, chat files, profile photos, all "uploads/...") are looked for in
+  `<legacy.site_dir>/uploads`, then in sam_v3's own `public/uploads` and `storage/uploads` (or `legacy.uploads_dirs`).
+  Simplest and independent of the old site: copy the old folder once, without overwriting the new files:
+  `cp -rn /www/wwwroot/sam/uploads/. /www/wwwroot/sam_v3/public/uploads/ && chown -R www:www /www/wwwroot/sam_v3/public/uploads`.
+  Otherwise, with anti-XSS (open_basedir) on, add the old folder in the site's `.user.ini`
+  (`open_basedir=/www/wwwroot/sam_v3/:/www/wwwroot/sam/uploads/:/tmp/`), or those files are not shown.
 
 ## Game item list (admin item search)
 

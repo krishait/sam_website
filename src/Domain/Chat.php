@@ -416,8 +416,6 @@ final class Chat
         if (!preg_match('#^uploads/chat/([\w.\-]{1,120})$#', $filePath, $m) || str_contains($m[1], '..')) {
             return null;
         }
-        $dir = @realpath(rtrim((string) Config::get('legacy.site_dir', dirname(BASE_PATH) . '/sam'), '/\\') . '/uploads/chat');
-        $file = $dir === false ? false : @realpath($dir . '/' . $m[1]);
-        return $file !== false && str_starts_with($file, $dir . DIRECTORY_SEPARATOR) && @is_file($file) ? $file : null;
+        return LegacyMedia::find('chat/' . $m[1], PHP_INT_MAX);
     }
 }
