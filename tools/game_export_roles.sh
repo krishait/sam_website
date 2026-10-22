@@ -11,15 +11,16 @@ set -euo pipefail
 
 # ---------------- settings ----------------
 CLUSTER=1                                   # ServerClusterId of this server on the site (1 = S1-4 Lumina, 2 = Test)
-DB_DIR=/export/server1/net/db               # folder with the game's `db` tool and gamesys.conf
+DB_DIR=/data/server1/net/db                 # folder with the game's `db` tool and gamesys.conf (server2: /data/server2/net/db)
 SOURCE=copy                                 # copy = fresh copy of the live files (up to date), backup = last daily backup
 BACKUP_GLOB='/export/backup/*'              # SOURCE=backup: folders like /export/backup/<x>/YYYYMMDD-000*
 SITE_URL=https://test.snmo.fun              # site that receives the list (HTTP mode)
 API_SECRET=''                               # the same value as 'api' => ['secret' => ...] in the site's config.php
 SITE_DIR=''                                 # site on THIS host? path to sam_v3: the file is imported directly, no HTTP
 # Extra lists of the db tool, sent as they are for admin > Game (rankings are built once their format is confirmed).
-# Empty = only characters. Allowed: listrolemount listrolerune listrolegem listroleitem listroleequipsoul listroleproperty
-EXTRA=''
+# Empty = only characters. Allowed: listrolemount listrolerune listrolegem listroleitem listroleequipsoul listroleproperty.
+# An argument goes after a colon: listrolerune needs the minimum level (listrolerune:1).
+EXTRA='listrolemount listrolegem listroleitem listrolerune:1'
 # -------------------------------------------
 
 [ -x "$DB_DIR/db" ] || { echo "$(date '+%F %T') no db tool in $DB_DIR"; exit 1; }
@@ -60,16 +61,21 @@ fi
 ROWS=$(($(wc -l < roles.csv) - 1))
 
 # Extra lists from the same copy (each one optional: a failing one is skipped and logged).
-for KIND in $EXTRA; do
-    if nice -n 19 ./db gamesys.conf "$KIND" > "$KIND.txt" 2> "$KIND.err" && [ -s "$KIND.txt" ]; then
+for ITEM in $EXTRA; do
+    KIND=${ITEM%%:*}
+    ARG=$([ "$ITEM" != "$KIND" ] && echo "${ITEM#*:}" || true)
+    # shellcheck disable=SC2086
+    if nice -n 19 ./db gamesys.conf "$KIND" $ARG > "$KIND.txt" 2> "$KIND.err" && [ -s "$KIND.txt" ]; then
         gzip -9 "$KIND.txt"
     else
-        echo "$(date '+%F %T') $KIND failed: $(head -c 200 "$KIND.err")"
+        # The tool writes its messages in GBK; the last lines say why it stopped.
+        echo "$(date '+%F %T') $KIND failed: $(tail -c 400 "$KIND.err" | iconv -f GBK -t UTF-8 -c 2>/dev/null || tail -c 400 "$KIND.err")"
         rm -f "$KIND.txt"
     fi
 done
 send_extra() {
-    for KIND in $EXTRA; do
+    for ITEM in $EXTRA; do
+        KIND=${ITEM%%:*}
         [ -f "$KIND.txt.gz" ] || continue
         if [ -n "$SITE_DIR" ]; then
             mkdir -p "$SITE_DIR/storage/data/game_exports"
