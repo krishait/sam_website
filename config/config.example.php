@@ -95,10 +95,29 @@ return [
     'rating' => ['servers' => ['S1-4 Lumina']],
 
     'mail' => [
-        'driver' => 'sendgrid',               // 'log' writes letters to storage/logs/mail.log instead
+        // Tried in this order until one accepts the letter (failures: storage/logs/mail_errors.log).
+        // sendgrid | smtp | smtp2 | mail (PHP mail()) | log (storage/logs/mail.log, local only)
+        'transports' => ['sendgrid', 'smtp', 'smtp2', 'mail'],
         'sendgrid_key' => 'CHANGE_ME',
         'from' => 'admin@snmo.fun',
         'from_name' => 'Sword and Magic',
+        // SMTP via PHPMailer. Port 465 = 'ssl', 587 = 'tls'; port 25 is blocked by most VPS providers.
+        'smtp' => [
+            'host' => '',                     // e.g. the mail server of your domain or provider
+            'port' => 465,
+            'secure' => 'ssl',
+            'user' => '',
+            'pass' => '',
+            // 'from' => 'admin@snmo.fun',    // sender address if it differs from user
+        ],
+        // Second SMTP account: the old site used Gmail (an app password, not the account password).
+        'smtp2' => [
+            'host' => 'smtp.gmail.com',
+            'port' => 587,
+            'secure' => 'tls',
+            'user' => '',                     // the Gmail address
+            'pass' => '',                     // Google account -> Security -> App passwords
+        ],
     ],
 
     'cases' => [

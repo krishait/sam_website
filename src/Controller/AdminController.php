@@ -375,6 +375,21 @@ final class AdminController
         redirect('/admin/site');
     }
 
+    /** POST: a test letter through the mail transports; the flash says which one worked or every error. */
+    public function mailTest(Request $request): void
+    {
+        $to = trim($request->input('to'));
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            Session::flash('error', t('mailtest.bad_email'));
+            redirect('/admin/site#mail-test');
+        }
+        $r = \Sam\Mail\Mailer::attempt($to, t('mailtest.subject'), '<p>' . e(t('mailtest.body', ['time' => date('d.m.Y H:i:s')])) . '</p>');
+        $lines = array_map(static fn ($a) => $a['transport'] . ': ' . ($a['ok'] ? 'OK' : $a['error']), $r['attempts']);
+        Audit::log('mail_test', null, ['to' => $to, 'via' => $r['via'], 'attempts' => $r['attempts']]);
+        Session::flash($r['ok'] ? 'success' : 'error', ($r['ok'] ? t('mailtest.ok', ['via' => $r['via']]) : t('mailtest.failed')) . ' ' . implode(' · ', $lines));
+        redirect('/admin/site#mail-test');
+    }
+
     // ---------- payment methods (on/off, limits, rates, texts; secrets stay in config.php) ----------
 
     public function payments(Request $request): void

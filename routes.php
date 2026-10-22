@@ -158,6 +158,7 @@ return static function (Router $r): void {
     $r->post('/admin/deliveries', [AdminController::class, 'resolveDelivery'], ['admin']);
     $r->get('/admin/site', [AdminController::class, 'site'], ['admin']);
     $r->post('/admin/site', [AdminController::class, 'siteSave'], ['admin']);
+    $r->post('/admin/mail-test', [AdminController::class, 'mailTest'], ['admin']);
     $r->get('/admin/payments', [AdminController::class, 'payments'], ['admin']);
     $r->get('/admin/battlepass', [BattlePassController::class, 'admin'], ['admin']);
     $r->post('/admin/battlepass', [BattlePassController::class, 'adminSave'], ['admin']);

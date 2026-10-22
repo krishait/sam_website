@@ -127,6 +127,15 @@ from cron with `php` if the daily bonus coins are still wanted.
 - **Telegram**: @BotFather → `/setdomain` → the new domain.
 - **PayPal**: start with `mode => 'sandbox'` and sandbox keys, test one payment, then `live`.
 - **SendGrid**: verify the sender `admin@snmo.fun`.
+- **E-mail (verification, password reset)**: `mail.transports` in config.php is tried in order until one accepts the
+  letter, e.g. `['sendgrid', 'smtp', 'smtp2', 'mail']`. `smtp` / `smtp2` use PHPMailer (bundled in `lib/phpmailer`,
+  LGPL, no composer): `host`, `port`, `secure` (`ssl` for 465, `tls` for 587), `user`, `pass`, optional `from`. The old
+  site's fallback was Gmail: `smtp.gmail.com`, 587, `tls`, the Gmail address and an *app password* (Google account →
+  Security → 2-step verification → App passwords). Admin → Site → "Send a test letter" shows which way worked or each
+  exact error; failures are also in `storage/logs/mail_errors.log`. Common causes on a VPS: outbound port 25 is blocked
+  by the provider (use 465/587), `mail()` has no sendmail/postfix behind it on aaPanel, Gmail refuses the normal
+  password (needs the app password), SendGrid sender not verified. For letters not to land in spam, add SPF
+  (`v=spf1 include:sendgrid.net include:_spf.google.com ~all` or your mail host) and DKIM for the domain in DNS.
 - **Game servers**: list every server that accepts items in `iweb` (cluster id → host, port).
 
 ## 6. Test on the subdomain

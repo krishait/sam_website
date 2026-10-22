@@ -30,4 +30,15 @@ $field = static fn (string $key, string $placeholder = '') =>
         </fieldset>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
+
+    <section class="card admin-box" id="mail-test">
+        <h2 class="admin-box__title"><?= e(t('mailtest.title')) ?></h2>
+        <p class="muted"><?= e(t('mailtest.order', ['list' => implode(' → ', \Sam\Mail\Mailer::transports())])) ?></p>
+        <form class="inline-form" method="post" action="/admin/mail-test">
+            <?= csrf_field() ?>
+            <input class="input" type="email" name="to" required maxlength="120" value="<?= e((string) (\Sam\Auth\Auth::user()['email'] ?? '')) ?>" aria-label="E-mail">
+            <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('mailtest.send')) ?></button>
+        </form>
+        <p class="field__hint"><?= e(t('mailtest.hint')) ?></p>
+    </section>
 </div>
