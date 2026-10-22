@@ -134,7 +134,9 @@ from cron with `php` if the daily bonus coins are still wanted.
   Security → 2-step verification → App passwords). Admin → Site → "Send a test letter" shows which way worked or each
   exact error; failures are also in `storage/logs/mail_errors.log`. Common causes on a VPS: outbound port 25 is blocked
   by the provider (use 465/587), `mail()` has no sendmail/postfix behind it on aaPanel, Gmail refuses the normal
-  password (needs the app password), SendGrid sender not verified. For letters not to land in spam, add SPF
+  password (needs the app password), SendGrid sender not verified ("from address does not match a verified Sender
+  Identity": verify the address in SendGrid → Settings → Sender Authentication, or set `mail.sendgrid_from` to a verified one).
+  Without `mail.transports` the chain is `mail.driver` then smtp, smtp2, mail(). For letters not to land in spam, add SPF
   (`v=spf1 include:sendgrid.net include:_spf.google.com ~all` or your mail host) and DKIM for the domain in DNS.
 - **Game servers**: list every server that accepts items in `iweb` (cluster id → host, port).
 

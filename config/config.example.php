@@ -99,6 +99,7 @@ return [
         // sendgrid | smtp | smtp2 | mail (PHP mail()) | log (storage/logs/mail.log, local only)
         'transports' => ['sendgrid', 'smtp', 'smtp2', 'mail'],
         'sendgrid_key' => 'CHANGE_ME',
+        // 'sendgrid_from' => 'admin@snmo.fun', // must be a verified Sender Identity in SendGrid (default: from)
         'from' => 'admin@snmo.fun',
         'from_name' => 'Sword and Magic',
         // SMTP via PHPMailer. Port 465 = 'ssl', 587 = 'tls'; port 25 is blocked by most VPS providers.

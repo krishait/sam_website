@@ -34,7 +34,7 @@ final class Mailer
             try {
                 $error = match ($t) {
                     'sendgrid' => self::sendgrid($to, $subject, $html),
-                    'smtp', 'smtp2' => self::smtp((array) Config::get('mail.' . $t, []), $to, $subject, $html),
+                    'smtp', 'smtp2' => self::smtp(['_name' => $t] + (array) Config::get('mail.' . $t, []), $to, $subject, $html),
                     'mail' => self::phpMail($to, $subject, $html),
                     'log' => self::log($to, $subject, $html),
                     default => "unknown transport \"$t\"",
@@ -56,7 +56,10 @@ final class Mailer
     {
         $list = Config::get('mail.transports');
         if (!is_array($list) || $list === []) {
-            $list = [(string) Config::get('mail.driver', 'log')];
+            // Older config.php with only mail.driver: that one first, then every fallback (an unfilled one
+            // just reports "not set" in the test letter).
+            $driver = (string) Config::get('mail.driver', 'log');
+            $list = $driver === 'log' ? ['log'] : array_values(array_unique([$driver, 'smtp', 'smtp2', 'mail']));
         }
         return array_values(array_map('strval', $list));
     }
@@ -79,7 +82,8 @@ final class Mailer
         }
         $payload = json_encode([
             'personalizations' => [['to' => [['email' => $to]]]],
-            'from' => ['email' => Config::get('mail.from'), 'name' => Config::get('mail.from_name')],
+            // SendGrid sends only from a verified Sender Identity: mail.sendgrid_from if it differs from mail.from.
+            'from' => ['email' => Config::get('mail.sendgrid_from') ?: Config::get('mail.from'), 'name' => Config::get('mail.from_name')],
             'subject' => $subject,
             'content' => [['type' => 'text/html', 'value' => $html]],
         ]);
@@ -104,7 +108,7 @@ final class Mailer
     private static function smtp(array $c, string $to, string $subject, string $html): string
     {
         if (($c['host'] ?? '') === '' || ($c['user'] ?? '') === '' || ($c['pass'] ?? '') === '') {
-            return 'host, user or pass is not set';
+            return 'not configured (mail.' . ($c['_name'] ?? 'smtp') . ': host, user or pass is empty)';
         }
         require_once BASE_PATH . '/lib/phpmailer/src/Exception.php';
         require_once BASE_PATH . '/lib/phpmailer/src/PHPMailer.php';
