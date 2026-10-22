@@ -197,6 +197,19 @@ The game client no longer sends character data. Two sources keep `characters` cu
 2. **IWEB refresh (cabinet, instant):** `cron/sync_characters.php` and the cabinet's Refresh button ask the game
    (GetAccCharList / GetChar) for one account at a time.
 
+## Site language
+
+`app.default_lang` in config.php (`'uk'`, `'en'` or `'ru'`, must be in `app.langs`) is the language of every visitor who
+has not picked one. A pick is remembered: the language switch sets the `sam3_lang` cookie (1 year) and, when signed in,
+the account's `user.lang`, which is applied at login. The browser's language is ignored unless
+`'lang_from_browser' => true` is added to `app`. To see the new default yourself, clear the site's cookies (or use a
+private window) and stay signed out.
+
+## Shop items per page
+
+Admin → Shop → "Items per page" (12–120, default config.php `shop.per_page`) sets the page size of the shop and the
+inventory; saved in `storage/data/shop.json`.
+
 ## Shop "New" badge
 
 Items show "New" for 14 days after `shop_items.created_at` (no SQL needed). To force or hide the badge per item
@@ -241,6 +254,17 @@ How it works: every player has a permanent code (e.g. `SM-1K3-Q7`, shown on the 
 The sync reads the jar statement (Monobank allows one call a minute; the last 7 days are re-read) and credits each incoming
 payment with a valid code: floor(UAH × rate) G-Coins, action `monobank_jar`, order id `mono:<transaction id>` (credited once).
 Payments without a valid code (or below the minimum) are listed in `storage/logs/monobank_unmatched.log` to credit by hand.
+
+Bonus code: every credited Monobank payment also gets a personal one-time code `BNS-MB<12 hex of the payment id>` in
+`gift_code`, with the FunPay bot's reward (`bots/funpay_parser`, BNS-<order>): per 100 G-Coins 1 000 000 Gold and
+100 000 B.Diamond (at least 10 coins counted), one use, any server, no expiry, mail title in the player's language.
+It shows in the player's cabinet promo list. When `db` and `db_sam` in config.php have the same host, port and user
+(one MySQL server, the user can write both databases), the code is written in the credit's own transaction (both or
+nothing). Otherwise it is written right after the credit; if that fails the error log has
+"Monobank: bonus code ... not created, add it by hand". No SQL needed.
+
+"Top-up" everywhere (giveaway tickets, battle pass paid track, finances, admin stats; VIP and history also count
+manual credits) is the list `TopUp::ACTIONS` in `src/Domain/TopUp.php`: FunPay, PayPal and Monobank.
 
 ## Battle pass (cabinet → Bonuses)
 

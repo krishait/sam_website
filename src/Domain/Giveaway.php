@@ -9,7 +9,7 @@ use Sam\Repo\BalanceRepo;
 
 /**
  * Weekly giveaway, same rules as the old site:
- *  - tickets = G-Coins bought through FunPay since the giveaway started;
+ *  - tickets = G-Coins bought since the giveaway started (every payment method, TopUp::ACTIONS);
  *  - only players (usertype 1, not banned) who logged in during the last 7 days take part;
  *  - winners are drawn by weight, prizes follow an arithmetic progression (1st gets the most);
  *  - the next giveaway's pool = 110% of what was bought (min 500), 1 winner per 500 coins (3..100).
@@ -53,9 +53,9 @@ final class Giveaway
             Db::get()->all(
                 'SELECT u.id, u.username, u.realName, SUM(p.amount) AS total
                    FROM payments p JOIN user u ON u.id = p.user_id
-                  WHERE p.created_at >= ? AND p.action = \'funpay_claim\' AND ' . self::ELIGIBLE . '
+                  WHERE p.created_at >= ? AND p.action IN (' . TopUp::in() . ') AND ' . self::ELIGIBLE . '
                   GROUP BY u.id HAVING total > 0 ORDER BY total DESC',
-                [$since]
+                [$since, ...TopUp::ACTIONS]
             ));
     }
 
@@ -65,8 +65,8 @@ final class Giveaway
         $db = Db::get();
         $since = (string) $giveaway['start_time'];
         $mine = (int) $db->value(
-            "SELECT COALESCE(SUM(amount), 0) FROM payments WHERE user_id = ? AND action = 'funpay_claim' AND created_at >= ?",
-            [$userId, $since]
+            'SELECT COALESCE(SUM(amount), 0) FROM payments WHERE user_id = ? AND action IN (' . TopUp::in() . ') AND created_at >= ?',
+            [$userId, ...TopUp::ACTIONS, $since]
         );
         $active = $db->value('SELECT 1 FROM login_history WHERE user_id = ? AND login_time >= NOW() - INTERVAL 7 DAY LIMIT 1', [$userId]) !== null;
         $isPlayer = (int) $db->value('SELECT usertype FROM user WHERE id = ?', [$userId]) === 1;
@@ -129,7 +129,7 @@ final class Giveaway
                 }
                 $db->exec("UPDATE giveaways SET status = 'completed' WHERE id = ?", [(int) $g['id']]);
 
-                $bought = (int) $db->value("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE created_at >= ? AND action = 'funpay_claim'", [$since]);
+                $bought = (int) $db->value('SELECT COALESCE(SUM(amount), 0) FROM payments WHERE created_at >= ? AND action IN (' . TopUp::in() . ')', [$since, ...TopUp::ACTIONS]);
                 $cfg = Config::get('giveaway', []);
                 $pool = max((int) floor($bought * (($cfg['pool_percent'] ?? 110) / 100)), (int) ($cfg['min_pool'] ?? 500));
                 $next = max(3, min(100, intdiv($pool, max(1, (int) ($cfg['coins_per_winner'] ?? 500)))));

@@ -287,6 +287,11 @@
                 card.classList.remove('is-opening');
             }
         });
+        // The chest picture opens it too: a click on the button, so the same lock applies (a disabled button
+        // ignores clicks, and the button is disabled as soon as opening starts).
+        form.closest('[data-case]')?.querySelector('.case__chest')?.addEventListener('click', () => {
+            form.querySelector('button[type="submit"]')?.click();
+        });
     });
 
     function updateCard(card, button, data) {

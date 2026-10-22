@@ -171,11 +171,24 @@ final class Monobank
                     self::logUnmatched($txn, $amount, (string) ($it['comment'] ?? ''), (int) ($it['time'] ?? 0));
                     continue;
                 }
+                // Bonus code like the FunPay bot's BNS-<order>: in the credit's transaction when gift_code is reachable
+                // from the main connection, else right after it (logged if that fails, the coins stay credited).
+                $card = Promo::topUpCode($orderId);
+                $lang = (string) ($user['lang'] ?? 'en');
+                $table = Promo::sameServerTable();
+                $inTx = $table === null ? null : static fn (Db $tx) => Promo::insertTopUpCode($tx, $table, $card, $coins, $lang);
                 try {
-                    TopUp::withLock($orderId, static fn () => TopUp::credit($user, $coins, 'monobank_jar', $orderId));
+                    TopUp::withLock($orderId, static fn () => TopUp::credit($user, $coins, 'monobank_jar', $orderId, $inTx));
                     $res['credited']++;
                 } catch (PaymentException $e) {
-                    // already credited by a parallel run
+                    continue; // already credited by a parallel run
+                }
+                if ($inTx === null) {
+                    try {
+                        Promo::insertTopUpCode(Promo::db(), 'gift_code', $card, $coins, $lang);
+                    } catch (\Throwable $e) {
+                        ErrorHandler::log(new RuntimeException("Monobank: bonus code $card for $orderId ($coins G-Coins) not created, add it by hand", 0, $e));
+                    }
                 }
             }
         } catch (\Throwable $e) {

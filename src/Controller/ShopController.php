@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Sam\Controller;
 
 use Sam\Auth\Auth;
-use Sam\Core\Config;
 use Sam\Core\HttpException;
 use Sam\Core\Request;
 use Sam\Core\Session;
@@ -58,7 +57,7 @@ final class ShopController
             return $dir === 'desc' ? -$r : $r;
         });
 
-        $perPage = (int) Config::get('shop.per_page', 48);
+        $perPage = \Sam\Repo\ShopSettings::perPage();
         $pages = max(1, (int) ceil(count($items) / $perPage));
         $page = min($pages, max(1, (int) $request->query('page', '1')));
 

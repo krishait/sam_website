@@ -24,7 +24,7 @@ final class BattlePass
 {
     public const TRACKS = ['free', 'paid'];
     public const REWARDS = ['coins', 'premium', 'item'];
-    private const TOPUP_ACTIONS = ['funpay_claim', 'paypal_topup', 'monobank_jar'];
+    private const TOPUP_ACTIONS = TopUp::ACTIONS;
     private const DEFAULTS = [
         'enabled' => false,
         'xp_checkin' => 20,

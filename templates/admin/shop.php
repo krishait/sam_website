@@ -15,6 +15,14 @@
             <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
         </div>
     </form>
+    <form class="toolbar inline-form" method="post" action="/admin/shop/settings">
+        <?= csrf_field() ?>
+        <label class="search">
+            <span class="field__label"><?= e(t('admin.shop_per_page', ['min' => \Sam\Repo\ShopSettings::PER_PAGE_MIN, 'max' => \Sam\Repo\ShopSettings::PER_PAGE_MAX])) ?></span>
+            <input class="input" type="number" name="per_page" value="<?= (int) $perPage ?>" min="<?= \Sam\Repo\ShopSettings::PER_PAGE_MIN ?>" max="<?= \Sam\Repo\ShopSettings::PER_PAGE_MAX ?>" required inputmode="numeric" style="max-width: 100px">
+            <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('settings.save')) ?></button>
+        </label>
+    </form>
     <div class="card table-card">
         <table class="table table--compact">
             <thead><tr><th></th><th>itemid</th><th><?= e(t('rating.name')) ?></th><th><?= e(t('shop.categories')) ?></th><th class="num"><?= e(t('shop.sort_price')) ?></th><th><?= e(t('admin.flags')) ?></th></tr></thead>

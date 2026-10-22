@@ -143,6 +143,54 @@ final class Promo
     /** Personal one-time bonus codes (top-up / review bonuses) start with this prefix. */
     public const PERSONAL_PREFIX = 'BNS-';
 
+    /** Mail of the top-up bonus code in the game, by the player's site language. */
+    private const TOPUP_MAIL = [
+        'uk' => ['Бонус за поповнення', 'Дякуємо за покупку та підтримку проєкту!'],
+        'ru' => ['Бонус за пополнение', 'Спасибо за покупку и поддержку проекта!'],
+        'en' => ['Top-up Bonus', 'Thank you for your purchase and for supporting the project!'],
+    ];
+
+    /** Monobank top-up → its BNS- code: BNS-MB + 12 hex of the payment id (stable, fits card_num varchar(25)). */
+    public static function topUpCode(string $orderId): string
+    {
+        return self::PERSONAL_PREFIX . 'MB' . strtoupper(substr(hash('sha256', $orderId), 0, 12));
+    }
+
+    /**
+     * The same bonus code the FunPay bot gives for an order (bots/funpay_parser, BNS-<order id>): per 100 G-Coins
+     * bought 1 000 000 Gold and 100 000 B.Diamond (at least 10 coins counted), one use, any server and character,
+     * no expiry, type 1. INSERT IGNORE: a code that already exists is left alone.
+     * $db is either the promo connection (table gift_code) or the main one when both databases are on the same
+     * MySQL server (see sameServerTable), so the code is written in the top-up's own transaction.
+     */
+    public static function insertTopUpCode(Db $db, string $table, string $card, int $coins, string $lang): void
+    {
+        $coins = max($coins, 10);
+        [$title, $content] = self::TOPUP_MAIL[$lang] ?? self::TOPUP_MAIL['en'];
+        $db->exec(
+            "INSERT IGNORE INTO $table (card_num, title, content, itemid, item_num, serverid, userid, roleid, used_max, used_count, time_expired, exp, gold, ydiamond, bdiamon, vipexp, type, create_date)
+             VALUES (?, ?, ?, '0', 0, 0, 0, 0, 1, 0, 0, 0, ?, 0, ?, 0, 1, CURDATE())",
+            [$card, $title, $content, intdiv(1_000_000 * $coins, 100), intdiv(100_000 * $coins, 100)]
+        );
+    }
+
+    /**
+     * `promo_db`.gift_code when the promo database is on the same server with the same login as the main one
+     * (then the main connection can write it inside a transaction), else null.
+     */
+    public static function sameServerTable(): ?string
+    {
+        $a = (array) Config::get('db', []);
+        $b = (array) Config::get('db_sam', []);
+        foreach (['host', 'port', 'user'] as $k) {
+            if ((string) ($a[$k] ?? '') !== (string) ($b[$k] ?? '')) {
+                return null;
+            }
+        }
+        $name = (string) ($b['name'] ?? '');
+        return $name === '' ? null : '`' . str_replace('`', '``', $name) . '`.gift_code';
+    }
+
     /**
      * Admin list: 'general' codes or the personal 'bns' ones, with an optional search.
      * @return list<array<string, mixed>>
@@ -181,17 +229,20 @@ final class Promo
 
     /**
      * The player's own unused BNS- codes. The FunPay bot names them BNS-<FunPay order id>; the order is the player's
-     * when they credited it on the site (payments: action funpay_claim, order_id). gift_code itself has no owner.
+     * when they credited it on the site (payments: action funpay_claim, order_id). Monobank top-ups get
+     * BNS-MB<hash of the payment id> (topUpCode). gift_code itself has no owner.
      * @return list<array<string, mixed>>
      */
     public static function personalFor(array $user): array
     {
         $orders = Db::get()->all(
-            "SELECT DISTINCT TRIM(LEADING '#' FROM order_id) AS o FROM payments WHERE user_id = ? AND action = 'funpay_claim' AND order_id <> '' LIMIT 500",
+            "SELECT DISTINCT action, TRIM(LEADING '#' FROM order_id) AS o FROM payments
+              WHERE user_id = ? AND action IN ('funpay_claim', 'monobank_jar') AND order_id <> '' LIMIT 500",
             [(int) $user['id']]
         );
         $codes = array_values(array_filter(array_map(
-            static fn ($r) => preg_match('/^[A-Z0-9]{4,20}$/', (string) $r['o']) ? self::PERSONAL_PREFIX . $r['o'] : null,
+            static fn ($r) => $r['action'] === 'monobank_jar' ? self::topUpCode((string) $r['o'])
+                : (preg_match('/^[A-Z0-9]{4,20}$/', (string) $r['o']) ? self::PERSONAL_PREFIX . $r['o'] : null),
             $orders
         )));
         if ($codes === []) {

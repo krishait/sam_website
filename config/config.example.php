@@ -7,8 +7,9 @@ return [
         'url' => 'https://snmo.fun',          // used in e-mail links
         'debug' => false,                     // true only on a local machine
         'timezone' => 'Europe/Kyiv',
-        'default_lang' => 'uk',
+        'default_lang' => 'uk',               // language for visitors who have not picked one (switch / account)
         'langs' => ['uk', 'en', 'ru'],
+        'lang_from_browser' => false,         // true: before default_lang, try the browser's language (Accept-Language)
         'trusted_proxy' => null,              // IP of a reverse proxy (Cloudflare/nginx), if any
     ],
 

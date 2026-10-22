@@ -15,6 +15,7 @@ use Sam\Core\HttpException;
 use Sam\Core\Request;
 use Sam\Core\Session;
 use Sam\Domain\AccountException;
+use Sam\Domain\TopUp;
 use Sam\Game\Iweb;
 use Sam\Repo\BalanceException;
 use Sam\Repo\BalanceRepo;
@@ -35,7 +36,7 @@ final class AdminController
                 'new_today' => (int) $db->value('SELECT COUNT(*) FROM user WHERE trn_date >= CURDATE()'),
                 'active_today' => (int) $db->value('SELECT COUNT(DISTINCT user_id) FROM login_history WHERE login_time >= CURDATE()'),
                 'banned' => (int) $db->value('SELECT COUNT(*) FROM user WHERE ban = 1 AND (ban_until IS NULL OR ban_until > NOW())'),
-                'coins_7d' => (int) $db->value("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE action IN ('funpay_claim', 'paypal_topup', 'monobank_jar') AND created_at >= NOW() - INTERVAL 7 DAY"),
+                'coins_7d' => (int) $db->value('SELECT COALESCE(SUM(amount), 0) FROM payments WHERE action IN (' . TopUp::in() . ') AND created_at >= NOW() - INTERVAL 7 DAY', TopUp::ACTIONS),
                 'stuck' => count(ShopAdmin::stuckDeliveries()),
             ],
             'audit' => Audit::recent(15),
@@ -166,7 +167,19 @@ final class AdminController
     {
         $cat = in_array($request->query('cat'), ShopRepo::CATEGORIES, true) ? $request->query('cat') : '';
         $q = mb_substr($request->query('q'), 0, 50);
-        render('admin/shop', ['title' => t('admin.shop'), 'items' => ShopAdmin::items($q, $cat), 'cat' => $cat, 'q' => $q]);
+        render('admin/shop', ['title' => t('admin.shop'), 'items' => ShopAdmin::items($q, $cat), 'cat' => $cat, 'q' => $q, 'perPage' => \Sam\Repo\ShopSettings::perPage()]);
+    }
+
+    public function shopSettings(Request $request): void
+    {
+        try {
+            $n = \Sam\Repo\ShopSettings::savePerPage((int) $request->input('per_page'));
+            Audit::log('shop_settings', null, ['per_page' => $n]);
+            Session::flash('success', t('admin.done'));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/shop');
     }
 
     public function shopEdit(Request $request, string $id): void

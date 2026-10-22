@@ -15,11 +15,29 @@ use Sam\Repo\BalanceRepo;
  */
 final class TopUp
 {
-    /** @return array{coins: int, premium: bool} */
-    public static function credit(array $user, int $coins, string $action, string $paymentId): array
+    /**
+     * payments.action of real-money top-ups (G-Coins bought), every payment method. The one list for ratings,
+     * giveaways, the battle pass, finances and admin stats: a new payment method is added here only.
+     */
+    public const ACTIONS = ['funpay_claim', 'paypal_topup', 'monobank_jar'];
+
+    /** Counted as donated (VIP level, top-up history): real top-ups plus manual credits (old site "add", admin "admin_add"). */
+    public const DONATED_ACTIONS = [...self::ACTIONS, 'add', 'admin_add'];
+
+    /** "?, ?, ?" for an IN (...) of $actions. */
+    public static function in(array $actions = self::ACTIONS): string
+    {
+        return implode(', ', array_fill(0, count($actions), '?'));
+    }
+
+    /**
+     * @param ?callable(Db): void $alsoInTx more writes that must succeed or fail with the credit (Monobank's bonus code)
+     * @return array{coins: int, premium: bool}
+     */
+    public static function credit(array $user, int $coins, string $action, string $paymentId, ?callable $alsoInTx = null): array
     {
         $db = Db::get();
-        return $db->transaction(static function (Db $db) use ($user, $coins, $action, $paymentId): array {
+        return $db->transaction(static function (Db $db) use ($user, $coins, $action, $paymentId, $alsoInTx): array {
             if ($db->value('SELECT 1 FROM payments WHERE order_id = ? LIMIT 1', [$paymentId]) !== null) {
                 throw new PaymentException('already_used');
             }
@@ -42,6 +60,9 @@ final class TopUp
                 'INSERT INTO payments (user_id, username, amount, action, order_id, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
                 [$userId, (string) $user['username'], $coins, $action, $paymentId]
             );
+            if ($alsoInTx !== null) {
+                $alsoInTx($db);
+            }
             return ['coins' => $coins, 'premium' => $premium];
         });
     }
@@ -65,10 +86,10 @@ final class TopUp
     public static function history(string $username, int $limit = 30): array
     {
         return Db::get()->all(
-            "SELECT amount, action, order_id, created_at FROM payments
-              WHERE username = ? AND action IN ('add', 'funpay_claim', 'paypal_topup', 'monobank_jar', 'admin_add')
-              ORDER BY created_at DESC LIMIT ?",
-            [$username, $limit]
+            'SELECT amount, action, order_id, created_at FROM payments
+              WHERE username = ? AND action IN (' . self::in(self::DONATED_ACTIONS) . ')
+              ORDER BY created_at DESC LIMIT ?',
+            [$username, ...self::DONATED_ACTIONS, $limit]
         );
     }
 }

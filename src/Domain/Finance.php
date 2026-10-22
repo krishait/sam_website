@@ -14,8 +14,8 @@ use Sam\Core\Db;
 final class Finance
 {
     /** Real top-ups (G-Coins bought). Old-site manual credits ("add") count for the yearly chart and tops, as before. */
-    private const TOPUP_ACTIONS = ['funpay_claim', 'paypal_topup', 'monobank_jar'];
-    private const HISTORY_ACTIONS = ['funpay_claim', 'paypal_topup', 'monobank_jar', 'add'];
+    private const TOPUP_ACTIONS = TopUp::ACTIONS;
+    private const HISTORY_ACTIONS = [...TopUp::ACTIONS, 'add'];
     private const CACHE_SECONDS = 600;
 
     /** Defaults are the old site's: $188 a month, 123 G-Coins per $1, reserve $627 as of October 2026. */
