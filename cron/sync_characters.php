@@ -13,3 +13,7 @@ require dirname(__DIR__) . '/bootstrap.php';
 
 $r = \Sam\Domain\CharacterSync::syncActive();
 echo date('Y-m-d H:i:s') . " characters: accounts {$r['accounts']}, added {$r['added']}, updated {$r['updated']}, removed {$r['removed']}, server answers missing {$r['failed']}" . PHP_EOL;
+
+// Names the hourly role export could not convert (fancy Unicode), from the game itself.
+$n = \Sam\Domain\CharacterSync::fillMissingNames();
+echo date('Y-m-d H:i:s') . " characters: names filled from the game $n" . PHP_EOL;

@@ -16,7 +16,7 @@ final class CharacterController
         if ($c === null) {
             throw new HttpException(404);
         }
-        render('character/show', ['title' => (string) ($c['HostPlayerName'] ?: $c['CharacterName'] ?: $id), 'c' => $c, 'wallet' => CharacterProfile::canSeeWallet($c)]);
+        render('character/show', ['title' => char_name($c), 'c' => $c, 'wallet' => CharacterProfile::canSeeWallet($c)]);
     }
 
     /** GET (JSON), loaded by the page after it opens, so a slow game server never holds it up. */

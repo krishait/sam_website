@@ -1632,3 +1632,10 @@ body:has(.cookie-bar) .to-top { display: none; }
 .game-export { border-top: 1px solid var(--line); padding: 8px 0; }
 .game-export summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .game-export__head { margin: 8px 0 0; padding: 10px; max-height: 260px; overflow: auto; border-radius: 8px; background: #000; font: 12px/1.4 ui-monospace, Consolas, monospace; color: #cfd3e0; white-space: pre; }
+/* Rating: equipped items as small icons (mount / equipment boards from GameRankings) */
+.equip-row { display: flex; flex-wrap: wrap; gap: 3px; }
+.equip-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--r, var(--line-2)); background: rgba(0, 0, 0, .3); }
+.equip-icon img { width: 26px; height: 26px; object-fit: contain; }
+.char-equip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.char-equip li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--r, var(--text)); }
+.char-equip .equip-icon { flex: none; }

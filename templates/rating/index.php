@@ -24,7 +24,7 @@ $faction = static fn (?string $f): array => match ($f) {
     <div class="toolbar">
         <h2 class="section__title rating__server"><?= e($server) ?></h2>
         <div class="sorts" role="group" aria-label="<?= e(t('shop.sort')) ?>">
-            <?php foreach (['power', 'level', 'flowers'] as $k): ?>
+            <?php foreach (['power', 'level', 'flowers', ...($boards ?? [])] as $k): ?>
                 <a class="chip <?= $sort === $k ? 'is-active' : '' ?>" href="/rating?<?= e(http_build_query(['server' => $server, 'sort' => $k])) ?>"><?= e(t('rating.by_' . $k)) ?></a>
             <?php endforeach; ?>
         </div>
@@ -32,6 +32,45 @@ $faction = static fn (?string $f): array => match ($f) {
 
     <?php if (!$rows): ?>
         <div class="empty card"><p><?= e(t('rating.empty')) ?></p></div>
+    <?php elseif (in_array($sort, $boards ?? [], true)): ?>
+        <p class="page-sub"><?= e(t('rating.board_' . $sort . '_hint')) ?><?php if (!empty($updated)): ?> <?= e(t('rating.updated', ['t' => date('d.m.Y H:i', $updated)])) ?><?php endif; ?></p>
+        <div class="card table-card">
+            <table class="table rating">
+                <thead>
+                <tr>
+                    <th class="num">#</th>
+                    <th><?= e(t('rating.name')) ?></th>
+                    <?php if ($sort === 'mounts'): ?>
+                        <th class="num"><?= e(t('rating.mount_total')) ?></th>
+                        <th class="num"><?= e(t('rating.mount_count')) ?></th>
+                        <th class="num hide-sm"><?= e(t('rating.mount_best')) ?></th>
+                    <?php else: ?>
+                        <th><?= e(t('rating.equipped')) ?></th>
+                        <th class="num"><?= e(t('rating.equip_score')) ?></th>
+                    <?php endif; ?>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($rows as $i => $r): ?>
+                    <tr class="<?= $i < 3 ? 'rating__top rating__top--' . ($i + 1) : '' ?>">
+                        <td class="num"><span class="place"><?= $i + 1 ?></span></td>
+                        <td>
+                            <?= profile_link($owners[(string) $r['AccountID']] ?? 0, char_name($r)) ?>
+                            <a class="char-link" href="/character/<?= (int) $r['ServerClusterId'] ?>/<?= e((string) $r['CharacterId']) ?>" title="<?= e(t('charpage.open')) ?>" aria-label="<?= e(t('charpage.open')) ?>">&#9432;</a>
+                        </td>
+                        <?php if ($sort === 'mounts'): ?>
+                            <td class="num"><strong><?= e(number((int) $r['mounts']['total'])) ?></strong></td>
+                            <td class="num"><?= (int) $r['mounts']['count'] ?></td>
+                            <td class="num hide-sm"><?= (int) $r['mounts']['best'] ?></td>
+                        <?php else: ?>
+                            <td><span class="equip-row"><?php foreach ($r['equip'] as $it): ?><span class="equip-icon rarity--<?= e($it['rarity']) ?>" title="<?= e($it['name']) ?>"><?php if ($it['icon'] !== ''): ?><img src="<?= e($it['icon']) ?>" alt="<?= e($it['name']) ?>" width="28" height="28" loading="lazy"><?php endif; ?></span><?php endforeach; ?></span></td>
+                            <td class="num"><strong><?= (int) $r['score'] ?></strong></td>
+                        <?php endif; ?>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     <?php else: ?>
         <div class="card table-card">
             <table class="table rating">
@@ -51,7 +90,7 @@ $faction = static fn (?string $f): array => match ($f) {
                         <td class="num"><span class="place"><?= $i + 1 ?></span></td>
                         <td>
                             <span class="gender" title="<?= (string) $r['Gender'] === '0' ? 'M' : 'F' ?>"><?= (string) $r['Gender'] === '0' ? '&#9794;' : '&#9792;' ?></span>
-                            <?= profile_link($owners[(string) $r['AccountID']] ?? 0, (string) $r['HostPlayerName']) ?>
+                            <?= profile_link($owners[(string) $r['AccountID']] ?? 0, char_name($r)) ?>
                             <a class="char-link" href="/character/<?= (int) $r['ServerClusterId'] ?>/<?= e((string) $r['CharacterId']) ?>" title="<?= e(t('charpage.open')) ?>" aria-label="<?= e(t('charpage.open')) ?>">&#9432;</a>
                             <?php if ($lv = $vip[(string) $r['AccountID']] ?? 0): ?>
                                 <span class="vip-level-<?= (int) $lv ?>"><span class="vip-badge vip-badge--inline" title="<?= e(t('vip.title_' . $lv)) ?>">VIP <?= (int) $lv ?></span></span>

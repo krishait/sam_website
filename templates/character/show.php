@@ -1,7 +1,7 @@
 <?php
 use Sam\Core\Config;
 
-$name = (string) ($c['HostPlayerName'] ?: ($c['CharacterName'] ?: $c['CharacterId']));
+$name = char_name($c);
 $cluster = (int) $c['ServerClusterId'];
 $prof = (int) ($c['Profession'] ?? 0);
 $classKeys = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'archer', 6 => 'blade'];
@@ -26,6 +26,20 @@ $faction = match ((string) $c['HostPlayerCampFaction']) { 'CAMP_A' => t('rating.
             <div><dt><?= e(t('rating.faction')) ?></dt><dd><?= e($faction) ?></dd></div>
             <div><dt><?= e(t('rating.flowers')) ?></dt><dd><?= e(number((int) $c['HostPlayerFlowers'])) ?></dd></div>
         </dl>
+        <?php $gear = \Sam\Domain\GameRankings::forRole($cluster, (string) $c['CharacterId']); ?>
+        <?php if ($gear['mounts']): ?>
+            <p class="muted"><?= e(t('charpage.mounts', ['n' => $gear['mounts']['count'], 'best' => $gear['mounts']['best'], 'total' => $gear['mounts']['total']])) ?></p>
+        <?php endif; ?>
+        <?php foreach (['equip' => 'charpage.equip', 'gems' => 'charpage.gems'] as $key => $label): if (!$gear[$key]) continue; ?>
+            <section class="char-wallet">
+                <h2 class="char-wallet__title"><?= e(t($label)) ?></h2>
+                <ul class="char-equip">
+                    <?php foreach ($gear[$key] as $it): ?>
+                        <li class="rarity--<?= e($it['rarity']) ?>"><span class="equip-icon"><?php if ($it['icon'] !== ''): ?><img src="<?= e($it['icon']) ?>" alt="" width="26" height="26" loading="lazy"><?php endif; ?></span><?= e($it['name']) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
+        <?php endforeach; ?>
         <?php if ((int) ($c['owner_id'] ?? 0) > 0): ?>
             <p class="muted"><?= e(t('charpage.owner')) ?>: <a href="/u/<?= (int) $c['owner_id'] ?>" data-profile><?= e(t('charpage.owner_profile')) ?></a></p>
         <?php endif; ?>

@@ -7,9 +7,8 @@ use RuntimeException;
 
 /**
  * Extra lists from the game's `db` tool (mounts, runes, gems, items...), sent by tools/game_export_roles.sh next to
- * the character list (EXTRA setting there). Their format is not known yet (the tool runs only on the game host),
- * so for now they are kept as they come, gzipped, one latest file per server and kind, and shown in admin → Game
- * (size, time, first lines). Rankings are built from them once the format is confirmed on real files.
+ * the character list (EXTRA setting there). They are kept as they come, gzipped, one latest file per server and
+ * kind, and shown in admin → Game (size, time, first lines). Mounts and the equipped items (listrolemount, listrolegem) feed GameRankings.
  */
 final class GameExports
 {
@@ -25,7 +24,7 @@ final class GameExports
         if ($text === false) {
             throw new RuntimeException('body is not gzip (or bigger than 200 MB unpacked)');
         }
-        $file = self::file($cluster, $kind);
+        $file = self::path($cluster, $kind);
         if (!is_dir(dirname($file)) && !@mkdir(dirname($file), 0775, true)) {
             throw new RuntimeException('cannot create ' . dirname($file));
         }
@@ -34,6 +33,9 @@ final class GameExports
             @unlink($tmp);
             throw new RuntimeException('cannot write ' . $file);
         }
+        if (in_array($kind, ['listrolemount', 'listrolegem'], true)) {
+            GameRankings::rebuild($cluster);
+        }
         return substr_count($text, "\n");
     }
 
@@ -41,7 +43,7 @@ final class GameExports
     public static function all(int $headLines = 12): array
     {
         $out = [];
-        foreach (glob(dirname(self::file(1, 'x')) . '/c*-*.txt.gz') ?: [] as $f) {
+        foreach (glob(dirname(self::path(1, 'x')) . '/c*-*.txt.gz') ?: [] as $f) {
             if (!preg_match('/c(\d+)-(\w+)\.txt\.gz$/', $f, $m)) {
                 continue;
             }
@@ -59,7 +61,7 @@ final class GameExports
         return $out;
     }
 
-    private static function file(int $cluster, string $kind): string
+    public static function path(int $cluster, string $kind): string
     {
         return BASE_PATH . '/storage/data/game_exports/c' . $cluster . '-' . $kind . '.txt.gz';
     }

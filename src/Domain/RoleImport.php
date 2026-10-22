@@ -149,11 +149,15 @@ final class RoleImport
         return $file;
     }
 
-    /** Character names are GB18030 in the game DB (also for Cyrillic); plain UTF-8 is kept as it is. */
+    /**
+     * Character names are GB18030 in the game DB (also for Cyrillic); plain UTF-8 is kept as it is. Only control
+     * characters are dropped: "fancy font" names are often made of private-use characters (\p{Co}), which the
+     * game shows with its own font, so they must stay (the old \p{C} filter emptied such names).
+     */
     public static function name(string $raw): string
     {
         $name = mb_check_encoding($raw, 'UTF-8') ? $raw : (string) @mb_convert_encoding($raw, 'UTF-8', 'GB18030');
-        return mb_substr(preg_replace('/\p{C}/u', '', $name) ?? '', 0, 60);
+        return mb_substr(trim(preg_replace('/[\p{Cc}\p{Cs}]/u', '', $name) ?? ''), 0, 60);
     }
 
     private static function flush(Db $db, array $rows, bool $hasProf): int
@@ -162,7 +166,9 @@ final class RoleImport
             Gender, LastLoginTime, CreateTime, AccountID, ServerName' . ($hasProf ? ', Profession' : '');
         $n = $hasProf ? 14 : 13;
         $place = '(' . implode(',', array_fill(0, $n, '?')) . ')';
-        $update = 'HostPlayerName = VALUES(HostPlayerName), CharacterName = VALUES(HostPlayerName), HostPlayerLevel = VALUES(HostPlayerLevel),
+        // An empty name from the export (one the db tool could not convert) never replaces a known one.
+        $update = 'HostPlayerName = IF(VALUES(HostPlayerName) = \'\', HostPlayerName, VALUES(HostPlayerName)),
+            CharacterName = IF(VALUES(HostPlayerName) = \'\', CharacterName, VALUES(HostPlayerName)), HostPlayerLevel = VALUES(HostPlayerLevel),
             Level = VALUES(HostPlayerLevel), HostPlayerFightPower = VALUES(HostPlayerFightPower), CharacterBattleVallue = VALUES(HostPlayerFightPower),
             Gender = VALUES(Gender), LastLoginTime = COALESCE(VALUES(LastLoginTime), LastLoginTime), CreateTime = COALESCE(VALUES(CreateTime), CreateTime),
             AccountID = VALUES(AccountID), ServerName = VALUES(ServerName)' . ($hasProf ? ', Profession = VALUES(Profession)' : '');

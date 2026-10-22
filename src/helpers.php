@@ -232,3 +232,16 @@ function price_icon(string $allowedCurrencies): string
     $list = array_values(array_filter(array_map('trim', explode(',', $allowedCurrencies))));
     return currency_icon($list === ['goldcoins'] ? 'goldcoins' : 'coins');
 }
+
+/**
+ * Character name for display. The role export leaves names it cannot convert empty (fancy Unicode); until the name
+ * comes from IWEB (cron/sync_characters.php) the character shows as #id.
+ */
+function char_name(array $c): string
+{
+    $name = trim((string) ($c['HostPlayerName'] ?? ''));
+    if ($name === '') {
+        $name = trim((string) ($c['CharacterName'] ?? ''));
+    }
+    return $name !== '' ? $name : '#' . (string) ($c['CharacterId'] ?? '?');
+}

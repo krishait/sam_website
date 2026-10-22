@@ -22,7 +22,7 @@ $syncServers = CharacterSync::servers();
     <div class="char-grid">
         <?php foreach ($characters as $c):
             $last = CharacterRepo::lastLogin($c['LastLoginTime']);
-            $name = $c['HostPlayerName'] ?: ($c['CharacterName'] ?: '—');
+            $name = char_name($c);
             $level = $c['HostPlayerLevel'] ?: ($c['Level'] ?: '—');
             $cluster = (int) $c['ServerClusterId'];
         ?>

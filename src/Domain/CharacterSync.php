@@ -138,6 +138,37 @@ final class CharacterSync
         return $total;
     }
 
+    /**
+     * Names the role export left empty (it cannot convert some "fancy" Unicode names), asked from the game one by one
+     * (IWEB GetChar, read-only, UTF-8). A few per run: the next runs continue. Returns how many were filled.
+     */
+    public static function fillMissingNames(int $limit = 60): int
+    {
+        $clusters = array_map('strval', array_keys(self::servers()));
+        if ($clusters === []) {
+            return 0;
+        }
+        $in = implode(',', array_fill(0, count($clusters), '?'));
+        $filled = 0;
+        foreach (Db::get()->all(
+            "SELECT CharacterId, ServerClusterId FROM characters
+              WHERE (HostPlayerName IS NULL OR HostPlayerName = '') AND ServerClusterId IN ($in) AND CharacterId REGEXP '^[0-9]+$'
+              ORDER BY RAND() LIMIT " . $limit,
+            $clusters
+        ) as $c) {
+            $info = Iweb::character((int) $c['ServerClusterId'], (string) $c['CharacterId']);
+            $name = $info === null ? '' : RoleImport::name((string) ($info['name'] ?? ''));
+            if ($name !== '') {
+                Db::get()->exec(
+                    "UPDATE characters SET HostPlayerName = ?, CharacterName = ? WHERE CharacterId = ? AND ServerClusterId = ? AND (HostPlayerName IS NULL OR HostPlayerName = '')",
+                    [$name, $name, (string) $c['CharacterId'], (string) $c['ServerClusterId']]
+                );
+                $filled++;
+            }
+        }
+        return $filled;
+    }
+
     /** @return 'added'|'updated' */
     private static function store(int $cluster, string $serverName, string $account, string $charId, string $name, int $level, ?array $info): string
     {
@@ -147,10 +178,10 @@ final class CharacterSync
         $name = mb_substr($name, 0, 60);
         if ($exists) {
             Db::get()->exec(
-                'UPDATE characters SET HostPlayerName = ?, HostPlayerLevel = ?, Level = ?, AccountID = ?, ServerName = ?,
+                'UPDATE characters SET HostPlayerName = IF(? = \'\', HostPlayerName, ?), HostPlayerLevel = ?, Level = ?, AccountID = ?, ServerName = ?,
                         LastLoginTime = COALESCE(?, LastLoginTime), Gender = COALESCE(?, Gender)
                   WHERE CharacterId = ? AND ServerClusterId = ?',
-                [$name, (string) $level, (string) $level, $account, $serverName, $last ? (string) $last : null, $gender, $charId, (string) $cluster]
+                [$name, $name, (string) $level, (string) $level, $account, $serverName, $last ? (string) $last : null, $gender, $charId, (string) $cluster]
             );
             return 'updated';
         }
