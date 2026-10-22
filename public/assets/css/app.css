@@ -1640,3 +1640,6 @@ body:has(.cookie-bar) .to-top { display: none; }
 .char__gear-label { margin-right: 4px; }
 .gear-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--r, var(--line-2)); box-shadow: 0 0 6px color-mix(in srgb, var(--r, transparent) 60%, transparent); }
 .char__more { font-size: 13px; justify-self: start; }
+.char-equip__text { display: grid; gap: 1px; min-width: 0; }
+.char-equip__text small { color: var(--muted); font-size: 11px; line-height: 1.35; }
+.char-equip { grid-template-columns: 1fr; }

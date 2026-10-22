@@ -7,23 +7,52 @@ use Sam\Core\Lang;
 
 /**
  * Every item that exists in the game (data/game_items.json, built by bin/build_game_items.php from data_base.bytes).
- * Entry: n = names by language (en, ru, zhcn), q = quality 0-7, i = site icon path or null, s = max stack, t = data type.
+ * Entry: n = names by language (en, ru, zhcn), q = quality 0-7, i = site icon path or null, s = max stack, t = data type,
+ * eq = equipment base stats (required level, hp, damage, defence, hit, dodge, power, gem sockets, suit id).
+ * The same file has mount names ("mounts", by the mount_tid of listrolemount) and suit names ("suits").
  */
 final class GameItems
 {
     /** Game quality (grey, white, green, blue, purple, orange, red, pink) -> site rarity. */
     private const RARITY = ['common', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'overlord'];
 
-    private static ?array $items = null;
+    private static ?array $data = null;
 
     /** @return array<int, array<string, mixed>> */
     public static function all(): array
     {
-        if (self::$items === null) {
+        return self::data()['items'];
+    }
+
+    /** Mount name by mount_tid (listrolemount), or null when the game data has none. */
+    public static function mountName(int $id): ?string
+    {
+        $n = self::pick((array) (self::data()['mounts'][$id]['n'] ?? []));
+        return $n === '' ? null : $n;
+    }
+
+    private static function data(): array
+    {
+        if (self::$data === null) {
             $json = json_decode((string) @file_get_contents(self::file()), true);
-            self::$items = is_array($json['items'] ?? null) ? $json['items'] : [];
+            self::$data = [
+                'items' => is_array($json['items'] ?? null) ? $json['items'] : [],
+                'mounts' => is_array($json['mounts'] ?? null) ? $json['mounts'] : [],
+                'suits' => is_array($json['suits'] ?? null) ? $json['suits'] : [],
+            ];
         }
-        return self::$items;
+        return self::$data;
+    }
+
+    /** Name in the page language, else en, ru, zhcn (the game has no Ukrainian names). */
+    private static function pick(array $names): string
+    {
+        foreach ([Lang::locale(), 'en', 'ru', 'zhcn'] as $lang) {
+            if (($names[$lang] ?? '') !== '') {
+                return (string) $names[$lang];
+            }
+        }
+        return '';
     }
 
     public static function file(): string
@@ -95,6 +124,7 @@ final class GameItems
             'rarity' => self::RARITY[(int) ($it['q'] ?? 0)] ?? 'common',
             'stack' => max(1, (int) ($it['s'] ?? 1)),
             'type' => (string) ($it['t'] ?? ''),
+            'stats' => is_array($it['eq'] ?? null) ? $it['eq'] + ['suit_name' => (int) ($it['eq']['suit'] ?? 0) > 0 ? self::pick((array) (self::data()['suits'][$it['eq']['suit']]['n'] ?? [])) : ''] : null,
         ];
     }
 }

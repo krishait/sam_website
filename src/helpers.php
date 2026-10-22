@@ -245,3 +245,36 @@ function char_name(array $c): string
     }
     return $name !== '' ? $name : '#' . (string) ($c['CharacterId'] ?? '?');
 }
+
+/**
+ * Tooltip text of a game item (GameItems::find): name, quality and, for equipment, the base stats of its template
+ * from data_base.bytes. Enhancement of the player's own copy is not known (the db lists do not have it).
+ */
+function item_tip(array $it): string
+{
+    $lines = [$it['name'] . ' (' . t('rarity.' . $it['rarity']) . ')'];
+    $s = $it['stats'] ?? null;
+    if (is_array($s)) {
+        $add = static function (string $key, string $value) use (&$lines): void {
+            $lines[] = t('gear.' . $key) . ': ' . $value;
+        };
+        if ((int) $s['rl'] > 1) {
+            $add('req_level', (string) $s['rl']);
+        }
+        if ((int) $s['dmax'] > 0) {
+            $add('damage', number((int) $s['dmin']) . '–' . number((int) $s['dmax']));
+        }
+        foreach (['hp', 'mp', 'def', 'hit', 'dodge', 'fp'] as $k) {
+            if ((int) $s[$k] > 0) {
+                $add($k, number((int) $s[$k]));
+            }
+        }
+        if ((int) $s['gems'] > 0) {
+            $add('gems', (string) $s['gems']);
+        }
+        if (($s['suit_name'] ?? '') !== '') {
+            $add('suit', (string) $s['suit_name']);
+        }
+    }
+    return implode("\n", $lines);
+}

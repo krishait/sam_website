@@ -28,14 +28,14 @@ $faction = match ((string) $c['HostPlayerCampFaction']) { 'CAMP_A' => t('rating.
         </dl>
         <?php $gear = \Sam\Domain\GameRankings::forRole($cluster, (string) $c['CharacterId']); ?>
         <?php if ($gear['mounts']): ?>
-            <p class="muted"><?= e(t('charpage.mounts', ['n' => $gear['mounts']['count'], 'best' => $gear['mounts']['best'], 'total' => $gear['mounts']['total']])) ?></p>
+            <p class="muted"><?= e(t('charpage.mounts', ['n' => $gear['mounts']['count'], 'best' => $gear['mounts']['best'], 'total' => $gear['mounts']['total']])) ?><?php if ($gear['mounts']['best_name']): ?> · <?= e(t('charpage.best_mount', ['name' => $gear['mounts']['best_name']])) ?><?php endif; ?></p>
         <?php endif; ?>
         <?php foreach (['equip' => 'charpage.equip', 'gems' => 'charpage.gems'] as $key => $label): if (!$gear[$key]) continue; ?>
             <section class="char-wallet">
                 <h2 class="char-wallet__title"><?= e(t($label)) ?></h2>
                 <ul class="char-equip">
                     <?php foreach ($gear[$key] as $it): ?>
-                        <li class="rarity--<?= e($it['rarity']) ?>"><span class="equip-icon"><?php if ($it['icon'] !== ''): ?><img src="<?= e($it['icon']) ?>" alt="" width="26" height="26" loading="lazy"><?php endif; ?></span><?= e($it['name']) ?></li>
+                        <li class="rarity--<?= e($it['rarity']) ?>" title="<?= e(item_tip($it)) ?>"><span class="equip-icon"><?php if ($it['icon'] !== ''): ?><img src="<?= e($it['icon']) ?>" alt="" width="26" height="26" loading="lazy"><?php endif; ?></span><span class="char-equip__text"><?= e($it['name']) ?><?php if ($it['stats']): ?><small><?= e(implode(' · ', array_slice(explode("\n", item_tip($it)), 1))) ?></small><?php endif; ?></span></li>
                     <?php endforeach; ?>
                 </ul>
             </section>

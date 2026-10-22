@@ -61,9 +61,9 @@ $faction = static fn (?string $f): array => match ($f) {
                         <?php if ($sort === 'mounts'): ?>
                             <td class="num"><strong><?= e(number((int) $r['mounts']['total'])) ?></strong></td>
                             <td class="num"><?= (int) $r['mounts']['count'] ?></td>
-                            <td class="num hide-sm"><?= (int) $r['mounts']['best'] ?></td>
+                            <td class="num hide-sm"><?= (int) $r['mounts']['best'] ?><?php if ($r['mounts']['best_name']): ?> <small class="muted"><?= e($r['mounts']['best_name']) ?></small><?php endif; ?></td>
                         <?php else: ?>
-                            <td><span class="equip-row"><?php foreach ($r['equip'] as $it): ?><span class="equip-icon rarity--<?= e($it['rarity']) ?>" title="<?= e($it['name']) ?>"><?php if ($it['icon'] !== ''): ?><img src="<?= e($it['icon']) ?>" alt="<?= e($it['name']) ?>" width="28" height="28" loading="lazy"><?php endif; ?></span><?php endforeach; ?></span></td>
+                            <td><span class="equip-row"><?php foreach ($r['equip'] as $it): ?><span class="equip-icon rarity--<?= e($it['rarity']) ?>" title="<?= e(item_tip($it)) ?>"><?php if ($it['icon'] !== ''): ?><img src="<?= e($it['icon']) ?>" alt="<?= e($it['name']) ?>" width="28" height="28" loading="lazy"><?php endif; ?></span><?php endforeach; ?></span></td>
                             <td class="num"><strong><?= (int) $r['score'] ?></strong></td>
                         <?php endif; ?>
                     </tr>

@@ -209,8 +209,11 @@ The game client no longer sends character data. Two sources keep `characters` cu
    `storage/data/game_exports/` with SITE_DIR. Admin → Game shows the first lines of each. `listrolemount` and
    `listrolegem` (equipped items + gems) are boiled down into `storage/data/game_rankings/c<N>.json` on arrival
    (formats in `src/Domain/GameRankings.php`); the rating gets "Mounts" and "Equipment" tabs for that server and the
-   character page and the cabinet cards show equipment (quality dots), mounts and, to the owner, diamonds credited (`listroleitem` cash_add). No gem ranking: on S1-4 Lumina no character has a gem. Mounts have
-   no names (their templates are not items). `listroleitem` (bags) is kept but not used yet; it can be big: raise
+   character page and the cabinet cards show equipment (quality dots), mounts and, to the owner, diamonds credited (`listroleitem` cash_add). No gem ranking: on S1-4 Lumina no character has a gem. Mount names and the gear tooltips
+   (base stats: required level, damage, HP, defence, accuracy, evasion, power, sockets, set) come from data/game_items.json:
+   rebuild it with `php bin/build_game_items.php <data_base.bytes> <data_path.bytes> <client data dir>` when the game data
+   changes (it reads EQUIPMENT_ESSENCE, MOUNT_CONFIG, SUITE_CONFIG; the player's own enhancement is not in any list yet).
+   `listroleitem` bags are not used yet; the file can be big: raise
    nginx `client_max_body_size` if the upload fails (up to 200 MB unpacked is accepted).
 4. **Names:** the role export leaves a name empty when the `db` tool cannot convert it; such a name never replaces a
    known one, and `cron/sync_characters.php` fills empty names from the game (`GetChar`, read-only, 60 per run).

@@ -12,7 +12,7 @@ use Sam\Repo\GameItems;
  * listrolemount - header "zoneid,roleid,account,last_login_time,num,mount_tid,mount_level,dmg_level,def_level,
  *   hp_level,hit_level,miss_level,crit_rate_level,impaire_crit_rate_level,pierce_level", one row per mount; the
  *   header has roleid and account swapped (column 2 is the account, column 3 the role id). num = mounts the role has.
- *   Mount templates are not items, so there are no names for them.
+ *   Mount names come from MOUNT_CONFIG in data_base.bytes (GameItems::mountName).
  * listrolegem - "roleid,accountid,serverid,create_time,last_login_time" then 10 x "equip_id,gem_id1..gem_id4": the
  *   equipped items (item ids, see GameItems) and their gems. Roles without data come out as a short row glued to
  *   "role(N) no bag data"; those are skipped. On Lumina no character has a gem, so there is no gem ranking.
@@ -35,8 +35,9 @@ final class GameRankings
             $id = $f[2];
             $level = (int) $f[6];
             $attrs = array_sum(array_map('intval', array_slice($f, 7, 8)));
-            $m = $roles[$id]['m'] ?? [0, 0, 0, 0];
-            $roles[$id]['m'] = [$m[0] + 1, max($m[1], $level), $m[2] + $level, $m[3] + $attrs];
+            $m = $roles[$id]['m'] ?? [0, 0, 0, 0, 0];
+            // [count, best level, total level, total attribute levels, mount_tid of the best one]
+            $roles[$id]['m'] = [$m[0] + 1, max($m[1], $level), $m[2] + $level, $m[3] + $attrs, $level > $m[1] ? (int) $f[5] : (int) $m[4]];
         }
         foreach (self::lines($cluster, 'listrolegem') as $i => $line) {
             $f = explode(',', $line);
@@ -103,13 +104,14 @@ final class GameRankings
         return array_map(static fn ($r) => ['id' => $r['id'], 'score' => $r['score']] + self::forRole($cluster, $r['id']), array_slice($rows, 0, $limit));
     }
 
-    /** @return array{mounts: ?array{count: int, best: int, total: int, attrs: int}, equip: list<array>, gems: list<array>, charged: int} charged: private */
+    /** @return array{mounts: ?array{count: int, best: int, total: int, attrs: int, best_name: ?string}, equip: list<array>, gems: list<array>, charged: int} charged: private */
     public static function forRole(int $cluster, string $roleId): array
     {
         $r = self::load($cluster)['roles'][$roleId] ?? [];
-        $items = static fn (array $ids): array => array_values(array_filter(array_map(static fn ($id) => GameItems::find((int) $id) ?? ['id' => (int) $id, 'name' => '#' . $id, 'icon' => '', 'rarity' => 'common'], $ids)));
+        $items = static fn (array $ids): array => array_values(array_filter(array_map(static fn ($id) => GameItems::find((int) $id) ?? ['id' => (int) $id, 'name' => '#' . $id, 'icon' => '', 'rarity' => 'common', 'stats' => null], $ids)));
         return [
-            'mounts' => isset($r['m']) ? ['count' => $r['m'][0], 'best' => $r['m'][1], 'total' => $r['m'][2], 'attrs' => $r['m'][3]] : null,
+            'mounts' => isset($r['m']) ? ['count' => $r['m'][0], 'best' => $r['m'][1], 'total' => $r['m'][2], 'attrs' => $r['m'][3],
+                'best_name' => GameItems::mountName((int) ($r['m'][4] ?? 0))] : null,
             'equip' => $items($r['e'] ?? []),
             'gems' => $items($r['g'] ?? []),
             'charged' => (int) ($r['c'] ?? 0),

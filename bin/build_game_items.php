@@ -12,7 +12,10 @@ declare(strict_types=1);
  *   --items-txt=FILE  also write the old site's adm/items.txt format (id<TAB>name<TAB>icon; unknown icon = the old placeholder)
  *
  * Writes data/game_items.json: {"<itemid>": {"n": {"en": .., "ru": ..}, "q": quality 0-7, "i": "<folder>/<file>.png"|null,
- *                                            "ic": "<icon file name from the game>", "s": max stack, "t": data type}}
+ *                                            "ic": "<icon file name from the game>", "s": max stack, "t": data type,
+ *                                            "eq": equipment base stats (see EQUIP_STATS), equipment only}},
+ *   "mounts": {"<mount id>": {"n": {..}, "q": quality}}, "suits": {"<suit id>": {"n": {..}}}
+ * (mount and suit names from <lang>_data_name_config.bytes in the names dir).
  *
  * File format (DataMan.cs): uint32 version(=1), uint32 dataVersion, then for data types 1..164:
  *   uint32 count, int32 recordSize, count * (uint32 id, uint16 compressedLen), uint32 blobSize, blob.
@@ -26,6 +29,18 @@ const ESSENCE_TYPES = [
     99 => 'mount_equip', 129 => 'equip_soul', 137 => 'random', 150 => 'military_medal', 156 => 'servant_equip',
 ];
 const DT_MAX = 165;
+/**
+ * EQUIPMENT_ESSENCE (client EQUIPMENT_ESSENCE.cs), after id and nameId: 4-byte fields in this order. Kept: their index.
+ *  0 equip_type 1 equip_mask 2-5 models 6 skin_id 7 can_change_color 8 show_suit_flag 9 level 10 combo_id
+ *  11 require_gender 12 require_level 13 hp 14 mp 15 min_dmg 16 max_dmg 17 defence 18 hit 19 dodge 20 fight_power
+ *  21 prop_ran_id 22 addon_num 23-27 refine/random 28-33 id_prop_storage[6] 34 id_spe_prop 35 id_suit_conf
+ *  36 gem_slot_num 37 gem_slot_rand 38 max_enhance_level ... 53 max_advance_level (54 fields, 272-byte record)
+ */
+const EQUIP_STATS = ['rl' => 12, 'g' => 11, 'hp' => 13, 'mp' => 14, 'dmin' => 15, 'dmax' => 16, 'def' => 17, 'hit' => 18,
+    'dodge' => 19, 'fp' => 20, 'suit' => 35, 'gems' => 36, 'slot' => 0];
+// Not kept: 9 level (a 1-7 tier, not the level) and 38 max_enhance_level (0/1 in every record, not a level).
+/** Configs that only need a name: MOUNT_CONFIG (48, first field mount_quality), SUITE_CONFIG (52). */
+const NAMED_CONFIGS = [48 => 'mounts', 52 => 'suits'];
 const ITEM_PROP_SIZE = 48;
 const NAME_LANGS = ['en', 'ru', 'zhcn'];
 
@@ -91,6 +106,15 @@ foreach ($iconDirs as $dir) {
     }
 }
 
+$configNames = [];
+foreach (NAME_LANGS as $lang) {
+    $f = rtrim($namesDir, '/\\') . "/{$lang}_data_name_config.bytes";
+    if (is_file($f)) {
+        $configNames[$lang] = read_string_map($f);
+    }
+}
+$configs = ['mounts' => [], 'suits' => []];
+
 $items = [];
 $stats = ['records' => 0, 'bad' => 0, 'no_name' => 0, 'no_icon' => 0, 'by_type' => []];
 for ($dt = 1; $dt < DT_MAX; $dt++) {
@@ -105,6 +129,26 @@ for ($dt = 1; $dt < DT_MAX; $dt++) {
     $pos += 4;
     $blobStart = $pos;
     $pos += $blobSize;
+    if (isset(NAMED_CONFIGS[$dt])) {
+        $off = $blobStart;
+        for ($i = 0; $i < $count; $i++) {
+            ['id' => $id, 'len' => $len] = unpack('Vid/vlen', $index, $i * 6);
+            $raw = @gzuncompress(substr($b, $off, $len));
+            $off += $len;
+            if ($raw === false || strlen($raw) < 12) {
+                continue;
+            }
+            ['name' => $nameId, 'q' => $q] = unpack('x4/Vname/lq', $raw);
+            $n = [];
+            foreach ($configNames as $lang => $map) {
+                if (($map[$nameId] ?? '') !== '') {
+                    $n[$lang] = $map[$nameId];
+                }
+            }
+            $configs[NAMED_CONFIGS[$dt]][$id] = ['n' => $n] + ($dt === 48 ? ['q' => max(0, min(7, $q))] : []);
+        }
+        continue;
+    }
     if (!isset(ESSENCE_TYPES[$dt])) {
         continue;
     }
@@ -146,6 +190,10 @@ for ($dt = 1; $dt < DT_MAX; $dt++) {
             's' => max(1, $p['pile']),
             't' => ESSENCE_TYPES[$dt],
         ];
+        if ($dt === 51 && strlen($raw) >= 8 + 54 * 4 + ITEM_PROP_SIZE) {
+            $v = array_values(unpack('l54', $raw, 8));
+            $items[$id]['eq'] = array_map(static fn ($i) => $v[$i], EQUIP_STATS);
+        }
         if ($rid !== $id) {
             $items[$id]['rid'] = $rid; // should never happen; kept to notice a broken file
         }
@@ -160,6 +208,8 @@ file_put_contents($out, json_encode([
     'data_version' => $dataVersion,
     'built_at' => gmdate('c'),
     'items' => $items,
+    'mounts' => $configs['mounts'],
+    'suits' => $configs['suits'],
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
 if (!empty($opts['items-txt'])) {
@@ -174,6 +224,7 @@ if (!empty($opts['items-txt'])) {
 
 printf("data version %d: %d items (%d records, %d unreadable), without name: %d, icon missing on the site: %d\n",
     $dataVersion, count($items), $stats['records'], $stats['bad'], $stats['no_name'], $stats['no_icon']);
+printf("  mounts (names) %d, suits %d\n", count($configs['mounts']), count($configs['suits']));
 foreach ($stats['by_type'] as $t => $c) {
     printf("  %-16s %d\n", $t, $c);
 }
