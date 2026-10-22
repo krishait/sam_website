@@ -78,6 +78,10 @@ final class AdminController
                 'unban' => UserAdmin::unban($u),
                 'chatban' => UserAdmin::chatBan($u, $hours, $reason),
                 'chatunban' => UserAdmin::chatUnban($u),
+                'gameacc_ban' => \Sam\Admin\GameAdmin::banAccount($u, 'login', max(0, $hours), $reason),
+                'gameacc_unban' => \Sam\Admin\GameAdmin::unbanAccount($u, 'login'),
+                'trade_ban' => \Sam\Admin\GameAdmin::banAccount($u, 'trade', 0, $reason),
+                'trade_unban' => \Sam\Admin\GameAdmin::unbanAccount($u, 'trade'),
                 'balance' => UserAdmin::changeBalance($u, in_array($request->input('currency'), BalanceRepo::CURRENCIES, true) ? $request->input('currency') : 'goldcoins', (int) $request->input('amount'), $request->input('kind'), $reason),
                 'premium' => UserAdmin::setPremium($u, (int) $request->input('days')),
                 'cases' => UserAdmin::changeCases($u, $request->input('case_type'), (int) $request->input('delta')),
@@ -87,7 +91,7 @@ final class AdminController
                 default => throw new AccountException('admin_unknown'),
             };
             Session::flash('success', t('admin.done'));
-            if (in_array($op, ['ban', 'unban', 'chatban', 'chatunban'], true)) {
+            if (in_array($op, ['ban', 'unban', 'chatban', 'chatunban', 'gameacc_ban', 'gameacc_unban', 'trade_ban', 'trade_unban'], true)) {
                 $this->flashGameBans(is_array($game) ? $game : []);
             }
         } catch (AccountException $e) {
@@ -98,6 +102,58 @@ final class AdminController
             $this->failed($e);
         }
         redirect('/admin/users/' . (int) $u['id']);
+    }
+
+    // ---------- game servers: ban lists, announcements ----------
+
+    public function game(Request $request): void
+    {
+        $servers = \Sam\Admin\GameAdmin::servers();
+        $server = (int) $request->query('server');
+        if (!isset($servers[$server])) {
+            $server = (int) array_key_first($servers);
+        }
+        $what = $request->query('list') === 'accounts' ? 'accounts' : 'roles';
+        $page = max(0, (int) $request->query('page'));
+        // The list is asked only when the admin opens it: one IWEB call, plus two per banned character.
+        $list = $server > 0 && $request->query('show') === '1' ? \Sam\Admin\GameAdmin::banList($server, $what, $page) : null;
+        render('admin/game', ['title' => t('game.admin_title'), 'servers' => $servers, 'server' => $server, 'what' => $what, 'page' => $page,
+            'list' => $list, 'asked' => $request->query('show') === '1']);
+    }
+
+    public function gameAnnounce(Request $request): void
+    {
+        try {
+            if ($request->input('confirm') !== '1') {
+                throw new AccountException('game_announce_confirm');
+            }
+            $loop = $request->input('mode') === 'loop';
+            $r = \Sam\Admin\GameAdmin::announce((int) $request->input('server'), $request->input('text'), $loop, (int) $request->input('interval'), (int) $request->input('count'));
+            $this->flashServers($r);
+        } catch (AccountException $e) {
+            Session::flash('error', t('account.err_' . $e->getMessage()));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/game#announce');
+    }
+
+    public function gameAnnounceStop(Request $request): void
+    {
+        try {
+            $this->flashServers(\Sam\Admin\GameAdmin::stopAnnouncements((int) $request->input('server')));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/game#announce');
+    }
+
+    /** @param list<array{server: int, status: string}> $r */
+    private function flashServers(array $r): void
+    {
+        $names = (array) Config::get('servers', []);
+        $bad = array_map(static fn ($x) => ($names[$x['server']] ?? $x['server']) . ' (' . $x['status'] . ')', array_filter($r, static fn ($x) => $x['status'] !== Iweb::OK));
+        Session::flash($bad ? 'error' : 'success', $bad ? t('game.failed', ['list' => implode(', ', $bad)]) : t('admin.done'));
     }
 
     public function massCases(Request $request): void

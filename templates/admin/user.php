@@ -48,6 +48,12 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
             <p class="field__hint"><?= e(t('admin.hours_hint')) ?></p>
             <?php if ($u['message']): ?><p class="muted"><?= e(t('admin.last_reason')) ?>: <?= e($u['message']) ?></p><?php endif; ?>
             <p class="field__hint"><?= e(t('admin.game_ban_hint')) ?></p>
+            <h3 class="admin-box__sub"><?= e(t('game.account_bans')) ?></h3>
+            <?= $action('gameacc_ban', '<input class="input" type="number" name="hours" min="0" value="24" aria-label="h" title="' . e(t('admin.hours_hint')) . '"><input class="input" name="reason" placeholder="' . e(t('admin.reason')) . '" required maxlength="100">', t('game.acc_ban'), 'btn--danger', t('admin.sure')) ?>
+            <?= $action('gameacc_unban', '', t('game.acc_unban')) ?>
+            <?= $action('trade_ban', '<input class="input" name="reason" placeholder="' . e(t('admin.reason')) . '" maxlength="100">', t('game.trade_ban'), 'btn--danger', t('admin.sure')) ?>
+            <?= $action('trade_unban', '', t('game.trade_unban')) ?>
+            <p class="field__hint"><?= e(t('game.account_bans_hint')) ?></p>
             <p><a class="btn btn--ghost btn--sm" href="/admin/users/<?= (int) $u['id'] ?>?game=1#game-bans"><?= e(t('admin.game_ban_check')) ?></a></p>
             <?php if ($gameBans !== null): ?>
                 <div id="game-bans">

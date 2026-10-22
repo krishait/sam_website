@@ -51,6 +51,34 @@ while ($conn = @stream_socket_accept($server, -1)) {
     if ($cmd === 'AllLineRoleNum') {
         // Same spacing as the real reply (checked on the Test server).
         $reply = '<cmd_command cmd_data = "AllLineRoleNum" return="true" rolecount= "' . random_int(5, 60) . '" />';
+    } elseif (in_array($cmd, ['AddForbidAccount', 'DelForbidAccount', 'AddForbidAccountTrade', 'DelForbidAccountTrade'], true)) {
+        $key = (str_contains($cmd, 'Trade') ? 'trade' : 'acc') . ($attrs['account'] ?? '');
+        if (str_starts_with($cmd, 'Add')) {
+            $bans[$key] = ['until' => time() + (str_contains($cmd, 'Trade') ? 100000000 : (int) ($attrs['forbidtime'] ?? 0)), 'desc' => '', 'time' => str_contains($cmd, 'Trade') ? 100000000 : (int) ($attrs['forbidtime'] ?? 0), 'at' => time()];
+        } else {
+            unset($bans[$key]);
+        }
+        $reply = '<cmd_command cmd_data="' . $cmd . '" return="true" />';
+    } elseif ($cmd === 'QueryForbidRoles' || $cmd === 'QueryForbidAccounts') {
+        // Same broken quoting as the real server (checked on Test); one page holds everything here.
+        $roles = $cmd === 'QueryForbidRoles';
+        $byId = [];
+        foreach ($bans as $k => $b) {
+            if ($b['until'] <= time() || ($roles ? !preg_match('/^[tl]\d+$/', $k) : !preg_match('/^(acc|trade)/', $k))) {
+                continue;
+            }
+            $byId[preg_replace('/^(trade|acc|t|l)/', '', $k)][] = 'type="" time="' . ($b['time'] ?? 0) . '" create_time="' . ($b['at'] ?? time()) . '" reason="x" real_reason="x';
+        }
+        $rows = '';
+        if ((int) ($attrs['page'] ?? 0) === 0) {
+            foreach ($byId as $id => $list) {
+                $rows .= ($roles ? 'roleid="' : 'accountid="') . $id . 'count="' . count($list) . implode(' | ', $list) . ' | ||';
+            }
+        }
+        $reply = '<cmd_command cmd_data="' . $cmd . '" return="true"' . ($roles ? ' page="' . (int) ($attrs['page'] ?? 0) . '"' : '') . ' total="' . count($byId) . '" desc="' . $rows . '"/>';
+    } elseif (in_array($cmd, ['Bull', 'LoopBull', 'StopLoopBull'], true)) {
+        $ok = $cmd === 'StopLoopBull' || ($cmd === 'Bull' ? isset($attrs['text']) : isset($attrs['text'], $attrs['starttime'], $attrs['endtime'], $attrs['interval']));
+        $reply = $ok ? '<cmd_command cmd_data="' . $cmd . '" return="true" />' : null;
     } elseif ($cmd === 'LineInfo') {
         // Test answers lines 1..5; here 1..3, line 3 closed.
         $line = (int) ($attrs['line'] ?? 0);
@@ -67,7 +95,7 @@ while ($conn = @stream_socket_accept($server, -1)) {
     } elseif ($banKind !== null) {
         $key = $banKind . ($attrs['roleid'] ?? '');
         if (str_starts_with($cmd, 'Add')) {
-            $bans[$key] = ['until' => time() + (int) ($attrs['forbidtime'] ?? 0), 'desc' => $attrs['desc'] ?? ''];
+            $bans[$key] = ['until' => time() + (int) ($attrs['forbidtime'] ?? 0), 'desc' => $attrs['desc'] ?? '', 'time' => (int) ($attrs['forbidtime'] ?? 0), 'at' => time()];
             $reply = '<cmd_command cmd_data="' . $cmd . '" return="true" />';
         } elseif (str_starts_with($cmd, 'Del')) {
             unset($bans[$key]);
@@ -88,6 +116,8 @@ while ($conn = @stream_socket_accept($server, -1)) {
     }
 
     file_put_contents($log, date('H:i:s') . ' ' . json_encode(['xml' => $xml, 'attrs' => $attrs, 'reply' => $reply], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND);
-    fwrite($conn, pack('V', strlen($reply)) . $reply);
+    if ($reply !== null) { // null: like the real server on a malformed command, no answer
+        fwrite($conn, pack('V', strlen($reply)) . $reply);
+    }
     fclose($conn);
 }

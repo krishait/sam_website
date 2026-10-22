@@ -1613,3 +1613,11 @@ body:has(.cookie-bar) .to-top { display: none; }
 .game-vip { display: grid; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .game-vip__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 14px; }
 .game-vip__hint { color: var(--faint); font-size: 12px; }
+/* Admin → Game: announcement form (interval/count only for repeating ones) */
+.announce-mode { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.announce-loop { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.form:has(input[name="mode"][value="once"]:checked) .announce-loop { display: none; }
+.admin-box__sub { margin: 14px 0 4px; font-size: 14px; color: var(--muted); }
+.search--wrap { flex-wrap: wrap; }
+.search--wrap .input--select { min-width: 0; flex: 1 1 140px; }
+.admin .admin-box { min-width: 0; }

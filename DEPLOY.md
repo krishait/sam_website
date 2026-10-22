@@ -204,6 +204,19 @@ The game client no longer sends character data. Two sources keep `characters` cu
 2. **IWEB refresh (cabinet, instant):** `cron/sync_characters.php` and the cabinet's Refresh button ask the game
    (GetAccCharList / GetChar) for one account at a time.
 
+## Admin → Game (bans in the game, announcements)
+
+Admin only. No SQL, no cron. Every write is in the audit log. Checked on the Test server (Himura2):
+- **Ban lists** per server: `QueryForbidRoles` / `QueryForbidAccounts page="0.."`. The game puts the rows in `desc`
+  with broken quoting and without the ban kind; the page shows the character/account with its site user, and for
+  characters asks `GetRoleForbidLogin` / `GetRoleForbidChat` for kind, time left and reason (two calls per row).
+  For accounts a duration of 100000000 is the trade ban.
+- **Account bans** (admin → user → "Account in the game"), on every server with the account's characters:
+  `AddForbidAccount account forbidtime(seconds) desc` / `DelForbidAccount account`; trade: `AddForbidAccountTrade
+  account` / `DelForbidAccountTrade account`. The game ignores any duration for the trade ban: it lasts until lifted.
+- **Announcements**: `Bull text` (once) or `LoopBull text starttime endtime interval` (unix seconds) on one server or
+  all, with a confirmation tick, 10 per admin per 10 minutes. `StopLoopBull` stops all repeating ones of a server.
+
 ## Site language
 
 Order: 1) the visitor's own pick: the language switch sets the `sam3_lang` cookie (1 year) and, when signed in, the
