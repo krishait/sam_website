@@ -275,6 +275,19 @@
             })
             .catch(() => { /* the block simply stays hidden */ });
     }
+
+    // Character page: gold and diamonds (owner and staff), asked after the page is shown.
+    const wallet = document.querySelector('[data-wallet]');
+    if (wallet) {
+        const fail = () => wallet.querySelectorAll('[data-w]').forEach((d) => { d.textContent = '—'; d.title = wallet.dataset.noAnswer; });
+        fetch(wallet.dataset.wallet, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+            .then((r) => r.json())
+            .then((data) => {
+                if (!data.ok || !data.wallet) return fail();
+                wallet.querySelectorAll('[data-w]').forEach((d) => { d.textContent = fmt.format(data.wallet[d.dataset.w] ?? 0).replace(/ /g, ' '); });
+            })
+            .catch(fail);
+    }
     document.querySelectorAll('[data-case-form]').forEach((form) => {
         form.addEventListener('submit', async (event) => {
             if (!dialog || typeof dialog.showModal !== 'function') return; // old browser: normal POST

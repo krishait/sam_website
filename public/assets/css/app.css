@@ -1621,3 +1621,14 @@ body:has(.cookie-bar) .to-top { display: none; }
 .search--wrap { flex-wrap: wrap; }
 .search--wrap .input--select { min-width: 0; flex: 1 1 140px; }
 .admin .admin-box { min-width: 0; }
+/* Character page (/character/{server}/{id}) */
+.char-page { padding: 18px; display: grid; gap: 14px; }
+.char-page__name { margin: 0; font: 700 22px/1.2 var(--font-display); word-break: break-word; }
+.char-wallet { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.char-wallet__title { margin: 0; font-size: 15px; color: var(--muted); }
+.char-link { margin-left: 4px; color: var(--faint); text-decoration: none; }
+.char-link:hover { color: var(--gold-2); }
+.char__name a { color: inherit; } .char__name a:hover { color: var(--gold-2); }
+.game-export { border-top: 1px solid var(--line); padding: 8px 0; }
+.game-export summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.game-export__head { margin: 8px 0 0; padding: 10px; max-height: 260px; overflow: auto; border-radius: 8px; background: #000; font: 12px/1.4 ui-monospace, Consolas, monospace; color: #cfd3e0; white-space: pre; }

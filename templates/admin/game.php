@@ -98,4 +98,19 @@ $kindLabel = ['login' => t('admin.game_ban_login'), 'talk' => t('admin.game_ban_
         <p class="field__hint"><?= e(t('game.announce_hint')) ?></p>
     </section>
     <?php endif; ?>
+
+    <section class="card admin-box">
+        <h2 class="admin-box__title"><?= e(t('game.exports_title')) ?></h2>
+        <?php if (!$exports): ?>
+            <p class="muted"><?= e(t('game.exports_none')) ?></p>
+        <?php endif; ?>
+        <?php foreach ($exports as $x): ?>
+            <details class="game-export">
+                <summary><strong><?= e((string) (\Sam\Core\Config::get('servers.' . $x['cluster']) ?? $x['cluster'])) ?> · <?= e($x['kind']) ?></strong>
+                    <small class="muted"><?= e(date('d.m.Y H:i', $x['at'])) ?> · <?= e(number(intdiv($x['bytes'], 1024))) ?> KB</small></summary>
+                <pre class="game-export__head"><?= e(implode("\n", $x['head'])) ?></pre>
+            </details>
+        <?php endforeach; ?>
+        <p class="field__hint"><?= e(t('game.exports_hint')) ?></p>
+    </section>
 </div>

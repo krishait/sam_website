@@ -118,7 +118,7 @@ final class AdminController
         // The list is asked only when the admin opens it: one IWEB call, plus two per banned character.
         $list = $server > 0 && $request->query('show') === '1' ? \Sam\Admin\GameAdmin::banList($server, $what, $page) : null;
         render('admin/game', ['title' => t('game.admin_title'), 'servers' => $servers, 'server' => $server, 'what' => $what, 'page' => $page,
-            'list' => $list, 'asked' => $request->query('show') === '1']);
+            'list' => $list, 'asked' => $request->query('show') === '1', 'exports' => \Sam\Domain\GameExports::all()]);
     }
 
     public function gameAnnounce(Request $request): void

@@ -17,6 +17,9 @@ BACKUP_GLOB='/export/backup/*'              # SOURCE=backup: folders like /expor
 SITE_URL=https://test.snmo.fun              # site that receives the list (HTTP mode)
 API_SECRET=''                               # the same value as 'api' => ['secret' => ...] in the site's config.php
 SITE_DIR=''                                 # site on THIS host? path to sam_v3: the file is imported directly, no HTTP
+# Extra lists of the db tool, sent as they are for admin > Game (rankings are built once their format is confirmed).
+# Empty = only characters. Allowed: listrolemount listrolerune listrolegem listroleitem listroleequipsoul listroleproperty
+EXTRA=''
 # -------------------------------------------
 
 [ -x "$DB_DIR/db" ] || { echo "$(date '+%F %T') no db tool in $DB_DIR"; exit 1; }
@@ -56,8 +59,37 @@ if ! head -1 roles.csv | grep -q '^roleid,accountid,'; then
 fi
 ROWS=$(($(wc -l < roles.csv) - 1))
 
+# Extra lists from the same copy (each one optional: a failing one is skipped and logged).
+for KIND in $EXTRA; do
+    if nice -n 19 ./db gamesys.conf "$KIND" > "$KIND.txt" 2> "$KIND.err" && [ -s "$KIND.txt" ]; then
+        gzip -9 "$KIND.txt"
+    else
+        echo "$(date '+%F %T') $KIND failed: $(head -c 200 "$KIND.err")"
+        rm -f "$KIND.txt"
+    fi
+done
+send_extra() {
+    for KIND in $EXTRA; do
+        [ -f "$KIND.txt.gz" ] || continue
+        if [ -n "$SITE_DIR" ]; then
+            mkdir -p "$SITE_DIR/storage/data/game_exports"
+            cp "$KIND.txt.gz" "$SITE_DIR/storage/data/game_exports/c$CLUSTER-$KIND.txt.gz"
+            echo "$(date '+%F %T') cluster $CLUSTER: $KIND saved"
+        else
+            local ts sig resp
+            ts=$(date +%s)
+            sig=$( { printf '%s\n' "$ts"; cat "$KIND.txt.gz"; } | openssl dgst -sha256 -hmac "$API_SECRET" | awk '{print $NF}')
+            resp=$(curl -sS --max-time 300 -X POST \
+                -H "X-Timestamp: $ts" -H "X-Signature: $sig" -H 'Content-Type: application/octet-stream' \
+                --data-binary @"$KIND.txt.gz" "$SITE_URL/api/characters/extra?cluster=$CLUSTER&kind=$KIND")
+            echo "$(date '+%F %T') cluster $CLUSTER: $KIND sent -> $resp"
+        fi
+    done
+}
+
 if [ -n "$SITE_DIR" ]; then
     php "$SITE_DIR/bin/import_roles.php" "$CLUSTER" roles.csv
+    send_extra
     exit 0
 fi
 
@@ -69,3 +101,4 @@ RESP=$(curl -sS --max-time 300 -X POST \
     -H "X-Timestamp: $TS" -H "X-Signature: $SIG" -H 'Content-Type: application/octet-stream' \
     --data-binary @roles.csv.gz "$SITE_URL/api/characters/import?cluster=$CLUSTER")
 echo "$(date '+%F %T') cluster $CLUSTER: $ROWS roles sent -> $RESP"
+send_extra

@@ -203,6 +203,17 @@ The game client no longer sends character data. Two sources keep `characters` cu
      (INSERT IGNORE, without Password); import that file to put them back.
 2. **IWEB refresh (cabinet, instant):** `cron/sync_characters.php` and the cabinet's Refresh button ask the game
    (GetAccCharList / GetChar) for one account at a time.
+3. **Extra lists (optional):** set `EXTRA='listrolemount listrolerune listrolegem listroleitem'` (also
+   `listroleequipsoul`, `listroleproperty`) in the script. Each list is made from the same DB copy and sent gzipped
+   to `POST /api/characters/extra?cluster=N&kind=<name>` (same HMAC), or copied to `storage/data/game_exports/` with
+   SITE_DIR. Admin → Game shows the first lines of each. Their format is not known yet (the `db` tool runs only on
+   the game host), so mount/rune/gem/equipment rankings are built after the first real files arrive. `listroleitem`
+   can be big: raise nginx `client_max_body_size` if the upload fails (up to 200 MB unpacked is accepted).
+
+Character page `/character/{server}/{id}` (linked from the rating and the cabinet): level, class, power, faction
+from `characters` for everyone; gold / diamonds / bound diamonds only for the owner and staff, read live with
+`GetChar` (money / cash / bindcash) after the page opens, cached 1 minute in `storage/cache/wallet/`. Equipment is not
+shown: `QueryRoleInfo` (item_info) does not answer on Test with any attributes tried.
 
 ## Admin → Game (bans in the game, announcements)
 

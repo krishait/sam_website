@@ -22,4 +22,15 @@ final class ApiController
             json_response(['ok' => false, 'error' => $e->getMessage()], 422);
         }
     }
+
+    /** POST /api/characters/extra?cluster=N&kind=listrolemount (gzip body, same HMAC as the role import). */
+    public function importExtra(Request $request): void
+    {
+        try {
+            $lines = \Sam\Domain\GameExports::store((int) $request->query('cluster'), $request->query('kind'), SignedRequest::body());
+            json_response(['ok' => true, 'lines' => $lines]);
+        } catch (\RuntimeException $e) {
+            json_response(['ok' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
 }

@@ -52,6 +52,7 @@ $faction = static fn (?string $f): array => match ($f) {
                         <td>
                             <span class="gender" title="<?= (string) $r['Gender'] === '0' ? 'M' : 'F' ?>"><?= (string) $r['Gender'] === '0' ? '&#9794;' : '&#9792;' ?></span>
                             <?= profile_link($owners[(string) $r['AccountID']] ?? 0, (string) $r['HostPlayerName']) ?>
+                            <a class="char-link" href="/character/<?= (int) $r['ServerClusterId'] ?>/<?= e((string) $r['CharacterId']) ?>" title="<?= e(t('charpage.open')) ?>" aria-label="<?= e(t('charpage.open')) ?>">&#9432;</a>
                             <?php if ($lv = $vip[(string) $r['AccountID']] ?? 0): ?>
                                 <span class="vip-level-<?= (int) $lv ?>"><span class="vip-badge vip-badge--inline" title="<?= e(t('vip.title_' . $lv)) ?>">VIP <?= (int) $lv ?></span></span>
                             <?php endif; ?>

@@ -1,0 +1,45 @@
+<?php
+use Sam\Core\Config;
+
+$name = (string) ($c['HostPlayerName'] ?: ($c['CharacterName'] ?: $c['CharacterId']));
+$cluster = (int) $c['ServerClusterId'];
+$prof = (int) ($c['Profession'] ?? 0);
+$classKeys = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'archer', 6 => 'blade'];
+$faction = match ((string) $c['HostPlayerCampFaction']) { 'CAMP_A' => t('rating.camp_a'), 'CAMP_B' => t('rating.camp_b'), default => '—' };
+?>
+<div class="container narrow">
+    <article class="card char-page">
+        <header class="char__head">
+            <?php if (isset($classKeys[$prof])): ?>
+                <img class="char__class" src="<?= e(asset('img/class/icon-' . $prof . '.webp')) ?>" alt="" width="48" height="48">
+            <?php else: ?>
+                <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></span>
+            <?php endif; ?>
+            <div>
+                <h1 class="char-page__name"><?= e($name) ?></h1>
+                <p class="char__server"><?= e($c['ServerName'] ?: (string) (Config::get('servers.' . $cluster) ?? $cluster)) ?><?php if (isset($classKeys[$prof])): ?> · <?= e(t('class.' . $classKeys[$prof])) ?><?php endif; ?></p>
+            </div>
+        </header>
+        <dl class="char__stats">
+            <div><dt><?= e(t('cabinet.level')) ?></dt><dd><?= e((string) ($c['HostPlayerLevel'] ?: ($c['Level'] ?: '—'))) ?></dd></div>
+            <div><dt><?= e(t('cabinet.power')) ?></dt><dd><?= (int) $c['HostPlayerFightPower'] > 0 ? e(number((int) $c['HostPlayerFightPower'])) : '—' ?></dd></div>
+            <div><dt><?= e(t('rating.faction')) ?></dt><dd><?= e($faction) ?></dd></div>
+            <div><dt><?= e(t('rating.flowers')) ?></dt><dd><?= e(number((int) $c['HostPlayerFlowers'])) ?></dd></div>
+        </dl>
+        <?php if ((int) ($c['owner_id'] ?? 0) > 0): ?>
+            <p class="muted"><?= e(t('charpage.owner')) ?>: <a href="/u/<?= (int) $c['owner_id'] ?>" data-profile><?= e(t('charpage.owner_profile')) ?></a></p>
+        <?php endif; ?>
+        <?php if ($wallet): ?>
+            <section class="char-wallet" data-wallet="/character/<?= $cluster ?>/<?= e((string) $c['CharacterId']) ?>/wallet" data-no-answer="<?= e(t('charpage.no_answer')) ?>">
+                <h2 class="char-wallet__title"><?= e(t('charpage.wallet')) ?></h2>
+                <dl class="char__stats">
+                    <div><dt><?= e(t('promo.gold')) ?></dt><dd data-w="gold">…</dd></div>
+                    <div><dt><?= e(t('promo.diamonds')) ?></dt><dd data-w="diamonds">…</dd></div>
+                    <div><dt><?= e(t('promo.bound_diamonds')) ?></dt><dd data-w="bound">…</dd></div>
+                </dl>
+                <p class="field__hint"><?= e(t('charpage.wallet_hint')) ?></p>
+            </section>
+        <?php endif; ?>
+    </article>
+    <p class="sheet-page__back"><a href="/rating">&larr; <?= e(t('rating.title')) ?></a></p>
+</div>
