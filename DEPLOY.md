@@ -203,7 +203,7 @@ The game client no longer sends character data. Two sources keep `characters` cu
      (INSERT IGNORE, without Password); import that file to put them back.
 2. **IWEB refresh (cabinet, instant):** `cron/sync_characters.php` and the cabinet's Refresh button ask the game
    (GetAccCharList / GetChar) for one account at a time.
-3. **Extra lists:** `EXTRA='listrolemount listrolegem listroleitem listrolerune:1'` in the script (the default; an
+3. **Extra lists:** `EXTRA='listrolemount listrolegem listroleitem listroleequipsoul listrolerune:1'` in the script (the default; an
    argument goes after a colon, `listrolerune` needs the minimum level). Each list is made from the same DB copy and
    sent gzipped to `POST /api/characters/extra?cluster=N&kind=<name>` (same HMAC), or copied to
    `storage/data/game_exports/` with SITE_DIR. Admin → Game shows the first lines of each. `listrolemount` and
@@ -212,7 +212,9 @@ The game client no longer sends character data. Two sources keep `characters` cu
    character page and the cabinet cards show equipment (quality dots), mounts and, to the owner, diamonds credited (`listroleitem` cash_add). No gem ranking: on S1-4 Lumina no character has a gem. Mount names and the gear tooltips
    (base stats: required level, damage, HP, defence, accuracy, evasion, power, sockets, set) come from data/game_items.json:
    rebuild it with `php bin/build_game_items.php <data_base.bytes> <data_path.bytes> <client data dir>` when the game data
-   changes (it reads EQUIPMENT_ESSENCE, MOUNT_CONFIG, SUITE_CONFIG; the player's own enhancement is not in any list yet).
+   changes (it reads EQUIPMENT_ESSENCE, MOUNT_CONFIG, SUITE_CONFIG). `listroleequipsoul` adds the soul of each slot (item,
+   stars, level) to the tooltip and the equipment score (quality x10 + soul stars x3 + soul levels). The enhancement
+   level of a player's item is in no db list.
    `listroleitem` bags are not used yet; the file can be big: raise
    nginx `client_max_body_size` if the upload fails (up to 200 MB unpacked is accepted).
 4. **Names:** the role export leaves a name empty when the `db` tool cannot convert it; such a name never replaces a

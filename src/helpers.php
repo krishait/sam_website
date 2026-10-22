@@ -248,7 +248,8 @@ function char_name(array $c): string
 
 /**
  * Tooltip text of a game item (GameItems::find): name, quality and, for equipment, the base stats of its template
- * from data_base.bytes. Enhancement of the player's own copy is not known (the db lists do not have it).
+ * from data_base.bytes, plus the soul in that slot (listroleequipsoul). Enhancement of the player's own copy is not
+ * known: no db list has it.
  */
 function item_tip(array $it): string
 {
@@ -275,6 +276,9 @@ function item_tip(array $it): string
         if (($s['suit_name'] ?? '') !== '') {
             $add('suit', (string) $s['suit_name']);
         }
+    }
+    if (!empty($it['soul'])) {
+        $lines[] = t('gear.soul', ['name' => $it['soul']['name'], 'stars' => $it['soul']['stars'], 'level' => $it['soul']['level']]);
     }
     return implode("\n", $lines);
 }

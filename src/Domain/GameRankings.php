@@ -62,6 +62,26 @@ final class GameRankings
                 $roles[$f[0]]['g'] = $gems;
             }
         }
+        // listroleequipsoul: the same five head columns, then 10 x "equip_id,equipsoul_id,equipsoul_stars,
+        // equipsoul_location,equipsoul_level" in the same slot order as listrolegem. equipsoul_id is an item
+        // (type equip_soul). There is no enhancement level in any list.
+        foreach (self::lines($cluster, 'listroleequipsoul') as $i => $line) {
+            $f = explode(',', $line);
+            if ($i === 0 || count($f) < 55 || !ctype_digit($f[0])) {
+                continue;
+            }
+            $slots = [];
+            for ($slot = 0; $slot < 10; $slot++) {
+                $base = 5 + $slot * 5;
+                if ((int) $f[$base] > 0) {
+                    $slots[] = [(int) $f[$base], (int) $f[$base + 1], (int) $f[$base + 2], (int) $f[$base + 4]];
+                }
+            }
+            if ($slots !== []) {
+                $roles[$f[0]]['s'] = $slots;
+                $roles[$f[0]]['e'] ??= array_column($slots, 0);
+            }
+        }
         // listroleitem: "roleid,accountid,lastlogin_time,prof,level,cash_add,cash,bind_cash,money,fight_value" then the
         // bags after ':'. cash_add = diamonds ever credited to the role (top-ups); shown to the owner and staff only.
         foreach (self::lines($cluster, 'listroleitem') as $i => $line) {
@@ -97,7 +117,7 @@ final class GameRankings
             if ($board === 'mounts' && isset($r['m'])) {
                 $rows[] = ['id' => (string) $id, 'score' => (int) $r['m'][2], 'tie' => (int) $r['m'][0]];
             } elseif ($board === 'equip' && !empty($r['e'])) {
-                $rows[] = ['id' => (string) $id, 'score' => self::equipScore($r['e']), 'tie' => count($r['e'])];
+                $rows[] = ['id' => (string) $id, 'score' => self::equipScore($r), 'tie' => count($r['e'])];
             }
         }
         usort($rows, static fn ($a, $b) => [$b['score'], $b['tie']] <=> [$a['score'], $a['tie']]);
@@ -112,7 +132,7 @@ final class GameRankings
         return [
             'mounts' => isset($r['m']) ? ['count' => $r['m'][0], 'best' => $r['m'][1], 'total' => $r['m'][2], 'attrs' => $r['m'][3],
                 'best_name' => GameItems::mountName((int) ($r['m'][4] ?? 0))] : null,
-            'equip' => $items($r['e'] ?? []),
+            'equip' => self::withSouls($items($r['e'] ?? []), $r['s'] ?? []),
             'gems' => $items($r['g'] ?? []),
             'charged' => (int) ($r['c'] ?? 0),
         ];
@@ -124,10 +144,26 @@ final class GameRankings
         return (int) (self::load($cluster)['at'] ?? 0);
     }
 
-    private static function equipScore(array $ids): int
+    /** Equipment score: item quality x 10 + soul stars x 3 + soul levels, over the equipped items. */
+    private static function equipScore(array $r): int
     {
         $all = GameItems::all();
-        return array_sum(array_map(static fn ($id) => (int) ($all[$id]['q'] ?? 0), $ids));
+        $score = array_sum(array_map(static fn ($id) => 10 * (int) ($all[$id]['q'] ?? 0), $r['e'] ?? []));
+        foreach ($r['s'] ?? [] as [, $soul, $stars, $level]) {
+            $score += $soul > 0 ? 3 * $stars + $level : 0;
+        }
+        return $score;
+    }
+
+    /** Puts each slot's soul (name, stars, level) on the equipped item it belongs to. */
+    private static function withSouls(array $items, array $slots): array
+    {
+        foreach ($items as $i => $it) {
+            [$equipId, $soul, $stars, $level] = $slots[$i] ?? [0, 0, 0, 0];
+            $items[$i]['soul'] = $soul > 0 && $equipId === (int) $it['id']
+                ? ['name' => (GameItems::find($soul)['name'] ?? '#' . $soul), 'stars' => $stars, 'level' => $level] : null;
+        }
+        return $items;
     }
 
     /** @var array<int, array> */

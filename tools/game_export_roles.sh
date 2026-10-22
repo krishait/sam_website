@@ -20,7 +20,7 @@ SITE_DIR=''                                 # site on THIS host? path to sam_v3:
 # Extra lists of the db tool, sent as they are for admin > Game (rankings are built once their format is confirmed).
 # Empty = only characters. Allowed: listrolemount listrolerune listrolegem listroleitem listroleequipsoul listroleproperty.
 # An argument goes after a colon: listrolerune needs the minimum level (listrolerune:1).
-EXTRA='listrolemount listrolegem listroleitem listrolerune:1'
+EXTRA='listrolemount listrolegem listroleitem listroleequipsoul listrolerune:1'
 # -------------------------------------------
 
 [ -x "$DB_DIR/db" ] || { echo "$(date '+%F %T') no db tool in $DB_DIR"; exit 1; }
