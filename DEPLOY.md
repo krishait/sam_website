@@ -199,11 +199,11 @@ The game client no longer sends character data. Two sources keep `characters` cu
 
 ## Site language
 
-`app.default_lang` in config.php (`'uk'`, `'en'` or `'ru'`, must be in `app.langs`) is the language of every visitor who
-has not picked one. A pick is remembered: the language switch sets the `sam3_lang` cookie (1 year) and, when signed in,
-the account's `user.lang`, which is applied at login. The browser's language is ignored unless
-`'lang_from_browser' => true` is added to `app`. To see the new default yourself, clear the site's cookies (or use a
-private window) and stay signed out.
+Order: 1) the visitor's own pick: the language switch sets the `sam3_lang` cookie (1 year) and, when signed in, the
+account's `user.lang`, applied at login; 2) the browser's language (Accept-Language) if it is one of `app.langs`;
+3) `app.default_lang` in config.php (`'uk'`, `'en'` or `'ru'`) for browsers in other languages.
+`'lang_from_browser' => false` in `app` skips step 2 (absent = on). To check the default, clear the site's cookies
+(or use a private window), stay signed out and set the browser to a language the site does not have.
 
 ## Shop items per page
 

@@ -11,12 +11,12 @@ final class Lang
 
     public static function boot(Request $request): void
     {
-        // The visitor's own choice (language switch, saved on the account) wins; otherwise app.default_lang.
-        // The browser's language is used only with app.lang_from_browser = true.
+        // The visitor's own choice (language switch, saved on the account) wins; app.default_lang is the last resort.
+        // Before that the browser's language (Accept-Language), unless app.lang_from_browser = false.
         $supported = Config::get('app.langs', ['uk', 'en']);
         $locale = $_SESSION['lang'] ?? ($_COOKIE['sam3_lang'] ?? null);
         if (!in_array($locale, $supported, true)) {
-            $locale = (Config::get('app.lang_from_browser', false) ? self::fromHeader($request->header('Accept-Language'), $supported) : null)
+            $locale = (Config::get('app.lang_from_browser', true) ? self::fromHeader($request->header('Accept-Language'), $supported) : null)
                 ?? Config::get('app.default_lang', 'uk');
         }
         if (!in_array($locale, $supported, true)) {
