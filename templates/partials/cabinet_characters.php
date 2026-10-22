@@ -52,6 +52,21 @@ $syncServers = CharacterSync::servers();
                 <?php if (!empty($c['GameWorldInstInfoName'])): ?>
                     <p class="char__where"><?= e(t('cabinet.location')) ?>: <?= e($c['GameWorldInstInfoName']) ?></p>
                 <?php endif; ?>
+                <?php $gear = \Sam\Domain\GameRankings::forRole($cluster, (string) $c['CharacterId']); ?>
+                <?php if ($gear['equip']): ?>
+                    <p class="char__gear" title="<?= e(implode(', ', array_column($gear['equip'], 'name'))) ?>">
+                        <span class="char__gear-label"><?= e(t('charpage.equip')) ?></span>
+                        <?php foreach ($gear['equip'] as $it): ?><span class="gear-dot rarity--<?= e($it['rarity']) ?>" aria-hidden="true"></span><?php endforeach; ?>
+                    </p>
+                <?php endif; ?>
+                <?php if ($gear['mounts'] || $gear['charged'] > 0): ?>
+                    <p class="char__where">
+                        <?php if ($gear['mounts']): ?><?= e(t('chars.mounts', ['n' => $gear['mounts']['count'], 'best' => $gear['mounts']['best']])) ?><?php endif; ?>
+                        <?php if ($gear['mounts'] && $gear['charged'] > 0): ?> · <?php endif; ?>
+                        <?php if ($gear['charged'] > 0): ?><?= e(t('chars.charged', ['n' => number($gear['charged'])])) ?><?php endif; ?>
+                    </p>
+                <?php endif; ?>
+                <a class="char__more" href="/character/<?= $cluster ?>/<?= e((string) $c['CharacterId']) ?>"><?= e(t('chars.more')) ?> &rarr;</a>
             </article>
         <?php endforeach; ?>
     </div>

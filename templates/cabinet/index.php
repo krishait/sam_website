@@ -70,14 +70,6 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
             <?php else: ?>
                 <span class="profile__vip-next"><?= e(t('cabinet.vip_max')) ?></span>
             <?php endif; ?>
-            <?php if ($characters): ?>
-                <div class="game-vip" data-game-vip hidden
-                     data-row="<?= e(t('gamevip.row')) ?>" data-no-answer="<?= e(t('gamevip.no_answer')) ?>">
-                    <span class="profile__vip-label"><?= e(t('gamevip.title')) ?></span>
-                    <ul class="game-vip__list" data-game-vip-list></ul>
-                    <small class="game-vip__hint"><?= e(t('gamevip.hint')) ?></small>
-                </div>
-            <?php endif; ?>
         </div>
     </section>
 

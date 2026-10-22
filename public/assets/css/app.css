@@ -1609,10 +1609,6 @@ body:has(.cookie-bar) .to-top { display: none; }
 .status-lines li.is-closed { opacity: .6; }
 .status-lines li.is-closed strong { color: var(--danger); font-weight: 600; }
 .online__link { color: var(--gold-2); white-space: nowrap; }
-/* In-game VIP (cabinet, loaded from /cabinet/game-vip) */
-.game-vip { display: grid; gap: 4px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
-.game-vip__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 14px; }
-.game-vip__hint { color: var(--faint); font-size: 12px; }
 /* Admin → Game: announcement form (interval/count only for repeating ones) */
 .announce-mode { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .announce-loop { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
@@ -1639,3 +1635,8 @@ body:has(.cookie-bar) .to-top { display: none; }
 .char-equip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .char-equip li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--r, var(--text)); }
 .char-equip .equip-icon { flex: none; }
+/* Cabinet character cards: equipped items as quality dots, mounts, link to the character page */
+.char__gear { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; font-size: 12px; color: var(--muted); }
+.char__gear-label { margin-right: 4px; }
+.gear-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--r, var(--line-2)); box-shadow: 0 0 6px color-mix(in srgb, var(--r, transparent) 60%, transparent); }
+.char__more { font-size: 13px; justify-self: start; }

@@ -16,6 +16,8 @@ use Sam\Repo\GameItems;
  * listrolegem - "roleid,accountid,serverid,create_time,last_login_time" then 10 x "equip_id,gem_id1..gem_id4": the
  *   equipped items (item ids, see GameItems) and their gems. Roles without data come out as a short row glued to
  *   "role(N) no bag data"; those are skipped. On Lumina no character has a gem, so there is no gem ranking.
+ * listroleitem - see rebuild(): only cash_add (diamonds credited to the role) is used. The game's own VIP level is in
+ *   none of the lists, and IWEB QueryChargeAndVipLevel answers "no record" for every account, so it is not shown.
  */
 final class GameRankings
 {
@@ -59,6 +61,17 @@ final class GameRankings
                 $roles[$f[0]]['g'] = $gems;
             }
         }
+        // listroleitem: "roleid,accountid,lastlogin_time,prof,level,cash_add,cash,bind_cash,money,fight_value" then the
+        // bags after ':'. cash_add = diamonds ever credited to the role (top-ups); shown to the owner and staff only.
+        foreach (self::lines($cluster, 'listroleitem') as $i => $line) {
+            $f = explode(',', $line, 11);
+            if ($i === 0 || count($f) < 10 || !ctype_digit($f[0])) {
+                continue;
+            }
+            if ((int) $f[5] > 0) {
+                $roles[$f[0]]['c'] = (int) $f[5];
+            }
+        }
         $file = self::file($cluster);
         if (!is_dir(dirname($file))) {
             @mkdir(dirname($file), 0775, true);
@@ -90,7 +103,7 @@ final class GameRankings
         return array_map(static fn ($r) => ['id' => $r['id'], 'score' => $r['score']] + self::forRole($cluster, $r['id']), array_slice($rows, 0, $limit));
     }
 
-    /** @return array{mounts: ?array{count: int, best: int, total: int, attrs: int}, equip: list<array>, gems: list<array>} */
+    /** @return array{mounts: ?array{count: int, best: int, total: int, attrs: int}, equip: list<array>, gems: list<array>, charged: int} charged: private */
     public static function forRole(int $cluster, string $roleId): array
     {
         $r = self::load($cluster)['roles'][$roleId] ?? [];
@@ -99,6 +112,7 @@ final class GameRankings
             'mounts' => isset($r['m']) ? ['count' => $r['m'][0], 'best' => $r['m'][1], 'total' => $r['m'][2], 'attrs' => $r['m'][3]] : null,
             'equip' => $items($r['e'] ?? []),
             'gems' => $items($r['g'] ?? []),
+            'charged' => (int) ($r['c'] ?? 0),
         ];
     }
 

@@ -51,13 +51,6 @@ final class CabinetController
         ]);
     }
 
-    /** GET (JSON) - the game's own VIP per server, loaded by the cabinet after the page (see GameVip). */
-    public function gameVip(Request $request): void
-    {
-        $user = Auth::user();
-        json_response(['ok' => true, 'servers' => \Sam\Domain\GameVip::forAccount((string) $user['userId'], CharacterRepo::forAccount((string) $user['userId']))]);
-    }
-
     // ---------- characters (refreshed from the game servers, read-only) ----------
 
     /** POST, auto=1 from the page itself (at most every 10 min) or the Refresh button (at most once a minute). */

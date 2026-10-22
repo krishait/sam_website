@@ -50,6 +50,7 @@ $faction = match ((string) $c['HostPlayerCampFaction']) { 'CAMP_A' => t('rating.
                     <div><dt><?= e(t('promo.gold')) ?></dt><dd data-w="gold">…</dd></div>
                     <div><dt><?= e(t('promo.diamonds')) ?></dt><dd data-w="diamonds">…</dd></div>
                     <div><dt><?= e(t('promo.bound_diamonds')) ?></dt><dd data-w="bound">…</dd></div>
+                    <?php if ($gear['charged'] > 0): ?><div><dt><?= e(t('chars.charged_short')) ?></dt><dd><?= e(number($gear['charged'])) ?></dd></div><?php endif; ?>
                 </dl>
                 <p class="field__hint"><?= e(t('charpage.wallet_hint')) ?></p>
             </section>

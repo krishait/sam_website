@@ -33,7 +33,7 @@ final class GameExports
             @unlink($tmp);
             throw new RuntimeException('cannot write ' . $file);
         }
-        if (in_array($kind, ['listrolemount', 'listrolegem'], true)) {
+        if (in_array($kind, ['listrolemount', 'listrolegem', 'listroleitem'], true)) {
             GameRankings::rebuild($cluster);
         }
         return substr_count($text, "\n");

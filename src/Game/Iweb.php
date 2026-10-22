@@ -169,25 +169,6 @@ final class Iweb
     }
 
     /**
-     * In-game charge total and VIP level of an account (QueryChargeAndVipLevel accid, read-only). Only payments made
-     * through the game's own billing count; "no record" (未找到相关记录, the usual answer on Test) means none.
-     * @return array{charge: int, vip: int}|null null = server not reachable
-     */
-    public static function chargeAndVip(int $clusterId, string $accountId): ?array
-    {
-        if (!preg_match('/^[0-9a-z]{1,40}$/i', $accountId)) {
-            throw new \InvalidArgumentException('Bad account id');
-        }
-        $r = self::send($clusterId, self::command('QueryChargeAndVipLevel', ['accid' => $accountId]));
-        if ($r['status'] === self::OK) {
-            preg_match('/charge_amount\s*=\s*"(\d+)"/', $r['raw'], $c);
-            preg_match('/vip_level\s*=\s*"(\d+)"/', $r['raw'], $v);
-            return ['charge' => (int) ($c[1] ?? 0), 'vip' => (int) ($v[1] ?? 0)];
-        }
-        return $r['status'] === self::REJECTED ? ['charge' => 0, 'vip' => 0] : null;
-    }
-
-    /**
      * Account bans (checked on Test with Himura2's account): login = AddForbidAccount account forbidtime (seconds) desc,
      * trade = AddForbidAccountTrade account, which ignores any duration and lasts until DelForbidAccountTrade.
      * @return array{status: string, raw: string}

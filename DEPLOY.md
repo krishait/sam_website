@@ -113,10 +113,10 @@ who did not open the site cabinet are missing from the number, and it lags up to
 
 The same cron also asks each answering server for its lines (IWEB `LineInfo line="1"`, `"2"`, ... until "invalid line";
 reply `rolecount` + `forbid` 是/否 = closed/open) for the public page `/status` (linked from the home page). The page
-only reads `online.json`. In-game VIP in the cabinet (`QueryChargeAndVipLevel accid`, read-only) is loaded by the page
-from `/cabinet/game-vip` after it opens and cached per account and server in `storage/cache/gamevip/` for 5 minutes
-(2 minutes when the server did not answer). It counts only payments made through the game's own billing, so for most
-players it is "VIP 0" (Test answers "no record" for every account).
+only reads `online.json`. The game's own VIP level is not shown: `QueryChargeAndVipLevel` answers "no record" for
+every account on both servers and none of the `db` lists has it. Instead the cabinet cards and the character page
+show the owner "diamonds credited" (`cash_add` from `listroleitem`). `storage/cache/gamevip/` from an earlier version
+can be deleted.
 
 Remove the old public `sam/cron_apply_bonus.php` from the web root (anyone can trigger it today) and run it
 from cron with `php` if the daily bonus coins are still wanted.
@@ -209,7 +209,7 @@ The game client no longer sends character data. Two sources keep `characters` cu
    `storage/data/game_exports/` with SITE_DIR. Admin → Game shows the first lines of each. `listrolemount` and
    `listrolegem` (equipped items + gems) are boiled down into `storage/data/game_rankings/c<N>.json` on arrival
    (formats in `src/Domain/GameRankings.php`); the rating gets "Mounts" and "Equipment" tabs for that server and the
-   character page shows its equipment and mounts. No gem ranking: on S1-4 Lumina no character has a gem. Mounts have
+   character page and the cabinet cards show equipment (quality dots), mounts and, to the owner, diamonds credited (`listroleitem` cash_add). No gem ranking: on S1-4 Lumina no character has a gem. Mounts have
    no names (their templates are not items). `listroleitem` (bags) is kept but not used yet; it can be big: raise
    nginx `client_max_body_size` if the upload fails (up to 200 MB unpacked is accepted).
 4. **Names:** the role export leaves a name empty when the `db` tool cannot convert it; such a name never replaces a
