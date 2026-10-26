@@ -76,9 +76,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
                             <?php if ($price < (int) $it['price']): ?><span class="item__sale">&minus;<?= ShopRepo::discountFor($it, $discount) ?>%</span><?php endif; ?>
                         <?php endif; ?>
                     </span>
-                    <?php if ($left !== null): ?>
-                        <span class="item__limit"><?= $left === 0 ? e(t('shop.sold_out_today')) : e(t('shop.left_today', ['n' => $left])) ?></span>
-                    <?php endif; ?>
+                    <?php /* The daily limit is shown in the item window only; a sold-out tile is just dimmed (is-sold-out). */ ?>
                 </a>
             <?php endforeach; ?>
         </div>
