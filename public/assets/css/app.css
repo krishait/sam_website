@@ -417,6 +417,14 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .item__pack, .item__qty { position: absolute; top: 6px; right: 6px; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: var(--gold-2); }
 .item__name { font-size: 13px; font-weight: 600; line-height: 1.25; min-height: 2.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
 .item__price { font-weight: 700; color: var(--gold-2); font-variant-numeric: tabular-nums; }
+/* One line: the actual price, coin and badge never shrink; the old price gets smaller first, then short (app.js fits it). */
+.item { grid-template-columns: minmax(0, 1fr); } /* the column never grows past the card, so the price can be measured against it */
+.item .item__price { min-width: 0; display: flex; justify-content: center; align-items: center; gap: 3px; max-width: 100%; white-space: nowrap; }
+.item .item__price > * { flex: none; }
+.item .item__old { margin-right: 1px; font-size: .78em; }
+.item .item__old.is-small { font-size: .68em; }
+/* the −N% badge sits on the icon corner, so the price line only holds the prices */
+.item .item__price .item__sale { position: absolute; top: 58px; left: calc(50% + 14px); margin: 0; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
 .item__price s, .product s { color: var(--faint); font-weight: 400; font-size: .85em; margin-right: 4px; }
 .item__limit { font-size: 11px; color: var(--warn); }
 .item__sale { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; background: #c0392b; vertical-align: 1px; }

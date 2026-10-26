@@ -97,6 +97,18 @@ function number(int|float|null $n): string
     return number_format((float) ($n ?? 0), 0, ',', ' ');
 }
 
+/** Short number for tight places: 950, 1,2k, 15k, 1,2M (decimal mark and suffixes from the language). */
+function number_short(int $n): string
+{
+    $dec = t('num.decimal');
+    $fmt = static fn (float $v, string $suffix): string => ($v < 10 ? str_replace('.', $dec, rtrim(rtrim(number_format($v, 1, '.', ''), '0'), '.')) : (string) (int) floor($v)) . $suffix;
+    return match (true) {
+        $n >= 1_000_000 => $fmt($n / 1_000_000, t('num.m')),
+        $n >= 1_000 => $fmt($n / 1_000, t('num.k')),
+        default => (string) $n,
+    };
+}
+
 /** "just now", "5 min ago", "3 h ago", "2 d ago", then the date (short units: no plural forms needed in uk/ru). */
 function ago(int $seconds): string
 {

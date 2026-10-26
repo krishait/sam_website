@@ -224,6 +224,24 @@
         btn.addEventListener('click', () => btn.closest('.alert')?.remove());
     });
 
+    // Shop cards: price on one line. When it does not fit, the struck-out old price gets smaller, then short (1,2к),
+    // then goes (the −N% badge still says it); the actual price is never touched. The full old price stays in its title.
+    const fitPrices = () => document.querySelectorAll('.item__price .item__old').forEach((old) => {
+        const box = old.parentElement;
+        old.hidden = false;
+        old.classList.remove('is-small');
+        old.textContent = old.title;
+        const over = () => box.scrollWidth > box.clientWidth + 1;
+        if (over()) old.classList.add('is-small');
+        if (over()) old.textContent = old.dataset.short;
+        if (over()) old.hidden = true;
+    });
+    if (document.querySelector('.item__old')) {
+        fitPrices();
+        let fitTimer;
+        window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitPrices, 150); });
+    }
+
     // ---------- Notifications: pop-up toasts with a short sound, the bell with the history, polling for new ones ----------
     const toastBox = document.querySelector('[data-toasts]');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1238,4 +1238,7 @@ return [
     'notif.ev_delivery_back' => 'Checked: ":item" did not arrive in the game and are back in your inventory.',
     'notif.ev_promo_ok' => 'Checked: the gift of code :code arrived.',
     'notif.ev_promo_back' => 'Checked: the gift of code :code did not arrive, the code can be used again.',
+    'num.decimal' => '.',
+    'num.k' => 'k',
+    'num.m' => 'M',
 ];
