@@ -402,5 +402,8 @@ items twice):
 - promo code: the use stays counted and the activation is marked (`gift_logs.ip` starts with `uncertain `).
 - Admin → **Відправки** lists both at once (player, character + server, items, time, origin); each is decided once —
   "delivered" or "return" (items back at their original price and currency / the promo use given back), audited.
-- admin "send to character" stops and says the game did not answer (check before retrying); mass mail logs it as
-  `no_response` (its "retry failed" resends it, so check those players first).
+- admin "send to character" stops and says the game did not answer (check before retrying).
+- mass mail: such a letter stays `no_response` and "Retry failed" skips that player; the mass mail page lists these letters
+  (job, character + server, time) with "Delivered" (counts as sent: a retry continues with the next letter) or "Send again"
+  (counts as failed: the next "Retry failed" sends it). Once per letter, audited; `mass_mail_log.response_data` keeps the
+  decision ("confirmed by admin: …" / "resend by admin: …").

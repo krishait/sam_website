@@ -1219,4 +1219,7 @@ return [
     'admin.delivery_promos' => 'Promo codes without an answer from the game',
     'admin.promo_give_back' => 'Did not arrive: give the code back',
     'admin.status_no_answer' => 'the game did not answer — check in the game whether the letter arrived before retrying',
+    'mass.uncertain_title' => 'Letters without an answer from the game',
+    'mass.uncertain_hint' => 'The game did not answer these letters, so it is not known whether they arrived. "Retry failed" does not send them: check in the game and pick "Delivered" (the retry continues with the next letter) or "Send again" (the letter goes out with the next "Retry failed"). Each one is decided once; everything goes to the audit log.',
+    'mass.resend' => 'Send again',
 ];

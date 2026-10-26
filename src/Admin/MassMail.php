@@ -108,7 +108,8 @@ final class MassMail
         foreach ($jobs as &$j) {
             $j['payload_data'] = json_decode((string) $j['payload'], true) ?: [];
             $j['ok'] = (int) $db->value("SELECT COUNT(*) FROM mass_mail_log WHERE job_id = ? AND status = 'success'", [(int) $j['id']]);
-            $j['failed'] = (int) $db->value("SELECT COUNT(DISTINCT player_id) FROM mass_mail_log WHERE job_id = ? AND status <> 'success'", [(int) $j['id']]);
+            $j['failed'] = count(self::retryStarts($j));
+            $j['uncertain'] = (int) $db->value("SELECT COUNT(*) FROM mass_mail_log WHERE job_id = ? AND status = 'no_response'", [(int) $j['id']]);
         }
         return $jobs;
     }
@@ -129,6 +130,69 @@ final class MassMail
         Audit::log('mass_mail_' . $action, null, ['job' => $jobId]);
     }
 
+    /**
+     * Players a retry would send to, with the index of the first letter each still needs.
+     * Letters go out in order and stop at the first failure, so the number of successful letters of a player = the
+     * index of the first letter they still need: the retry sends exactly the missing letters (no gold twice).
+     * A letter the game did not answer (no_response) may have arrived: that player waits for the admin
+     * (resolveUncertain: "delivered" counts it as success, "send again" as failed). A player is retried when a letter
+     * failed, or when letters are still missing after one the admin confirmed.
+     * @return array<string, int> player id => first letter to send
+     */
+    private static function retryStarts(array $job): array
+    {
+        $payload = is_array($job['payload_data'] ?? null) ? $job['payload_data'] : (json_decode((string) $job['payload'], true) ?: []);
+        $letters = max(1, count((array) ($payload['items'] ?? [])));
+        $out = [];
+        foreach (self::db()->all(
+            "SELECT player_id, SUM(status = 'success') AS ok, SUM(status = 'failed') AS bad, SUM(status = 'no_response') AS unsure
+               FROM mass_mail_log WHERE job_id = ? GROUP BY player_id",
+            [(int) $job['id']]
+        ) as $r) {
+            $pid = (string) $r['player_id'];
+            $done = (int) $r['ok'] + (int) ($payload['start_at'][$pid] ?? 0);
+            if ((int) $r['unsure'] === 0 && ((int) $r['bad'] > 0 || $done < $letters)) {
+                $out[$pid] = $done;
+            }
+        }
+        return $out;
+    }
+
+    /** Letters the game did not answer, for the admin to decide. @return list<array<string, mixed>> */
+    public static function uncertain(int $limit = 200): array
+    {
+        $rows = self::db()->all(
+            "SELECT l.id, l.job_id, l.player_id, l.response_data, l.timestamp, j.server_id, j.payload
+               FROM mass_mail_log l JOIN mass_mail_jobs j ON j.id = l.job_id
+              WHERE l.status = 'no_response' ORDER BY l.id DESC LIMIT " . (int) $limit
+        );
+        foreach ($rows as &$r) {
+            $r['title'] = (string) ((json_decode((string) $r['payload'], true) ?: [])['title'] ?? '');
+            unset($r['payload']);
+            $r['name'] = (string) (Db::get()->value(
+                'SELECT HostPlayerName FROM characters WHERE CharacterId = ? AND ServerClusterId = ?',
+                [(string) $r['player_id'], (string) $r['server_id']]
+            ) ?? '');
+        }
+        return $rows;
+    }
+
+    /**
+     * 'delivered': the letter counts as sent (a retry continues with the next letter). 'resend': it counts as failed,
+     * so "retry failed" sends it again. Once per letter (only no_response rows), audited.
+     */
+    public static function resolveUncertain(int $logId, string $decision): void
+    {
+        $n = self::db()->exec(
+            "UPDATE mass_mail_log SET status = ?, response_data = LEFT(CONCAT(?, COALESCE(response_data, '')), 255) WHERE id = ? AND status = 'no_response'",
+            $decision === 'delivered' ? ['success', 'confirmed by admin: ', $logId] : ['failed', 'resend by admin: ', $logId]
+        );
+        if ($n !== 1) {
+            throw new AccountException('admin_not_pending');
+        }
+        Audit::log('mass_mail_uncertain_' . $decision, null, ['log' => $logId]);
+    }
+
     /** New job for the players of $jobId whose mail failed. */
     public static function retryFailed(int $jobId): int
     {
@@ -137,22 +201,11 @@ final class MassMail
         if ($job === null || !in_array($job['status'], ['completed', 'failed'], true)) {
             throw new AccountException('mass_not_finished');
         }
-        // Letters go out in order and stop at the first failure, so the number of successful
-        // letters of a player = the index of the first letter they still need. The retry
-        // sends exactly the missing letters (no duplicated gold for players who got letter 1).
-        $rows = $db->all(
-            "SELECT player_id, SUM(status = 'success') AS ok FROM mass_mail_log WHERE job_id = ?
-              GROUP BY player_id HAVING SUM(status <> 'success') > 0",
-            [$jobId]
-        );
-        if (!$rows) {
+        $startAt = self::retryStarts($job);
+        if (!$startAt) {
             throw new AccountException('mass_nobody');
         }
         $payload = json_decode((string) $job['payload'], true) ?: [];
-        $startAt = [];
-        foreach ($rows as $r) {
-            $startAt[(string) $r['player_id']] = (int) $r['ok'] + (int) ($payload['start_at'][(string) $r['player_id']] ?? 0);
-        }
         unset($payload['cursor'], $payload['players']);
         $payload['start_at'] = $startAt;
         return self::create((int) $job['server_id'], $payload, '', array_keys($startAt));

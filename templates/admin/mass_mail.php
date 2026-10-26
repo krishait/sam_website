@@ -82,7 +82,7 @@ $statusBadge = ['pending' => 'badge', 'in_progress' => 'badge badge--premium', '
                             <td><?= e($j['payload_data']['title'] ?? '—') ?><?= isset($j['payload_data']['players']) ? ' <span class="tag">' . e(t('mass.retry_tag')) . '</span>' : '' ?></td>
                             <td class="nowrap">
                                 <progress class="progress progress--inline" value="<?= $pct ?>" max="100"></progress>
-                                <?= (int) $j['processed_players'] ?>/<?= (int) $j['total_players'] ?> · ✔<?= (int) $j['ok'] ?> · ✖<?= (int) $j['failed'] ?>
+                                <?= (int) $j['processed_players'] ?>/<?= (int) $j['total_players'] ?> · ✔<?= (int) $j['ok'] ?> · ✖<?= (int) $j['failed'] ?><?= (int) $j['uncertain'] > 0 ? ' · <span title="' . e(t('mass.uncertain_hint')) . '">?' . (int) $j['uncertain'] . '</span>' : '' ?>
                             </td>
                             <td><span class="<?= $statusBadge[$j['status']] ?? 'badge' ?>"><?= e(t('mass.st_' . $j['status'])) ?><?= $active && $j['control_status'] !== 'running' ? ' (' . e(t('mass.ctl_' . $j['control_status'])) . ')' : '' ?></span></td>
                             <td class="nowrap">
@@ -100,6 +100,32 @@ $statusBadge = ['pending' => 'badge', 'in_progress' => 'badge badge--premium', '
                 </table>
             </div>
             <p class="field__hint"><?= e(t('mass.worker_hint')) ?></p>
+        <?php endif; ?>
+        <?php if ($uncertain): ?>
+            <h3 class="section__title" id="uncertain"><?= e(t('mass.uncertain_title')) ?></h3>
+            <p class="field__hint"><?= e(t('mass.uncertain_hint')) ?></p>
+            <div class="card table-card">
+                <table class="table table--compact">
+                    <thead><tr><th>#</th><th><?= e(t('topup.h_date')) ?></th><th><?= e(t('inventory.character')) ?></th><th><?= e(t('promo.mail_title')) ?></th><th></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($uncertain as $u): ?>
+                        <tr>
+                            <td><?= (int) $u['job_id'] ?></td>
+                            <td class="nowrap"><?= e(date('d.m H:i', strtotime((string) $u['timestamp']))) ?></td>
+                            <td><?= e($u['name'] !== '' ? $u['name'] : '#' . $u['player_id']) ?> <code><?= (int) $u['player_id'] ?></code> · <?= e(Config::get('servers.' . $u['server_id'], '#' . $u['server_id'])) ?></td>
+                            <td><?= e($u['title']) ?></td>
+                            <td class="nowrap">
+                                <form method="post" action="/admin/mass-mail/control" class="inline-form" data-confirm="<?= e(t('admin.sure')) ?>">
+                                    <?= csrf_field() ?><input type="hidden" name="log" value="<?= (int) $u['id'] ?>">
+                                    <button class="btn btn--ghost btn--sm" name="op" value="delivered"><?= e(t('admin.mark_delivered')) ?></button>
+                                    <button class="btn btn--primary btn--sm" name="op" value="resend"><?= e(t('mass.resend')) ?></button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
         <?php endif; ?>
     </section>
 </div>

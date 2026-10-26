@@ -69,7 +69,7 @@ final class AdminMailController
 
     public function massMail(Request $request): void
     {
-        render('admin/mass_mail', ['title' => t('mass.title'), 'jobs' => MassMail::jobs()]);
+        render('admin/mass_mail', ['title' => t('mass.title'), 'jobs' => MassMail::jobs(), 'uncertain' => MassMail::uncertain()]);
     }
 
     /** Step 1: validate and show how many characters will get it; step 2 (confirm field) creates the job. */
@@ -97,7 +97,10 @@ final class AdminMailController
     {
         try {
             $op = $request->input('op');
-            if ($op === 'retry') {
+            if ($op === 'delivered' || $op === 'resend') {
+                MassMail::resolveUncertain((int) $request->input('log'), $op);
+                Session::flash('success', t('admin.done'));
+            } elseif ($op === 'retry') {
                 $id = MassMail::retryFailed((int) $request->input('job'));
                 Session::flash('success', t('mass.created', ['id' => $id]));
             } else {
