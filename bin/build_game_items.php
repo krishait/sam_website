@@ -4,6 +4,8 @@ declare(strict_types=1);
 /*
  * Builds the list of every item that exists in the game from the client/server data files.
  *
+ *   php bin/build_game_items.php                      (client data folder of the Unity project next to the server folder)
+ *   php bin/build_game_items.php <client data dir>     (Assets/bundleresources/data: all three inputs are there)
  *   php bin/build_game_items.php <data_base.bytes> <data_path.bytes> <names dir> [--items-txt=<file>]
  *
  *   data_base.bytes   client Assets/bundleresources/data/ or server data/config/ (same file)
@@ -51,12 +53,22 @@ foreach (array_slice($argv, 1) as $a) {
         $opts[$m[1]] = $m[2];
     }
 }
+$root = dirname(__DIR__);
+// One argument = the client data folder (Assets/bundleresources/data: data_base.bytes, data_path.bytes and the name files
+// are all there). No argument = that folder of the Unity project next to the server folder (D:\sam\SwordAndMagic3_...).
+if (count($args) <= 1) {
+    $dir = $args[0] ?? dirname($root, 4) . '/SwordAndMagic3_0_0_full_assets_Unity6/Assets/bundleresources/data';
+    if (is_dir($dir)) {
+        $args = [$dir . '/data_base.bytes', $dir . '/data_path.bytes', $dir];
+        echo "client data: $dir\n";
+    }
+}
 if (count($args) < 3) {
-    fwrite(STDERR, "usage: php bin/build_game_items.php <data_base.bytes> <data_path.bytes> <names dir> [--items-txt=FILE]\n");
+    fwrite(STDERR, "usage: php bin/build_game_items.php [<client data dir> | <data_base.bytes> <data_path.bytes> <names dir>] [--items-txt=FILE]\n");
     exit(1);
 }
 [$baseFile, $pathFile, $namesDir] = $args;
-$root = dirname(__DIR__);
+$before = is_file($root . '/data/game_items.json') ? array_keys((array) (json_decode((string) file_get_contents($root . '/data/game_items.json'), true)['items'] ?? [])) : [];
 
 /** <id> => string, from an IDStringMap file (int32 count; uint32 id, int32 chars, UTF-16LE). */
 function read_string_map(string $file): array
@@ -229,3 +241,12 @@ foreach ($stats['by_type'] as $t => $c) {
     printf("  %-16s %d\n", $t, $c);
 }
 echo "-> $out\n";
+// What changed since the previous file: new item ids with their names (the shop form and searches see them at once).
+if ($before !== []) {
+    $new = array_diff(array_keys($items), $before);
+    printf("new items: %d, gone: %d\n", count($new), count(array_diff($before, array_keys($items))));
+    foreach ($new as $id) {
+        printf("  %d  %s / %s%s\n", $id, $items[$id]['n']['en'] ?? '', $items[$id]['n']['ru'] ?? '',
+            $items[$id]['i'] === null ? '  (no icon on the site: run bin/extract_icons.php)' : '');
+    }
+}

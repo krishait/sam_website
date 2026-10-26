@@ -188,7 +188,15 @@ so nothing has to be migrated back.
 ## Game item list (admin item search)
 
 `data/game_items.json` is built from the game's `data_base.bytes` (client and server have the same file).
-After a client/server data update, rebuild it on any machine with PHP and upload `data/game_items.json`:
+After a client/server data update (new items in the game), rebuild it and upload `data/game_items.json` (it is also in the update zip).
+On the dev machine one command, no arguments (reads `D:\sam\SwordAndMagic3_0_0_full_assets_Unity6/Assets/bundleresources/data`,
+the same `data_base.bytes` as the game server's `config/`); it prints the new item ids with their names:
+
+```
+php bin/build_game_items.php
+```
+
+Or with the client data folder as the one argument, or the three files as before:
 
 ```
 php bin/build_game_items.php <client>/Assets/bundleresources/data/data_base.bytes <client>/Assets/bundleresources/data/data_path.bytes <client>/Assets/bundleresources/data --items-txt=items.txt
