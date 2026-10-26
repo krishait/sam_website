@@ -16,6 +16,12 @@ final class ShopRepo
     /** Items added within this many days show the "New" badge (unless new_badge says otherwise). */
     public const NEW_DAYS = 14;
 
+    /**
+     * Most items in one pack (quantity_per_price). With up to shop.max_packs (999) packs per purchase that stays far
+     * below the inventory's int limit. The sell-back price is the paid price per item, kept with 15 decimals.
+     */
+    public const MAX_PACK = 1_000_000;
+
     /** Highest own discount of an item (%), same cap as the VIP discount at level 100. */
     public const MAX_DISCOUNT = 95;
 

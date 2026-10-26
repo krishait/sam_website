@@ -8,7 +8,7 @@ $stack = max(1, (int) $slot['max_stack']);
 $sendMax = min($qty, $stack * (int) Config::get('shop.send_max_batches', 20));
 $canSend = (int) $slot['can_be_sent_to_char'] === 1 && preg_match('/^\d+$/', (string) $slot['itemid']);
 $price = (float) $slot['buy_price'];
-$canSell = (int) $slot['can_sell'] !== 0 && $price > 0.000001 && $slot['currency_type'] !== 'free';
+$canSell = (int) $slot['can_sell'] !== 0 && $price >= 1e-12 && $slot['currency_type'] !== 'free';
 $desc = Lang::item((string) $slot['description_key']);
 ?>
 <?php if (!$partial): ?><div class="container narrow"><div class="card sheet-page"><?php endif; ?>

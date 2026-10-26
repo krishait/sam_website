@@ -102,7 +102,9 @@ final class Shop
                 }
                 $price = (float) $slot['buy_price'];
                 $currency = (string) $slot['currency_type'];
-                if ($price <= 0.000001 || !in_array($currency, BalanceRepo::CURRENCIES, true)) {
+                // Free items have exactly 0 (or the 'free' currency). A big pack of a cheap item has a tiny but real price
+                // (1 G-Coin for 1 000 000 items = 0.000001 each): it can be sold in amounts worth at least 1 coin.
+                if ($price < 1e-12 || !in_array($currency, BalanceRepo::CURRENCIES, true)) {
                     throw new ShopException('free_item');
                 }
                 $refund = (int) floor($price * $qty);

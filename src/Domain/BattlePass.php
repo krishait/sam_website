@@ -170,7 +170,8 @@ final class BattlePass
                     );
                     break;
                 case 'item':
-                    InventoryRepo::add($db, $userId, (int) $reward['item'], $amount, 0.0, 'goldcoins');
+                    // 'free' stack (sendable, not sellable): a gift must not lower the sell price of bought ones.
+                    InventoryRepo::add($db, $userId, (int) $reward['item'], $amount, 0.0, 'free');
                     break;
             }
             return $reward;

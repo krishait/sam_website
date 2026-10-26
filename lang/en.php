@@ -1222,4 +1222,5 @@ return [
     'mass.uncertain_title' => 'Letters without an answer from the game',
     'mass.uncertain_hint' => 'The game did not answer these letters, so it is not known whether they arrived. "Retry failed" does not send them: check in the game and pick "Delivered" (the retry continues with the next letter) or "Send again" (the letter goes out with the next "Retry failed"). Each one is decided once; everything goes to the audit log.',
     'mass.resend' => 'Send again',
+    'admin.pack_hint' => 'How many items the player gets for the price, 1 – :max. Selling back always pays what was actually paid (after every discount), per item.',
 ];

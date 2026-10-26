@@ -51,7 +51,7 @@ final class ShopAdmin
             'max_stack' => max(1, (int) ($in['max_stack'] ?? 1)),
             'category' => (string) ($in['category'] ?? ''),
             'rarity' => (string) ($in['rarity'] ?? 'common'),
-            'quantity_per_price' => max(1, (int) ($in['quantity_per_price'] ?? 1)),
+            'quantity_per_price' => (int) ($in['quantity_per_price'] ?? 1),
             'daily_limit' => max(0, (int) ($in['daily_limit'] ?? 0)),
             'allowed_currencies' => implode(',', $currencies),
             'is_visible' => !empty($in['is_visible']) ? 1 : 0,
@@ -71,7 +71,8 @@ final class ShopAdmin
         if (!preg_match('/^-?\d{1,10}$/', $v['itemid']) || !preg_match('/^[\w.\-]{1,50}$/', $v['name_key'])
             || !preg_match('/^[\w.\-]{0,100}$/', $v['description_key'])
             || !in_array($v['category'], ShopRepo::CATEGORIES, true) || !in_array($v['rarity'], self::RARITIES, true)
-            || $v['price'] < 0 || $v['price'] > 10_000_000 || $v['icon'] === '') {
+            || $v['price'] < 0 || $v['price'] > 10_000_000 || $v['icon'] === ''
+            || $v['quantity_per_price'] < 1 || $v['quantity_per_price'] > ShopRepo::MAX_PACK) {
             throw new AccountException('admin_item');
         }
         if ($v['price'] > 0 && $v['allowed_currencies'] === '') {
