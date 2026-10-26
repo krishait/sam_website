@@ -8,7 +8,7 @@ $servers = Config::get('servers', []);
 ?>
 <div class="pcard">
     <div class="pcard__head">
-        <span class="vip-frame vip-frame--md vip-level-<?= (int) $vipLevel ?>">
+        <span class="vip-frame vip-frame--md <?= e(\Sam\Domain\Vip::frameClass((int) $vipLevel)) ?>">
             <img class="vip-photo" src="<?= e(Account::avatarOrDefault($person)) ?>" alt="" width="84" height="84">
             <?php if ($vipLevel > 0): ?><span class="vip-badge">VIP <?= (int) $vipLevel ?></span><?php endif; ?>
         </span>
@@ -17,7 +17,17 @@ $servers = Config::get('servers', []);
             <p class="pcard__meta">
                 <?php if ($role === 2): ?><span class="msg__role"><?= e(t('admin.role_2')) ?></span>
                 <?php elseif ($role === 4): ?><span class="msg__role"><?= e(t('admin.role_4')) ?></span><?php endif; ?>
-                <?php if ($vipLevel > 0): ?><span class="vip-title">&#9813; <?= e(t('vip.title_' . $vipLevel)) ?></span><?php endif; ?>
+                <?php if ($vipLevel > 0): ?><span class="vip-title">&#9813; <?= e(\Sam\Domain\Vip::title((int) $vipLevel)) ?></span><?php endif; ?>
+            </p>
+            <p class="pcard__seen">
+                <?php if ($seenAgo !== null && $seenAgo < \Sam\Repo\UserRepo::ONLINE_SECONDS): ?>
+                    <span class="pcard__online"><?= e(t('profile.online')) ?></span>
+                <?php elseif ($seenAgo !== null): ?>
+                    <span class="muted"><?= e(t('profile.last_seen', ['time' => ago($seenAgo)])) ?></span>
+                <?php endif; ?>
+                <?php if ($gameAgo !== null): ?>
+                    <span class="muted"><?= e(t('profile.last_game', ['time' => ago($gameAgo)])) ?></span>
+                <?php endif; ?>
             </p>
             <p class="muted pcard__since"><?= e(t('cabinet.since', ['date' => date('d.m.Y', strtotime((string) $person['trn_date']))])) ?></p>
         </div>

@@ -8,8 +8,9 @@ $it = $item ?? [
     'id' => null, 'itemid' => '', 'name_key' => '', 'description_key' => '', 'icon' => 'items/default.png', 'price' => 100,
     'max_stack' => 1, 'category' => 'equipment', 'rarity' => 'common', 'quantity_per_price' => 1, 'daily_limit' => 0,
     'allowed_currencies' => 'goldcoins,coins,coins2,coins3,coins4,coins5', 'is_visible' => 1, 'is_visible_in_shop' => 1,
-    'is_visible_in_inventory' => 1, 'can_be_sent_to_char' => 1, 'can_sell' => 1,
+    'is_visible_in_inventory' => 1, 'can_be_sent_to_char' => 1, 'can_sell' => 1, 'vip_discount' => 1, 'discount' => 0,
 ];
+$it += ['vip_discount' => 1, 'discount' => 0]; // columns from sql_vip_rewards.sql may not exist yet
 $allowed = array_map('trim', explode(',', (string) $it['allowed_currencies']));
 $check = static fn (string $name) => '<label class="check"><input type="checkbox" name="' . $name . '" value="1"' . ((int) $it[$name] ? ' checked' : '') . '> <span>' . e(t('admin.f_' . $name)) . '</span></label>';
 $names = $it['name_key'] !== '' ? ItemNames::get((string) $it['name_key']) : array_fill_keys(ItemNames::LANGS, '');
@@ -29,7 +30,7 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
     </header>
     <?= \Sam\Core\View::partial('admin_nav') ?>
 
-    <form method="post" action="/admin/shop/save" class="card admin-form form">
+    <form method="post" action="/admin/shop/save" class="card admin-form form" data-shop-item-form>
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int) $it['id'] ?>">
 
@@ -57,7 +58,8 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
         <div class="form-grid">
             <?php $gameItem = ctype_digit((string) $it['itemid']) ? \Sam\Repo\GameItems::find((int) $it['itemid']) : null; ?>
             <label class="field"><span class="field__label">itemid (<?= e(t('admin.in_game')) ?>)</span><input class="input" name="itemid" value="<?= e($it['itemid']) ?>" required pattern="-?[0-9]{1,10}" data-item-pick placeholder="<?= e(t('admin.item_pick_hint')) ?>">
-                <?php if ($gameItem): ?><span class="field__hint"><?= e(t('admin.game_name')) ?>: <?= e($gameItem['name']) ?> · <?= e(t('rarity.' . $gameItem['rarity'])) ?> · ×<?= (int) $gameItem['stack'] ?></span><?php endif; ?></label>
+                <?php if ($gameItem): ?><span class="field__hint"><?= e(t('admin.game_name')) ?>: <?= e($gameItem['name']) ?> · <?= e(t('rarity.' . $gameItem['rarity'])) ?> · ×<?= (int) $gameItem['stack'] ?></span><?php endif; ?>
+                <span class="field__hint"><?= e(t('admin.game_fill_hint')) ?> <button type="button" class="btn btn--ghost btn--sm" data-game-fill <?= $gameItem ? '' : 'hidden' ?>><?= e(t('admin.game_fill')) ?></button></span></label>
             <label class="field"><span class="field__label">name_key</span><input class="input" name="name_key" value="<?= e($it['name_key']) ?>" pattern="[A-Za-z0-9_.\-]{1,50}" <?= $it['id'] ? 'required' : 'placeholder="' . e(t('admin.key_auto')) . '"' ?>></label>
             <label class="field"><span class="field__label">description_key</span><input class="input" name="description_key" value="<?= e($it['description_key']) ?>" pattern="[A-Za-z0-9_.\-]{0,100}" placeholder="<?= e(t('admin.key_auto')) ?>"></label>
             <div class="field">
@@ -75,6 +77,9 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
             <label class="field"><span class="field__label"><?= e(t('shop.pack')) ?></span><input class="input" type="number" name="quantity_per_price" value="<?= (int) $it['quantity_per_price'] ?>" min="1"></label>
             <label class="field"><span class="field__label">max_stack (<?= e(t('admin.per_letter')) ?>)</span><input class="input" type="number" name="max_stack" value="<?= (int) $it['max_stack'] ?>" min="1"></label>
             <label class="field"><span class="field__label"><?= e(t('shop.limit')) ?> (0 = ∞)</span><input class="input" type="number" name="daily_limit" value="<?= (int) $it['daily_limit'] ?>" min="0"></label>
+            <?php if (ShopRepo::hasDiscounts()): ?>
+                <label class="field"><span class="field__label"><?= e(t('shop.own_discount', ['max' => ShopRepo::MAX_DISCOUNT])) ?></span><input class="input" type="number" name="discount" value="<?= (int) $it['discount'] ?>" min="0" max="<?= ShopRepo::MAX_DISCOUNT ?>"></label>
+            <?php endif; ?>
         </div>
         <fieldset class="field currency-pick">
             <legend class="field__label"><?= e(t('shop.pay_with')) ?></legend>
@@ -83,8 +88,9 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
             <?php endforeach; ?>
         </fieldset>
         <div class="admin-checks">
-            <?= $check('is_visible_in_shop') ?><?= $check('is_visible_in_inventory') ?><?= $check('is_visible') ?><?= $check('can_be_sent_to_char') ?><?= $check('can_sell') ?>
+            <?= $check('is_visible_in_shop') ?><?= $check('is_visible_in_inventory') ?><?= $check('is_visible') ?><?= $check('can_be_sent_to_char') ?><?= $check('can_sell') ?><?= ShopRepo::hasDiscounts() ? $check('vip_discount') : '' ?>
         </div>
+        <p class="field__hint"><?= e(ShopRepo::hasDiscounts() ? t('shop.discount_rule') : t('shop.discount_sql')) ?></p>
         <?php if (ShopRepo::hasNewBadge()): $nb = isset($it['new_badge']) && $it['new_badge'] !== null ? (string) (int) $it['new_badge'] : ''; ?>
             <label class="field">
                 <span class="field__label"><?= e(t('shop.new_badge')) ?></span>

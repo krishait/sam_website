@@ -24,7 +24,9 @@
             if (sel.dataset.remembered) return;
             sel.dataset.remembered = '1';
             const saved = pref.get('character');
-            if (saved && [...sel.options].some((o) => o.value === saved)) sel.value = saved;
+            // Values are "<server>:<id>"; older saves hold the bare id.
+            const hit = saved && [...sel.options].find((o) => o.value === saved || o.value.endsWith(`:${saved}`));
+            if (hit) sel.value = hit.value;
             const save = () => { if (sel.value) pref.set('character', sel.value); };
             sel.addEventListener('change', save);
             sel.form?.addEventListener('submit', save);
@@ -417,6 +419,55 @@
         });
     }
 
+    // VIP rewards: the pressed "Claim" says it is sending (items may go on to a character)
+    document.querySelector('[data-vip-claim]')?.addEventListener('submit', (e) => {
+        if (e.submitter?.dataset.busyText) e.submitter.textContent = e.submitter.dataset.busyText;
+    });
+
+    // ---------- Admin → VIP: "fill" helper and one-field submit ----------
+    const vipForm = document.querySelector('[data-vip-form]');
+    if (vipForm) {
+        const rows = [...vipForm.querySelectorAll('[data-vip-row]')];
+        const num = (sel) => Number(vipForm.querySelector(sel).value);
+        // Levels from..100: totals keep growing by the step (each step growth% bigger than the last), discounts rise
+        // evenly from the level before to the target at level 100. Levels below "from" are not touched.
+        vipForm.querySelector('[data-vip-fill]').addEventListener('click', () => {
+            const from = Math.min(rows.length, Math.max(1, Math.round(num('[data-fill-from]'))));
+            const step = Math.max(1, num('[data-fill-step]'));
+            const growth = Math.max(0, num('[data-fill-growth]')) / 100;
+            const target = Math.min(95, Math.max(0, Math.round(num('[data-fill-discount]'))));
+            const prev = rows[from - 2];
+            let at = prev ? Number(prev.querySelector('[data-vip-at]').value) || 0 : 0;
+            const startDiscount = prev ? Number(prev.querySelector('[data-vip-discount]').value) || 0 : 0;
+            const n = rows.length - from + 1;
+            rows.slice(from - 1).forEach((row, k) => {
+                at += Math.round(step * (1 + growth) ** k);
+                row.querySelector('[data-vip-at]').value = at;
+                row.querySelector('[data-vip-discount]').value = Math.round(startDiscount + (target - startDiscount) * (k + 1) / n);
+            });
+        });
+        // ~1 100 fields are more than PHP's default max_input_vars (1 000): send them as one JSON field instead.
+        vipForm.addEventListener('submit', () => {
+            const data = {};
+            vipForm.querySelectorAll('[name^="levels["]').forEach((f) => {
+                const path = f.name.split(/[[\]]+/).filter(Boolean);
+                let node = data;
+                path.slice(0, -1).forEach((key) => { node = node[key] ??= {}; });
+                node[path[path.length - 1]] = f.value;
+                f.disabled = true;
+            });
+            const out = { levels: Object.keys(data.levels || {}).sort((a, b) => a - b).map((i) => {
+                const l = data.levels[i];
+                return { ...l, rewards: Object.keys(l.rewards || {}).sort((a, b) => a - b).map((k) => l.rewards[k]) };
+            }) };
+            const hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = 'payload';
+            hidden.value = JSON.stringify(out);
+            vipForm.append(hidden);
+        });
+    }
+
     // ---------- Admin → battle pass: "random rewards" fills the form (nothing is saved until "Save") ----------
     const bpForm = document.querySelector('[data-bp-form]');
     bpForm?.querySelector('[data-bp-random]')?.addEventListener('click', () => {
@@ -724,6 +775,7 @@
         const charList = sendForm.querySelector('[data-char-results]');
         const charId = sendForm.querySelector('[data-char-id]');
         const charLabel = sendForm.querySelector('[data-char-label]');
+        const charCluster = sendForm.querySelector('[data-char-cluster]');
         const findChars = debounce(async () => {
             const q = charSearch.value.trim();
             charList.textContent = '';
@@ -736,6 +788,7 @@
                 b.append(el('strong', '', c.name), el('span', 'muted', ` · ${c.level} · ${c.server}${c.account ? ' · @' + c.account : ''} · ${c.id}`));
                 b.addEventListener('click', () => {
                     charId.value = c.id;
+                    if (charCluster) charCluster.value = c.cluster;
                     charLabel.textContent = '';
                     charLabel.append(el('strong', '', c.name), document.createTextNode(` · ${c.level} · ${c.server}${c.account ? ' · @' + c.account : ''}`));
                     charLabel.hidden = false;
@@ -749,7 +802,7 @@
         });
         charSearch.addEventListener('input', findChars);
         charServer.addEventListener('change', findChars);
-        charId.addEventListener('input', () => { charLabel.hidden = true; });
+        charId.addEventListener('input', () => { charLabel.hidden = true; if (charCluster) charCluster.value = charServer.value; });
 
         // Items
         const rows = sendForm.querySelector('[data-item-rows]');
@@ -857,10 +910,19 @@
             const r = await fetch(`/admin/game-items?q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
             return r.ok ? ((await r.json()).items || []) : [];
         };
-        const exact = async () => {
+        // "item-picked" (detail = the game item) when the admin picks or types another id; not for the id the page opened with.
+        let announced = input.value.trim();
+        const announce = (it) => {
+            if (!it || String(it.id) === announced) return;
+            announced = String(it.id);
+            input.dispatchEvent(new CustomEvent('item-picked', { bubbles: true, detail: it }));
+        };
+        const exact = async (tell = false) => {
             const v = input.value.trim();
             if (!/^\d{1,10}$/.test(v)) { show(null); return; }
-            show((await lookup(v)).find((x) => String(x.id) === v) || null);
+            const it = (await lookup(v)).find((x) => String(x.id) === v) || null;
+            show(it);
+            if (tell) announce(it);
         };
         let timer;
         input.addEventListener('input', () => {
@@ -883,6 +945,7 @@
                         input.value = it.id;
                         list.hidden = true;
                         show(it);
+                        announce(it);
                         input.dispatchEvent(new Event('change', { bubbles: true }));
                     });
                     li.append(b);
@@ -896,9 +959,54 @@
             if (e.key === 'Enter' && !list.hidden) { e.preventDefault(); list.querySelector('button')?.click(); }
             if (e.key === 'Escape') list.hidden = true;
         });
-        input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; if (/^\d{1,10}$/.test(input.value.trim())) exact(); }, 200));
+        input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; if (/^\d{1,10}$/.test(input.value.trim())) exact(true); }, 200));
         exact();
     });
+
+    // Admin shop item: picking a game item fills name, icon, stack and rarity from data/game_items.json. A field the
+    // admin has typed into is left alone; the "Fill from game" button overwrites everything.
+    const itemForm = document.querySelector('[data-shop-item-form]');
+    if (itemForm) {
+        const fillBtn = itemForm.querySelector('[data-game-fill]');
+        let last = null;
+        const fields = (it) => {
+            const out = [];
+            Object.entries(it.names || {}).forEach(([lang, name]) => {
+                const f = itemForm.querySelector(`[name="name[${lang}]"]`);
+                if (f && name) out.push([f, name]);
+            });
+            const icon = itemForm.querySelector('[name="icon"]');
+            if (icon && it.icon_path) out.push([icon, it.icon_path, (v) => v === '' || /default\.png$/.test(v)]);
+            const stack = itemForm.querySelector('[name="max_stack"]');
+            if (stack) out.push([stack, String(it.stack), (v) => v === '' || v === '1']);
+            const rarity = itemForm.querySelector('[name="rarity"]');
+            if (rarity) out.push([rarity, it.rarity, (v) => v === 'common']);
+            return out;
+        };
+        const fill = (it, force) => {
+            fields(it).forEach(([f, value, isBlank]) => {
+                const v = f.value.trim();
+                const blank = v === '' || (isBlank && isBlank(v)) || v === f.dataset.auto;
+                if (!force && !blank) return;
+                f.value = value;
+                f.dataset.auto = value;
+                f.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        };
+        itemForm.addEventListener('item-picked', (e) => {
+            last = e.detail;
+            fill(last, false);
+            if (fillBtn) fillBtn.hidden = false;
+        });
+        fillBtn?.addEventListener('click', async () => {
+            if (!last) {
+                const id = itemForm.querySelector('[name="itemid"]').value.trim();
+                const r = await fetch(`/admin/game-items?q=${encodeURIComponent(id)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                last = r.ok ? ((await r.json()).items || []).find((x) => String(x.id) === id) || null : null;
+            }
+            if (last) fill(last, true);
+        });
+    }
 
     // Chat: live updates by polling, sending and deleting without a reload (the forms work without JS too)
     const chat = document.querySelector('[data-chat]');

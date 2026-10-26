@@ -32,6 +32,7 @@ $c = $character ?? null;
             </div>
             <label class="field"><span class="field__label">CharacterId</span>
                 <input class="input" name="character" required pattern="[0-9]{1,20}" inputmode="numeric" value="<?= e($c['CharacterId'] ?? '') ?>" data-char-id></label>
+            <input type="hidden" name="server" value="<?= (int) ($c['ServerClusterId'] ?? 0) ?>" data-char-cluster>
             <p class="send-target" data-char-label <?= $c ? '' : 'hidden' ?>>
                 <?php if ($c): ?>
                     <strong><?= e($c['HostPlayerName']) ?></strong> · <?= e(t('cabinet.level')) ?> <?= e($c['HostPlayerLevel']) ?> · <?= e($servers[(int) $c['ServerClusterId']] ?? $c['ServerName']) ?><?php if ($c['username']): ?> · @<?= e($c['username']) ?><?php endif; ?>

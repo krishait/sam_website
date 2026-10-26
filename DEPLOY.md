@@ -342,3 +342,46 @@ the paid-track threshold (G-Coins topped up this month via FunPay / PayPal / Mon
 since the start of the month, and a reward per track (G-Coins, premium days, or a shop item into the site inventory).
 Saved in `storage/data/battlepass.json`. A season is the calendar month ('YYYY-MM' in the tables): on the 1st everyone starts
 from zero, no cron needed. Players claim rewards themselves; each reward once per month.
+
+## VIP levels 1-100, VIP rewards, shop discounts, "online" in the mini profile
+
+**SQL (run once on the site database):** the file `sql_vip_rewards.sql` in the project root:
+```sql
+CREATE TABLE IF NOT EXISTS vip_reward_claims (
+    user_id INT NOT NULL, level SMALLINT NOT NULL, character_id VARCHAR(32) NULL, server_id INT NULL,
+    claimed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, level)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+ALTER TABLE shop_items
+    ADD COLUMN vip_discount TINYINT(1) NOT NULL DEFAULT 1,
+    ADD COLUMN discount TINYINT UNSIGNED NOT NULL DEFAULT 0;
+ALTER TABLE user ADD COLUMN last_seen DATETIME NULL;
+```
+The site works before the SQL (no rewards, VIP discount on every item, no online status) and picks the new parts up
+at once after it. The old site is not affected (its INSERTs name their columns; the new columns have defaults).
+
+- **VIP levels** (Admin → **VIP**, `/admin/vip`, saved in `storage/data/vip.json`): levels 1-100, each with the G-Coins total
+  it needs (same donation total as before: `TopUp::DONATED_ACTIONS` by username), its shop discount (0-95%) and a gift.
+  Without the file levels 1-20 are the old ones (30 … 50 500, 5 … 80%) and 21-100 continue them: +5 000 per level, discount
+  rising evenly to 95% at level 100 (450 500). "Fill levels" computes levels N..100 from a step (+ growth %) and the discount
+  at level 100; nothing is saved until Save. The page posts its ~1 100 fields as one JSON field (PHP's `max_input_vars`).
+  Levels above 20 wear the level-20 frame and title with an extra glow (cabinet, mini profile, rating).
+- **VIP rewards** (`/cabinet/vip-rewards`, linked from the cabinet's VIP block and profile buttons, with the number of gifts
+  waiting): up to 3 rewards per level, like the battle pass (G-Coins, premium days, a site item). A player claims each level's
+  gift once when their VIP level reaches it. Items go to the site inventory (a 'free' stack: sendable, not sellable) and, when a
+  character is picked, straight on to it by the inventory's delivery (Delivery::send: same mail, same log, unsent items stay
+  in the inventory). `vip_reward_claims` (primary key user_id + level) is written in the same transaction as the rewards,
+  so a level can never be claimed twice.
+- **Shop discounts** (Admin → Shop → item): "VIP discount applies to this item" (default on = as before) and the item's own
+  discount 0-95%. The buyer pays with the larger of the two (VIP only if the item allows it), never the sum; the shop shows the
+  old price struck through and the −N% badge, and the purchase is charged the same on the server.
+- **Item form**: picking a game item (itemid search) fills the names (uk takes the English game name), icon, stack (max per
+  letter) and rarity from `data/game_items.json` where those fields are empty or still hold the previous pick; "Fill from the
+  game" overwrites them. Everything stays editable.
+- **Online / last seen** in the account mini profile: `user.last_seen` is set on site activity at most once a minute per session;
+  "Online" within 5 minutes, otherwise "On the site: 2 h ago". "In game: …" is the latest `LastLoginTime` of the account's characters.
+
+Characters with the same CharacterId on several servers: every place that picks one character now uses the server too.
+The inventory "send to character", promo code activation and VIP rewards post `<server>:<CharacterId>`; Admin → send to a
+character carries the server of the picked character (a bare id that exists on two servers is refused). Logs
+(`transaction_logs.character_id`, `gift_logs`) keep the id only; `gift_logs.serverid` and `vip_reward_claims.server_id` have the server.

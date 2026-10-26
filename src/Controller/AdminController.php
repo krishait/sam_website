@@ -286,7 +286,7 @@ final class AdminController
         $charId = $request->query('character');
         render('admin/mail', [
             'title' => t('admin.mail'),
-            'character' => $charId !== '' ? CharacterMail::character($charId) : null,
+            'character' => $charId !== '' ? CharacterMail::character($charId, (int) $request->query('server')) : null,
             'servers' => Config::get('servers', []),
             'itemsBuilt' => GameItems::all() !== [],
         ]);
@@ -307,6 +307,7 @@ final class AdminController
             }
             $r = CharacterMail::send(
                 $charId,
+                (int) $request->input('server'),
                 array_slice($items, 0, CharacterMail::MAX_ITEMS + 5),
                 ['money' => (int) $request->input('money'), 'cash' => (int) $request->input('cash'), 'bindcash' => (int) $request->input('bindcash')],
                 mb_substr($request->input('mail_title') ?: 'Sword and Magic', 0, 60),
@@ -324,7 +325,7 @@ final class AdminController
         } catch (\Throwable $e) {
             $this->failed($e);
         }
-        redirect('/admin/mail' . (preg_match('/^\d{1,20}$/', $charId) ? '?character=' . $charId : ''));
+        redirect('/admin/mail' . (preg_match('/^\d{1,20}$/', $charId) ? '?character=' . $charId . '&server=' . (int) $request->input('server') : ''));
     }
 
     /** JSON for the send form: items of the game by name or id. */
@@ -340,6 +341,7 @@ final class AdminController
         $servers = Config::get('servers', []);
         json_response(['characters' => array_map(static fn ($c) => [
             'id' => (string) $c['CharacterId'],
+            'cluster' => (int) $c['ServerClusterId'],
             'name' => (string) $c['HostPlayerName'],
             'level' => (string) $c['HostPlayerLevel'],
             'server' => (string) ($servers[(int) $c['ServerClusterId']] ?? $c['ServerName'] ?? $c['ServerClusterId']),

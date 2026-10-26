@@ -16,18 +16,37 @@ final class ShopRepo
     /** Items added within this many days show the "New" badge (unless new_badge says otherwise). */
     public const NEW_DAYS = 14;
 
+    /** Highest own discount of an item (%), same cap as the VIP discount at level 100. */
+    public const MAX_DISCOUNT = 95;
+
     private static function columns(): string
     {
-        return self::COLUMNS . (self::hasNewBadge() ? ', new_badge' : ', NULL AS new_badge');
+        return self::COLUMNS . (self::hasNewBadge() ? ', new_badge' : ', NULL AS new_badge')
+            . (self::hasDiscounts() ? ', vip_discount, discount' : ', 1 AS vip_discount, 0 AS discount');
     }
 
     /** Optional column new_badge: NULL = by date, 1 = always "New", 0 = never (see DEPLOY.md). */
     public static function hasNewBadge(): bool
     {
-        static $has = null;
-        return $has ??= Db::get()->value(
-            "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'shop_items' AND COLUMN_NAME = 'new_badge'"
-        ) !== null;
+        return self::hasColumn('new_badge');
+    }
+
+    /**
+     * Optional columns vip_discount (1 = the VIP discount applies, the default) and discount (the item's own %),
+     * from sql_vip_rewards.sql. Without them every item behaves as before: VIP discount only.
+     */
+    public static function hasDiscounts(): bool
+    {
+        return self::hasColumn('vip_discount') && self::hasColumn('discount');
+    }
+
+    private static function hasColumn(string $column): bool
+    {
+        static $columns = null;
+        $columns ??= array_fill_keys(array_column(Db::get()->all(
+            "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'shop_items'"
+        ), 'COLUMN_NAME'), true);
+        return isset($columns[$column]);
     }
 
     public static function isNew(array $item): bool
@@ -90,14 +109,25 @@ final class ShopRepo
         return array_values(array_intersect(BalanceRepo::CURRENCIES, $list));
     }
 
-    /** Price per pack after the VIP discount (same formula as the old site). */
-    public static function priceFor(array $item, int $discountPercent): int
+    /**
+     * Discount (%) a buyer gets on this item: the larger of the VIP discount (only if the item allows it) and the
+     * item's own discount. They are never added up.
+     */
+    public static function discountFor(array $item, int $vipDiscount): int
+    {
+        $vip = (int) ($item['vip_discount'] ?? 1) === 1 ? $vipDiscount : 0;
+        $own = (int) ($item['discount'] ?? 0);
+        return max(0, min(self::MAX_DISCOUNT, max($vip, $own)));
+    }
+
+    /** Price per pack after the discount (discountFor; same rounding as the old site). The server uses the same. */
+    public static function priceFor(array $item, int $vipDiscount): int
     {
         $price = (int) $item['price'];
         if ($price <= 0) {
             return 0;
         }
-        return max(1, (int) floor($price * (1 - $discountPercent / 100)));
+        return max(1, (int) floor($price * (1 - self::discountFor($item, $vipDiscount) / 100)));
     }
 
     /** Public URL of an item icon, or the placeholder. icon looks like "items/icon_12.png". */

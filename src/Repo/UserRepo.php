@@ -17,6 +17,38 @@ final class UserRepo
         trn_date, realName, photo, lang, premium, premium_until, bonus_svr, two_factor_method,
         two_factor_code, two_factor_expiry, two_factor_secret, regist_token_expiry, notify_on_new_login, google_id, telegram_id';
 
+    /** "Online" in the mini profile = site activity within this many seconds. */
+    public const ONLINE_SECONDS = 300;
+
+    /**
+     * Marks the signed-in account as active: user.last_seen = NOW(), at most once a minute per session.
+     * The column is optional (sql_vip_rewards.sql); without it the update fails quietly and is retried an hour later.
+     */
+    public static function touchSeen(int $id): void
+    {
+        $next = (int) ($_SESSION['_seen_db'] ?? 0);
+        if (time() < $next) {
+            return;
+        }
+        try {
+            Db::get()->exec('UPDATE user SET last_seen = NOW() WHERE id = ?', [$id]);
+            $_SESSION['_seen_db'] = time() + 60;
+        } catch (\Throwable) {
+            $_SESSION['_seen_db'] = time() + 3600;
+        }
+    }
+
+    /** Seconds since the account's last site activity, or null (never seen / column missing). */
+    public static function secondsSinceSeen(int $id): ?int
+    {
+        try {
+            $ago = Db::get()->value('SELECT TIMESTAMPDIFF(SECOND, last_seen, NOW()) FROM user WHERE id = ?', [$id]);
+        } catch (\Throwable) {
+            return null;
+        }
+        return $ago === null ? null : max(0, (int) $ago);
+    }
+
     public static function find(int $id): ?array
     {
         return Db::get()->one('SELECT ' . self::COLUMNS . ' FROM user WHERE id = ?', [$id]);

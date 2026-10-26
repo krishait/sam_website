@@ -39,16 +39,21 @@ final class CharacterMail
         );
     }
 
-    public static function character(string $characterId): ?array
+    /**
+     * One character by id on one server. The same CharacterId can exist on several servers (the key is
+     * CharacterId + ServerClusterId): without a server the id must be unique, otherwise nothing is returned.
+     */
+    public static function character(string $characterId, int $server = 0): ?array
     {
         if (!preg_match('/^\d{1,20}$/', $characterId)) {
             return null;
         }
-        return Db::get()->one(
+        $rows = Db::get()->all(
             'SELECT c.CharacterId, c.HostPlayerName, c.ServerClusterId, c.ServerName, c.HostPlayerLevel, c.AccountID, u.id AS user_id, u.username
-               FROM characters c LEFT JOIN user u ON u.userId = c.AccountID WHERE c.CharacterId = ? LIMIT 1',
-            [$characterId]
+               FROM characters c LEFT JOIN user u ON u.userId = c.AccountID WHERE c.CharacterId = ?' . ($server > 0 ? ' AND c.ServerClusterId = ?' : '') . ' LIMIT 2',
+            $server > 0 ? [$characterId, (string) $server] : [$characterId]
         );
+        return count($rows) === 1 ? $rows[0] : null;
     }
 
     /**
@@ -86,9 +91,9 @@ final class CharacterMail
      * @param array{money: int, cash: int, bindcash: int} $currency
      * @return array{character: array, letters: list<array{what: string, status: string}>, ok: bool}
      */
-    public static function send(string $characterId, array $items, array $currency, string $title, string $text): array
+    public static function send(string $characterId, int $server, array $items, array $currency, string $title, string $text): array
     {
-        $char = self::character($characterId);
+        $char = self::character($characterId, $server);
         if ($char === null) {
             throw new AccountException('admin_char');
         }

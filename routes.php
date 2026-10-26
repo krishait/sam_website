@@ -26,6 +26,7 @@ use Sam\Controller\PasswordResetController;
 use Sam\Controller\SettingsController;
 use Sam\Controller\TopUpController;
 use Sam\Controller\ShopController;
+use Sam\Controller\VipController;
 use Sam\Core\Router;
 
 return static function (Router $r): void {
@@ -71,6 +72,8 @@ return static function (Router $r): void {
     $r->post('/cabinet/bonus-server', [CaseController::class, 'selectServer'], ['auth']);
     $r->post('/cabinet/pass/checkin', [BattlePassController::class, 'checkIn'], ['auth']);
     $r->post('/cabinet/pass/claim', [BattlePassController::class, 'claim'], ['auth']);
+    $r->get('/cabinet/vip-rewards', [VipController::class, 'rewards'], ['auth']);
+    $r->post('/cabinet/vip-rewards/claim', [VipController::class, 'claim'], ['auth']);
     $r->post('/cabinet/characters/sync', [CabinetController::class, 'syncCharacters'], ['auth']);
     $r->post('/cabinet/characters/add', [CabinetController::class, 'addCharacter'], ['auth']);
     $r->post('/cabinet/characters/remove', [CabinetController::class, 'removeCharacter'], ['auth']);
@@ -162,6 +165,8 @@ return static function (Router $r): void {
     $r->get('/admin/payments', [AdminController::class, 'payments'], ['admin']);
     $r->get('/admin/battlepass', [BattlePassController::class, 'admin'], ['admin']);
     $r->post('/admin/battlepass', [BattlePassController::class, 'adminSave'], ['admin']);
+    $r->get('/admin/vip', [VipController::class, 'admin'], ['admin']);
+    $r->post('/admin/vip', [VipController::class, 'adminSave'], ['admin']);
     $r->post('/admin/payments', [AdminController::class, 'paymentsSave'], ['admin']);
     $r->get('/admin/mail', [AdminController::class, 'mail'], ['admin']);
     $r->post('/admin/mail', [AdminController::class, 'mailSend'], ['admin']);

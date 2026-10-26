@@ -30,6 +30,9 @@ $desc = Lang::item((string) $item['description_key']);
     <ul class="facts">
         <li><span><?= e(t('shop.pack')) ?></span><strong>&times;<?= $perPack ?></strong></li>
         <li><span><?= e(t('shop.price_pack')) ?></span><strong><?= $price === 0 ? e(t('shop.free')) : e(number($price)) . '<img class="coin" data-pay-coin src="' . e(currency_icon($currencies[0] ?? 'coins')) . '" alt="" width="16" height="16">' ?><?php if ($price > 0 && $price < (int) $item['price']): ?> <s><?= e(number($item['price'])) ?></s><?php endif; ?></strong></li>
+        <?php if ($price > 0 && $price < (int) $item['price']): $off = ShopRepo::discountFor($item, $discount); ?>
+            <li><span><?= e(t('shop.discount')) ?></span><strong class="item__sale">&minus;<?= $off ?>%<?= (int) ($item['vip_discount'] ?? 1) === 1 && $discount > 0 && $off === $discount ? ' · VIP' : '' ?></strong></li>
+        <?php endif; ?>
         <?php if ($leftItems !== null): ?>
             <li><span><?= e(t('shop.limit')) ?></span><strong><?= e(t('shop.left_of', ['n' => $leftItems, 'max' => $limit])) ?></strong></li>
         <?php endif; ?>

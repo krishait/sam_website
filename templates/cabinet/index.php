@@ -19,7 +19,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
 
     <section class="profile card">
         <?php $vipLevel = (int) $vip['level']; ?>
-        <a class="avatar-edit vip-frame vip-level-<?= $vipLevel ?>" href="/cabinet?pick=1" data-avatar-open title="<?= e(t('avatars.change')) ?>" aria-label="<?= e(t('avatars.change')) ?>">
+        <a class="avatar-edit vip-frame <?= e(\Sam\Domain\Vip::frameClass($vipLevel)) ?>" href="/cabinet?pick=1" data-avatar-open title="<?= e(t('avatars.change')) ?>" aria-label="<?= e(t('avatars.change')) ?>">
             <img class="vip-photo" src="<?= e(\Sam\Domain\Account::avatarOrDefault($user)) ?>" alt="" width="120" height="120" data-my-avatar>
             <span class="avatar-edit__hint" aria-hidden="true">&#9998;</span>
             <?php if ($vipLevel > 0): ?>
@@ -33,7 +33,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
                     @<?= e($user['username']) ?> · <?= e(t('cabinet.since', ['date' => date('d.m.Y', strtotime((string) $user['trn_date']))])) ?>
                 </p>
                 <?php if ($vipLevel > 0): ?>
-                    <p class="profile__vip-title"><span class="vip-title">&#9813; <?= e(t('vip.title_' . $vipLevel)) ?></span></p>
+                    <p class="profile__vip-title"><span class="vip-title">&#9813; <?= e(\Sam\Domain\Vip::title($vipLevel)) ?></span></p>
                 <?php endif; ?>
             </div>
             <div class="badges">
@@ -56,6 +56,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
             <p class="profile__links">
                 <a class="btn btn--ghost btn--sm" href="/settings">&#9881; <?= e(t('nav.settings')) ?></a>
                 <a class="btn btn--ghost btn--sm" href="/settings#password">&#128274; <?= e(t('settings.change_password')) ?></a>
+                <a class="btn btn--ghost btn--sm" href="/cabinet/vip-rewards">&#127873; <?= e(t('vip.rewards_title')) ?><?php if ($vipGifts > 0): ?> <span class="nav__badge"><?= $vipGifts ?></span><?php endif; ?></a>
             </p>
         </div>
         <div class="profile__vip">
@@ -70,6 +71,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
             <?php else: ?>
                 <span class="profile__vip-next"><?= e(t('cabinet.vip_max')) ?></span>
             <?php endif; ?>
+            <a class="profile__vip-link" href="/cabinet/vip-rewards"><?= e($vipGifts > 0 ? t('vip.gifts_waiting', ['n' => $vipGifts]) : t('vip.rewards_link')) ?> &rarr;</a>
         </div>
     </section>
 

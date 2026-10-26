@@ -60,6 +60,10 @@ final class ShopAdmin
             'can_be_sent_to_char' => !empty($in['can_be_sent_to_char']) ? 1 : 0,
             'can_sell' => !empty($in['can_sell']) ? 1 : 0,
         ];
+        if (ShopRepo::hasDiscounts()) {
+            $v['vip_discount'] = !empty($in['vip_discount']) ? 1 : 0;
+            $v['discount'] = max(0, min(ShopRepo::MAX_DISCOUNT, (int) ($in['discount'] ?? 0)));
+        }
         if (ShopRepo::hasNewBadge()) {
             $badge = (string) ($in['new_badge'] ?? '');
             $v['new_badge'] = $badge === '1' || $badge === '0' ? (int) $badge : null;

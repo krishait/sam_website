@@ -48,16 +48,12 @@ final class Promo
         if (!preg_match('/^[A-Za-z0-9_\-]{3,25}$/', $code)) {
             throw new PaymentException('promo_invalid');
         }
-        if (!preg_match('/^\d{1,20}$/', $characterId)) {
-            throw new PaymentException('promo_character');
-        }
-        $char = Db::get()->one(
-            'SELECT CharacterId, ServerClusterId, HostPlayerName FROM characters WHERE CharacterId = ? AND AccountID = ? LIMIT 1',
-            [$characterId, (string) $user['userId']]
-        );
+        // "<server>:<CharacterId>": the same id can exist on another server.
+        $char = \Sam\Repo\CharacterRepo::ownedBy((string) $user['userId'], $characterId);
         if ($char === null) {
             throw new PaymentException('promo_character');
         }
+        $characterId = (string) $char['CharacterId'];
         $cluster = (int) $char['ServerClusterId'];
         if (Iweb::server($cluster) === null) {
             throw new PaymentException('promo_server');
@@ -314,6 +310,10 @@ final class Promo
         $out = [];
         foreach ($rows as $g) {
             if ((int) $g['roleid'] !== 0 && !in_array((string) $g['roleid'], $roles, true)) {
+                continue;
+            }
+            // A code for one character on one server: that CharacterId on another server does not count.
+            if ((int) $g['roleid'] !== 0 && (int) $g['serverid'] !== 0 && !array_filter($characters, static fn ($c) => (string) $c['CharacterId'] === (string) $g['roleid'] && (int) $c['ServerClusterId'] === (int) $g['serverid'])) {
                 continue;
             }
             $where = (int) $g['serverid'] === 0 ? $servers : array_values(array_intersect($servers, [(int) $g['serverid']]));

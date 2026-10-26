@@ -93,7 +93,7 @@ $faction = static fn (?string $f): array => match ($f) {
                             <?= profile_link($owners[(string) $r['AccountID']] ?? 0, char_name($r)) ?>
                             <a class="char-link" href="/character/<?= (int) $r['ServerClusterId'] ?>/<?= e((string) $r['CharacterId']) ?>" title="<?= e(t('charpage.open')) ?>" aria-label="<?= e(t('charpage.open')) ?>">&#9432;</a>
                             <?php if ($lv = $vip[(string) $r['AccountID']] ?? 0): ?>
-                                <span class="vip-level-<?= (int) $lv ?>"><span class="vip-badge vip-badge--inline" title="<?= e(t('vip.title_' . $lv)) ?>">VIP <?= (int) $lv ?></span></span>
+                                <span class="<?= e(\Sam\Domain\Vip::frameClass((int) $lv)) ?>"><span class="vip-badge vip-badge--inline" title="<?= e(\Sam\Domain\Vip::title((int) $lv)) ?>">VIP <?= (int) $lv ?></span></span>
                             <?php endif; ?>
                         </td>
                         <td class="num"><?= e($r['HostPlayerLevel']) ?></td>

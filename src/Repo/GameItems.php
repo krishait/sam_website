@@ -121,6 +121,10 @@ final class GameItems
             'name' => $name !== '' ? $name : '#' . $id,
             'alt' => $alt !== $name ? $alt : '',
             'icon' => ShopRepo::iconUrl($it['i'] ?? null),
+            // For the admin shop form: names per site language (uk takes the English name: the game has no Ukrainian)
+            // and the icon as stored in shop_items.icon (null when the site has no picture for it).
+            'names' => ['uk' => (string) ($names['en'] ?? $names['ru'] ?? ''), 'en' => (string) ($names['en'] ?? ''), 'ru' => (string) ($names['ru'] ?? '')],
+            'icon_path' => ShopRepo::iconPath((string) ($it['i'] ?? '')),
             'rarity' => self::RARITY[(int) ($it['q'] ?? 0)] ?? 'common',
             'stack' => max(1, (int) ($it['s'] ?? 1)),
             'type' => (string) ($it['t'] ?? ''),

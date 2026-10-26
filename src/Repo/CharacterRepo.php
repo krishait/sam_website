@@ -26,6 +26,31 @@ final class CharacterRepo
         );
     }
 
+    /**
+     * Form value for one character: "<server>:<CharacterId>". The same CharacterId can exist on several servers
+     * (the key of `characters` is CharacterId + ServerClusterId), so a bare id is not enough to pick one.
+     */
+    public static function ref(array $c): string
+    {
+        return (int) $c['ServerClusterId'] . ':' . (string) $c['CharacterId'];
+    }
+
+    /**
+     * The account's character by a form value from ref() (or a bare CharacterId, accepted only when it is unique
+     * among the account's characters). String comparison on purpose: "123abc" must never match character 123.
+     */
+    public static function ownedBy(string $accountId, string $ref): ?array
+    {
+        if ($accountId === '' || !preg_match('/^(?:(\d{1,5}):)?(\d{1,20})$/', trim($ref), $m)) {
+            return null;
+        }
+        $sql = 'SELECT CharacterId, ServerClusterId, ServerName, HostPlayerName FROM characters WHERE CharacterId = ? AND AccountID = ?';
+        $rows = $m[1] !== ''
+            ? Db::get()->all($sql . ' AND ServerClusterId = ? LIMIT 1', [$m[2], $accountId, $m[1]])
+            : Db::get()->all($sql . ' LIMIT 2', [$m[2], $accountId]);
+        return count($rows) === 1 ? $rows[0] : null;
+    }
+
     private static function hasProfession(): bool
     {
         static $has = null;

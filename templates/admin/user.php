@@ -149,7 +149,7 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
                             <tr><?php foreach ($cols as $c):
                                 $v = $row[$c] ?? '';
                                 if ($c === 'LastLoginTime') { $ts = CharacterRepo::lastLogin($v); $v = $ts ? date('d.m.Y H:i', $ts) : '—'; }
-                            ?><td class="<?= in_array($c, ['user_agent', 'server_response', 'message'], true) ? 'table__details' : '' ?>"><?= e((string) $v) ?></td><?php endforeach; ?><?php if ($key === 'characters' && $isAdmin): ?><td><a class="btn btn--ghost btn--sm" href="/admin/mail?character=<?= e(rawurlencode((string) $row['CharacterId'])) ?>">&#9993; <?= e(t('admin.send_link')) ?></a></td><?php endif; ?></tr>
+                            ?><td class="<?= in_array($c, ['user_agent', 'server_response', 'message'], true) ? 'table__details' : '' ?>"><?= e((string) $v) ?></td><?php endforeach; ?><?php if ($key === 'characters' && $isAdmin): ?><td><a class="btn btn--ghost btn--sm" href="/admin/mail?character=<?= e(rawurlencode((string) $row['CharacterId'])) ?>&amp;server=<?= (int) $row['ServerClusterId'] ?>">&#9993; <?= e(t('admin.send_link')) ?></a></td><?php endif; ?></tr>
                         <?php endforeach; ?>
                         </tbody>
                     </table>

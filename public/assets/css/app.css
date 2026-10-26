@@ -205,6 +205,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .profile__vip-label { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--faint); }
 .profile__vip-total { font: 700 24px/1 var(--font); color: var(--text); }
 .profile__vip-next { font-size: 12px; color: var(--muted); }
+.profile__vip-link { font-size: 12px; font-weight: 600; color: var(--gold-2); }
 .progress { appearance: none; width: 100%; height: 6px; border: 0; border-radius: 6px; background: var(--line); overflow: hidden; }
 .progress::-webkit-progress-bar { background: var(--line); border-radius: 6px; }
 .progress::-webkit-progress-value { background: linear-gradient(90deg, var(--magic-2), var(--magic)); border-radius: 6px; }
@@ -418,6 +419,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .item__price { font-weight: 700; color: var(--gold-2); font-variant-numeric: tabular-nums; }
 .item__price s, .product s { color: var(--faint); font-weight: 400; font-size: .85em; margin-right: 4px; }
 .item__limit { font-size: 11px; color: var(--warn); }
+.item__sale { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; background: #c0392b; vertical-align: 1px; }
 .item__tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
 .tag { font-size: 10px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--muted); }
 .tag--magic { color: var(--magic); border-color: rgba(111, 220, 207, .4); }
@@ -1517,6 +1519,10 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
 .pcard__name { font: 700 22px/1.2 var(--font-display); color: var(--gold-2); margin: 0 26px 0 0; word-break: break-word; }
 .pcard__meta { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .pcard__since { margin: 0; font-size: 13px; }
+.pcard__seen { margin: 2px 0 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; }
+.pcard__seen:empty { display: none; }
+.pcard__online { display: inline-flex; align-items: center; gap: 6px; color: #5bd47a; font-weight: 600; }
+.pcard__online::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #5bd47a; box-shadow: 0 0 6px #5bd47a; }
 .pcard__sub { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); }
 .pcard__chars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .pcard__chars li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, .2); font-size: 14px; }
@@ -1643,3 +1649,35 @@ body:has(.cookie-bar) .to-top { display: none; }
 .char-equip__text { display: grid; gap: 1px; min-width: 0; }
 .char-equip__text small { color: var(--muted); font-size: 11px; line-height: 1.35; }
 .char-equip { grid-template-columns: 1fr; }
+
+/* VIP levels above 20: the level-20 frame with a stronger golden glow */
+.vip-level-plus .vip-photo { box-shadow: 0 0 18px rgba(255, 215, 0, .75), 0 0 36px rgba(255, 0, 200, .35); }
+.vip-level-plus .vip-badge { box-shadow: 0 0 12px rgba(255, 215, 0, .9); }
+
+/* Cabinet → VIP rewards */
+.vip-page__top { display: flex; gap: 22px; align-items: center; padding: 18px 20px 24px; margin-bottom: 16px; flex-wrap: wrap; }
+.vip-page__state { display: grid; gap: 6px; flex: 1 1 260px; min-width: 0; }
+.vip-page__state p { margin: 0; }
+.vip-rewards__char { max-width: 420px; margin-bottom: 14px; }
+.vip-levels { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vip-lvl { display: grid; grid-template-columns: 76px 150px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); scroll-margin-top: 90px; }
+.vip-lvl:not(.is-reached) { opacity: .62; }
+.vip-lvl.is-current { border-color: var(--gold); box-shadow: 0 0 12px rgba(226, 181, 90, .3); }
+.vip-lvl__badge .vip-badge--inline { margin: 0; font-size: 11px; }
+.vip-lvl__meta { display: grid; font-size: 13px; font-variant-numeric: tabular-nums; }
+.vip-lvl__gifts { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.vip-gift { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 10px; background: rgba(0, 0, 0, .25); font-size: 13px; min-width: 0; }
+.vip-gift .pass__icon { width: 36px; height: 36px; display: grid; place-items: center; flex: none; }
+.vip-gift__label { overflow: hidden; text-overflow: ellipsis; }
+.vip-lvl__state { justify-self: end; }
+@media (max-width: 640px) {
+    .vip-lvl { grid-template-columns: auto 1fr auto; }
+    .vip-lvl__gifts { grid-column: 1 / -1; grid-row: 2; }
+    .vip-lvl__state { grid-row: 1; grid-column: 3; }
+}
+
+/* Admin → VIP */
+.vip-fill { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0 0 14px; }
+.vip-fill .field { margin: 0; width: 150px; }
+.vip-fill .field__hint { flex-basis: 100%; margin: 0; }
+.vip-edit__row { grid-template-columns: 34px 100px 64px repeat(3, minmax(250px, 1fr)); min-width: 1000px; }

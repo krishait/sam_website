@@ -3,20 +3,32 @@ declare(strict_types=1);
 
 namespace Sam\Domain;
 
+use RuntimeException;
 use Sam\Core\Db;
 
-/** VIP level from the total of donations, same thresholds as getVipInfo() on the old site. */
+/**
+ * VIP level from the total of donations. Levels 1-100: the G-Coins total each level needs, its shop discount and an
+ * optional gift (VipRewards). Admin → VIP saves them in storage/data/vip.json; without the file levels 1-20 are the
+ * old site's (getVipInfo()) and 21-100 continue them (+5 000 per level, discount up to 95% at level 100).
+ */
 final class Vip
 {
-    /** [min total, level, shop discount %] from highest to lowest. */
-    private const LEVELS = [
-        [50500, 20, 80], [45500, 19, 79], [40500, 18, 78], [35500, 17, 77], [30500, 16, 76],
-        [25500, 15, 75], [20500, 14, 70], [15500, 13, 65], [9500, 12, 60], [7500, 11, 55],
-        [5500, 10, 50], [3500, 9, 45], [2500, 8, 40], [2000, 7, 35], [1800, 6, 30],
-        [1500, 5, 25], [1000, 4, 20], [500, 3, 15], [100, 2, 10], [30, 1, 5],
+    public const MAX_LEVEL = 100;
+    public const MAX_DISCOUNT = 95;
+    /** Gifts per level (each one like a battle pass reward: G-Coins, premium days or a site item). */
+    public const MAX_REWARDS = 3;
+    /** Levels with their own frame and title; higher levels wear the last one (see frameClass / title). */
+    public const STYLED_LEVELS = 20;
+
+    /** The old site's levels 1-20: [min total, shop discount %]. */
+    private const OLD_LEVELS = [
+        [30, 5], [100, 10], [500, 15], [1000, 20], [1500, 25], [1800, 30], [2000, 35], [2500, 40], [3500, 45], [5500, 50],
+        [7500, 55], [9500, 60], [15500, 65], [20500, 70], [25500, 75], [30500, 76], [35500, 77], [40500, 78], [45500, 79], [50500, 80],
     ];
 
     private const DONATION_ACTIONS = TopUp::DONATED_ACTIONS;
+
+    private static ?array $levels = null;
 
     /** Counted by username, exactly like the old site, so both show the same VIP level. */
     public static function totalDonated(string $username): int
@@ -60,13 +72,119 @@ final class Vip
     /** @return array{level: int, discount: int, next_at: ?int, current_at: int} */
     public static function info(int $total): array
     {
-        $next = null;
-        foreach (self::LEVELS as [$min, $level, $discount]) {
-            if ($total >= $min) {
-                return ['level' => $level, 'discount' => $discount, 'next_at' => $next, 'current_at' => $min];
+        $levels = self::levels();
+        for ($i = count($levels) - 1; $i >= 0; $i--) {
+            if ($total >= $levels[$i]['at']) {
+                return ['level' => $i + 1, 'discount' => $levels[$i]['discount'], 'next_at' => $levels[$i + 1]['at'] ?? null, 'current_at' => $levels[$i]['at']];
             }
-            $next = $min;
         }
-        return ['level' => 0, 'discount' => 0, 'next_at' => $next, 'current_at' => 0];
+        return ['level' => 0, 'discount' => 0, 'next_at' => $levels[0]['at'] ?? null, 'current_at' => 0];
+    }
+
+    /**
+     * Level 1 first (index 0 = level 1).
+     * @return list<array{at: int, discount: int, rewards: list<array{type: string, amount: int, item?: int}>}>
+     */
+    public static function levels(): array
+    {
+        if (self::$levels === null) {
+            $saved = json_decode((string) @file_get_contents(self::file()), true);
+            $levels = [];
+            foreach (is_array($saved['levels'] ?? null) ? $saved['levels'] : [] as $l) {
+                if (is_array($l) && isset($l['at'], $l['discount'])) {
+                    $levels[] = ['at' => (int) $l['at'], 'discount' => (int) $l['discount'], 'rewards' => array_values(array_filter((array) ($l['rewards'] ?? []), 'is_array'))];
+                }
+            }
+            self::$levels = $levels !== [] ? array_slice($levels, 0, self::MAX_LEVEL) : self::defaultLevels();
+        }
+        return self::$levels;
+    }
+
+    /** The old site's 20 levels, then +5 000 G-Coins per level and the discount rising evenly to 95% at level 100. */
+    public static function defaultLevels(): array
+    {
+        $out = [];
+        foreach (self::OLD_LEVELS as [$at, $discount]) {
+            $out[] = ['at' => $at, 'discount' => $discount, 'rewards' => []];
+        }
+        [$lastAt, $lastDiscount] = self::OLD_LEVELS[count(self::OLD_LEVELS) - 1];
+        $from = count(self::OLD_LEVELS);
+        for ($level = $from + 1; $level <= self::MAX_LEVEL; $level++) {
+            $out[] = [
+                'at' => $lastAt + ($level - $from) * 5000,
+                'discount' => (int) round($lastDiscount + (self::MAX_DISCOUNT - $lastDiscount) * ($level - $from) / (self::MAX_LEVEL - $from)),
+                'rewards' => [],
+            ];
+        }
+        return $out;
+    }
+
+    /** Frame / badge classes: levels above 20 wear the level-20 frame with an extra glow. */
+    public static function frameClass(int $level): string
+    {
+        return 'vip-level-' . max(0, min($level, self::STYLED_LEVELS)) . ($level > self::STYLED_LEVELS ? ' vip-level-plus' : '');
+    }
+
+    /** Title of a level (lang vip.title_N for 1-20; higher levels keep the level-20 title). */
+    public static function title(int $level): string
+    {
+        return t('vip.title_' . max(0, min($level, self::STYLED_LEVELS)));
+    }
+
+    /**
+     * Admin form → vip.json. Rows are levels 1, 2, 3, ... in order; empty rows at the end are dropped, the
+     * totals must grow with each level, discounts are 0-95%. @return list<string> bad fields (nothing saved then)
+     */
+    public static function save(array $in): array
+    {
+        $rows = array_values(array_filter((array) ($in['levels'] ?? []), 'is_array'));
+        $filled = static fn (array $r): bool => trim((string) ($r['at'] ?? '')) !== '';
+        while ($rows !== [] && !$filled($rows[count($rows) - 1])) {
+            array_pop($rows);
+        }
+        $bad = [];
+        $levels = [];
+        $prev = 0;
+        foreach (array_slice($rows, 0, self::MAX_LEVEL) as $i => $row) {
+            $n = $i + 1;
+            $label = t('vip.level_n', ['n' => $n]);
+            $at = (int) trim((string) ($row['at'] ?? ''));
+            if (!$filled($row) || $at <= $prev) {
+                $bad[] = $label . ': ' . t('vip.err_order');
+            }
+            $prev = max($prev, $at);
+            $discount = (int) ($row['discount'] ?? 0);
+            if ($discount < 0 || $discount > self::MAX_DISCOUNT) {
+                $bad[] = $label . ': ' . t('vip.err_discount', ['max' => self::MAX_DISCOUNT]);
+            }
+            $rewards = [];
+            foreach (array_slice(array_values(array_filter((array) ($row['rewards'] ?? []), 'is_array')), 0, self::MAX_REWARDS) as $r) {
+                $reward = BattlePass::reward($r, $bad, $label, $n);
+                if ($reward !== null) {
+                    $rewards[] = $reward;
+                }
+            }
+            $levels[] = ['at' => $at, 'discount' => max(0, min(self::MAX_DISCOUNT, $discount)), 'rewards' => $rewards];
+        }
+        if ($levels === []) {
+            $bad[] = t('vip.level_n', ['n' => 1]) . ': ' . t('vip.err_order');
+        }
+        if ($bad) {
+            return $bad;
+        }
+        $dir = dirname(self::file());
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+            throw new RuntimeException('Cannot create ' . $dir);
+        }
+        if (@file_put_contents(self::file(), json_encode(['levels' => $levels], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) {
+            throw new RuntimeException('Cannot write ' . self::file());
+        }
+        self::$levels = null;
+        return [];
+    }
+
+    private static function file(): string
+    {
+        return BASE_PATH . '/storage/data/vip.json';
     }
 }

@@ -24,10 +24,15 @@ final class ProfileController
             throw new HttpException(404);
         }
         $vip = Vip::info(Vip::totalDonated((string) $user['username']))['level'];
+        $characters = CharacterRepo::forAccount((string) $user['userId']);
+        // Latest game login over all the account's characters (LastLoginTime from the role export / IWEB sync).
+        $game = max([0, ...array_map(static fn ($c) => (int) CharacterRepo::lastLogin($c['LastLoginTime'] ?? null), $characters)]);
         $data = [
             'person' => $user,
             'vipLevel' => $vip,
-            'characters' => CharacterRepo::forAccount((string) $user['userId']),
+            'characters' => $characters,
+            'seenAgo' => UserRepo::secondsSinceSeen((int) $user['id']),
+            'gameAgo' => $game > 0 ? max(0, time() - $game) : null,
             'me' => Auth::user(),
         ];
         if ($request->query('partial') === '1') {

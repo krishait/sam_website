@@ -97,6 +97,18 @@ function number(int|float|null $n): string
     return number_format((float) ($n ?? 0), 0, ',', ' ');
 }
 
+/** "just now", "5 min ago", "3 h ago", "2 d ago", then the date (short units: no plural forms needed in uk/ru). */
+function ago(int $seconds): string
+{
+    return match (true) {
+        $seconds < 60 => t('time.just_now'),
+        $seconds < 3600 => t('time.min_ago', ['n' => intdiv($seconds, 60)]),
+        $seconds < 86400 => t('time.hours_ago', ['n' => intdiv($seconds, 3600)]),
+        $seconds < 30 * 86400 => t('time.days_ago', ['n' => intdiv($seconds, 86400)]),
+        default => date('d.m.Y', time() - $seconds),
+    };
+}
+
 /**
  * Page links: ‹ 1 … 4 5 [6] 7 8 … 20 › (first, last, current ±2). $url(int $page) builds each link;
  * $attrs is added to every link (e.g. data-avatar-nav). Empty when there is one page.

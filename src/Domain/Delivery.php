@@ -6,6 +6,7 @@ namespace Sam\Domain;
 use Sam\Core\Config;
 use Sam\Core\Db;
 use Sam\Game\Iweb;
+use Sam\Repo\CharacterRepo;
 use Sam\Repo\InventoryRepo;
 
 /**
@@ -21,23 +22,20 @@ use Sam\Repo\InventoryRepo;
  */
 final class Delivery
 {
-    /** @return array{sent: int, requested: int, returned: int, status: string} */
-    public static function send(array $user, int $slotId, int $qty, string $characterId): array
+    /**
+     * $character: "<server>:<CharacterId>" (CharacterRepo::ref), so a character id that exists on two servers
+     * always reaches the one the player picked.
+     * @return array{sent: int, requested: int, returned: int, status: string}
+     */
+    public static function send(array $user, int $slotId, int $qty, string $character): array
     {
         $userId = (int) $user['id'];
-        if (!preg_match('/^\d{1,20}$/', $characterId)) {
-            throw new ShopException('bad_character');
-        }
-
-        $db = Db::get();
-        // String comparison on purpose: "123abc" must never match character 123.
-        $char = $db->one(
-            'SELECT CharacterId, ServerClusterId, HostPlayerName FROM characters WHERE CharacterId = ? AND AccountID = ? LIMIT 1',
-            [$characterId, (string) $user['userId']]
-        );
+        $char = CharacterRepo::ownedBy((string) $user['userId'], $character);
         if ($char === null) {
             throw new ShopException('bad_character');
         }
+        $db = Db::get();
+        $characterId = (string) $char['CharacterId'];
         $cluster = (int) $char['ServerClusterId'];
         if (Iweb::server($cluster) === null) {
             throw new ShopException('server_unavailable');

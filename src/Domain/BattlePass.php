@@ -255,8 +255,8 @@ final class BattlePass
         return is_array($saved['levels'] ?? null) ? count($saved['levels']) : 0;
     }
 
-    /** @return array{type: string, amount: int, item?: int}|null */
-    private static function reward(array $r, array &$bad, string $label, int $level): ?array
+    /** One reward row of an admin form (battle pass, VIP gifts). @return array{type: string, amount: int, item?: int}|null */
+    public static function reward(array $r, array &$bad, string $label, int $level): ?array
     {
         $type = (string) ($r['type'] ?? '');
         if ($type === '' || $type === 'none') {

@@ -46,6 +46,7 @@ final class Auth
             return;
         }
         self::$user = $user;
+        UserRepo::touchSeen((int) $user['id']);
     }
 
     public static function check(): bool
