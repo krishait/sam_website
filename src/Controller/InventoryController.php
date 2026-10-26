@@ -91,6 +91,7 @@ final class InventoryController
             $r = Delivery::send(Auth::user(), (int) $request->input('slot_id'), (int) $request->input('qty'), $request->input('character'));
             [$type, $msg] = match (true) {
                 $r['sent'] === $r['requested'] => ['success', t('inventory.sent', ['n' => $r['sent']])],
+                $r['uncertain'] > 0 => ['warn', t('inventory.uncertain', ['n' => $r['sent'], 'check' => $r['uncertain'], 'back' => $r['returned']])],
                 $r['status'] === Iweb::MAILBOX_FULL => ['error', t('inventory.mailbox_full', ['n' => $r['sent'], 'back' => $r['returned']])],
                 $r['sent'] > 0 => ['warn', t('inventory.partial', ['n' => $r['sent'], 'total' => $r['requested'], 'back' => $r['returned']])],
                 default => ['error', t('inventory.send_failed')],

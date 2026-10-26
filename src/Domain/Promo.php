@@ -113,11 +113,20 @@ final class Promo
                 'cash' => max(0, (int) $gift['ydiamond']),
                 'attachvipexp' => max(0, (int) $gift['vipexp']),
             ]);
-        } catch (\Throwable $e) {
+        } catch (\InvalidArgumentException $e) {
             $r = ['status' => Iweb::REJECTED, 'raw' => $e->getMessage()];
+        } catch (\Throwable $e) {
+            $r = ['status' => Iweb::NO_ANSWER, 'raw' => $e->getMessage()];
         }
 
-        // ---- 3. release on failure ----
+        // ---- 3a. no answer: the letter may have arrived. Keep the use and let an admin decide (Admin → Deliveries). ----
+        if ($r['status'] === Iweb::NO_ANSWER) {
+            self::db()->exec('UPDATE gift_logs SET ip = CONCAT(?, ip) WHERE LogID = ?', [self::UNCERTAIN, $logId]);
+            error_log("PROMO no answer code=$code char=$characterId cluster=$cluster: {$r['raw']}");
+            throw new PaymentException('promo_uncertain');
+        }
+
+        // ---- 3b. release on failure ----
         if ($r['status'] !== Iweb::OK) {
             self::db()->transaction(static function (Db $db) use ($code, $logId): void {
                 $db->exec('UPDATE gift_code SET used_count = GREATEST(0, used_count - 1) WHERE card_num = ?', [$code]);
@@ -135,6 +144,33 @@ final class Promo
     }
 
     // ---------- admin ----------
+
+    /** gift_logs.ip prefix of an activation whose letter got no answer from the game (see redeem). */
+    public const UNCERTAIN = 'uncertain ';
+
+    /** Activations waiting for an admin's decision. @return list<array<string, mixed>> */
+    public static function uncertain(): array
+    {
+        return self::db()->all('SELECT * FROM gift_logs WHERE ip LIKE ? ORDER BY LogID DESC LIMIT 100', [self::UNCERTAIN . '%']);
+    }
+
+    /** 'delivered': the player got it, the use stays. 'return': the use is given back (as if the letter failed). */
+    public static function resolveUncertain(int $logId, string $decision): void
+    {
+        self::db()->transaction(static function (Db $db) use ($logId, $decision): void {
+            $row = $db->one('SELECT * FROM gift_logs WHERE LogID = ? AND ip LIKE ? FOR UPDATE', [$logId, self::UNCERTAIN . '%']);
+            if ($row === null) {
+                throw new \Sam\Domain\AccountException('admin_not_pending');
+            }
+            if ($decision === 'return') {
+                $db->exec('UPDATE gift_code SET used_count = GREATEST(0, used_count - 1) WHERE card_num = ?', [(string) $row['card_num']]);
+                $db->exec('DELETE FROM gift_logs WHERE LogID = ?', [$logId]);
+            } else {
+                $db->exec('UPDATE gift_logs SET ip = ? WHERE LogID = ?', [substr((string) $row['ip'], strlen(self::UNCERTAIN)), $logId]);
+            }
+        });
+        \Sam\Admin\Audit::log('promo_uncertain_' . $decision, null, ['log' => $logId]);
+    }
 
     /** Personal one-time bonus codes (top-up / review bonuses) start with this prefix. */
     public const PERSONAL_PREFIX = 'BNS-';

@@ -54,7 +54,7 @@ final class GameBans
         foreach (self::characters($user) as $c) {
             $r = Iweb::unbanRole((int) $c['ServerClusterId'], (string) $c['CharacterId'], $kind);
             // "No record" from the game means the character was not banned there: that is fine for an unban.
-            $out[] = ['name' => (string) $c['HostPlayerName'], 'server' => (int) $c['ServerClusterId'], 'status' => $r['status'] === Iweb::UNREACHABLE ? $r['status'] : Iweb::OK];
+            $out[] = ['name' => (string) $c['HostPlayerName'], 'server' => (int) $c['ServerClusterId'], 'status' => in_array($r['status'], [Iweb::UNREACHABLE, Iweb::NO_ANSWER], true) ? $r['status'] : Iweb::OK];
         }
         return $out;
     }

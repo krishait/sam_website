@@ -21,6 +21,11 @@ final class Iweb
     public const MAILBOX_FULL = 'mbox_full';
     public const REJECTED = 'rejected';
     public const UNREACHABLE = 'unreachable';
+    /**
+     * The command was sent but no (readable) answer came back: timeout, dropped connection, garbled reply. The game may
+     * or may not have done it, so a mail with items must not be treated as failed (nor as delivered): an admin checks it.
+     */
+    public const NO_ANSWER = 'no_answer';
 
     /** @return array{host: string, port: int}|null */
     public static function server(int $clusterId): ?array
@@ -353,13 +358,16 @@ final class Iweb
 
             $head = self::readExactly($sock, 4);
             if ($head === null) {
-                return ['status' => self::UNREACHABLE, 'raw' => 'no response'];
+                return ['status' => self::NO_ANSWER, 'raw' => 'no response'];
             }
             $len = unpack('V', $head)[1];
             if ($len < 1 || $len > 65536) {
-                return ['status' => self::REJECTED, 'raw' => 'bad response length ' . $len];
+                return ['status' => self::NO_ANSWER, 'raw' => 'bad response length ' . $len];
             }
-            $body = self::readExactly($sock, $len) ?? '';
+            $body = self::readExactly($sock, $len);
+            if ($body === null) {
+                return ['status' => self::NO_ANSWER, 'raw' => 'answer cut off'];
+            }
         } finally {
             fclose($sock);
         }

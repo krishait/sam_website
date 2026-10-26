@@ -49,7 +49,9 @@ final class VipController
                 $msg .= ' ' . t('vip.sent_to', ['name' => char_name($r['character'])]);
             }
             $kept = array_filter($r['kept'], static fn ($k) => $k['reason'] !== 'inventory');
-            if (array_filter($kept, static fn ($k) => $k['reason'] === Iweb::MAILBOX_FULL)) {
+            if (array_filter($kept, static fn ($k) => $k['reason'] === Iweb::NO_ANSWER)) {
+                $msg .= ' ' . t('vip.uncertain');
+            } elseif (array_filter($kept, static fn ($k) => $k['reason'] === Iweb::MAILBOX_FULL)) {
                 $msg .= ' ' . t('vip.mailbox_full');
             } elseif ($kept) {
                 $msg .= ' ' . t('vip.kept_in_inventory');

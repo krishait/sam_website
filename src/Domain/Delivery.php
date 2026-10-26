@@ -5,6 +5,7 @@ namespace Sam\Domain;
 
 use Sam\Core\Config;
 use Sam\Core\Db;
+use Sam\Admin\ShopAdmin;
 use Sam\Game\Iweb;
 use Sam\Repo\CharacterRepo;
 use Sam\Repo\InventoryRepo;
@@ -24,10 +25,13 @@ final class Delivery
 {
     /**
      * $character: "<server>:<CharacterId>" (CharacterRepo::ref), so a character id that exists on two servers
-     * always reaches the one the player picked.
-     * @return array{sent: int, requested: int, returned: int, status: string}
+     * always reaches the one the player picked. $path says where the send came from (inventory, vip) for the admin list.
+     *
+     * A letter the game never answered (Iweb::NO_ANSWER) may have arrived: those items are neither returned nor counted
+     * as sent but logged as "uncertain" for Admin → Deliveries (ShopAdmin::stuckDeliveries), so nothing is given twice.
+     * @return array{sent: int, requested: int, returned: int, uncertain: int, status: string}
      */
-    public static function send(array $user, int $slotId, int $qty, string $character): array
+    public static function send(array $user, int $slotId, int $qty, string $character, string $path = 'inventory'): array
     {
         $userId = (int) $user['id'];
         $char = CharacterRepo::ownedBy((string) $user['userId'], $character);
@@ -70,6 +74,7 @@ final class Delivery
         // ---- 2. deliver ----
         $stack = max(1, (int) $slot['max_stack']);
         $sent = 0;
+        $uncertain = 0;
         $status = Iweb::OK;
         $raw = '';
         try {
@@ -86,28 +91,43 @@ final class Delivery
                 $raw = $r['raw'];
                 if ($r['status'] !== Iweb::OK) {
                     $status = $r['status'];
+                    $uncertain = $status === Iweb::NO_ANSWER ? $batch : 0;
                     break;
                 }
                 $sent += $batch;
             }
+        } catch (\InvalidArgumentException $e) {
+            $status = Iweb::REJECTED; // refused before anything was sent
+            $raw = $e->getMessage();
         } catch (\Throwable $e) {
-            $status = Iweb::UNREACHABLE;
+            // Unknown point of failure: the current letter may have gone out.
+            $status = Iweb::NO_ANSWER;
+            $uncertain = min($stack, $qty - $sent);
             $raw = $e->getMessage();
         }
 
         // ---- 3. settle ----
-        $returned = $qty - $sent;
-        $db->transaction(static function (Db $db) use ($userId, $slot, $returned, $sent, $qty, $status, $raw, $logId): void {
+        $returned = $qty - $sent - $uncertain;
+        $db->transaction(static function (Db $db) use ($userId, $slot, $returned, $sent, $uncertain, $qty, $status, $raw, $logId, $characterId, $cluster, $path): void {
             if ($returned > 0) {
                 InventoryRepo::add($db, $userId, (int) $slot['id'], $returned, (float) $slot['buy_price'], (string) $slot['currency_type']);
             }
-            $note = $sent === $qty ? 'ok' : sprintf('%s: sent %d/%d, returned %d. %s', $status, $sent, $qty, $returned, $raw);
+            $note = $sent === $qty ? 'ok' : sprintf('%s: sent %d/%d, returned %d%s. %s', $status, $sent, $qty, $returned, $uncertain > 0 ? ', uncertain ' . $uncertain : '', $raw);
+            if ($uncertain > 0) {
+                // A row of its own for the admin: server, origin and the stack's price, so "return" restores it exactly.
+                $db->exec(
+                    "INSERT INTO transaction_logs (user_id, character_id, item_id, item_ingame_id, quantity, action_type, server_response, currency_used, price_paid)
+                     VALUES (?, ?, ?, ?, ?, 'send_to_char', ?, ?, 0)",
+                    [$userId, $characterId, (int) $slot['id'], (string) $slot['itemid'], $uncertain,
+                     ShopAdmin::uncertainNote($cluster, $path, (float) $slot['buy_price']), (string) $slot['currency_type']]
+                );
+            }
             $db->exec(
                 'UPDATE transaction_logs SET quantity = ?, server_response = ? WHERE id = ?',
                 [$sent, mb_substr($note, 0, 255), $logId]
             );
         });
 
-        return ['sent' => $sent, 'requested' => $qty, 'returned' => $returned, 'status' => $sent === $qty ? Iweb::OK : $status];
+        return ['sent' => $sent, 'requested' => $qty, 'returned' => $returned, 'uncertain' => $uncertain, 'status' => $sent === $qty ? Iweb::OK : $status];
     }
 }

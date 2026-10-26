@@ -9,6 +9,7 @@ declare(strict_types=1);
  * command to storage/logs/fake_iweb.log. Behaviour by playerid:
  *   ends with 999 -> mailbox full after 2 letters
  *   ends with 666 -> rejected
+ *   ends with 777 -> the first letter is accepted, then no answer at all (timeout / dropped connection)
  *   anything else -> accepted
  */
 
@@ -105,6 +106,8 @@ while ($conn = @stream_socket_accept($server, -1)) {
         $reply = '<cmd_command cmd_data="?" return="false" desc="bad xml" />';
     } elseif (str_ends_with($player, '666')) {
         $reply = '<cmd_command cmd_data="MailToPlayer" return="false" desc="no such player" />';
+    } elseif (str_ends_with($player, '777') && $letters[$player] > 1) {
+        $reply = null;
     } elseif (str_ends_with($player, '999') && $letters[$player] > 2) {
         $reply = '<cmd_command cmd_data="MailToPlayer" return="false" desc="mbox full" />';
     } else {

@@ -251,7 +251,7 @@ final class MassMail
                 }
                 $status = match ($r['status']) {
                     Iweb::OK => 'success',
-                    Iweb::UNREACHABLE => 'no_response',
+                    Iweb::UNREACHABLE, Iweb::NO_ANSWER => 'no_response',
                     default => 'failed',
                 };
                 $db->exec(

@@ -267,13 +267,31 @@ final class AdminController
 
     public function deliveries(Request $request): void
     {
-        render('admin/deliveries', ['title' => t('admin.deliveries'), 'rows' => ShopAdmin::stuckDeliveries()]);
+        // Promo activations the game did not answer (gift_logs in db_sam): the site account is found by userId.
+        $promos = \Sam\Domain\Promo::uncertain();
+        $ids = array_values(array_unique(array_map(static fn ($p) => (string) $p['userid'], $promos)));
+        $users = [];
+        if ($ids) {
+            foreach (\Sam\Core\Db::get()->all('SELECT id, userId, username FROM user WHERE userId IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids) as $u) {
+                $users[(string) $u['userId']] = $u;
+            }
+        }
+        render('admin/deliveries', [
+            'title' => t('admin.deliveries'),
+            'rows' => ShopAdmin::stuckDeliveries(),
+            'promos' => $promos,
+            'promoUsers' => $users,
+            'servers' => Config::get('servers', []),
+        ]);
     }
 
     public function resolveDelivery(Request $request): void
     {
         try {
-            ShopAdmin::resolveDelivery((int) $request->input('log'), $request->input('decision') === 'return' ? 'return' : 'delivered');
+            $decision = $request->input('decision') === 'return' ? 'return' : 'delivered';
+            $request->input('kind') === 'promo'
+                ? \Sam\Domain\Promo::resolveUncertain((int) $request->input('log'), $decision)
+                : ShopAdmin::resolveDelivery((int) $request->input('log'), $decision);
             Session::flash('success', t('admin.done'));
         } catch (AccountException $e) {
             Session::flash('error', t('account.err_' . $e->getMessage()));
@@ -316,7 +334,7 @@ final class AdminController
             $sent = count(array_filter($r['letters'], static fn ($l) => $l['status'] === Iweb::OK));
             Session::flash($r['ok'] ? 'success' : 'error', t($r['ok'] ? 'admin.send_ok' : 'admin.send_partial', [
                 'name' => $r['character']['HostPlayerName'], 'sent' => $sent, 'total' => $r['planned'],
-                'status' => $r['ok'] ? '' : (string) end($r['letters'])['status'],
+                'status' => $r['ok'] ? '' : (end($r['letters'])['status'] === Iweb::NO_ANSWER ? t('admin.status_no_answer') : (string) end($r['letters'])['status']),
             ]));
         } catch (AccountException $e) {
             Session::flash('error', t('account.err_' . $e->getMessage()));

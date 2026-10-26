@@ -126,29 +126,55 @@ final class ShopAdmin
 
     // ---------- deliveries that never finished ----------
 
-    /** @return list<array<string, mixed>> */
+    /** server_response of an item letter the game never answered: "uncertain c<server> <path> p=<unit price>". */
+    private const UNCERTAIN = 'uncertain';
+
+    public static function uncertainNote(int $cluster, string $path, float $unitPrice): string
+    {
+        return sprintf('%s c%d %s p=%s', self::UNCERTAIN, $cluster, preg_replace('/\W/', '', $path), rtrim(rtrim(number_format($unitPrice, 6, '.', ''), '0'), '.'));
+    }
+
+    /** @return array{server: int, path: string, price: float}|null */
+    public static function parseUncertain(string $note): ?array
+    {
+        return preg_match('/^uncertain c(\d+) (\w*) p=([\d.]+)/', $note, $m) ? ['server' => (int) $m[1], 'path' => $m[2], 'price' => (float) $m[3]] : null;
+    }
+
+    /**
+     * Item letters to check: "pending" ones whose send never finished (PHP died mid-way, older than 5 minutes) and
+     * "uncertain" ones the game did not answer (Delivery), at once. @return list<array<string, mixed>>
+     */
     public static function stuckDeliveries(): array
     {
-        return Db::get()->all(
-            "SELECT t.id, t.user_id, u.username, t.character_id, t.item_id, t.item_ingame_id, t.quantity, t.currency_used, t.transaction_date
+        $rows = Db::get()->all(
+            "SELECT t.id, t.user_id, u.username, t.character_id, t.item_id, t.item_ingame_id, t.quantity, t.currency_used, t.transaction_date, t.server_response
                FROM transaction_logs t LEFT JOIN user u ON u.id = t.user_id
-              WHERE t.action_type = 'send_to_char' AND t.server_response = 'pending' AND t.transaction_date < NOW() - INTERVAL 5 MINUTE
+              WHERE t.action_type = 'send_to_char'
+                AND ((t.server_response = 'pending' AND t.transaction_date < NOW() - INTERVAL 5 MINUTE) OR t.server_response LIKE 'uncertain %')
               ORDER BY t.id DESC LIMIT 100"
         );
+        foreach ($rows as &$r) {
+            $r['uncertain'] = self::parseUncertain((string) $r['server_response']);
+        }
+        return $rows;
     }
 
     /** decision: 'delivered' (player got it in game) or 'return' (put back into the site inventory). */
     public static function resolveDelivery(int $logId, string $decision): void
     {
         Db::get()->transaction(static function (Db $db) use ($logId, $decision): void {
-            $row = $db->one("SELECT * FROM transaction_logs WHERE id = ? AND server_response = 'pending' FOR UPDATE", [$logId]);
+            $row = $db->one("SELECT * FROM transaction_logs WHERE id = ? AND (server_response = 'pending' OR server_response LIKE 'uncertain %') FOR UPDATE", [$logId]);
             if ($row === null) {
                 throw new AccountException('admin_not_pending');
             }
             if ($decision === 'return') {
-                // The original average price is not stored in the log, so returned items go to the
-                // "free" stack (price 0): they can be sent again but not sold back for coins.
-                InventoryRepo::add($db, (int) $row['user_id'], (int) $row['item_id'], (int) $row['quantity'], 0, 'free');
+                // Uncertain rows keep the stack's price and currency, so the items go back as they were. For "pending"
+                // rows the average price is not stored: they go to the "free" stack (sendable, not sellable).
+                $u = self::parseUncertain((string) $row['server_response']);
+                $currency = (string) $row['currency_used'];
+                $u !== null && in_array($currency, [...BalanceRepo::CURRENCIES, 'free'], true)
+                    ? InventoryRepo::add($db, (int) $row['user_id'], (int) $row['item_id'], (int) $row['quantity'], $u['price'], $currency)
+                    : InventoryRepo::add($db, (int) $row['user_id'], (int) $row['item_id'], (int) $row['quantity'], 0, 'free');
                 $db->exec("UPDATE transaction_logs SET server_response = 'returned by admin', quantity = 0 WHERE id = ?", [$logId]);
             } else {
                 $db->exec("UPDATE transaction_logs SET server_response = 'ok (confirmed by admin)' WHERE id = ?", [$logId]);

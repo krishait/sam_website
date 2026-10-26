@@ -389,3 +389,18 @@ Characters with the same CharacterId on several servers: every place that picks 
 The inventory "send to character", promo code activation and VIP rewards post `<server>:<CharacterId>`; Admin → send to a
 character carries the server of the picked character (a bare id that exists on two servers is refused). Logs
 (`transaction_logs.character_id`, `gift_logs`) keep the id only; `gift_logs.serverid` and `vip_reward_claims.server_id` have the server.
+
+## Letters the game did not answer (Admin → Deliveries)
+
+No SQL needed. A full mailbox or any other refusal (`return="false"`) works as before: unsent items go back to the
+inventory, a promo code is not used up. When the game gets the letter but sends no (readable) answer — timeout, dropped
+connection — the site cannot know whether it arrived, so nothing is returned automatically any more (that could give the
+items twice):
+- inventory send and VIP rewards: the unanswered batch gets its own `transaction_logs` row with
+  `server_response = 'uncertain c<server> <inventory|vip> p=<unit price>'`; letters before it count as sent, the rest goes back.
+  The player is told that an admin is checking the delivery.
+- promo code: the use stays counted and the activation is marked (`gift_logs.ip` starts with `uncertain `).
+- Admin → **Відправки** lists both at once (player, character + server, items, time, origin); each is decided once —
+  "delivered" or "return" (items back at their original price and currency / the promo use given back), audited.
+- admin "send to character" stops and says the game did not answer (check before retrying); mass mail logs it as
+  `no_response` (its "retry failed" resends it, so check those players first).

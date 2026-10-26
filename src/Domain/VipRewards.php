@@ -124,7 +124,7 @@ final class VipRewards
                 [$userId, (int) $r['item']]
             );
             try {
-                $d = $slotId > 0 ? Delivery::send($user, $slotId, (int) $r['amount'], CharacterRepo::ref($char)) : null;
+                $d = $slotId > 0 ? Delivery::send($user, $slotId, (int) $r['amount'], CharacterRepo::ref($char), 'vip') : null;
             } catch (ShopException $e) {
                 $d = ['sent' => 0, 'status' => $e->getMessage()];
             } catch (\Throwable $e) {
@@ -134,7 +134,9 @@ final class VipRewards
             if ($d !== null && $d['sent'] > 0) {
                 $sent[] = ['reward' => $r, 'sent' => (int) $d['sent']];
             }
-            if ($d === null || $d['sent'] < (int) $r['amount']) {
+            if (($d['uncertain'] ?? 0) > 0) {
+                $kept[] = ['reward' => $r, 'reason' => \Sam\Game\Iweb::NO_ANSWER];
+            } elseif ($d === null || $d['sent'] < (int) $r['amount']) {
                 $kept[] = ['reward' => $r, 'reason' => (string) ($d['status'] ?? 'not_found')];
             }
         }
