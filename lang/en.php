@@ -1207,4 +1207,5 @@ return [
     'vip.chest_short' => 'chest :n/week',
     'vip.fill_chest_note' => 'Chest fields are filled only where empty (when "× level" or "at most" is set); saved values stay.',
     'vip.preview' => 'Preview of VIP 21–100 frames and plates',
+    'vip.mailbox_full' => 'The character\'s game mailbox is full: the items that did not fit are in the site inventory. Free the mailbox and send them from the inventory.',
 ];
