@@ -54,10 +54,16 @@ $flashes = Session::takeFlashes();
                 </div>
             </details>
             <?php if ($me): ?>
-                <?php $unread = \Sam\Domain\Chat::unreadCount((int) $me['id']); ?>
+                <?php
+                // The same indicators as the phone tab bar below (one source for both): unread chat, bonus cases ready, new shop items.
+                $unread = \Sam\Domain\Chat::unreadCount((int) $me['id']);
+                $caseSum = \Sam\Repo\CaseRepo::summary((int) $me['id']);
+                $casesReady = $caseSum['daily'] + $caseSum['weekly'] + $caseSum['premium'] + $caseSum['mystery'];
+                $shopNew = \Sam\Repo\ShopRepo::hasNewItems();
+                ?>
                 <a href="/chat" class="nav__link <?= str_starts_with($current, '/chat') ? 'is-active' : '' ?>"><?= e(t('nav.chat')) ?><?php if ($unread > 0): ?><span class="nav__badge" title="<?= e(t('chat.unread')) ?>"><?= $unread > 99 ? '99+' : $unread ?></span><?php endif; ?></a>
-                <a href="/cabinet" class="nav__link <?= str_starts_with($current, '/cabinet') ? 'is-active' : '' ?>"><?= e(t('nav.cabinet')) ?></a>
-                <a href="/shop" class="nav__link <?= str_starts_with($current, '/shop') ? 'is-active' : '' ?>"><?= e(t('nav.shop')) ?></a>
+                <a href="/cabinet" class="nav__link <?= str_starts_with($current, '/cabinet') ? 'is-active' : '' ?>"><?= e(t('nav.cabinet')) ?><?php if ($casesReady > 0): ?><span class="nav__badge nav__badge--ok" title="<?= e(t('nav.bonuses')) ?>"><?= $casesReady > 99 ? '99+' : $casesReady ?></span><?php endif; ?></a>
+                <a href="/shop" class="nav__link <?= str_starts_with($current, '/shop') ? 'is-active' : '' ?>"><?= e(t('nav.shop')) ?><?php if ($shopNew): ?><span class="nav__dot" title="<?= e(t('shop.new_in_category')) ?>"></span><?php endif; ?></a>
                 <a href="/inventory" class="nav__link <?= str_starts_with($current, '/inventory') ? 'is-active' : '' ?>"><?= e(t('nav.inventory')) ?></a>
                 <a href="/topup" class="nav__link <?= str_starts_with($current, '/topup') ? 'is-active' : '' ?>"><?= e(t('nav.topup')) ?></a>
                 <a href="/settings" class="nav__link nav__link--settings <?= str_starts_with($current, '/settings') ? 'is-active' : '' ?>"><?= e(t('nav.settings')) ?></a>
@@ -140,9 +146,7 @@ $flashes = Session::takeFlashes();
         ['/shop', 'nav.shop', '<path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', str_starts_with($current, '/shop')],
         ['/inventory', 'nav.inventory', '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5h6v2M4 12h16M11 12v2h2v-2"/>', str_starts_with($current, '/inventory')],
     ];
-    $caseSum = \Sam\Repo\CaseRepo::summary((int) $me['id']);
-    $badges = ['/chat' => (int) ($unread ?? 0), '/cabinet#cases' => $caseSum['daily'] + $caseSum['weekly'] + $caseSum['premium'] + $caseSum['mystery']];
-    $shopNew = \Sam\Repo\ShopRepo::hasNewItems();
+    $badges = ['/chat' => (int) $unread, '/cabinet#cases' => $casesReady]; // computed with the header nav above
     ?>
     <nav class="tabbar" aria-label="<?= e(t('nav.menu')) ?>">
         <?php foreach ($tabs as [$href, $key, $icon, $active]): ?>

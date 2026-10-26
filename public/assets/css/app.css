@@ -1073,6 +1073,9 @@ body {
 .chat-nav__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-nav__badge, .nav__badge { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
 .nav__badge { margin-left: 4px; }
+.nav__badge--ok { background: var(--magic); color: #06231f; }
+.nav__link { white-space: nowrap; } /* the label and its counter / dot stay on one line */
+.nav__dot { display: inline-block; width: 8px; height: 8px; margin-left: 5px; border-radius: 50%; background: var(--magic); box-shadow: 0 0 8px rgba(111, 220, 207, .9); vertical-align: 2px; }
 .chat-tools summary { cursor: pointer; padding: 6px 10px; font-size: 13px; color: var(--gold-2); }
 .chat-tools__form { padding: 6px 4px 4px; gap: 8px; }
 .chat__main { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: calc(100vh - 210px); min-height: 460px; padding: 0; box-shadow: none; overflow: hidden; }
