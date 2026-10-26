@@ -37,7 +37,8 @@ final class TopUp
     public static function credit(array $user, int $coins, string $action, string $paymentId, ?callable $alsoInTx = null): array
     {
         $db = Db::get();
-        return $db->transaction(static function (Db $db) use ($user, $coins, $action, $paymentId, $alsoInTx): array {
+        $vipBefore = Vip::info(Vip::totalDonated((string) $user['username']))['level'];
+        $r = $db->transaction(static function (Db $db) use ($user, $coins, $action, $paymentId, $alsoInTx): array {
             if ($db->value('SELECT 1 FROM payments WHERE order_id = ? LIMIT 1', [$paymentId]) !== null) {
                 throw new PaymentException('already_used');
             }
@@ -65,6 +66,12 @@ final class TopUp
             }
             return ['coins' => $coins, 'premium' => $premium];
         });
+        // A new VIP level (and its gifts) goes to the notification center: the player may not be on the site (Monobank cron).
+        $vipAfter = Vip::info(Vip::totalDonated((string) $user['username']))['level'];
+        if ($vipAfter > $vipBefore) {
+            Notifications::notify((int) $user['id'], 'success', 'notif.ev_vip_level', ['n' => $vipAfter], '/cabinet/vip-rewards');
+        }
+        return $r;
     }
 
     /** Runs $fn while holding a lock for this payment id, so two clicks cannot credit twice. */

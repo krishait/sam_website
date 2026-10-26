@@ -224,6 +224,157 @@
         btn.addEventListener('click', () => btn.closest('.alert')?.remove());
     });
 
+    // ---------- Notifications: pop-up toasts with a short sound, the bell with the history, polling for new ones ----------
+    const toastBox = document.querySelector('[data-toasts]');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const soundOn = () => pref.get('sound') !== '0';
+    let audio = null;
+    // A tone made with WebAudio (no sound file). Browsers only allow it once the visitor has interacted with the site;
+    // when the page may not play sound yet, it simply stays silent.
+    const beep = (type) => {
+        if (!soundOn()) return;
+        try {
+            audio ??= new (window.AudioContext || window.webkitAudioContext)();
+            if (audio.state === 'suspended') audio.resume().catch(() => {});
+            if (audio.state !== 'running') return;
+            const notes = type === 'error' ? [330, 220] : type === 'warn' ? [440, 392] : [660, 880];
+            notes.forEach((hz, i) => {
+                const osc = audio.createOscillator();
+                const gain = audio.createGain();
+                const at = audio.currentTime + i * 0.12;
+                osc.type = 'sine';
+                osc.frequency.value = hz;
+                gain.gain.setValueAtTime(0.0001, at);
+                gain.gain.exponentialRampToValueAtTime(0.12, at + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+                osc.connect(gain).connect(audio.destination);
+                osc.start(at);
+                osc.stop(at + 0.18);
+            });
+        } catch { /* no audio: fine */ }
+    };
+    // The first click or key on the page unlocks the sound for the toasts that come later (polling).
+    const unlockAudio = () => {
+        try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume().catch(() => {}); } catch { /* none */ }
+    };
+    document.addEventListener('pointerdown', unlockAudio, { once: true });
+    document.addEventListener('keydown', unlockAudio, { once: true });
+
+    const armToast = (el) => {
+        const type = el.dataset.toast || 'info';
+        // Errors stay until closed; the rest go after 5 s (7 s for warnings), not while the pointer is over them.
+        const life = type === 'error' ? 0 : type === 'warn' ? 7000 : 5000;
+        let timer = null;
+        const hide = () => {
+            el.classList.add('is-leaving');
+            setTimeout(() => el.remove(), reduceMotion ? 0 : 250);
+        };
+        const start = () => { if (life) timer = setTimeout(hide, life); };
+        el.addEventListener('mouseenter', () => clearTimeout(timer));
+        el.addEventListener('mouseleave', start);
+        el.querySelector('[data-dismiss]')?.addEventListener('click', hide);
+        start();
+    };
+    const showToast = (t) => {
+        if (!toastBox) return;
+        const el = document.createElement('div');
+        el.className = `alert alert--${t.type} toast`;
+        el.dataset.toast = t.type;
+        el.setAttribute('role', t.type === 'error' ? 'alert' : 'status');
+        const text = document.createElement('span');
+        if (t.link) {
+            const a = document.createElement('a');
+            a.href = t.link;
+            a.textContent = t.message;
+            text.append(a);
+        } else {
+            text.textContent = t.message;
+        }
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'alert__close';
+        close.dataset.dismiss = '';
+        close.setAttribute('aria-label', '×');
+        close.textContent = '×';
+        el.append(text, close);
+        toastBox.append(el);
+        armToast(el);
+        beep(t.type);
+    };
+    const pageToasts = [...document.querySelectorAll('[data-toast]')];
+    pageToasts.forEach(armToast);
+    if (pageToasts.length) beep(pageToasts.some((t) => t.dataset.toast === 'error') ? 'error' : pageToasts[0].dataset.toast);
+
+    const bell = document.querySelector('[data-bell]');
+    const bellCount = document.querySelector('[data-bell-count]');
+    const notifDialog = document.querySelector('[data-notif-dialog]');
+    const setCount = (n) => {
+        if (!bellCount) return;
+        bellCount.textContent = n > 99 ? '99+' : String(n);
+        bellCount.hidden = n < 1;
+    };
+    const csrf = () => document.querySelector('input[name="_csrf"]')?.value || '';
+    const post = (url, data = {}) => {
+        const body = new FormData();
+        body.append('_csrf', csrf());
+        Object.entries(data).forEach(([k, v]) => body.append(k, v));
+        return fetch(url, { method: 'POST', body, credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    };
+    if (bell && notifDialog) {
+        const list = notifDialog.querySelector('[data-notif-list]');
+        const sound = notifDialog.querySelector('[data-notif-sound]');
+        sound.checked = soundOn();
+        sound.addEventListener('change', () => { pref.set('sound', sound.checked ? '1' : '0'); if (sound.checked) { unlockAudio(); beep('success'); } });
+        const load = async (before = 0) => {
+            const r = await fetch(`/notifications${before ? `?before=${before}` : ''}`, { credentials: 'same-origin' });
+            const html = r.ok ? await r.text() : '';
+            if (!before) list.innerHTML = html;
+            else { list.querySelector('[data-notif-more]')?.remove(); list.insertAdjacentHTML('beforeend', html); }
+        };
+        list.addEventListener('click', (e) => {
+            const more = e.target.closest('[data-notif-more]');
+            if (more) { load(Number(more.dataset.notifMore)); return; }
+            const del = e.target.closest('[data-notif-del]');
+            if (del) {
+                const row = del.closest('[data-notif]');
+                post('/notifications/delete', { id: row.dataset.notif });
+                row.remove();
+            }
+        });
+        bell.addEventListener('click', async () => {
+            notifDialog.showModal();
+            await load();
+            // Opening the list marks everything read (the highlight stays until the next opening).
+            post('/notifications/read');
+            setCount(0);
+        });
+        notifDialog.querySelector('[data-notif-close]').addEventListener('click', () => notifDialog.close());
+        notifDialog.addEventListener('click', (e) => { if (e.target === notifDialog) notifDialog.close(); });
+        const clear = notifDialog.querySelector('[data-notif-clear]');
+        clear.addEventListener('click', async () => {
+            if (!window.confirm(clear.dataset.confirmText)) return;
+            await post('/notifications/clear');
+            await load();
+            setCount(0);
+        });
+
+        // New background notifications (top-up credited, giveaway win, ...): a light poll while the tab is visible.
+        let last = Date.now();
+        const poll = async () => {
+            if (document.hidden) return;
+            last = Date.now();
+            try {
+                const r = await fetch('/notifications/poll', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+                if (!r.ok) return;
+                const data = await r.json();
+                setCount(data.unread || 0);
+                (data.toasts || []).forEach(showToast);
+            } catch { /* offline: next time */ }
+        };
+        setInterval(poll, 45000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 45000) poll(); });
+    }
+
     // Show / hide password
     document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
         btn.addEventListener('click', () => {

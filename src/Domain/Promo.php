@@ -157,7 +157,8 @@ final class Promo
     /** 'delivered': the player got it, the use stays. 'return': the use is given back (as if the letter failed). */
     public static function resolveUncertain(int $logId, string $decision): void
     {
-        self::db()->transaction(static function (Db $db) use ($logId, $decision): void {
+        $row = null;
+        self::db()->transaction(static function (Db $db) use ($logId, $decision, &$row): void {
             $row = $db->one('SELECT * FROM gift_logs WHERE LogID = ? AND ip LIKE ? FOR UPDATE', [$logId, self::UNCERTAIN . '%']);
             if ($row === null) {
                 throw new \Sam\Domain\AccountException('admin_not_pending');
@@ -170,6 +171,10 @@ final class Promo
             }
         });
         \Sam\Admin\Audit::log('promo_uncertain_' . $decision, null, ['log' => $logId]);
+        // Tell the player (gift_logs.userid is the account's userId).
+        $uid = (int) (Db::get()->value('SELECT id FROM user WHERE userId = ?', [(string) $row['userid']]) ?? 0);
+        Notifications::notify($uid, $decision === 'return' ? 'info' : 'success',
+            $decision === 'return' ? 'notif.ev_promo_back' : 'notif.ev_promo_ok', ['code' => (string) $row['card_num']], $decision === 'return' ? '/promo' : null);
     }
 
     /** Personal one-time bonus codes (top-up / review bonuses) start with this prefix. */

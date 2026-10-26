@@ -104,8 +104,9 @@ final class Giveaway
             return null;
         }
 
+        $won = [];
         try {
-            return $db->transaction(static function (Db $db) use ($g): string {
+            $report = $db->transaction(static function (Db $db) use ($g, &$won): string {
                 $since = (string) $g['start_time'];
                 $cands = self::candidates($since);
                 $count = min((int) $g['winners_count'], count($cands));
@@ -118,6 +119,7 @@ final class Giveaway
                         continue;
                     }
                     BalanceRepo::change($db, $w['id'], 'goldcoins', $prize);
+                    $won[] = [(int) $w['id'], $i + 1, $prize];
                     $db->exec(
                         'INSERT INTO giveaway_winners (giveaway_id, user_id, username, prize_amount, bought_amount) VALUES (?, ?, ?, ?, ?)',
                         [(int) $g['id'], $w['id'], $w['username'], $prize, $w['total']]
@@ -147,6 +149,10 @@ final class Giveaway
             $db->exec("UPDATE giveaways SET status = 'active' WHERE id = ? AND status = 'processing'", [(int) $g['id']]);
             throw $e;
         }
+        foreach ($won as [$userId, $place, $prize]) {
+            Notifications::notify($userId, 'success', 'notif.ev_giveaway', ['place' => $place, 'n' => number($prize)], '/cabinet');
+        }
+        return $report;
     }
 
     /** Weighted draw without replacement. @return list<array> in draw order (first = biggest prize) */

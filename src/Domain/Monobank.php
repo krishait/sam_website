@@ -180,6 +180,7 @@ final class Monobank
                 try {
                     TopUp::withLock($orderId, static fn () => TopUp::credit($user, $coins, 'monobank_jar', $orderId, $inTx));
                     $res['credited']++;
+                    Notifications::notify((int) $user['id'], 'success', 'notif.ev_topup', ['n' => number($coins), 'method' => 'Monobank'], '/cabinet');
                 } catch (PaymentException $e) {
                     continue; // already credited by a parallel run
                 }

@@ -8,6 +8,15 @@ use Sam\Core\Session;
 $current = Request::current()?->path ?? '/';
 $me = Auth::user();
 $flashes = Session::takeFlashes();
+// Messages pop up as toasts; for a signed-in player they are also kept in the notification center (the bell), with
+// background events (top-up credited, giveaway win, ...) that were not shown yet.
+$toasts = $flashes;
+$notifUnread = 0;
+if ($me) {
+    \Sam\Domain\Notifications::storeFlashes((int) $me['id'], $flashes);
+    $toasts = [...$flashes, ...\Sam\Domain\Notifications::takeToasts((int) $me['id'])];
+    $notifUnread = \Sam\Domain\Notifications::unreadCount((int) $me['id']);
+}
 ?>
 <!doctype html>
 <html lang="<?= e(Lang::locale()) ?>">
@@ -35,6 +44,12 @@ $flashes = Session::takeFlashes();
             <img class="brand__logo" src="<?= e(asset('img/logo.webp')) ?>" alt="Sword &amp; Magic" width="112" height="56">
         </a>
 
+        <?php if ($me): ?>
+            <button type="button" class="bell" data-bell aria-haspopup="dialog" aria-label="<?= e(t('notif.title')) ?>" title="<?= e(t('notif.title')) ?>">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+                <span class="bell__count" data-bell-count <?= $notifUnread > 0 ? '' : 'hidden' ?>><?= $notifUnread > 99 ? '99+' : $notifUnread ?></span>
+            </button>
+        <?php endif; ?>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav" data-nav-toggle>
             <span></span><span></span><span></span>
             <span class="sr-only"><?= e(t('nav.menu')) ?></span>
@@ -106,16 +121,15 @@ $flashes = Session::takeFlashes();
 </header>
 
 <main id="main" class="main">
-    <?php if ($flashes): ?>
-        <div class="container flashes" aria-live="polite">
-            <?php foreach ($flashes as $f): ?>
-                <div class="alert alert--<?= e($f['type']) ?>" role="<?= $f['type'] === 'error' ? 'alert' : 'status' ?>">
-                    <span><?= e($f['message']) ?></span>
-                    <button type="button" class="alert__close" data-dismiss aria-label="<?= e(t('common.close')) ?>">&times;</button>
-                </div>
-            <?php endforeach; ?>
-        </div>
-    <?php endif; ?>
+    <?php /* Pop-up toasts (app.js hides them after a few seconds; without JS they stay until closed). */ ?>
+    <div class="toasts" data-toasts aria-live="polite">
+        <?php foreach ($toasts as $f): ?>
+            <div class="alert alert--<?= e($f['type']) ?> toast" role="<?= $f['type'] === 'error' ? 'alert' : 'status' ?>" data-toast="<?= e($f['type']) ?>">
+                <span><?php if (!empty($f['link'])): ?><a href="<?= e((string) $f['link']) ?>"><?= e($f['message']) ?></a><?php else: ?><?= e($f['message']) ?><?php endif; ?></span>
+                <button type="button" class="alert__close" data-dismiss aria-label="<?= e(t('common.close')) ?>">&times;</button>
+            </div>
+        <?php endforeach; ?>
+    </div>
 
     <?= $content ?>
 </main>
@@ -160,6 +174,17 @@ $flashes = Session::takeFlashes();
     </nav>
 <?php endif; ?>
 <button type="button" class="to-top" data-to-top hidden aria-label="<?= e(t('common.to_top')) ?>" title="<?= e(t('common.to_top')) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+<?php if ($me): ?>
+    <dialog class="sheet notif-dialog" data-notif-dialog aria-labelledby="notif-title">
+        <button type="button" class="sheet__close" data-notif-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+        <h2 class="settings-card__title" id="notif-title"><?= e(t('notif.title')) ?></h2>
+        <div class="notif-dialog__bar">
+            <label class="check"><input type="checkbox" data-notif-sound checked> <span><?= e(t('notif.sound')) ?></span></label>
+            <button type="button" class="btn btn--ghost btn--sm btn--danger" data-notif-clear data-confirm-text="<?= e(t('notif.clear_confirm')) ?>"><?= e(t('notif.clear')) ?></button>
+        </div>
+        <div class="notif-list" data-notif-list aria-live="polite"><p class="muted notif__empty">…</p></div>
+    </dialog>
+<?php endif; ?>
 <?php /* Rules / Privacy / About open here (links with data-info); the links also work as normal pages. */ ?>
 <dialog class="sheet info-dialog" data-info-dialog aria-labelledby="info-title">
     <button type="button" class="sheet__close" data-info-close aria-label="<?= e(t('common.close')) ?>">&times;</button>

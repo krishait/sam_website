@@ -415,3 +415,21 @@ items twice):
   (job, character + server, time) with "Delivered" (counts as sent: a retry continues with the next letter) or "Send again"
   (counts as failed: the next "Retry failed" sends it). Once per letter, audited; `mass_mail_log.response_data` keeps the
   decision ("confirmed by admin: …" / "resend by admin: …").
+
+## Notifications (toasts and the bell)
+
+**SQL (run once):** `sql_notifications.sql` (table `user_notifications`). Without it the messages still pop up as toasts,
+only the history is missing (the bell's list says so).
+
+- Every message (the old green/red bars at the top) is now a pop-up toast: bottom right on computers, at the top on phones,
+  stacked; success/info go after 5 s, warnings after 7 s, errors stay until closed; the timer stops while the pointer is over
+  one. A short sound made in the browser (no sound file; different for errors); browsers only allow it after the visitor has
+  clicked or typed on the site, so the very first page may stay silent. Sound on/off in the bell's window, remembered in this
+  browser per account. `prefers-reduced-motion` turns the animation off.
+- The bell (header, phones too) opens the history: newest first, type icon, text, time ago, unread highlighted; opening it marks
+  everything read; delete one (×), "Clear all" with a confirmation, "Show more" (30 at a time). Kept: last 200 per account, at
+  most 60 days (pruned on insert).
+- Events that happen while the player is not looking also land there, in the player's language, and pop up on the next page
+  or within ~45 s (the open page asks `/notifications/poll`, two indexed queries, only while the tab is visible): Monobank
+  top-up credited (cron), a new VIP level (any top-up), giveaway win (cron), the admin's decision on an unanswered delivery or
+  promo letter. Chat messages keep their own counter.

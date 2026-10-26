@@ -182,5 +182,12 @@ final class ShopAdmin
             }
         });
         Audit::log('delivery_' . $decision, null, ['log' => $logId]);
+        // Tell the player what the check found.
+        $row = Db::get()->one('SELECT t.user_id, t.quantity, t.item_id, si.name_key FROM transaction_logs t LEFT JOIN shop_items si ON si.id = t.item_id WHERE t.id = ?', [$logId]);
+        if ($row !== null) {
+            $item = Lang::item((string) ($row['name_key'] ?? ''));
+            \Sam\Domain\Notifications::notify((int) $row['user_id'], $decision === 'return' ? 'info' : 'success',
+                $decision === 'return' ? 'notif.ev_delivery_back' : 'notif.ev_delivery_ok', ['item' => $item], $decision === 'return' ? '/inventory' : null);
+        }
     }
 }
