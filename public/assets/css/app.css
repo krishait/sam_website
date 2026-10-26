@@ -1672,7 +1672,8 @@ body:has(.cookie-bar) .to-top { display: none; }
     background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .6) 50%, transparent 65%);
     transform: translateX(-120%); animation: vipSweep calc(3.2s / var(--vsp)) ease-in-out infinite;
 }
-.vip-level-plus .vip-badge--inline { position: relative; box-shadow: none; }
+/* relative (for the shine) but not moved: the floating badge's left/bottom must not apply here */
+.vip-level-plus .vip-badge--inline { position: relative; inset: auto; transform: none; box-shadow: none; overflow: clip; } /* clip, not hidden: keeps the text baseline */
 .vip-level-plus .vip-badge--inline::after { animation: none; }
 .vip-level-plus:hover .vip-badge--inline::after { animation: vipSweep 1.2s ease-in-out 1; }
 .avatar-edit.vip-level-plus .avatar-edit__hint { z-index: 4; }
