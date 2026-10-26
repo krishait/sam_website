@@ -1911,3 +1911,15 @@ body:has(.cookie-bar) .to-top { display: none; }
 .notif__del:hover { color: var(--danger); }
 .notif__empty { margin: 10px 0; }
 .notif__more { justify-self: center; margin-top: 4px; }
+
+/* Desktop header: the logo never shrinks (it used to squeeze when the menu labels were long, e.g. in Russian),
+   tighter gaps between the menu buttons. */
+.brand, .brand__logo { flex: none; }
+.brand__logo { object-fit: contain; }
+@media (min-width: 1181px) {
+    /* The header may use more width than the page content (1160 px): long labels (ru) fit without squeezing. */
+    .topbar__inner.container { max-width: 1360px; gap: clamp(8px, 0.9vw, 14px); }
+    .nav { gap: 2px; }
+    .nav__link { padding: 8px clamp(6px, 0.65vw, 11px); }
+    .nav__username { max-width: clamp(70px, 8vw, 140px); }
+}
