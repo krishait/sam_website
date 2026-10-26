@@ -97,7 +97,7 @@ final class CaseOpener
             throw new CaseException('vip_cooldown');
         }
 
-        $amount = $level * (int) Config::get('cases.vip_per_level', 100);
+        $amount = Vip::chestCoins($level); // Admin → VIP per level, default level × 100
         $db->exec("UPDATE user_case_status SET last_opened_at = NOW() WHERE user_id = ? AND case_type = 'vip_weekly'", [$userId]);
         $balance = BalanceRepo::change($db, $userId, 'goldcoins', $amount);
         self::logGift($db, (string) $user['username'], self::GIFT_TYPE['vip'], $amount);

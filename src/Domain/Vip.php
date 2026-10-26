@@ -83,7 +83,8 @@ final class Vip
 
     /**
      * Level 1 first (index 0 = level 1).
-     * @return list<array{at: int, discount: int, rewards: list<array{type: string, amount: int, item?: int}>}>
+     * chest: G-Coins of the weekly VIP chest at this level, null = the default (chestCoins).
+     * @return list<array{at: int, discount: int, rewards: list<array{type: string, amount: int, item?: int}>, chest: ?int}>
      */
     public static function levels(): array
     {
@@ -92,7 +93,8 @@ final class Vip
             $levels = [];
             foreach (is_array($saved['levels'] ?? null) ? $saved['levels'] : [] as $l) {
                 if (is_array($l) && isset($l['at'], $l['discount'])) {
-                    $levels[] = ['at' => (int) $l['at'], 'discount' => (int) $l['discount'], 'rewards' => array_values(array_filter((array) ($l['rewards'] ?? []), 'is_array'))];
+                    $levels[] = ['at' => (int) $l['at'], 'discount' => (int) $l['discount'], 'rewards' => array_values(array_filter((array) ($l['rewards'] ?? []), 'is_array')),
+                        'chest' => isset($l['chest']) && $l['chest'] !== '' ? (int) $l['chest'] : null];
                 }
             }
             self::$levels = $levels !== [] ? array_slice($levels, 0, self::MAX_LEVEL) : self::defaultLevels();
@@ -105,7 +107,7 @@ final class Vip
     {
         $out = [];
         foreach (self::OLD_LEVELS as [$at, $discount]) {
-            $out[] = ['at' => $at, 'discount' => $discount, 'rewards' => []];
+            $out[] = ['at' => $at, 'discount' => $discount, 'rewards' => [], 'chest' => null];
         }
         [$lastAt, $lastDiscount] = self::OLD_LEVELS[count(self::OLD_LEVELS) - 1];
         $from = count(self::OLD_LEVELS);
@@ -114,9 +116,22 @@ final class Vip
                 'at' => $lastAt + ($level - $from) * 5000,
                 'discount' => (int) round($lastDiscount + (self::MAX_DISCOUNT - $lastDiscount) * ($level - $from) / (self::MAX_LEVEL - $from)),
                 'rewards' => [],
+                'chest' => null,
             ];
         }
         return $out;
+    }
+
+    /**
+     * G-Coins of the weekly VIP chest for a level: the admin's value for that level (Admin → VIP), otherwise
+     * level × cases.vip_per_level (100), as before. 0 for no VIP.
+     */
+    public static function chestCoins(int $level): int
+    {
+        if ($level < 1) {
+            return 0;
+        }
+        return self::levels()[$level - 1]['chest'] ?? $level * (int) \Sam\Core\Config::get('cases.vip_per_level', 100);
     }
 
     /** Frame / badge classes: levels above 20 wear the level-20 frame with an extra glow. */
@@ -164,7 +179,13 @@ final class Vip
                     $rewards[] = $reward;
                 }
             }
-            $levels[] = ['at' => $at, 'discount' => max(0, min(self::MAX_DISCOUNT, $discount)), 'rewards' => $rewards];
+            // Weekly chest: empty = default (level × 100), otherwise 0..10 000 000 G-Coins.
+            $chestRaw = trim((string) ($row['chest'] ?? ''));
+            $chest = $chestRaw === '' ? null : (int) $chestRaw;
+            if ($chest !== null && ($chest < 0 || $chest > 10_000_000 || !preg_match('/^\d+$/', $chestRaw))) {
+                $bad[] = $label . ': ' . t('vip.err_chest');
+            }
+            $levels[] = ['at' => $at, 'discount' => max(0, min(self::MAX_DISCOUNT, $discount)), 'rewards' => $rewards, 'chest' => $chest];
         }
         if ($levels === []) {
             $bad[] = t('vip.level_n', ['n' => 1]) . ': ' . t('vip.err_order');

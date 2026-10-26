@@ -440,10 +440,18 @@
             let at = prev ? Number(prev.querySelector('[data-vip-at]').value) || 0 : 0;
             const startDiscount = prev ? Number(prev.querySelector('[data-vip-discount]').value) || 0 : 0;
             const n = rows.length - from + 1;
+            // Weekly chest: per level × level, at most the cap; only empty fields (saved values stay).
+            const chestPer = vipForm.querySelector('[data-fill-chest]').value.trim();
+            const chestCap = vipForm.querySelector('[data-fill-chest-cap]').value.trim();
             rows.slice(from - 1).forEach((row, k) => {
                 at += Math.round(step * (1 + growth) ** k);
                 row.querySelector('[data-vip-at]').value = at;
                 row.querySelector('[data-vip-discount]').value = Math.round(startDiscount + (target - startDiscount) * (k + 1) / n);
+                const chest = row.querySelector('[data-vip-chest]');
+                if ((chestPer !== '' || chestCap !== '') && chest.value === '') {
+                    const per = chestPer !== '' ? Number(chestPer) : Number(chest.placeholder) / (from + k);
+                    chest.value = Math.round(chestCap !== '' ? Math.min(per * (from + k), Number(chestCap)) : per * (from + k));
+                }
             });
         });
         // ~1 100 fields are more than PHP's default max_input_vars (1 000): send them as one JSON field instead.

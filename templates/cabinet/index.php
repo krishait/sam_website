@@ -163,7 +163,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
                 <?php else: ?>
                     <p class="case__count" data-case-status><strong><?= e(t('cases.ready')) ?></strong></p>
                 <?php endif; ?>
-                <p class="case__refill"><?= e(t('cases.vip_reward', ['n' => $vip['level'] * (int) Config::get('cases.vip_per_level', 100)])) ?></p>
+                <p class="case__refill"><?= e(t('cases.vip_reward', ['n' => \Sam\Domain\Vip::chestCoins((int) $vip['level'])])) ?></p>
                 <form method="post" action="/cabinet/cases/vip" data-case-form>
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn--primary btn--sm case__btn" <?= $vipReady ? '' : 'disabled' ?>><?= e(t('cases.open')) ?></button>

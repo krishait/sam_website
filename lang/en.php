@@ -1199,4 +1199,11 @@ return [
     'time.min_ago' => ':n min ago',
     'time.hours_ago' => ':n h ago',
     'time.days_ago' => ':n d ago',
+    'vip.f_chest' => 'Chest/week',
+    'vip.chest_hint' => 'G-Coins of the weekly VIP chest at this level. Empty = level × 100 (as before).',
+    'vip.fill_chest' => 'Chest: G-Coins × level',
+    'vip.fill_chest_cap' => 'Chest: at most',
+    'vip.err_chest' => 'chest 0–10 000 000 G-Coins',
+    'vip.chest_short' => 'chest :n/week',
+    'vip.fill_chest_note' => 'Chest fields are filled only where empty (when "× level" or "at most" is set); saved values stay.',
 ];

@@ -38,13 +38,15 @@ $rewardFields = static function (int $i, int $k, ?array $r) use ($itemLabel): st
             <label class="field"><span class="field__label"><?= e(t('vip.fill_step')) ?></span><input class="input" type="number" min="1" value="5000" data-fill-step></label>
             <label class="field"><span class="field__label"><?= e(t('vip.fill_growth')) ?></span><input class="input" type="number" min="0" max="50" step="0.1" value="0" data-fill-growth></label>
             <label class="field"><span class="field__label"><?= e(t('vip.fill_discount')) ?></span><input class="input" type="number" min="0" max="<?= Vip::MAX_DISCOUNT ?>" value="<?= Vip::MAX_DISCOUNT ?>" data-fill-discount></label>
+            <label class="field"><span class="field__label"><?= e(t('vip.fill_chest')) ?></span><input class="input" type="number" min="0" placeholder="—" data-fill-chest></label>
+            <label class="field"><span class="field__label"><?= e(t('vip.fill_chest_cap')) ?></span><input class="input" type="number" min="0" placeholder="—" data-fill-chest-cap></label>
             <button type="button" class="btn btn--ghost" data-vip-fill><?= e(t('vip.fill_btn')) ?></button>
-            <p class="field__hint"><?= e(t('vip.fill_hint')) ?></p>
+            <p class="field__hint"><?= e(t('vip.fill_hint')) ?> <?= e(t('vip.fill_chest_note')) ?></p>
         </fieldset>
 
         <div class="bp-edit vip-edit" role="table">
             <div class="bp-edit__row vip-edit__row bp-edit__row--head" role="row">
-                <span>VIP</span><span><?= e(t('vip.f_at')) ?></span><span><?= e(t('vip.f_discount')) ?></span>
+                <span>VIP</span><span><?= e(t('vip.f_at')) ?></span><span><?= e(t('vip.f_discount')) ?></span><span title="<?= e(t('vip.chest_hint')) ?>"><?= e(t('vip.f_chest')) ?></span>
                 <?php for ($k = 0; $k < Vip::MAX_REWARDS; $k++): ?><span><?= e(t('vip.reward_n', ['n' => $k + 1])) ?></span><?php endfor; ?>
             </div>
             <?php for ($i = 0; $i < Vip::MAX_LEVEL; $i++): $lv = $levels[$i] ?? null; ?>
@@ -52,6 +54,7 @@ $rewardFields = static function (int $i, int $k, ?array $r) use ($itemLabel): st
                     <span class="bp-edit__n"><?= $i + 1 ?></span>
                     <input class="input" type="number" min="1" name="levels[<?= $i ?>][at]" value="<?= $lv !== null ? (int) $lv['at'] : '' ?>" placeholder="G-Coins" data-vip-at>
                     <input class="input" type="number" min="0" max="<?= Vip::MAX_DISCOUNT ?>" name="levels[<?= $i ?>][discount]" value="<?= $lv !== null ? (int) $lv['discount'] : '' ?>" placeholder="%" data-vip-discount>
+                    <input class="input" type="number" min="0" name="levels[<?= $i ?>][chest]" value="<?= isset($lv['chest']) ? (int) $lv['chest'] : '' ?>" placeholder="<?= ($i + 1) * (int) \Sam\Core\Config::get('cases.vip_per_level', 100) ?>" title="<?= e(t('vip.chest_hint')) ?>" data-vip-chest>
                     <?php for ($k = 0; $k < Vip::MAX_REWARDS; $k++): ?><?= $rewardFields($i, $k, $lv['rewards'][$k] ?? null) ?><?php endfor; ?>
                 </div>
             <?php endfor; ?>

@@ -78,7 +78,7 @@ $icon = static function (array $r): string {
                     <span class="vip-lvl__badge <?= e(Vip::frameClass($n)) ?>"><span class="vip-badge vip-badge--inline">VIP <?= $n ?></span></span>
                     <span class="vip-lvl__meta">
                         <span><?= e(number($l['at'])) ?> G-Coins</span>
-                        <span class="muted"><?= e(t('vip.discount_short', ['n' => $l['discount']])) ?></span>
+                        <span class="muted"><?= e(t('vip.discount_short', ['n' => $l['discount']])) ?> · <?= e(t('vip.chest_short', ['n' => number(Vip::chestCoins($n))])) ?></span>
                     </span>
                     <span class="vip-lvl__gifts">
                         <?php if (!$l['rewards']): ?>

@@ -366,6 +366,8 @@ at once after it. The old site is not affected (its INSERTs name their columns; 
   rising evenly to 95% at level 100 (450 500). "Fill levels" computes levels N..100 from a step (+ growth %) and the discount
   at level 100; nothing is saved until Save. The page posts its ~1 100 fields as one JSON field (PHP's `max_input_vars`).
   Levels above 20 wear the level-20 frame and title with an extra glow (cabinet, mini profile, rating).
+  "Chest/week" per level sets the G-Coins of the weekly VIP chest at that level (server side, CaseOpener); empty = level ×
+  `cases.vip_per_level` (100), as before. The fill helper can set it as G-Coins × level with a cap, only in empty fields.
 - **VIP rewards** (`/cabinet/vip-rewards`, linked from the cabinet's VIP block and profile buttons, with the number of gifts
   waiting): up to 3 rewards per level, like the battle pass (G-Coins, premium days, a site item). A player claims each level's
   gift once when their VIP level reaches it. Items go to the site inventory (a 'free' stack: sendable, not sellable) and, when a
