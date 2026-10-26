@@ -1206,4 +1206,5 @@ return [
     'vip.err_chest' => 'chest 0–10 000 000 G-Coins',
     'vip.chest_short' => 'chest :n/week',
     'vip.fill_chest_note' => 'Chest fields are filled only where empty (when "× level" or "at most" is set); saved values stay.',
+    'vip.preview' => 'Preview of VIP 21–100 frames and plates',
 ];

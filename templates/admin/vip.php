@@ -28,6 +28,18 @@ $rewardFields = static function (int $i, int $k, ?array $r) use ($itemLabel): st
     <?php if (!$ready): ?>
         <div class="alert alert--warn"><span><?= e(t('vip.not_ready')) ?></span></div>
     <?php endif; ?>
+    <?php $avatar = \Sam\Domain\Account::avatarOrDefault(\Sam\Auth\Auth::user()); ?>
+    <details class="card vip-preview">
+        <summary class="field__label"><?= e(t('vip.preview')) ?></summary>
+        <div class="vip-preview__grid">
+            <?php foreach ([20, 21, 30, 31, 40, 41, 50, 51, 60, 61, 70, 71, 80, 81, 90, 91, 100] as $n): ?>
+                <div class="vip-preview__cell">
+                    <span class="vip-frame vip-frame--md <?= e(Vip::frameClass($n)) ?>"><img class="vip-photo" src="<?= e($avatar) ?>" alt="" width="84" height="84" loading="lazy"><span class="vip-badge">VIP <?= $n ?></span></span>
+                    <span class="<?= e(Vip::frameClass($n)) ?>"><span class="vip-badge vip-badge--inline">VIP <?= $n ?></span></span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </details>
     <form method="post" action="/admin/vip" class="card admin-form form" data-vip-form>
         <?= csrf_field() ?>
         <p class="muted"><?= e(t('vip.admin_hint', ['max' => Vip::MAX_DISCOUNT])) ?></p>

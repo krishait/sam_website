@@ -134,10 +134,17 @@ final class Vip
         return self::levels()[$level - 1]['chest'] ?? $level * (int) \Sam\Core\Config::get('cases.vip_per_level', 100);
     }
 
-    /** Frame / badge classes: levels above 20 wear the level-20 frame with an extra glow. */
+    /**
+     * Frame / badge classes. 1-20: the old site's frames (vip-level-N). 21-100: eight animated tiers, one per
+     * 10 levels (vip-tier-1 … vip-tier-8), each level with its own colour and pace (vip-lv-N); see app.css.
+     */
     public static function frameClass(int $level): string
     {
-        return 'vip-level-' . max(0, min($level, self::STYLED_LEVELS)) . ($level > self::STYLED_LEVELS ? ' vip-level-plus' : '');
+        if ($level <= self::STYLED_LEVELS) {
+            return 'vip-level-' . max(0, $level);
+        }
+        $level = min($level, self::MAX_LEVEL);
+        return 'vip-level-plus vip-tier-' . (intdiv($level - self::STYLED_LEVELS - 1, 10) + 1) . ' vip-lv-' . $level;
     }
 
     /** Title of a level (lang vip.title_N for 1-20; higher levels keep the level-20 title). */

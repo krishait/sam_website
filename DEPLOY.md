@@ -365,7 +365,9 @@ at once after it. The old site is not affected (its INSERTs name their columns; 
   Without the file levels 1-20 are the old ones (30 … 50 500, 5 … 80%) and 21-100 continue them: +5 000 per level, discount
   rising evenly to 95% at level 100 (450 500). "Fill levels" computes levels N..100 from a step (+ growth %) and the discount
   at level 100; nothing is saved until Save. The page posts its ~1 100 fields as one JSON field (PHP's `max_input_vars`).
-  Levels above 20 wear the level-20 frame and title with an extra glow (cabinet, mini profile, rating).
+  Levels 21-100 have their own animated avatar frames and VIP plates: eight tiers of ten levels (Ember, Frost, Storm, Nebula,
+  Aurora, Solar, Void, Celestial), each level in its own colour; pure CSS in app.css (vip-tier-N, vip-lv-N), still with
+  prefers-reduced-motion; plates in lists only shine on hover. Preview at the top of Admin → VIP. Titles above 20 stay "Creator".
   "Chest/week" per level sets the G-Coins of the weekly VIP chest at that level (server side, CaseOpener); empty = level ×
   `cases.vip_per_level` (100), as before. The fill helper can set it as G-Coins × level with a cap, only in empty fields.
 - **VIP rewards** (`/cabinet/vip-rewards`, linked from the cabinet's VIP block and profile buttons, with the number of gifts
