@@ -42,7 +42,13 @@ HOME_DIR=$(awk -F= '/^[ \t]*home_dir/ {gsub(/[ \t]/, "", $2); print $2}' "$DB_DI
 DATA_DIR=$(awk -F= '/^[ \t]*data_dir/ {gsub(/[ \t]/, "", $2); print $2}' "$DB_DIR/gamesys.conf")
 TLOG_DIR=$(awk -F= '/^[ \t]*tlog_dir/ {gsub(/[ \t]/, "", $2); print $2}' "$DB_DIR/gamesys.conf")
 # One-off run from a chosen backup: game_export_roles.sh backup [/export/dbf/backup/YYYYMMDD-HH...]
-[ $# -ge 1 ] && SOURCE=$1
+# It is a dry run (lists are made and counted, nothing is sent): an old backup must not overwrite the site's
+# current characters. SEND=1 in front of the command uploads it anyway.
+DRY=0
+if [ $# -ge 1 ]; then
+    SOURCE=$1
+    [ "${SEND:-0}" = 1 ] || DRY=1
+fi
 if [ "$SOURCE" = backup ]; then
     # Newest folder named YYYYMMDD-... among BACKUP_GLOB (the db server's own ones in backupdir, or the daily copies).
     SRC=${2:-$(ls -d $BACKUP_GLOB 2>/dev/null | grep -E '/[0-9]{8}-[0-9][^/]*$' | awk -F/ '{print $NF "\t" $0}' | sort | tail -1 | cut -f2 || true)}
@@ -144,6 +150,10 @@ send_extra() {
     done
 }
 
+if [ "$DRY" = 1 ]; then
+    log "dry run ($SOURCE): nothing sent (SEND=1 to upload)"
+    exit 0
+fi
 if [ -n "$SITE_DIR" ]; then
     if [ "$ROLES_OK" = 1 ] && php "$SITE_DIR/bin/import_roles.php" "$CLUSTER" roles.csv; then
         echo "$ROWS" > "$LAST_FILE"
