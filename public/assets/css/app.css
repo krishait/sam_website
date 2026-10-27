@@ -1995,4 +1995,4 @@ body:has(.cookie-bar) .to-top { display: none; }
     .gbonus .vip-lvl__gifts { grid-column: 1 / -1; grid-row: 2; }
     .gbonus .vip-lvl__state { grid-row: 1; grid-column: 2; }
 }
-.guild-gives { margin: 4px 0 0; }
+.guild-gives { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }

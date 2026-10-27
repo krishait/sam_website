@@ -3,6 +3,18 @@
 use Sam\Controller\BattlePassController;
 use Sam\Core\Config;
 use Sam\Repo\CharacterRepo;
+use Sam\Repo\ShopRepo;
+
+// Same icons as the VIP rewards page: the shop item's icon, a symbol for G-Coins / premium.
+$icon = static function (array $r): string {
+    if ($r['type'] === 'item') {
+        $row = BattlePassController::item((int) $r['item']);
+        if ($row !== null) {
+            return '<img src="' . e(ShopRepo::iconUrl((string) $row['icon'])) . '" alt="" width="36" height="36" loading="lazy">';
+        }
+    }
+    return ['coins' => '&#9673;', 'premium' => '&#9813;', 'item' => '&#127873;'][$r['type']] ?? '?';
+};
 ?>
 <div class="container cabinet vip-page">
     <header class="store__head">
@@ -27,7 +39,7 @@ use Sam\Repo\CharacterRepo;
                     </span>
                     <span class="vip-lvl__gifts">
                         <?php foreach ($r['rewards'] as $rw): ?>
-                            <span class="vip-gift"><span class="vip-gift__label"><?= e(BattlePassController::rewardLabel($rw)) ?></span></span>
+                            <span class="vip-gift" title="<?= e(BattlePassController::rewardLabel($rw)) ?>"><span class="pass__icon"><?= $icon($rw) ?></span><span class="vip-gift__label"><?= e(BattlePassController::rewardLabel($rw)) ?></span></span>
                         <?php endforeach; ?>
                     </span>
                     <span class="vip-lvl__state gbonus__state">

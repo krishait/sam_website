@@ -28,16 +28,26 @@ $classKeys = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'arche
         <?php // What the members can claim this period for what the guild holds (Admin → Guild bonuses).
         $gs = \Sam\Domain\GuildRewards::settings();
         $gives = [];
-        foreach (($g['terr_keys'] ?? []) ?: [\Sam\Domain\GuildRewards::NONE] as $k) {
+        foreach (\Sam\Domain\Guilds::terrKeys($g) ?: [\Sam\Domain\GuildRewards::NONE] as $k) {
             $row = $gs['rows'][(string) $k] ?? null;
             if ($row && $row['on'] && $row['rewards']) {
-                $gives[] = \Sam\Domain\GuildRewards::rowName((string) $k) . ': ' . implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $row['rewards']));
+                $gives[\Sam\Domain\GuildRewards::rowName((string) $k)] = $row['rewards'];
             }
-        } ?>
+        }
+        $rewardIcon = static function (array $r): string {
+            $row = $r['type'] === 'item' ? \Sam\Controller\BattlePassController::item((int) $r['item']) : null;
+            return $row !== null
+                ? '<img src="' . e(\Sam\Repo\ShopRepo::iconUrl((string) $row['icon'])) . '" alt="" width="28" height="28" loading="lazy">'
+                : (['coins' => '&#9673;', 'premium' => '&#9813;'][$r['type']] ?? '&#127873;');
+        }; ?>
         <?php if ($gives && \Sam\Domain\GuildRewards::ready()): ?>
             <section class="char-wallet">
                 <h2 class="char-wallet__title"><?= e(t('gbonus.title')) ?></h2>
-                <?php foreach ($gives as $line): ?><p class="guild-gives">&#127873; <?= e($line) ?></p><?php endforeach; ?>
+                <?php foreach ($gives as $rowName => $rewards): ?>
+                    <p class="guild-gives"><strong><?= e($rowName) ?>:</strong>
+                        <?php foreach ($rewards as $rw): ?><span class="vip-gift" title="<?= e(\Sam\Controller\BattlePassController::rewardLabel($rw)) ?>"><span class="pass__icon"><?= $rewardIcon($rw) ?></span><span class="vip-gift__label"><?= e(\Sam\Controller\BattlePassController::rewardLabel($rw)) ?></span></span><?php endforeach; ?>
+                    </p>
+                <?php endforeach; ?>
                 <p class="field__hint"><?= e(t('gbonus.guild_hint', ['period' => t('gbonus.period_' . $gs['period']), 'days' => $gs['min_days']])) ?> <a href="/cabinet/guild-rewards"><?= e(t('gbonus.title')) ?> &rarr;</a></p>
             </section>
         <?php endif; ?>

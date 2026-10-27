@@ -240,7 +240,7 @@ final class Guilds
         if ($g === null) {
             return null;
         }
-        return ['guild' => ['id' => $g['id'], 'name' => self::label($g), 'terr_keys' => array_map('intval', $g['terr_keys'] ?? [])],
+        return ['guild' => ['id' => $g['id'], 'name' => self::label($g), 'terr_keys' => self::terrKeys($g)],
             'member' => $g['members'][$roleId]];
     }
 
@@ -253,12 +253,26 @@ final class Guilds
      */
     public static function color(array $g): string
     {
-        $keys = array_map('intval', $g['terr_keys'] ?? []);
+        $keys = self::terrKeys($g);
         return match (true) {
             (bool) array_intersect($keys, self::RED_TERRITORIES) => 'red',
             $keys !== [] => 'orange',
             default => 'blue',
         };
+    }
+
+    /**
+     * Map ids of the territories a guild holds. Guild files built before terr_keys existed only have the names (terr):
+     * those are mapped back, so colours and guild bonuses are right before the next rebuild.
+     * @return list<int>
+     */
+    public static function terrKeys(array $g): array
+    {
+        if (isset($g['terr_keys'])) {
+            return array_map('intval', $g['terr_keys']);
+        }
+        $byName = array_flip(self::TERRITORIES);
+        return array_values(array_filter(array_map(static fn ($n) => $byName[$n] ?? null, (array) ($g['terr'] ?? [])), 'is_int'));
     }
 
     /** Guild name, or "#id" when no guild list arrived yet. */
