@@ -2034,3 +2034,10 @@ body:has(.cookie-bar) .to-top { display: none; }
 .char__stats--small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .char__stats--small dd { font-size: 12px; }
 .char__stats--small dt { overflow-wrap: anywhere; }
+/* Admin → user: item log and inventory with icons */
+.tx-filter { margin-bottom: 10px; flex-wrap: wrap; }
+.tx-filter .input { width: auto; min-width: 140px; }
+.tx-filter input[type="search"] { min-width: 220px; }
+.tx-item { display: inline-flex; align-items: center; gap: 8px; min-width: 220px; }
+#tx td.num, #tx td.num + td { white-space: nowrap; }
+.tx-item img { flex: none; border-radius: 6px; }

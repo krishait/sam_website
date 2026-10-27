@@ -55,11 +55,112 @@ final class UserAdmin
             'cases' => $db->all('SELECT case_type, available_count, last_opened_at FROM user_case_status WHERE user_id = ?', [$id]),
             'payments' => $db->all('SELECT amount, action, order_id, created_at FROM payments WHERE user_id = ? OR (user_id IS NULL AND username = ?) ORDER BY created_at DESC LIMIT 30', [$id, (string) $u['username']]),
             'logins' => $db->all('SELECT ip_address, user_agent, login_time FROM login_history WHERE user_id = ? ORDER BY login_time DESC LIMIT 15', [$id]),
-            'tx' => $db->all('SELECT t.action_type, t.item_ingame_id, t.quantity, t.currency_used, t.price_paid, t.server_response, t.character_id, t.transaction_date FROM transaction_logs t WHERE t.user_id = ? ORDER BY t.id DESC LIMIT 30', [$id]),
-            'inventory' => $db->all('SELECT si.itemid, si.name_key, ui.quantity, ui.currency_type FROM user_inventory ui JOIN shop_items si ON si.id = ui.item_id WHERE ui.user_id = ? ORDER BY ui.quantity DESC LIMIT 50', [$id]),
+            'inventory' => $db->all('SELECT si.id, si.itemid, si.name_key, ui.quantity, ui.currency_type, ui.buy_price FROM user_inventory ui JOIN shop_items si ON si.id = ui.item_id WHERE ui.user_id = ? ORDER BY ui.quantity DESC LIMIT 200', [$id]),
             'bans' => $db->all('SELECT action, message, ban_until, chatban_until, admin, created_at FROM ban_history WHERE userId = ? ORDER BY created_at DESC LIMIT 15', [(string) $u['userId']]),
             'audit' => Audit::recent(20, $id),
         ];
+    }
+
+    public const TX_ACTIONS = ['purchase', 'send_to_char', 'case_open', 'sell', 'admin_penalty', 'direct_pvp_send', 'admin_recovery'];
+    public const TX_PER_PAGE = 30;
+
+    /**
+     * The account's item operations, all of them (transaction_logs + transaction_logs_history), newest first, a page at
+     * a time. $f: action, q (item: shop/game id or a part of the name in any language), character, server, from, to (Y-m-d).
+     * Rows get the item's name and icon (shop item, else the game item). Both tables are read by user_id (indexed).
+     * @return array{rows: list<array>, total: int, page: int, pages: int}
+     */
+    public static function itemLog(int $userId, array $f, int $page): array
+    {
+        $db = Db::get();
+        $where = ['t.user_id = ?'];
+        $params = [$userId];
+        if (in_array($f['action'] ?? '', self::TX_ACTIONS, true)) {
+            $where[] = 't.action_type = ?';
+            $params[] = $f['action'];
+        }
+        $q = trim((string) ($f['q'] ?? ''));
+        if ($q !== '') {
+            [$shopIds, $gameIds] = self::itemIdsMatching($q);
+            $or = [];
+            if ($shopIds) {
+                $or[] = 't.item_id IN (' . implode(',', $shopIds) . ')';
+            }
+            if ($gameIds) {
+                $or[] = "t.item_ingame_id IN ('" . implode("','", $gameIds) . "')";
+            }
+            $where[] = $or ? '(' . implode(' OR ', $or) . ')' : '0';
+        }
+        if (preg_match('/^\d{1,20}$/', (string) ($f['character'] ?? ''))) {
+            $where[] = 't.character_id = ?';
+            $params[] = $f['character'];
+        }
+        if ((int) ($f['server'] ?? 0) > 0) {
+            $where[] = 't.character_id IN (SELECT CharacterId FROM characters WHERE ServerClusterId = ?)';
+            $params[] = (string) (int) $f['server'];
+        }
+        foreach (['from' => '>=', 'to' => '<'] as $k => $op) {
+            $d = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($f[$k] ?? ''));
+            if ($d) {
+                $where[] = "t.transaction_date $op ?";
+                $params[] = ($k === 'to' ? $d->modify('+1 day') : $d)->format('Y-m-d H:i:s');
+            }
+        }
+        $cond = implode(' AND ', $where);
+        $cols = 't.id, t.item_id, t.item_ingame_id, t.quantity, t.action_type, t.server_response, t.currency_used, t.price_paid, t.character_id, t.transaction_date';
+        $parts = ["SELECT $cols, 0 AS archived FROM transaction_logs t WHERE $cond"];
+        $all = $params;
+        if (self::hasTable('transaction_logs_history')) {
+            $parts[] = "SELECT $cols, 1 AS archived FROM transaction_logs_history t WHERE $cond";
+            $all = [...$params, ...$params];
+        }
+        $union = implode(' UNION ALL ', $parts);
+        $total = (int) $db->value("SELECT COUNT(*) FROM ($union) x", $all);
+        $pages = max(1, (int) ceil($total / self::TX_PER_PAGE));
+        $page = max(1, min($pages, $page));
+        $rows = $db->all("SELECT * FROM ($union) x ORDER BY transaction_date DESC, id DESC LIMIT " . self::TX_PER_PAGE . ' OFFSET ' . (($page - 1) * self::TX_PER_PAGE), $all);
+        foreach ($rows as &$r) {
+            $r += self::itemView((int) $r['item_id'], (string) $r['item_ingame_id']);
+        }
+        unset($r);
+        return ['rows' => $rows, 'total' => $total, 'page' => $page, 'pages' => $pages];
+    }
+
+    /** Name and icon of an item: the site's shop item, else the game item, else "#id". @return array{item_name: string, item_icon: string} */
+    public static function itemView(int $shopId, string $gameId): array
+    {
+        static $shop = null;
+        $shop ??= array_column(Db::get()->all('SELECT id, name_key, icon FROM shop_items'), null, 'id');
+        if (isset($shop[$shopId])) {
+            return ['item_name' => \Sam\Core\Lang::item((string) $shop[$shopId]['name_key']), 'item_icon' => \Sam\Repo\ShopRepo::iconUrl((string) $shop[$shopId]['icon'])];
+        }
+        $g = ctype_digit($gameId) ? \Sam\Repo\GameItems::find((int) $gameId) : null;
+        return ['item_name' => (string) ($g['name'] ?? ($gameId !== '' && $gameId !== '0' ? '#' . $gameId : '—')), 'item_icon' => (string) ($g['icon'] ?? '')];
+    }
+
+    /** Shop item ids and game item ids matching an id or a part of a name (any language). @return array{0: list<int>, 1: list<string>} */
+    private static function itemIdsMatching(string $q): array
+    {
+        $needle = mb_strtolower($q);
+        $shop = [];
+        foreach (Db::get()->all('SELECT id, name_key, itemid FROM shop_items') as $s) {
+            $names = mb_strtolower(implode(' ', \Sam\Repo\ItemNames::get((string) $s['name_key'])) . ' ' . $s['name_key']);
+            if ((string) $s['id'] === $q || (string) $s['itemid'] === $q || str_contains($names, $needle)) {
+                $shop[] = (int) $s['id'];
+            }
+        }
+        $game = array_map(static fn ($g) => (string) (int) $g['id'], \Sam\Repo\GameItems::search($q, 200));
+        if (ctype_digit($q)) {
+            $game[] = $q;
+        }
+        return [array_values(array_unique($shop)), array_values(array_unique($game))];
+    }
+
+    private static function hasTable(string $name): bool
+    {
+        static $known = [];
+        return $known[$name] ??= Db::get()->value(
+            'SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$name]) !== null;
     }
 
     // ---------- moderation (moderators + admins) ----------

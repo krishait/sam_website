@@ -63,7 +63,12 @@ final class AdminController
         if ($u === null) {
             throw new HttpException(404);
         }
+        // Item operations: the full history, filtered and paged (tx_* query fields, kept in the page links).
+        $txFilter = ['action' => $request->query('tx_action'), 'q' => mb_substr($request->query('tx_q'), 0, 60), 'character' => $request->query('tx_char'),
+            'server' => $request->query('tx_server'), 'from' => $request->query('tx_from'), 'to' => $request->query('tx_to')];
         render('admin/user', ['title' => $u['username'], 'u' => $u, 'd' => UserAdmin::dossier($u), 'isAdmin' => $this->isAdmin(),
+            'txFilter' => $txFilter, 'txLog' => UserAdmin::itemLog((int) $u['id'], $txFilter, max(1, (int) $request->query('tx_page'))),
+            'servers' => Config::get('servers', []),
             // Asks the game servers only on request: one round trip per character and kind.
             'gameBans' => $request->query('game') === '1' ? \Sam\Admin\GameBans::status($u) : null]);
     }

@@ -131,8 +131,6 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
     $tables = [
         'characters' => [t('cabinet.characters'), ['CharacterId', 'HostPlayerName', 'ServerName', 'HostPlayerLevel', 'HostPlayerFightPower', 'LastLoginTime']],
         'payments' => [t('admin.payments'), ['created_at', 'action', 'amount', 'order_id']],
-        'tx' => [t('admin.transactions'), ['transaction_date', 'action_type', 'item_ingame_id', 'quantity', 'currency_used', 'price_paid', 'character_id', 'server_response']],
-        'inventory' => [t('inventory.title'), ['itemid', 'name_key', 'quantity', 'currency_type']],
         'logins' => [t('cabinet.security'), ['login_time', 'ip_address', 'user_agent']],
         'bans' => [t('admin.ban_history'), ['created_at', 'action', 'message', 'ban_until', 'chatban_until', 'admin']],
     ];
@@ -157,6 +155,76 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
             <?php endif; ?>
         </section>
     <?php endforeach; ?>
+
+    <?php // Item operations: the full history (both log tables), filtered and paged; the filters stay in the query string.
+    $txUrl = static fn (array $extra) => '/admin/users/' . (int) $u['id'] . '?' . http_build_query(array_filter([
+        'tx_action' => $txFilter['action'], 'tx_q' => $txFilter['q'], 'tx_char' => $txFilter['character'], 'tx_server' => $txFilter['server'],
+        'tx_from' => $txFilter['from'], 'tx_to' => $txFilter['to'],
+    ] + $extra, static fn ($v) => $v !== '' && $v !== null && $v !== 1)) . '#tx'; ?>
+    <section class="section" id="tx">
+        <h2 class="section__title"><?= e(t('admin.transactions')) ?> <small class="muted">(<?= number($txLog['total']) ?>)</small></h2>
+        <form method="get" action="/admin/users/<?= (int) $u['id'] ?>#tx" class="card admin-form form--inline tx-filter">
+            <select class="input input--select" name="tx_action" aria-label="<?= e(t('admin.tx_action')) ?>">
+                <option value=""><?= e(t('admin.tx_all_actions')) ?></option>
+                <?php foreach (\Sam\Admin\UserAdmin::TX_ACTIONS as $a): ?><option value="<?= $a ?>" <?= $txFilter['action'] === $a ? 'selected' : '' ?>><?= e($a) ?></option><?php endforeach; ?>
+            </select>
+            <input class="input" type="search" name="tx_q" value="<?= e($txFilter['q']) ?>" placeholder="<?= e(t('admin.tx_item')) ?>">
+            <select class="input input--select" name="tx_char" aria-label="<?= e(t('inventory.character')) ?>">
+                <option value=""><?= e(t('admin.tx_all_chars')) ?></option>
+                <?php foreach ($d['characters'] as $c): ?><option value="<?= e((string) $c['CharacterId']) ?>" <?= $txFilter['character'] === (string) $c['CharacterId'] ? 'selected' : '' ?>><?= e(($c['HostPlayerName'] ?: '#' . $c['CharacterId']) . ' · ' . $c['ServerName']) ?></option><?php endforeach; ?>
+            </select>
+            <select class="input input--select" name="tx_server" aria-label="<?= e(t('promo.server')) ?>">
+                <option value=""><?= e(t('admin.tx_all_servers')) ?></option>
+                <?php foreach ($servers as $n => $sname): ?><option value="<?= (int) $n ?>" <?= (string) $txFilter['server'] === (string) $n ? 'selected' : '' ?>><?= e($sname) ?></option><?php endforeach; ?>
+            </select>
+            <input class="input" type="date" name="tx_from" value="<?= e($txFilter['from']) ?>" aria-label="<?= e(t('admin.tx_from')) ?>" title="<?= e(t('admin.tx_from')) ?>">
+            <input class="input" type="date" name="tx_to" value="<?= e($txFilter['to']) ?>" aria-label="<?= e(t('admin.tx_to')) ?>" title="<?= e(t('admin.tx_to')) ?>">
+            <button class="btn btn--primary btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
+            <a class="btn btn--ghost btn--sm" href="/admin/users/<?= (int) $u['id'] ?>#tx"><?= e(t('admin.tx_reset')) ?></a>
+        </form>
+        <?php if (!$txLog['rows']): ?><p class="muted">—</p><?php else: ?>
+            <div class="card table-card">
+                <table class="table table--compact">
+                    <thead><tr><th><?= e(t('topup.h_date')) ?></th><th><?= e(t('admin.tx_action')) ?></th><th><?= e(t('admin.tx_item_col')) ?></th><th class="num"><?= e(t('admin.tx_qty')) ?></th><th><?= e(t('admin.tx_price')) ?></th><th><?= e(t('inventory.character')) ?></th><th><?= e(t('admin.delivery_state')) ?></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($txLog['rows'] as $r): ?>
+                        <tr class="<?= $r['archived'] ? 'muted' : '' ?>">
+                            <td class="nowrap"><?= e((string) $r['transaction_date']) ?></td>
+                            <td><?= e((string) $r['action_type']) ?></td>
+                            <td><span class="tx-item"><?php if ($r['item_icon'] !== ''): ?><img src="<?= e($r['item_icon']) ?>" alt="" width="26" height="26" loading="lazy"><?php endif; ?><span><?= e($r['item_name']) ?> <small class="muted">#<?= (int) $r['item_id'] ?><?= $r['item_ingame_id'] !== '' && $r['item_ingame_id'] !== '0' ? ' / ' . e((string) $r['item_ingame_id']) : '' ?></small></span></span></td>
+                            <td class="num"><?= e(number((int) $r['quantity'])) ?></td>
+                            <td class="nowrap"><?= $r['price_paid'] !== null && (int) $r['price_paid'] !== 0 ? e(number((int) $r['price_paid']) . ' ' . $r['currency_used']) : e((string) ($r['currency_used'] ?? '')) ?></td>
+                            <td><?= e((string) ($r['character_id'] ?? '')) ?></td>
+                            <td class="table__details"><?= e((string) ($r['server_response'] ?? '')) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?= pager($txLog['page'], $txLog['pages'], static fn (int $p) => $txUrl(['tx_page' => $p])) ?>
+        <?php endif; ?>
+    </section>
+
+    <section class="section">
+        <h2 class="section__title"><?= e(t('inventory.title')) ?> <small class="muted">(<?= count($d['inventory']) ?>)</small></h2>
+        <?php if (!$d['inventory']): ?><p class="muted">—</p><?php else: ?>
+            <div class="card table-card">
+                <table class="table table--compact">
+                    <thead><tr><th><?= e(t('admin.tx_item_col')) ?></th><th class="num"><?= e(t('admin.tx_qty')) ?></th><th><?= e(t('admin.inv_currency')) ?></th><th class="num"><?= e(t('admin.inv_price')) ?></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($d['inventory'] as $r): $v = \Sam\Admin\UserAdmin::itemView((int) $r['id'], (string) $r['itemid']); ?>
+                        <tr>
+                            <td><span class="tx-item"><?php if ($v['item_icon'] !== ''): ?><img src="<?= e($v['item_icon']) ?>" alt="" width="26" height="26" loading="lazy"><?php endif; ?><span><?= e($v['item_name']) ?> <small class="muted">#<?= (int) $r['id'] ?> / <?= e((string) $r['itemid']) ?></small></span></span></td>
+                            <td class="num"><?= e(number((int) $r['quantity'])) ?></td>
+                            <td><?= e((string) $r['currency_type']) ?></td>
+                            <td class="num"><?= (float) $r['buy_price'] > 0 ? e(rtrim(rtrim(number_format((float) $r['buy_price'], 6, '.', ''), '0'), '.')) : '—' ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
 
     <section class="section">
         <h2 class="section__title"><?= e(t('admin.recent_actions')) ?></h2>
