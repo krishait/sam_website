@@ -39,8 +39,9 @@ foreach ($rows ?? [] as $r) {
         <?php if (!$rows): ?>
             <div class="empty card"><p><?= e(t('resend.none')) ?></p></div>
         <?php else: ?>
-            <form method="post" action="/admin/resend" class="card table-card" data-confirm="<?= e(t('admin.sure')) ?>">
+            <form method="post" action="/admin/resend" class="card table-card" data-confirm="<?= e(t('admin.sure')) ?>" data-pack-keys>
                 <?= csrf_field() ?>
+                <input type="hidden" name="keys_list" value="">
                 <input type="hidden" name="server" value="<?= (int) $server ?>">
                 <input type="hidden" name="since" value="<?= e($sinceInput) ?>">
                 <?php foreach ($sources as $src): if (empty($groups[$src])) continue; ?>
@@ -73,6 +74,7 @@ foreach ($rows ?? [] as $r) {
                 <p class="field__hint"><?= e(t('resend.send_hint', ['n' => Resend::MAX_LETTERS_PER_RUN])) ?></p>
                 <label class="check"><input type="checkbox" name="confirm" value="1" required> <span><?= e(t('resend.confirm', ['server' => $servers[$server] ?? '#' . $server])) ?></span></label>
                 <button type="submit" class="btn btn--primary"<?= $ready ? '' : ' disabled' ?>><?= e(t('resend.send')) ?></button>
+                <input type="hidden" name="complete" value="1">
             </form>
         <?php endif; ?>
     <?php elseif ($server > 0 && $sinceInput !== ''): ?>

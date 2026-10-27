@@ -370,13 +370,21 @@ final class AdminController
         $sinceInput = $request->input('since');
         try {
             $since = Resend::cutoff($sinceInput);
+            if ($request->input('complete') !== '1') {
+                // The form's last field is missing: PHP cut the POST at max_input_vars (one field per row without JS).
+                Session::flash('error', t('resend.truncated', ['n' => (int) ini_get('max_input_vars')]));
+                redirect('/admin/resend?server=' . $server . '&since=' . rawurlencode($sinceInput));
+            }
             if ($since === null || $server < 1) {
                 throw new AccountException('admin_confirm_box');
             }
             if ($request->input('confirm') !== '1') {
                 throw new AccountException('admin_confirm_box');
             }
-            $keys = array_values(array_filter(array_map('strval', (array) ($_POST['keys'] ?? [])), static fn ($k) => preg_match('/^[a-z]+:[0-9a-f]{1,20}$/', $k)));
+            // The page packs the ticked rows into one field (keys_list); keys[] is the no-JS fallback.
+            $list = $request->input('keys_list');
+            $keys = $list !== '' ? explode(',', $list) : (array) ($_POST['keys'] ?? []);
+            $keys = array_values(array_filter(array_map('strval', $keys), static fn ($k) => preg_match('/^[a-z]+:[0-9a-f]{1,20}$/', $k)));
             $r = Resend::send($server, $since, $keys, (string) (Auth::user()['username'] ?? '?'));
             Session::flash($r['failed'] + $r['uncertain'] > 0 ? 'error' : 'success', t('resend.result', array_diff_key($r, ['more' => 1])) . ($r['more'] ? ' ' . t('resend.more') : ''));
         } catch (AccountException $e) {

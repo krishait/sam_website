@@ -89,6 +89,15 @@
         });
     });
 
+    // Long tick lists (Admin → Re-send): the ticked values go as one field, so PHP's max_input_vars never cuts the POST.
+    document.querySelectorAll('form[data-pack-keys]').forEach((form) => {
+        form.addEventListener('submit', () => {
+            const boxes = [...form.querySelectorAll('input[name="keys[]"]')];
+            form.querySelector('input[name="keys_list"]').value = boxes.filter((b) => b.checked).map((b) => b.value).join(',');
+            boxes.forEach((b) => b.removeAttribute('name'));
+        });
+    });
+
     // News editor: tiny tag buttons + preview
     const editor = document.querySelector('[data-editor]');
     if (editor) {

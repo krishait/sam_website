@@ -504,6 +504,7 @@ return [
     'resend.send' => 'Send ticked',
     'resend.result' => 'Rows: :rows, letters sent: :sent, failed: :failed, no answer: :uncertain, skipped: :skipped.',
     'resend.more' => 'Not finished: click "Send ticked" again.',
+    'resend.truncated' => 'The list is too long: the server dropped part of the form (max_input_vars = :n), so nothing was sent. Reload the page (Ctrl+F5) and send again.',
     'resend.bad_time' => 'Pick a server and a time.',
     'admin.stat_users' => 'Accounts',
     'admin.stat_new_today' => 'New today',
