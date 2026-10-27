@@ -15,8 +15,10 @@ use Sam\Repo\GameItems;
 /**
  * After a game server's database is restored from a backup, everything the site mailed to its characters since the
  * backup is gone in the game. This lists those mails again (inventory / VIP deliveries and admin sends from
- * transaction_logs + its history, currency from the admin mail audit log, promo codes from gift_logs, mass mail from
- * mass_mail_log) and re-sends the ones the admin ticks.
+ * transaction_logs + its history, currency from the admin mail audit log, promo codes from gift_logs - the site's and
+ * the game client's (game/samapi/Getcode.php writes the same table) -, mass mail from mass_mail_log) and re-sends the ones
+ * the admin ticks. In-game purchases paid with site coins (game/samapi/Buybin.php -> billnotable, credited by the bill
+ * daemon through the game's billing port) are charged again with the same billno, plus the daemon's bonus letter.
  *
  * Every letter is claimed in resend_log (unique key + letter number) before it goes out, so a double click, two
  * admins or a retry never send it twice. A letter the game did not answer stays "uncertain" and is not retried here.
@@ -28,6 +30,35 @@ final class Resend
     /** Letters per click: the rest stays ticked-able for the next click (each IWEB letter is its own connection). */
     public const MAX_LETTERS_PER_RUN = 200;
     private const RETRYABLE = [Iweb::MAILBOX_FULL, Iweb::REJECTED, Iweb::UNREACHABLE];
+
+    /**
+     * Other cluster ids game/samapi sends to the same game server (Getcode / the bill daemon map 3 to Lumina's host).
+     * Their rows are listed with the server's own but not ticked in advance.
+     */
+    private const ALIASES = [1 => [3]];
+
+    /** The bill daemon's bonus letter per in-game pack (game/samapi/daemon_bill_sender.php, titles from its lang.php). */
+    private const BUY_BONUS = [
+        'com.longtugame.jymf.d1' => ['money' => 50000, 'cash' => 60, 'bindcash' => 600, 'attachvipexp' => 60, 'name' => '60'],
+        'com.longtugame.jymf.d2' => ['money' => 150000, 'cash' => 320, 'bindcash' => 3200, 'attachvipexp' => 320, 'name' => '320'],
+        'com.longtugame.jymf.d3' => ['money' => 250000, 'cash' => 1000, 'bindcash' => 10000, 'attachvipexp' => 1000, 'name' => '1000'],
+        'com.longtugame.jymf.d4' => ['money' => 350000, 'cash' => 2110, 'bindcash' => 21100, 'attachvipexp' => 2110, 'name' => '2100'],
+        'com.longtugame.jymf.d5' => ['money' => 450000, 'cash' => 3600, 'bindcash' => 36000, 'attachvipexp' => 3600, 'name' => '3600'],
+        'com.longtugame.jymf.d6' => ['money' => 550000, 'cash' => 7500, 'bindcash' => 75000, 'attachvipexp' => 7500, 'name' => '7500'],
+        'com.longtugame.jymf.z1' => ['money' => 1000000, 'name' => 'week'],
+        'com.longtugame.jymf.y1' => ['money' => 2500000, 'name' => 'month'],
+    ];
+    private const BUY_BONUS_TITLE = [
+        'uk' => ['Бонус за поповнення :n', 'Бонус за покупку тижневої карти', 'Бонус за покупку місячної карти'],
+        'ru' => ['Бонус за пополнение :n', 'Бонус за покупку недельной карты', 'Бонус за покупку месячной карты'],
+        'en' => ['Bonus for replenishment :n', 'Bonus for purchasing a weekly card', 'Bonus for purchasing a monthly card'],
+    ];
+    /** Price sent to the billing port when the bill has 0 (PvP servers), as the daemon does. */
+    private const BUY_PRICE = [
+        'com.longtugame.jymf.d1' => 1, 'com.longtugame.jymf.d2' => 5, 'com.longtugame.jymf.d3' => 15, 'com.longtugame.jymf.d4' => 30,
+        'com.longtugame.jymf.d5' => 50, 'com.longtugame.jymf.d6' => 100, 'com.longtugame.jymf.z1' => 2, 'com.longtugame.jymf.y1' => 8,
+        'com.uegame.sam.e1' => 2, 'com.uegame.sam.e2' => 5, 'com.uegame.sam.e3' => 10,
+    ];
 
     /** Kyiv wall time from the form ("2026-10-25T23:30") -> the moment, also as the DB's local time (app.timezone). */
     public static function cutoff(string $kyiv): ?DateTimeImmutable
@@ -65,7 +96,10 @@ final class Resend
             self::adminCurrency($cluster, $since),
             self::promos($cluster, $from),
             self::massMail($cluster, $from),
+            self::purchases($cluster, $from, 'billnotable'),
+            self::purchases($cluster, $from, 'billnotable_history'),
         );
+        $rows = array_values(array_column($rows, null, 'key')); // a bill the daemon just moved to the history is listed once
         $chars = self::characters($cluster, array_values(array_unique(array_column($rows, 'character'))));
         $states = self::states(array_column($rows, 'key'));
         foreach ($rows as &$r) {
@@ -112,7 +146,8 @@ final class Resend
                     continue; // already sent (or in flight / uncertain) - never twice
                 }
                 try {
-                    $res = Iweb::mail($cluster, $r['character'], $l['title'], $l['text'], $l['attach']);
+                    $res = isset($l['charge']) ? self::charge($cluster, $l['charge'])
+                        : Iweb::mail($cluster, $r['character'], $l['title'], $l['text'], $l['attach']);
                 } catch (\InvalidArgumentException $e) {
                     $res = ['status' => Iweb::REJECTED, 'raw' => $e->getMessage()];
                 } catch (\Throwable $e) {
@@ -213,8 +248,8 @@ final class Resend
         try {
             $list = Promo::db()->all(
                 "SELECT l.*, c.title, c.content FROM gift_logs l LEFT JOIN gift_code c ON c.card_num = l.card_num
-                  WHERE l.serverid = ? AND l.time >= ? AND l.roleid > 0 ORDER BY l.LogID",
-                [$cluster, $from]
+                  WHERE l.serverid IN (" . implode(',', self::clusterIds($cluster)) . ") AND l.time >= ? AND l.roleid > 0 ORDER BY l.LogID",
+                [$from]
             );
         } catch (\Throwable) {
             return [];
@@ -229,7 +264,7 @@ final class Resend
             $what = $g['card_num'] . ($hasItem ? ': #' . $item . ' ×' . (int) $g['count'] : ':')
                 . implode('', array_map(static fn ($k) => $attach[$k] > 0 ? " $k " . $attach[$k] : '', ['exp', 'money', 'cash', 'bindcash', 'attachvipexp']));
             $out[] = self::row('gift:' . $g['LogID'], 'promo', (string) $g['time'], (string) $g['userid'], (string) $g['roleid'], '',
-                str_starts_with((string) $g['ip'], Promo::UNCERTAIN) ? 'uncertain' : '', $what,
+                str_starts_with((string) $g['ip'], Promo::UNCERTAIN) ? 'uncertain' : ((int) $g['serverid'] !== $cluster ? 'alias' : ''), $what,
                 [['title' => mb_substr((string) ($g['title'] ?: 'Sword and Magic'), 0, 60), 'text' => (string) ($g['content'] ?: 'Promo code'), 'attach' => $attach]]);
         }
         return $out;
@@ -274,7 +309,78 @@ final class Resend
         return $out;
     }
 
+    /**
+     * In-game purchases paid with site coins (game/samapi/Buybin.php): the coins were taken from the site balance and the
+     * bill daemon credited the pack through the game's billing port (status 1), so the restore took the pack back.
+     * Re-sent the same way with the same billno (the game answers 5 "already done" if it still has it), plus the daemon's
+     * bonus letter when it went out then. Bills still pending (status 0) are the daemon's own job and are not listed.
+     */
+    private static function purchases(int $cluster, string $from, string $table): array
+    {
+        try {
+            $list = Db::get()->all(
+                "SELECT b.id, b.billno, b.uid, b.playerid, b.cpsid, b.goodsid, b.money, b.created_at, b.bonus_sent, u.username, u.lang
+                   FROM $table b LEFT JOIN user u ON u.userId = b.uid
+                  WHERE b.created_at >= ? AND b.status = 1 AND b.money IS NOT NULL
+                    AND b.cpsid IN ('" . implode("','", self::clusterIds($cluster)) . "') AND b.playerid REGEXP '^[0-9]{1,20}$'
+                  ORDER BY b.id",
+                [$from]
+            );
+        } catch (\Throwable) {
+            return []; // no such table on this site
+        }
+        $out = [];
+        foreach ($list as $b) {
+            $goods = (string) $b['goodsid'];
+            $money = (int) $b['money'] ?: (self::BUY_PRICE[$goods] ?? 1);
+            $letters = [['title' => '', 'text' => '', 'attach' => [], 'charge' => [
+                'gameid' => 0, 'channelid' => 0, 'serverid' => (int) $b['cpsid'], 'playerid' => (string) $b['playerid'],
+                'uid' => (string) $b['uid'], 'billno' => (string) $b['billno'], 'goodsid' => $goods, 'money' => $money, 'payext' => 1,
+            ]]];
+            $bonus = self::BUY_BONUS[$goods] ?? null;
+            if ($bonus !== null && (int) $b['bonus_sent'] === 1) {
+                $titles = self::BUY_BONUS_TITLE[(string) $b['lang']] ?? self::BUY_BONUS_TITLE['en'];
+                $title = str_replace(':n', $bonus['name'], $titles[['week' => 1, 'month' => 2][$bonus['name']] ?? 0]);
+                $letters[] = ['title' => $title, 'text' => $title, 'attach' => ['itemid' => '-1'] + array_diff_key($bonus, ['name' => 1])];
+            }
+            // Keyed by the billno, not the row id: the daemon moves week-old bills to billnotable_history.
+            $bill = strtolower((string) $b['billno']);
+            $out[] = self::row('bill:' . substr(ctype_xdigit($bill) ? $bill : sha1($bill), 0, 20), 'ingame_buy', (string) $b['created_at'], (string) ($b['username'] ?? $b['uid']),
+                (string) $b['playerid'], '', (int) $b['cpsid'] !== $cluster ? 'alias' : '',
+                $goods . ' · ' . $money . ' G' . (count($letters) > 1 ? ' + bonus' : ''), $letters);
+        }
+        return $out;
+    }
+
+    /**
+     * Credits a bill again through the game's billing port, like the bill daemon (code 100 = done, 5 = the game already
+     * has this billno). The billno makes it safe to repeat, so no connection / no answer is "unreachable" (can be sent again).
+     * @return array{status: string, raw: string}
+     */
+    private static function charge(int $cluster, array $post): array
+    {
+        $url = (string) Config::get('resend.charge_url.' . $cluster, '');
+        if ($url === '' && ($s = Iweb::server($cluster)) !== null) {
+            $url = 'http://' . $s['host'] . ':10002/longtu/chargenotify';
+        }
+        if ($url === '') {
+            return ['status' => Iweb::REJECTED, 'raw' => 'no billing url'];
+        }
+        $ctx = stream_context_create(['http' => ['method' => 'POST', 'timeout' => 10, 'ignore_errors' => true,
+            'header' => "Content-Type: application/x-www-form-urlencoded\r\n", 'content' => http_build_query($post)]]);
+        $body = @file_get_contents($url, false, $ctx);
+        $code = $body === false ? null : (json_decode($body, true)['code'] ?? null);
+        $status = in_array((string) $code, ['100', '5'], true) ? Iweb::OK : ($code === null ? Iweb::UNREACHABLE : Iweb::REJECTED);
+        return ['status' => $status, 'raw' => 'billing: ' . ($body === false ? 'no connection' : $body)];
+    }
+
     // ---- helpers ----
+
+    /** @return list<int> */
+    private static function clusterIds(int $cluster): array
+    {
+        return [$cluster, ...(self::ALIASES[$cluster] ?? [])];
+    }
 
     private static function row(string $key, string $source, string $at, string $user, string $char, string $name, string $warn, string $what, array $letters): array
     {

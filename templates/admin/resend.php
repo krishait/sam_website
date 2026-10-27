@@ -1,7 +1,7 @@
 <?php
 use Sam\Admin\Resend;
 
-$sources = ['delivery', 'admin_mail', 'promo', 'mass_mail'];
+$sources = ['delivery', 'admin_mail', 'promo', 'mass_mail', 'ingame_buy'];
 $groups = [];
 foreach ($rows ?? [] as $r) {
     $groups[$r['source']][] = $r;

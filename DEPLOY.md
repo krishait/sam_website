@@ -446,11 +446,19 @@ since then:
 - inventory and VIP deliveries and admin item sends (`transaction_logs` and `transaction_logs_history`, the delivered quantity,
   split into the same stacks);
 - gold/diamonds of Admin → Send to character (from the audit log, its items are in the rows above);
-- promo code activations (`gift_logs`, same attachments; title/text from the code when it still exists);
-- mass mail letters that reached a player (`mass_mail_log`, rebuilt from the job's payload).
+- promo code activations (`gift_logs`, same attachments; title/text from the code when it still exists) - the site's and the
+  game client's (`game/samapi/Getcode.php` writes the same table, so FunPay/Monobank bonus codes are here too);
+- mass mail letters that reached a player (`mass_mail_log`, rebuilt from the job's payload);
+- in-game purchases paid with site coins (`game/samapi/Buybin.php` → `billnotable` / `billnotable_history`, status 1 = the
+  bill daemon credited it): charged again on the game's billing port (`http://<iweb host>:10002/longtu/chargenotify`, or
+  `resend.charge_url.<server>` in config.php) with the **same billno** (the game answers 5 if it still has it, so a repeat is
+  harmless), then the daemon's bonus letter if it went out then. Pending bills (status 0) stay with the daemon.
+
+For Lumina (1) the rows of the old cluster id 3 (Getcode and the daemon send it to the same host) are listed too, not ticked.
+Site balances (G-Coins, `user_balances`) are in MySQL and are not touched by a game DB restore.
 
 Rows are ticked by default except: character missing (not on the site, or created after the cutoff, i.e. gone with the
-restore: never sent), "the game did not answer then" (uncertain originally) and an id found on several servers - check those.
+restore: never sent), "the game did not answer then" (uncertain originally), an id found on several servers and old cluster id 3 - check those.
 "Send ticked" sends at most 200 letters per click. Every letter is claimed in `resend_log` first (unique key + letter number),
 so nothing goes out twice; a failed letter (mailbox full, rejected, unreachable) can be sent again, one without an answer is
 shown as "no answer, check in the game" and is not retried. Each run is in the audit log (`resend`).
