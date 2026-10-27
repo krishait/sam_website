@@ -47,6 +47,14 @@ final class RoleImport
             throw new RuntimeException('not a listrole file (header: ' . implode(',', array_slice($head, 0, 6)) . ')');
         }
         $col = array_flip($head);
+        $db = Db::get();
+        // A list much shorter than what the site has is a broken export (the db tool crashed on a bad copy): nothing changes.
+        $rows = substr_count(rtrim($csv, "\r\n"), "\n");
+        $onSite = (int) $db->value('SELECT COUNT(*) FROM characters WHERE ServerClusterId = ?', [(string) $cluster]);
+        if ($onSite >= 20 && $rows < (1 - self::MAX_REMOVE_SHARE) * $onSite) {
+            error_log(sprintf('roles import cluster %d refused: %d rows in the file, %d on the site', $cluster, $rows, $onSite));
+            throw new RuntimeException(sprintf('looks cut off: %d roles in the file, %d on the site; nothing changed', $rows, $onSite));
+        }
         $serverName = (string) ($servers[$cluster] ?? ('#' . $cluster));
         $hasProf = self::hasColumn('Profession');
 
@@ -54,7 +62,6 @@ final class RoleImport
         $alive = [];
         $deleted = [];
         $batch = [];
-        $db = Db::get();
         while (($r = fgetcsv($fh, 0, ',', '"', '')) !== false) {
             if (count($r) < count($head)) {
                 $stats['skipped']++;
