@@ -41,6 +41,7 @@ return static function (Router $r): void {
     $r->get('/news/{id}', [NewsController::class, 'show']);
     $r->get('/rating', [RatingController::class, 'index']);
     $r->get('/character/{server}/{id}', [CharacterController::class, 'show']);
+    $r->get('/guild/{server}/{id}', [RatingController::class, 'guild']);
     $r->get('/character/{server}/{id}/wallet', [CharacterController::class, 'wallet'], ['auth']);
     $r->get('/u/{id}', [ProfileController::class, 'show']);
     $r->get('/finance', [InfoController::class, 'finance']);

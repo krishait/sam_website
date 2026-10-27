@@ -32,6 +32,34 @@ $faction = static fn (?string $f): array => match ($f) {
 
     <?php if (!$rows): ?>
         <div class="empty card"><p><?= e(t('rating.empty')) ?></p></div>
+    <?php elseif ($sort === 'guilds'): ?>
+        <p class="page-sub"><?= e(t('rating.board_guilds_hint')) ?><?php if (!empty($updated)): ?> <?= e(t('rating.updated', ['t' => date('d.m.Y H:i', $updated)])) ?><?php endif; ?></p>
+        <div class="card table-card">
+            <table class="table rating">
+                <thead>
+                <tr>
+                    <th class="num">#</th>
+                    <th><?= e(t('guild.name')) ?></th>
+                    <th class="hide-sm"><?= e(t('guild.leader')) ?></th>
+                    <th class="num"><?= e(t('guild.members')) ?></th>
+                    <th class="num"><?= e(t('guild.power')) ?></th>
+                    <th class="num hide-sm"><?= e(t('guild.avg_power')) ?></th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($rows as $i => $g): ?>
+                    <tr class="<?= $i < 3 ? 'rating__top rating__top--' . ($i + 1) : '' ?>">
+                        <td class="num"><span class="place"><?= $i + 1 ?></span></td>
+                        <td><a class="guild-link" href="/guild/<?= (int) $cluster ?>/<?= e($g['id']) ?>"><?= e(\Sam\Domain\Guilds::label($g)) ?></a><?php if ($g['level'] > 0): ?> <small class="muted"><?= e(t('guild.level_n', ['n' => $g['level']])) ?></small><?php endif; ?></td>
+                        <td class="hide-sm"><?php if ($g['leader'] !== ''): ?><a href="/character/<?= (int) $cluster ?>/<?= e($g['leader']) ?>"><?= e($g['leader_name'] !== '' ? $g['leader_name'] : '#' . $g['leader']) ?></a><?php else: ?>—<?php endif; ?></td>
+                        <td class="num"><?= (int) $g['count'] ?></td>
+                        <td class="num"><strong><?= e(number((int) $g['power'])) ?></strong></td>
+                        <td class="num hide-sm"><?= e(number((int) $g['avg'])) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     <?php elseif (in_array($sort, $boards ?? [], true)): ?>
         <p class="page-sub"><?= e(t('rating.board_' . $sort . '_hint')) ?><?php if (!empty($updated)): ?> <?= e(t('rating.updated', ['t' => date('d.m.Y H:i', $updated)])) ?><?php endif; ?></p>
         <div class="card table-card">
@@ -57,6 +85,7 @@ $faction = static fn (?string $f): array => match ($f) {
                         <td>
                             <?= profile_link($owners[(string) $r['AccountID']] ?? 0, char_name($r)) ?>
                             <a class="char-link" href="/character/<?= (int) $r['ServerClusterId'] ?>/<?= e((string) $r['CharacterId']) ?>" title="<?= e(t('charpage.open')) ?>" aria-label="<?= e(t('charpage.open')) ?>">&#9432;</a>
+                            <?= guild_tag((int) $r['ServerClusterId'], (string) $r['CharacterId']) ?>
                         </td>
                         <?php if ($sort === 'mounts'): ?>
                             <td class="num"><strong><?= e(number((int) $r['mounts']['total'])) ?></strong></td>
@@ -92,6 +121,7 @@ $faction = static fn (?string $f): array => match ($f) {
                             <span class="gender" title="<?= (string) $r['Gender'] === '0' ? 'M' : 'F' ?>"><?= (string) $r['Gender'] === '0' ? '&#9794;' : '&#9792;' ?></span>
                             <?= profile_link($owners[(string) $r['AccountID']] ?? 0, char_name($r)) ?>
                             <a class="char-link" href="/character/<?= (int) $r['ServerClusterId'] ?>/<?= e((string) $r['CharacterId']) ?>" title="<?= e(t('charpage.open')) ?>" aria-label="<?= e(t('charpage.open')) ?>">&#9432;</a>
+                            <?= guild_tag((int) $r['ServerClusterId'], (string) $r['CharacterId']) ?>
                             <?php if ($lv = $vip[(string) $r['AccountID']] ?? 0): ?>
                                 <span class="<?= e(\Sam\Domain\Vip::frameClass((int) $lv)) ?>"><span class="vip-badge vip-badge--inline" title="<?= e(\Sam\Domain\Vip::title((int) $lv)) ?>">VIP <?= (int) $lv ?></span></span>
                             <?php endif; ?>

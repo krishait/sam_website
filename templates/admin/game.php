@@ -112,5 +112,13 @@ $kindLabel = ['login' => t('admin.game_ban_login'), 'talk' => t('admin.game_ban_
             </details>
         <?php endforeach; ?>
         <p class="field__hint"><?= e(t('game.exports_hint')) ?></p>
+        <h3 class="admin-box__title"><?= e(t('guild.admin_title')) ?></h3>
+        <ul class="guild-status">
+            <?php foreach ((array) \Sam\Core\Config::get('servers', []) as $n => $sname): $s = \Sam\Domain\Guilds::status((int) $n); ?>
+                <li><strong><?= e((string) $sname) ?></strong>:
+                    <?= $s['at'] ? e(t('guild.admin_status', ['g' => $s['guilds'], 'm' => $s['members'], 't' => date('d.m.Y H:i', $s['at']),
+                        'r' => $s['members_at'] ? date('d.m.Y H:i', $s['members_at']) : '—'])) : e(t('guild.admin_none')) ?></li>
+            <?php endforeach; ?>
+        </ul>
     </section>
 </div>

@@ -35,7 +35,7 @@ $syncServers = CharacterSync::servers();
                         <span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr((string) $name, 0, 1))) ?></span>
                     <?php endif; ?>
                     <div>
-                        <h3 class="char__name"><a href="/character/<?= $cluster ?>/<?= e((string) $c['CharacterId']) ?>"><?= e($name) ?></a></h3>
+                        <h3 class="char__name"><a href="/character/<?= $cluster ?>/<?= e((string) $c['CharacterId']) ?>"><?= e($name) ?></a> <?= guild_tag($cluster, (string) $c['CharacterId']) ?></h3>
                         <p class="char__server"><?= e($c['ServerName'] ?: ($serverNames[$cluster] ?? t('cabinet.server_n', ['n' => $cluster]))) ?> · ID <?= e((string) $c['CharacterId']) ?></p>
                     </div>
                     <form method="post" action="/cabinet/characters/remove" class="inline-form char__remove" data-confirm="<?= e(t('chars.remove_confirm', ['name' => $name])) ?>">

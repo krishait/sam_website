@@ -126,6 +126,11 @@ final class RoleImport
                 $stats['removed'] += $db->exec("DELETE FROM characters WHERE ServerClusterId = ? AND CharacterId IN ($in)", [(string) $cluster, ...$chunk]);
             }
         }
+        try {
+            $stats['guild_members'] = Guilds::importMembers($cluster, $csv); // the same list has the guild columns
+        } catch (\Throwable $e) {
+            error_log('guilds import cluster ' . $cluster . ': ' . $e->getMessage()); // never fails the role import
+        }
         return $stats;
     }
 

@@ -479,3 +479,17 @@ its `mass_credit_log` row must still be pending, the balance changes through the
 a double click or two admins never credit twice. G-Coins also get a `payments` row (`admin_comp`, order `MASS-<job>-<user>`,
 shown in the top-up history, not counted for VIP); every account gets a notification with the reason. Audit:
 `mass_credit_new`, `mass_credit_run`, `mass_credit_cancel`.
+
+## Guilds (rating tab, guild pages, guild tags)
+
+No SQL. Built from the game exports into `storage/data/guilds/` (like the mount/equipment rankings):
+members from the role list (`listrole` columns `league_id`, `league_caste`, `league_join_time`, `league_contribution`,
+`league_contribution_total`) on every role import, names from the guild lists `listleague` / `listleaguename`
+(`/api/characters/extra`, columns found by header name, GB18030 names). Ranks: 5 leader, 4 deputy, 1-3 officer, 0 member.
+A member list much shorter than the kept one (broken export) is ignored, like the role import's guard.
+
+- Rating → "Гільдії" (per server): name, leader, members, total and average power; `/guild/<server>/<id>`: members with
+  rank, level, power, contribution, join date; a guild tag next to character names (rating, character page, cabinet,
+  mini profile). Admin → Game shows guilds/members and when they were built.
+- They appear with the next hourly role export. At once: `php bin/import_guilds.php 1 /path/to/listrole.csv[.gz]`
+  (or without a file: rebuild from what is stored).

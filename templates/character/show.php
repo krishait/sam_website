@@ -18,6 +18,9 @@ $faction = match ((string) $c['HostPlayerCampFaction']) { 'CAMP_A' => t('rating.
             <div>
                 <h1 class="char-page__name"><?= e($name) ?></h1>
                 <p class="char__server"><?= e($c['ServerName'] ?: (string) (Config::get('servers.' . $cluster) ?? $cluster)) ?><?php if (isset($classKeys[$prof])): ?> · <?= e(t('class.' . $classKeys[$prof])) ?><?php endif; ?></p>
+                <?php if ($guild = \Sam\Domain\Guilds::ofRole($cluster, (string) $c['CharacterId'])): ?>
+                    <p class="char__guild"><?= guild_tag($cluster, (string) $c['CharacterId']) ?> <small class="muted"><?= e(t('guild.rank_' . \Sam\Domain\Guilds::rank($guild['caste']))) ?></small></p>
+                <?php endif; ?>
             </div>
         </header>
         <dl class="char__stats">

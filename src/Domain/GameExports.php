@@ -38,6 +38,9 @@ final class GameExports
         if (in_array($kind, ['listrolemount', 'listrolegem', 'listroleitem', 'listroleequipsoul'], true)) {
             GameRankings::rebuild($cluster);
         }
+        if (in_array($kind, ['listleague', 'listleaguename'], true)) {
+            Guilds::rebuild($cluster); // guild names (members come with the role list)
+        }
         return substr_count($text, "\n");
     }
 

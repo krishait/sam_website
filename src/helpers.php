@@ -261,6 +261,17 @@ function price_icon(string $allowedCurrencies): string
  * Character name for display. The role export leaves names it cannot convert empty (fancy Unicode); until the name
  * comes from IWEB (cron/sync_characters.php) the character shows as #id.
  */
+/** Short guild tag of a character linking to its guild page ('' when not in a guild). */
+function guild_tag(int $cluster, string $roleId): string
+{
+    $g = \Sam\Domain\Guilds::ofRole($cluster, $roleId);
+    if ($g === null) {
+        return '';
+    }
+    $short = mb_strlen($g['name']) > 14 ? mb_substr($g['name'], 0, 13) . '…' : $g['name'];
+    return '<a class="guild-tag" href="/guild/' . $cluster . '/' . e($g['id']) . '" title="' . e(t('guild.tag_title', ['name' => $g['name']])) . '">' . e($short) . '</a>';
+}
+
 function char_name(array $c): string
 {
     $name = trim((string) ($c['HostPlayerName'] ?? ''));

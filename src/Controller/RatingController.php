@@ -5,8 +5,10 @@ namespace Sam\Controller;
 
 use Sam\Core\Config;
 use Sam\Core\Db;
+use Sam\Core\HttpException;
 use Sam\Core\Request;
 use Sam\Domain\GameRankings;
+use Sam\Domain\Guilds;
 
 /** Public top-100 by combat power, per game server (characters.ServerName). */
 final class RatingController
@@ -21,12 +23,23 @@ final class RatingController
             $servers = array_column($db->all("SELECT DISTINCT ServerName FROM characters WHERE ServerName IS NOT NULL AND ServerName <> '' ORDER BY ServerName"), 'ServerName');
         }
         $server = in_array($request->query('server'), $servers, true) ? $request->query('server') : ($servers[0] ?? '');
-        $sort = array_key_exists($request->query('sort'), self::SORTS) || in_array($request->query('sort'), GameRankings::BOARDS, true) ? $request->query('sort') : 'power';
+        $sort = $request->query('sort', 'power');
         $cluster = $server === '' ? 0 : (int) $db->value('SELECT ServerClusterId FROM characters WHERE ServerName = ? LIMIT 1', [$server]);
-        // Mount / equipment boards exist only for servers whose db lists arrived (GameRankings).
+        // Mount / equipment boards exist only for servers whose db lists arrived (GameRankings), guilds once built (Guilds).
         $boards = $cluster > 0 && GameRankings::updatedAt($cluster) > 0 ? GameRankings::BOARDS : [];
+        if ($cluster > 0 && Guilds::updatedAt($cluster) > 0) {
+            $boards[] = 'guilds';
+        }
         if (!isset(self::SORTS[$sort]) && !in_array($sort, $boards, true)) {
             $sort = 'power';
+        }
+
+        if ($sort === 'guilds') {
+            render('rating/index', [
+                'title' => t('rating.title'), 'servers' => $servers, 'server' => $server, 'sort' => $sort, 'boards' => $boards,
+                'rows' => self::leaderNames($cluster, Guilds::top($cluster)), 'cluster' => $cluster, 'updated' => Guilds::updatedAt($cluster),
+            ]);
+            return;
         }
 
         if (!isset(self::SORTS[$sort])) {
@@ -58,6 +71,51 @@ final class RatingController
             'vip' => \Sam\Domain\Vip::levelsByAccount(array_column($rows, 'AccountID')), // account VIP next to names
             'owners' => self::owners(array_column($rows, 'AccountID')),                // names open the owner's mini profile
         ]);
+    }
+
+    /** GET /guild/{server}/{id}: a guild with its members (from the last role export). */
+    public function guild(Request $request, string $server, string $id): void
+    {
+        $g = ctype_digit($server) && ctype_digit($id) ? Guilds::find((int) $server, $id) : null;
+        if ($g === null) {
+            throw new HttpException(404);
+        }
+        $cluster = (int) $server;
+        $ids = array_map('strval', array_keys($g['members']));
+        $chars = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            foreach (Db::get()->all('SELECT CharacterId, AccountID, HostPlayerName, Gender FROM characters WHERE ServerClusterId = ? AND CharacterId IN ('
+                . implode(',', array_fill(0, count($chunk), '?')) . ')', [(string) $cluster, ...$chunk]) as $c) {
+                $chars[(string) $c['CharacterId']] = $c;
+            }
+        }
+        if ($g['leader'] !== '' && isset($chars[$g['leader']])) {
+            $g['leader_name'] = char_name($chars[$g['leader']]);
+        }
+        render('rating/guild', [
+            'title' => Guilds::label($g), 'g' => $g, 'cluster' => $cluster, 'chars' => $chars,
+            'serverName' => (string) (Config::get('servers.' . $cluster) ?? '#' . $cluster),
+            'owners' => self::owners(array_column($chars, 'AccountID')), 'updated' => Guilds::updatedAt($cluster),
+        ]);
+    }
+
+    /** Leaders' names as the site knows them (the game's list leaves names it cannot convert empty). */
+    private static function leaderNames(int $cluster, array $rows): array
+    {
+        $ids = array_values(array_filter(array_column($rows, 'leader')));
+        if ($ids === []) {
+            return $rows;
+        }
+        $names = [];
+        foreach (Db::get()->all('SELECT CharacterId, HostPlayerName, CharacterName FROM characters WHERE ServerClusterId = ? AND CharacterId IN ('
+            . implode(',', array_fill(0, count($ids), '?')) . ')', [(string) $cluster, ...$ids]) as $c) {
+            $names[(string) $c['CharacterId']] = char_name($c);
+        }
+        foreach ($rows as &$r) {
+            $r['leader_name'] = $names[$r['leader']] ?? $r['leader_name'];
+        }
+        unset($r);
+        return $rows;
     }
 
     /**

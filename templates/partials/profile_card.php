@@ -41,6 +41,7 @@ $servers = Config::get('servers', []);
             <?php foreach ($characters as $c): $cl = (int) $c['ServerClusterId']; ?>
                 <li>
                     <span class="pcard__char"><?= e(($c['HostPlayerName'] ?: $c['CharacterName']) ?: '—') ?></span>
+                    <?= guild_tag($cl, (string) $c['CharacterId']) ?>
                     <span class="muted"><?= e(t('profile.level', ['n' => ($c['HostPlayerLevel'] ?: $c['Level']) ?: '?'])) ?> · <?= e($c['ServerName'] ?: ($servers[$cl] ?? '#' . $cl)) ?></span>
                 </li>
             <?php endforeach; ?>

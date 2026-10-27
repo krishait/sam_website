@@ -1,0 +1,250 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Domain;
+
+/**
+ * Guilds ("league" in the game DB), per server, kept like GameRankings in storage/data/guilds/:
+ *
+ *  - c<N>-members.json: who is in which guild, from the role list (listrole columns league_id, league_caste,
+ *    league_join_time, league_contribution, league_contribution_total, plus name/level/prof/fight_value), written on
+ *    every role import (RoleImport) or by bin/import_guilds.php from a role list file;
+ *  - c<N>.json: guilds with names and their members, rebuilt from that and the db tool's guild lists (GameExports
+ *    listleague "leagueid,leaguename,dismiss_time,chairmanid,chairmanname,membersize" and/or listleaguename
+ *    "leagueid,leaguename"; columns are found by header name, GB18030 names like role names).
+ *
+ * Ranks (league_caste, as seen on S1-4 Lumina: one 5 per guild): 5 leader, 4 deputy, 1-3 officers, 0 members.
+ * A guild with no members left (dismissed) is not listed.
+ */
+final class Guilds
+{
+    public const LEADER = 5;
+    /** A member list this much shorter than the one kept looks like a broken export: the old one stays. */
+    private const MAX_DROP_SHARE = 0.6;
+
+    /**
+     * Takes the guild members out of a role list (CSV with a header; gzip is unpacked) and rebuilds the guilds.
+     * Without guild columns in the list nothing changes. @return int members found, -1 = no guild columns
+     */
+    public static function importMembers(int $cluster, string $csv): int
+    {
+        if (str_starts_with($csv, "\x1f\x8b")) {
+            $csv = (string) @gzdecode($csv, 200_000_000);
+        }
+        $fh = fopen('php://temp', 'w+b');
+        fwrite($fh, $csv);
+        rewind($fh);
+        $head = fgetcsv($fh, 0, ',', '"', '');
+        $col = array_flip(is_array($head) ? array_map(static fn ($h) => strtolower(trim((string) $h)), $head) : []);
+        if (!isset($col['roleid'], $col['league_id'])) {
+            fclose($fh);
+            return -1;
+        }
+        $members = [];
+        while (($r = fgetcsv($fh, 0, ',', '"', '')) !== false) {
+            $get = static fn (string $k): string => trim((string) ($r[$col[$k] ?? -1] ?? ''));
+            $league = $get('league_id');
+            $id = $get('roleid');
+            if (!ctype_digit($league) || (int) $league === 0 || !preg_match('/^\d{1,20}$/', $id)
+                || ((int) $get('status') & 2) === 2 || $get('delete_time') !== '') {
+                continue;
+            }
+            $members[$id] = [
+                'g' => $league, 'n' => RoleImport::name($get('name')), 'l' => (int) $get('level'), 'p' => (int) $get('prof'),
+                'f' => (int) $get('fight_value'), 'c' => (int) $get('league_caste'), 'j' => self::time($get('league_join_time')),
+                'w' => (int) $get('league_contribution'), 't' => (int) $get('league_contribution_total'),
+            ];
+        }
+        fclose($fh);
+        $old = self::read(self::file($cluster, '-members'));
+        $had = count($old['members'] ?? []);
+        if ($had >= 20 && count($members) < (1 - self::MAX_DROP_SHARE) * $had) {
+            error_log(sprintf('guilds cluster %d: %d members in the list, %d kept; the old list stays', $cluster, count($members), $had));
+            return count($members);
+        }
+        self::write(self::file($cluster, '-members'), ['at' => time(), 'members' => $members]);
+        self::rebuild($cluster);
+        return count($members);
+    }
+
+    /** Joins the member list with the guild lists of the db tool. Returns the number of guilds. */
+    public static function rebuild(int $cluster): int
+    {
+        $members = self::read(self::file($cluster, '-members'))['members'] ?? [];
+        $names = [];
+        $info = [];
+        foreach (['listleaguename', 'listleague'] as $kind) { // listleague (more columns) wins
+            foreach (self::rows($cluster, $kind) as $r) {
+                $id = $r['leagueid'] ?? $r['league_id'] ?? $r['id'] ?? '';
+                if (!ctype_digit($id) || (int) $id === 0) {
+                    continue;
+                }
+                $name = RoleImport::name($r['leaguename'] ?? $r['league_name'] ?? $r['name'] ?? '');
+                if ($name !== '') {
+                    $names[$id] = $name;
+                }
+                if ($kind === 'listleague') {
+                    $info[$id] = ['leader' => (string) ($r['chairmanid'] ?? $r['chairman_id'] ?? ''), 'leader_name' => RoleImport::name($r['chairmanname'] ?? $r['chairman_name'] ?? ''),
+                        'level' => (int) ($r['level'] ?? $r['leaguelevel'] ?? $r['league_level'] ?? 0)];
+                }
+            }
+        }
+        $guilds = [];
+        foreach ($members as $roleId => $m) {
+            $guilds[$m['g']]['m'][(string) $roleId] = $m;
+        }
+        $out = [];
+        foreach ($guilds as $id => $g) {
+            $list = $g['m'];
+            uasort($list, static fn ($a, $b) => [$b['c'], $b['f']] <=> [$a['c'], $a['f']]);
+            $leaderId = (string) ($info[$id]['leader'] ?? '');
+            foreach ($list as $rid => $m) {
+                if ($m['c'] >= self::LEADER) {
+                    $leaderId = (string) $rid; // the list is sorted by rank: the first one is the leader
+                    break;
+                }
+            }
+            $power = array_sum(array_column($list, 'f'));
+            $out[(string) $id] = [
+                'id' => (string) $id,
+                'name' => $names[$id] ?? '',
+                'leader' => $leaderId,
+                'leader_name' => (string) ($list[$leaderId]['n'] ?? ($info[$id]['leader_name'] ?? '')),
+                'level' => (int) ($info[$id]['level'] ?? 0),
+                'count' => count($list),
+                'power' => $power,
+                'avg' => (int) round($power / max(1, count($list))),
+                'members' => $list,
+            ];
+        }
+        self::write(self::file($cluster), ['at' => time(), 'guilds' => $out]);
+        self::$cache = [];
+        return count($out);
+    }
+
+    /** Guilds of a server by total power. @return list<array> */
+    public static function top(int $cluster, int $limit = 100): array
+    {
+        $all = self::load($cluster)['guilds'];
+        usort($all, static fn ($a, $b) => [$b['power'], $b['count']] <=> [$a['power'], $a['count']]);
+        return array_slice(array_values($all), 0, $limit);
+    }
+
+    public static function find(int $cluster, string $id): ?array
+    {
+        return self::load($cluster)['guilds'][$id] ?? null;
+    }
+
+    /** The guild of a character (id, name, rank) or null. */
+    public static function ofRole(int $cluster, string $roleId): ?array
+    {
+        $d = self::load($cluster);
+        $gid = $d['roles'][$roleId] ?? null;
+        $g = $gid !== null ? ($d['guilds'][$gid] ?? null) : null;
+        return $g ? ['id' => $g['id'], 'name' => self::label($g), 'caste' => (int) $g['members'][$roleId]['c']] : null;
+    }
+
+    /** Guild name, or "#id" when no guild list arrived yet. */
+    public static function label(array $g): string
+    {
+        return $g['name'] !== '' ? $g['name'] : '#' . $g['id'];
+    }
+
+    /** leader / deputy / officer / member (lang key suffix). */
+    public static function rank(int $caste): string
+    {
+        return match (true) {
+            $caste >= self::LEADER => 'leader',
+            $caste === 4 => 'deputy',
+            $caste >= 1 => 'officer',
+            default => 'member',
+        };
+    }
+
+    public static function updatedAt(int $cluster): int
+    {
+        return (int) (self::load($cluster)['at'] ?? 0);
+    }
+
+    /** For Admin → Game: guilds, members, when built. @return array{guilds: int, members: int, at: int, members_at: int} */
+    public static function status(int $cluster): array
+    {
+        $d = self::load($cluster);
+        return ['guilds' => count($d['guilds']), 'members' => count($d['roles']), 'at' => (int) $d['at'],
+            'members_at' => (int) (self::read(self::file($cluster, '-members'))['at'] ?? 0)];
+    }
+
+    // ---- storage ----
+
+    /** @var array<int, array> */
+    private static array $cache = [];
+
+    private static function load(int $cluster): array
+    {
+        if (!isset(self::$cache[$cluster])) {
+            $d = self::read(self::file($cluster));
+            $guilds = is_array($d['guilds'] ?? null) ? $d['guilds'] : [];
+            $roles = [];
+            foreach ($guilds as $gid => $g) {
+                foreach (array_keys($g['members'] ?? []) as $rid) {
+                    $roles[(string) $rid] = (string) $gid;
+                }
+            }
+            self::$cache[$cluster] = ['at' => (int) ($d['at'] ?? 0), 'guilds' => $guilds, 'roles' => $roles];
+        }
+        return self::$cache[$cluster];
+    }
+
+    /** Rows of a stored guild list as header => value (a list without a header is read in the documented order). */
+    private static function rows(int $cluster, string $kind): \Generator
+    {
+        $h = @gzopen(GameExports::path($cluster, $kind), 'rb');
+        if (!$h) {
+            return;
+        }
+        $head = null;
+        while (($line = gzgets($h, 1 << 16)) !== false) {
+            $f = str_getcsv(rtrim($line, "\r\n"), ',', '"', '');
+            if ($head === null) {
+                if (!ctype_digit(trim((string) $f[0]))) {
+                    $head = array_map(static fn ($x) => strtolower(trim((string) $x)), $f);
+                    continue;
+                }
+                $head = $kind === 'listleague' ? ['leagueid', 'leaguename', 'dismiss_time', 'chairmanid', 'chairmanname', 'membersize'] : ['leagueid', 'leaguename'];
+            }
+            $row = [];
+            foreach ($head as $i => $k) {
+                $row[$k] = trim((string) ($f[$i] ?? ''));
+            }
+            yield $row;
+        }
+        gzclose($h);
+    }
+
+    private static function time(string $v): int
+    {
+        return ctype_digit($v) ? (int) $v : (int) (strtotime($v) ?: 0);
+    }
+
+    private static function file(int $cluster, string $suffix = ''): string
+    {
+        return BASE_PATH . '/storage/data/guilds/c' . $cluster . $suffix . '.json';
+    }
+
+    private static function read(string $file): array
+    {
+        $d = json_decode((string) @file_get_contents($file), true);
+        return is_array($d) ? $d : [];
+    }
+
+    private static function write(string $file, array $data): void
+    {
+        if (!is_dir(dirname($file))) {
+            @mkdir(dirname($file), 0775, true);
+        }
+        $tmp = $file . '.' . getmypid() . '.tmp';
+        if (@file_put_contents($tmp, json_encode($data, JSON_UNESCAPED_UNICODE)) !== false) {
+            @rename($tmp, $file);
+        }
+    }
+}

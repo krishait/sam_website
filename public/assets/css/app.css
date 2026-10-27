@@ -1939,3 +1939,29 @@ body:has(.cookie-bar) .to-top { display: none; }
     .nav__link { padding: 8px clamp(6px, 0.65vw, 11px); }
     .nav__username { max-width: clamp(70px, 8vw, 140px); }
 }
+
+/* ---------- Guilds ---------- */
+.guild-tag {
+    display: inline-block; max-width: 13em; margin-left: 6px; padding: 0 7px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: -3px;
+    font-size: 11px; line-height: 17px; border-radius: 6px; text-decoration: none;
+    color: var(--magic); border: 1px solid color-mix(in srgb, var(--magic) 45%, transparent);
+    background: color-mix(in srgb, var(--magic) 10%, transparent);
+}
+.guild-tag:hover { color: var(--gold-2); border-color: var(--gold-2); }
+.guild-link { color: var(--text); font-weight: 600; text-decoration: none; }
+.guild-link:hover { color: var(--gold-2); }
+.char__guild { margin: 4px 0 0; }
+.char__guild .guild-tag { margin-left: 0; }
+.guild-avatar { color: var(--magic); }
+.guild-members { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.guild-member { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.guild-member--leader { border-color: var(--gold); }
+.guild-member--deputy, .guild-member--officer { border-color: var(--line-2); }
+.guild-member__class { flex: none; border-radius: 50%; }
+.guild-member__main { min-width: 0; flex: 1; }
+.guild-member__name { font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.guild-member__meta { display: block; margin-top: 2px; }
+.guild-member--leader .guild-rank { color: var(--gold); border-color: var(--gold); }
+.guild-rank { margin-left: 6px; vertical-align: 1px; }
+.guild-status { margin: 0; padding-left: 18px; }
