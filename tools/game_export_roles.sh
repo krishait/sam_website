@@ -41,7 +41,8 @@ LAST_FILE="$WORK_BASE/sam_roles_c$CLUSTER.last"   # role count of the last accep
 HOME_DIR=$(awk -F= '/^[ \t]*home_dir/ {gsub(/[ \t]/, "", $2); print $2}' "$DB_DIR/gamesys.conf")
 DATA_DIR=$(awk -F= '/^[ \t]*data_dir/ {gsub(/[ \t]/, "", $2); print $2}' "$DB_DIR/gamesys.conf")
 TLOG_DIR=$(awk -F= '/^[ \t]*tlog_dir/ {gsub(/[ \t]/, "", $2); print $2}' "$DB_DIR/gamesys.conf")
-# One-off run from a chosen backup: game_export_roles.sh backup [/export/dbf/backup/YYYYMMDD-HH...]
+# One-off run from a chosen backup: game_export_roles.sh backup [dir or archive]. The dir may hold dbdata + dblogs at any
+# depth (a backup folder, a copy of /export/dbf/dbf1 or /export/dbf); an archive (.tar .tar.gz .tgz .zip) is unpacked first.
 # It is a dry run (lists are made and counted, nothing is sent): an old backup must not overwrite the site's
 # current characters. SEND=1 in front of the command uploads it anyway.
 DRY=0
@@ -52,9 +53,10 @@ fi
 if [ "$SOURCE" = backup ]; then
     # Newest folder named YYYYMMDD-... among BACKUP_GLOB (the db server's own ones in backupdir, or the daily copies).
     SRC=${2:-$(ls -d $BACKUP_GLOB 2>/dev/null | grep -E '/[0-9]{8}-[0-9][^/]*$' | awk -F/ '{print $NF "\t" $0}' | sort | tail -1 | cut -f2 || true)}
-    [ -n "$SRC" ] && [ -d "$SRC" ] || { log "no backup found in $BACKUP_GLOB"; exit 1; }
+    [ -n "$SRC" ] && [ -e "$SRC" ] || { log "no backup found: ${2:-in $BACKUP_GLOB}"; exit 1; }
     log "source: backup $SRC"
-    NEED_KB=$(du -sk "$SRC" | awk '{print $1}')
+    NEED_KB=$(du -skL "$SRC" | awk '{print $1}')
+    [ -f "$SRC" ] && NEED_KB=$((NEED_KB * 8))   # unpacked size of an archive, roughly
 else
     NEED_KB=$(du -sk "$HOME_DIR/$DATA_DIR" "$HOME_DIR/$TLOG_DIR" | awk '{s += $1} END {print s}')
 fi
@@ -76,16 +78,47 @@ sed -i \
     -e "s#^\([ \t]*quit_lockfile[ \t]*=\).*#\1 $WORK/.quitdb#" \
     "$WORK/gamesys.conf"
 
+if [ "$SOURCE" = backup ]; then
+    BHOME=$SRC
+    if [ -f "$SRC" ]; then
+        mkdir -p "$WORK/unpack"
+        case "$SRC" in
+            *.zip) unzip -q "$SRC" -d "$WORK/unpack" ;;
+            *) tar -xf "$SRC" -C "$WORK/unpack" ;;
+        esac || { log "cannot unpack $SRC"; exit 1; }
+        BHOME=$WORK/unpack
+    fi
+    # The folder that holds both dbdata and dblogs, at any depth; without one the folder itself is the db home.
+    # A copy of /export/dbf holds several servers (dbf1, dbf2, cross): the one named like this server's home_dir wins.
+    CANDS=$( (find -L "$BHOME" -type d -name "$DATA_DIR" 2>/dev/null || true) | while read -r d; do
+        [ -d "$(dirname "$d")/$TLOG_DIR" ] && dirname "$d"; done || true)
+    D=$(printf '%s\n' "$CANDS" | grep -E "/$(basename "$HOME_DIR")(/|$)" | head -1 || true)
+    [ -n "$D" ] || D=$(printf '%s\n' "$CANDS" | head -1)
+    [ "$(printf '%s\n' "$CANDS" | grep -c .)" -gt 1 ] && log "several db homes in $SRC: $(echo $CANDS)"
+    if [ -n "$D" ]; then BHOME=$D; else log "no $DATA_DIR + $TLOG_DIR inside $SRC, using it as the db home"; fi
+    log "db home: $BHOME ($(du -shL "$BHOME" | cut -f1))"
+fi
+
+# Names, sizes and times of the live files: a checkpoint (every checkpoint_interval s) during the copy changes them.
+live_state() { ls -l --time-style=+%s "$HOME_DIR/$DATA_DIR" "$HOME_DIR/$TLOG_DIR" 2>/dev/null | md5sum; }
 copy_db() {
     rm -rf "$WORK/dbhome" "$WORK/backup"
     mkdir -p "$WORK/dbhome" "$WORK/backup"
     if [ "$SOURCE" = backup ]; then
-        cp -r "$SRC"/. "$WORK/dbhome/"
-    else
-        # Hot copy in Berkeley DB order: data files first, then logs, so the copy can be recovered consistently.
+        cp -rL "$BHOME"/. "$WORK/dbhome/"
+        return
+    fi
+    # Hot copy: data files first, then logs. Repeated (up to 3 times) when a checkpoint ran in the middle of it.
+    local n before
+    for n in 1 2 3; do
+        rm -rf "$WORK/dbhome/$DATA_DIR" "$WORK/dbhome/$TLOG_DIR"
+        before=$(live_state)
         cp -r "$HOME_DIR/$DATA_DIR" "$WORK/dbhome/$DATA_DIR"
         cp -r "$HOME_DIR/$TLOG_DIR" "$WORK/dbhome/$TLOG_DIR"
-    fi
+        [ "$before" = "$(live_state)" ] && return
+        log "live files changed during the copy (checkpoint), copying again"
+        sleep 5
+    done
 }
 
 cd "$WORK"
