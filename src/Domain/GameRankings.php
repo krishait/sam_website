@@ -92,6 +92,10 @@ final class GameRankings
             if ((int) $f[5] > 0) {
                 $roles[$f[0]]['c'] = (int) $f[5];
             }
+            // cash (diamonds), bind_cash, money (gold) at export time: the owner's cabinet cards only.
+            if ((int) $f[6] > 0 || (int) $f[7] > 0 || (int) $f[8] > 0) {
+                $roles[$f[0]]['w'] = [(int) $f[6], (int) $f[7], (int) $f[8]];
+            }
         }
         $file = self::file($cluster);
         if (!is_dir(dirname($file))) {
@@ -135,6 +139,7 @@ final class GameRankings
             'equip' => self::withSouls($items($r['e'] ?? []), $r['s'] ?? []),
             'gems' => $items($r['g'] ?? []),
             'charged' => (int) ($r['c'] ?? 0),
+            'wallet' => isset($r['w']) ? ['cash' => $r['w'][0], 'bind_cash' => $r['w'][1], 'money' => $r['w'][2]] : null,
         ];
     }
 

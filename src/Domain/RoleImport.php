@@ -131,6 +131,11 @@ final class RoleImport
         } catch (\Throwable $e) {
             error_log('guilds import cluster ' . $cluster . ': ' . $e->getMessage()); // never fails the role import
         }
+        try {
+            $stats['role_stats'] = RoleStats::import($cluster, $csv); // and the cabinet cards' extra values
+        } catch (\Throwable $e) {
+            error_log('role stats import cluster ' . $cluster . ': ' . $e->getMessage());
+        }
         return $stats;
     }
 

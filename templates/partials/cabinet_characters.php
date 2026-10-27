@@ -37,6 +37,15 @@ $syncServers = CharacterSync::servers();
                     <div>
                         <h3 class="char__name"><a href="/character/<?= $cluster ?>/<?= e((string) $c['CharacterId']) ?>"><?= e($name) ?></a> <?= guild_tag($cluster, (string) $c['CharacterId']) ?></h3>
                         <p class="char__server"><?= e($c['ServerName'] ?: ($serverNames[$cluster] ?? t('cabinet.server_n', ['n' => $cluster]))) ?> · ID <?= e((string) $c['CharacterId']) ?></p>
+                        <?php $gm = \Sam\Domain\Guilds::membership($cluster, (string) $c['CharacterId']); ?>
+                        <?php if (isset($classKeys[$prof]) || $gm): ?>
+                            <p class="char__sub">
+                                <?php if (isset($classKeys[$prof])): ?><?= e(t('class.' . $classKeys[$prof])) ?><?php endif; ?>
+                                <?php if ($gm): $days = $gm['member']['j'] > 0 ? (int) floor((time() - (int) $gm['member']['j']) / 86400) : null; ?>
+                                    <?= isset($classKeys[$prof]) ? '·' : '' ?> <?= e(t('guild.rank_' . \Sam\Domain\Guilds::rank((int) $gm['member']['c']))) ?><?php if ($days !== null): ?>, <?= e(t('chars.guild_days', ['n' => $days])) ?><?php endif; ?>
+                                <?php endif; ?>
+                            </p>
+                        <?php endif; ?>
                     </div>
                     <form method="post" action="/cabinet/characters/remove" class="inline-form char__remove" data-confirm="<?= e(t('chars.remove_confirm', ['name' => $name])) ?>">
                         <?= csrf_field() ?>
@@ -65,6 +74,37 @@ $syncServers = CharacterSync::servers();
                         <?php if ($gear['mounts'] && $gear['charged'] > 0): ?> · <?php endif; ?>
                         <?php if ($gear['charged'] > 0): ?><?= e(t('chars.charged', ['n' => number($gear['charged'])])) ?><?php endif; ?>
                     </p>
+                <?php endif; ?>
+                <?php // The owner's own view: game wallet and the role list's extra values (as of the last hourly export).
+                $rs = \Sam\Domain\RoleStats::forRole($cluster, (string) $c['CharacterId']);
+                $wallet = $gear['wallet'] ?? null;
+                $gold = $wallet['money'] ?? ($rs['mo'] ?? 0);
+                $bound = $wallet['bind_cash'] ?? ($rs['bc'] ?? 0); ?>
+                <?php if ($gold > 0 || $bound > 0 || ($wallet['cash'] ?? 0) > 0): ?>
+                    <p class="char__wallet">
+                        <span title="<?= e(t('promo.gold')) ?>">&#129689; <?= e(number((int) $gold)) ?></span>
+                        <?php if ($wallet !== null): ?><span title="<?= e(t('promo.diamonds')) ?>">&#128142; <?= e(number((int) $wallet['cash'])) ?></span><?php endif; ?>
+                        <span title="<?= e(t('promo.bound_diamonds')) ?>">&#128311; <?= e(number((int) $bound)) ?></span>
+                    </p>
+                <?php endif; ?>
+                <?php if ($rs): ?>
+                    <details class="char__details">
+                        <summary><?= e(t('chars.details')) ?></summary>
+                        <dl class="char__stats char__stats--small">
+                            <?php foreach (['fe' => 'chars.fv_equip', 'fs' => 'chars.fv_skill', 'fm' => 'chars.fv_mount', 'fw' => 'chars.fv_wing', 'fp' => 'chars.fv_servant'] as $k => $label): if (empty($rs[$k])) continue; ?>
+                                <div><dt><?= e(t($label)) ?></dt><dd><?= e(number((int) $rs[$k])) ?></dd></div>
+                            <?php endforeach; ?>
+                            <?php if (!empty($rs['ap'])): ?><div><dt><?= e(t('chars.achievements')) ?></dt><dd><?= e(number((int) $rs['ap'])) ?></dd></div><?php endif; ?>
+                            <?php if (!empty($rs['um'])): ?><div><dt><?= e(t('chars.mounts_unlocked')) ?></dt><dd><?= (int) $rs['um'] ?></dd></div><?php endif; ?>
+                            <?php if (!empty($rs['uw'])): ?><div><dt><?= e(t('chars.wings_unlocked')) ?></dt><dd><?= (int) $rs['uw'] ?></dd></div><?php endif; ?>
+                            <?php if (!empty($rs['sv'])): ?><div><dt><?= e(t('chars.servants')) ?></dt><dd><?= (int) $rs['sv'] ?></dd></div><?php endif; ?>
+                            <?php if (!empty($rs['tu'])): ?><div><dt><?= e(t('chars.played')) ?></dt><dd><?= e(t('chars.hours', ['n' => number(intdiv((int) $rs['tu'], 3600))])) ?></dd></div><?php endif; ?>
+                            <?php if (!empty($rs['pk'])): ?><div><dt>PK</dt><dd><?= (int) $rs['pk'] ?></dd></div><?php endif; ?>
+                            <?php if (!empty($rs['ct'])): ?><div><dt><?= e(t('chars.created')) ?></dt><dd><?= e(date('d.m.Y', (int) $rs['ct'])) ?></dd></div><?php endif; ?>
+                            <?php if ($gm): ?><div><dt><?= e(t('guild.contribution')) ?></dt><dd><?= e(number((int) $gm['member']['w'])) ?> / <?= e(number((int) $gm['member']['t'])) ?></dd></div><?php endif; ?>
+                        </dl>
+                        <p class="field__hint"><?= e(t('chars.details_hint', ['t' => date('d.m.Y H:i', \Sam\Domain\RoleStats::updatedAt($cluster))])) ?></p>
+                    </details>
                 <?php endif; ?>
                 <a class="char__more" href="/character/<?= $cluster ?>/<?= e((string) $c['CharacterId']) ?>"><?= e(t('chars.more')) ?> &rarr;</a>
             </article>

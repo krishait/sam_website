@@ -2026,3 +2026,11 @@ body:has(.cookie-bar) .to-top { display: none; }
     .guild-member .gm-cell::before, .guild-member .gm-cell + .gm-cell::before { content: none; }
     .guild-member__main { min-width: 0; }
 }
+/* Cabinet character card: class / guild rank line, game wallet, details */
+.char__sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.char__wallet { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.char__details summary { cursor: pointer; font-size: 13px; color: var(--gold-2); }
+.char__details[open] summary { margin-bottom: 8px; }
+.char__stats--small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.char__stats--small dd { font-size: 12px; }
+.char__stats--small dt { overflow-wrap: anywhere; }

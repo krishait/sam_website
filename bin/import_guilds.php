@@ -44,8 +44,11 @@ echo '  all files: ', $other ? implode(' ', $other) : '(none)', "\n";
 $file ??= is_file(GameExports::path($cluster, 'listrole')) ? GameExports::path($cluster, 'listrole') : null;
 try {
     if ($file !== null) {
-        $n = Guilds::importMembers($cluster, (string) file_get_contents($file));
+        $csv = (string) file_get_contents($file);
+        $n = Guilds::importMembers($cluster, $csv);
         echo "role list $file: ", $n < 0 ? "no guild columns (league_id) - members unchanged\n" : "$n guild members\n";
+        $s = \Sam\Domain\RoleStats::import($cluster, $csv);
+        echo $s < 0 ? "no fight_value column: cabinet card extras unchanged\n" : "cabinet card extras: $s characters\n";
     } else {
         echo "no role list: guilds come from the guild lists only (members with the next role export)\n";
     }
