@@ -997,7 +997,7 @@ return [
     'avatars.hide' => 'Скрыть',
     'avatars.show' => 'Показать',
     'account.err_avatar_pick' => 'Этот аватар больше недоступен для выбора.',
-    'shop.new' => 'Новинка',
+    'shop.new' => 'Нов.',
     'shop.new_badge' => 'Метка «Новинка»',
     'shop.new_auto' => 'Автоматически: первые :n дней после добавления',
     'shop.new_always' => 'Всегда показывать',
