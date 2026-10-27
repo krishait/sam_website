@@ -167,6 +167,7 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
             <select class="input input--select" name="tx_action" aria-label="<?= e(t('admin.tx_action')) ?>">
                 <option value=""><?= e(t('admin.tx_all_actions')) ?></option>
                 <?php foreach (\Sam\Admin\UserAdmin::TX_ACTIONS as $a): ?><option value="<?= $a ?>" <?= $txFilter['action'] === $a ? 'selected' : '' ?>><?= e($a) ?></option><?php endforeach; ?>
+                <option value="resend" <?= $txFilter['action'] === 'resend' ? 'selected' : '' ?>><?= e(t('resend.title')) ?></option>
             </select>
             <input class="input" type="search" name="tx_q" value="<?= e($txFilter['q']) ?>" placeholder="<?= e(t('admin.tx_item')) ?>">
             <select class="input input--select" name="tx_char" aria-label="<?= e(t('inventory.character')) ?>">
@@ -190,9 +191,9 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
                     <?php foreach ($txLog['rows'] as $r): ?>
                         <tr class="<?= $r['archived'] ? 'muted' : '' ?>">
                             <td class="nowrap"><?= e((string) $r['transaction_date']) ?></td>
-                            <td><?= e((string) $r['action_type']) ?></td>
-                            <td><span class="tx-item"><?php if ($r['item_icon'] !== ''): ?><img src="<?= e($r['item_icon']) ?>" alt="" width="26" height="26" loading="lazy"><?php endif; ?><span><?= e($r['item_name']) ?> <small class="muted">#<?= (int) $r['item_id'] ?><?= $r['item_ingame_id'] !== '' && $r['item_ingame_id'] !== '0' ? ' / ' . e((string) $r['item_ingame_id']) : '' ?></small></span></span></td>
-                            <td class="num"><?= e(number((int) $r['quantity'])) ?></td>
+                            <td><?php if ($r['action_type'] === 'resend'): ?><span class="tag tag--magic"><?= e(t('resend.title')) ?></span><br><small class="muted"><?= e(t('resend.src_' . $r['source'])) ?></small><?php else: ?><?= e((string) $r['action_type']) ?><?php endif; ?></td>
+                            <td><span class="tx-item"><?php if ($r['item_icon'] !== ''): ?><img src="<?= e($r['item_icon']) ?>" alt="" width="26" height="26" loading="lazy"><?php endif; ?><span><?= e($r['item_name']) ?> <small class="muted"><?= implode(' / ', array_filter([(int) $r['item_id'] > 0 ? '#' . (int) $r['item_id'] : '', !in_array((string) $r['item_ingame_id'], ['', '0'], true) ? e((string) $r['item_ingame_id']) : ''])) ?></small></span></span></td>
+                            <td class="num"><?= (int) $r['quantity'] !== 0 || $r['action_type'] !== 'resend' ? e(number((int) $r['quantity'])) : '—' ?></td>
                             <td class="nowrap"><?= $r['price_paid'] !== null && (int) $r['price_paid'] !== 0 ? e(number((int) $r['price_paid']) . ' ' . $r['currency_used']) : e((string) ($r['currency_used'] ?? '')) ?></td>
                             <td><?= e((string) ($r['character_id'] ?? '')) ?></td>
                             <td class="table__details"><?= e((string) ($r['server_response'] ?? '')) ?></td>

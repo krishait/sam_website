@@ -73,9 +73,14 @@ final class UserAdmin
     public static function itemLog(int $userId, array $f, int $page): array
     {
         $db = Db::get();
+        // Re-sent letters (Admin → Re-send) are not in the logs: they come from resend_log and are merged in by date.
+        $resend = self::resendRows($userId, $f);
+        $onlyResend = ($f['action'] ?? '') === 'resend';
         $where = ['t.user_id = ?'];
         $params = [$userId];
-        if (in_array($f['action'] ?? '', self::TX_ACTIONS, true)) {
+        if ($onlyResend) {
+            $where[] = '0';
+        } elseif (in_array($f['action'] ?? '', self::TX_ACTIONS, true)) {
             $where[] = 't.action_type = ?';
             $params[] = $f['action'];
         }
@@ -115,15 +120,124 @@ final class UserAdmin
             $all = [...$params, ...$params];
         }
         $union = implode(' UNION ALL ', $parts);
-        $total = (int) $db->value("SELECT COUNT(*) FROM ($union) x", $all);
+        $logTotal = $onlyResend ? 0 : (int) $db->value("SELECT COUNT(*) FROM ($union) x", $all);
+        $total = $logTotal + count($resend);
         $pages = max(1, (int) ceil($total / self::TX_PER_PAGE));
         $page = max(1, min($pages, $page));
-        $rows = $db->all("SELECT * FROM ($union) x ORDER BY transaction_date DESC, id DESC LIMIT " . self::TX_PER_PAGE . ' OFFSET ' . (($page - 1) * self::TX_PER_PAGE), $all);
+        $offset = ($page - 1) * self::TX_PER_PAGE;
+        if ($resend === []) {
+            $rows = $db->all("SELECT * FROM ($union) x ORDER BY transaction_date DESC, id DESC LIMIT " . self::TX_PER_PAGE . " OFFSET $offset", $all);
+        } else {
+            // The few re-sent rows go in by date: the log is read from the top up to this page and merged with them.
+            $log = $onlyResend ? [] : $db->all("SELECT * FROM ($union) x ORDER BY transaction_date DESC, id DESC LIMIT " . ($offset + self::TX_PER_PAGE), $all);
+            $merged = [...$log, ...$resend];
+            usort($merged, static fn ($a, $b) => (string) $b['transaction_date'] <=> (string) $a['transaction_date']);
+            $rows = array_slice($merged, $offset, self::TX_PER_PAGE);
+        }
         foreach ($rows as &$r) {
-            $r += self::itemView((int) $r['item_id'], (string) $r['item_ingame_id']);
+            if ($r['action_type'] !== 'resend') {
+                $r += self::itemView((int) $r['item_id'], (string) $r['item_ingame_id']);
+            }
         }
         unset($r);
         return ['rows' => $rows, 'total' => $total, 'page' => $page, 'pages' => $pages];
+    }
+
+    /**
+     * Letters of Admin → Re-send (resend_log) to the account's characters, one row per re-sent row (its letters together),
+     * described from the row they repeat: an inventory / admin delivery (transaction_logs), a promo activation (gift_logs),
+     * an in-game purchase (billnotable), a mass mail letter or an admin currency send. Same filters as the item log.
+     * @return list<array> rows shaped like itemLog's, action_type 'resend', newest first
+     */
+    private static function resendRows(int $userId, array $f): array
+    {
+        $db = Db::get();
+        if (!self::hasTable('resend_log')) {
+            return [];
+        }
+        $account = (string) $db->value('SELECT userId FROM user WHERE id = ?', [$userId]);
+        $chars = $account === '' ? [] : array_column($db->all('SELECT CharacterId FROM characters WHERE AccountID = ?', [$account]), 'CharacterId');
+        if ($chars === []) {
+            return [];
+        }
+        $in = implode(',', array_fill(0, count($chars), '?'));
+        $letters = $db->all("SELECT rkey, letter, cluster, character_id, status, admin, created_at FROM resend_log WHERE character_id IN ($in) ORDER BY created_at", array_map('strval', $chars));
+        $rows = [];
+        foreach ($letters as $l) {
+            $k = (string) $l['rkey'];
+            $rows[$k] ??= ['key' => $k, 'cluster' => (int) $l['cluster'], 'character_id' => (string) $l['character_id'], 'transaction_date' => (string) $l['created_at'],
+                'admin' => (string) $l['admin'], 'statuses' => []];
+            $rows[$k]['statuses'][] = (string) $l['status'];
+        }
+        // What each re-sent row was, by its key's source.
+        $byPrefix = [];
+        foreach (array_keys($rows) as $k) {
+            [$p, $id] = explode(':', $k, 2) + [1 => ''];
+            $byPrefix[$p][] = $id;
+        }
+        $src = [];
+        foreach (['tl' => 'transaction_logs', 'tlh' => 'transaction_logs_history'] as $p => $table) {
+            $ids = array_map('intval', $byPrefix[$p] ?? []);
+            if ($ids && self::hasTable($table)) {
+                foreach ($db->all("SELECT id, item_id, item_ingame_id, quantity FROM $table WHERE id IN (" . implode(',', $ids) . ')') as $t) {
+                    $src["$p:{$t['id']}"] = ['source' => 'delivery', 'shop' => (int) $t['item_id'], 'game' => (string) $t['item_ingame_id'], 'qty' => (int) $t['quantity'], 'cur' => ''];
+                }
+            }
+        }
+        if ($ids = array_map('intval', $byPrefix['gift'] ?? [])) {
+            try {
+                foreach (\Sam\Domain\Promo::db()->all('SELECT LogID, card_num, itemid, count, gold, ydiamond, bdiamond FROM gift_logs WHERE LogID IN (' . implode(',', $ids) . ')') as $g) {
+                    $cur = array_filter(['gold' => (int) $g['gold'], 'diamonds' => (int) $g['ydiamond'], 'bound' => (int) $g['bdiamond']]);
+                    $src['gift:' . $g['LogID']] = ['source' => 'promo', 'shop' => 0, 'game' => (int) $g['count'] > 0 ? (string) $g['itemid'] : '', 'qty' => (int) $g['count'],
+                        'cur' => self::currencyText($cur), 'note' => (string) $g['card_num']];
+                }
+            } catch (\Throwable) {
+            }
+        }
+        foreach ($byPrefix['bill'] ?? [] as $hex) {
+            foreach (['billnotable', 'billnotable_history'] as $table) {
+                $b = self::hasTable($table) ? $db->one("SELECT goodsid, money FROM $table WHERE billno LIKE ? LIMIT 1", [$hex . '%']) : null;
+                if ($b) {
+                    $src["bill:$hex"] = ['source' => 'ingame_buy', 'shop' => 0, 'game' => '', 'qty' => 0, 'cur' => (string) $b['money'] . ' G', 'note' => (string) $b['goodsid']];
+                    break;
+                }
+            }
+        }
+        $out = [];
+        foreach ($rows as $k => $r) {
+            $s = $src[$k] ?? ['source' => str_starts_with($k, 'mm:') ? 'mass_mail' : (str_starts_with($k, 'audit:') ? 'admin_mail' : 'resend'), 'shop' => 0, 'game' => '', 'qty' => 0, 'cur' => ''];
+            $ok = count(array_filter($r['statuses'], static fn ($x) => $x === 'ok'));
+            $view = $s['shop'] > 0 || $s['game'] !== '' ? self::itemView($s['shop'], $s['game'])
+                : ['item_name' => t('resend.src_' . $s['source']) . (isset($s['note']) && $s['note'] !== '' ? ': ' . $s['note'] : ''), 'item_icon' => ''];
+            $out[] = $view + [
+                'id' => 0, 'item_id' => $s['shop'], 'item_ingame_id' => $s['game'], 'quantity' => $s['qty'], 'action_type' => 'resend', 'source' => $s['source'],
+                'currency_used' => $s['cur'], 'price_paid' => null, 'character_id' => $r['character_id'], 'cluster' => $r['cluster'],
+                'transaction_date' => $r['transaction_date'], 'archived' => 0,
+                'server_response' => sprintf('%d/%d ok%s · %s', $ok, count($r['statuses']), $ok < count($r['statuses']) ? ' (' . implode(', ', array_unique($r['statuses'])) . ')' : '', $r['admin']),
+            ];
+        }
+        // The item log's filters.
+        $action = (string) ($f['action'] ?? '');
+        if ($action !== '' && $action !== 'resend') {
+            return [];
+        }
+        $q = trim((string) ($f['q'] ?? ''));
+        [$shopIds, $gameIds] = $q !== '' ? self::itemIdsMatching($q) : [[], []];
+        $from = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($f['from'] ?? ''));
+        $to = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($f['to'] ?? ''));
+        $out = array_values(array_filter($out, static fn ($r) =>
+            ($q === '' || in_array((int) $r['item_id'], $shopIds, true) || in_array((string) $r['item_ingame_id'], $gameIds, true) || str_contains(mb_strtolower($r['item_name']), mb_strtolower($q)))
+            && (!preg_match('/^\d{1,20}$/', (string) ($f['character'] ?? '')) || $r['character_id'] === (string) $f['character'])
+            && ((int) ($f['server'] ?? 0) <= 0 || $r['cluster'] === (int) $f['server'])
+            && (!$from || $r['transaction_date'] >= $from->format('Y-m-d H:i:s'))
+            && (!$to || $r['transaction_date'] < $to->modify('+1 day')->format('Y-m-d H:i:s'))));
+        usort($out, static fn ($a, $b) => $b['transaction_date'] <=> $a['transaction_date']);
+        return $out;
+    }
+
+    private static function currencyText(array $cur): string
+    {
+        return implode(', ', array_map(static fn ($k, $v) => number($v) . ' ' . t('admin.cur_' . $k), array_keys($cur), $cur));
     }
 
     /** Name and icon of an item: the site's shop item, else the game item, else "#id". @return array{item_name: string, item_icon: string} */
