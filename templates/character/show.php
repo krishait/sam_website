@@ -7,8 +7,8 @@ $prof = (int) ($c['Profession'] ?? 0);
 $classKeys = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'archer', 6 => 'blade'];
 $faction = match ((string) $c['HostPlayerCampFaction']) { 'CAMP_A' => t('rating.camp_a'), 'CAMP_B' => t('rating.camp_b'), default => '—' };
 ?>
-<div class="container narrow">
-    <article class="card char-page">
+<div class="container page-wide">
+    <article class="card char-page char-page--wide">
         <header class="char__head">
             <?php if (isset($classKeys[$prof])): ?>
                 <img class="char__class" src="<?= e(asset('img/class/icon-' . $prof . '.webp')) ?>" alt="" width="48" height="48">

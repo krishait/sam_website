@@ -455,6 +455,7 @@ return [
     'guild.level_n' => 'ур. :n',
     'guild.contribution' => 'вклад',
     'guild.joined' => 'с :d',
+    'guild.joined_col' => 'В гильдии с',
     'guild.updated' => 'Данные игры от :t.',
     'guild.territories' => 'Территории (битва гильдий)',
     'guild.territory_free' => 'ничья',

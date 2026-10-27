@@ -455,6 +455,7 @@ return [
     'guild.level_n' => 'рів. :n',
     'guild.contribution' => 'внесок',
     'guild.joined' => 'з :d',
+    'guild.joined_col' => 'У гільдії з',
     'guild.updated' => 'Дані гри від :t.',
     'guild.territories' => 'Території (битва гільдій)',
     'guild.territory_free' => 'нічия',

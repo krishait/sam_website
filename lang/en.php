@@ -455,6 +455,7 @@ return [
     'guild.level_n' => 'lv. :n',
     'guild.contribution' => 'contribution',
     'guild.joined' => 'since :d',
+    'guild.joined_col' => 'Member since',
     'guild.updated' => 'Game data from :t.',
     'guild.territories' => 'Territories (guild war)',
     'guild.territory_free' => 'free',
