@@ -38,7 +38,7 @@ final class GameExports
         if (in_array($kind, ['listrolemount', 'listrolegem', 'listroleitem', 'listroleequipsoul'], true)) {
             GameRankings::rebuild($cluster);
         }
-        if (in_array($kind, ['listleague', 'listleaguename'], true)) {
+        if (in_array($kind, ['listleague', 'listleaguename', 'listterritory'], true)) {
             try {
                 Guilds::rebuild($cluster); // guild names (members come with the role list)
             } catch (\Throwable $e) {
@@ -58,7 +58,7 @@ final class GameExports
             }
             $head = [];
             $h = @gzopen($f, 'rb');
-            while ($h && count($head) < $headLines && ($line = gzgets($h, 2000)) !== false) {
+            while ($h && $m[2] !== 'listterritory' && count($head) < $headLines && ($line = gzgets($h, 2000)) !== false) { // listterritory: a binary table file
                 $head[] = rtrim(mb_convert_encoding($line, 'UTF-8', 'UTF-8'));
             }
             if ($h) {

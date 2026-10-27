@@ -33,6 +33,22 @@ $faction = static fn (?string $f): array => match ($f) {
     <?php if (!$rows): ?>
         <div class="empty card"><p><?= e(t('rating.empty')) ?></p></div>
     <?php elseif ($sort === 'guilds'): ?>
+        <?php if (!empty($territories['list'])): ?>
+            <section class="card territories">
+                <h3 class="territories__title"><?= e(t('guild.territories')) ?></h3>
+                <ul class="territories__list">
+                    <?php foreach ($territories['list'] as $tr): ?>
+                        <li class="<?= $tr['owner_name'] === '' ? 'muted' : '' ?>">
+                            <span class="territories__map"><?= e($tr['name']) ?></span>
+                            <?php if ($tr['owner'] !== ''): ?><a class="guild-tag" href="/guild/<?= (int) $cluster ?>/<?= e($tr['owner']) ?>"><?= e($tr['owner_name']) ?></a>
+                            <?php elseif ($tr['owner_name'] !== ''): ?><span class="guild-tag"><?= e($tr['owner_name']) ?></span>
+                            <?php else: ?><small><?= e(t('guild.territory_free')) ?></small><?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if ($territories['at']): ?><p class="field__hint"><?= e(t('guild.updated', ['t' => date('d.m.Y H:i', $territories['at'])])) ?></p><?php endif; ?>
+            </section>
+        <?php endif; ?>
         <p class="page-sub"><?= e(t('rating.board_guilds_hint')) ?><?php if (!empty($updated)): ?> <?= e(t('rating.updated', ['t' => date('d.m.Y H:i', $updated)])) ?><?php endif; ?></p>
         <div class="card table-card">
             <table class="table rating">
@@ -50,7 +66,8 @@ $faction = static fn (?string $f): array => match ($f) {
                 <?php foreach ($rows as $i => $g): ?>
                     <tr class="<?= $i < 3 ? 'rating__top rating__top--' . ($i + 1) : '' ?>">
                         <td class="num"><span class="place"><?= $i + 1 ?></span></td>
-                        <td><a class="guild-link" href="/guild/<?= (int) $cluster ?>/<?= e($g['id']) ?>"><?= e(\Sam\Domain\Guilds::label($g)) ?></a><?php if ($g['level'] > 0): ?> <small class="muted"><?= e(t('guild.level_n', ['n' => $g['level']])) ?></small><?php endif; ?></td>
+                        <td><a class="guild-link" href="/guild/<?= (int) $cluster ?>/<?= e($g['id']) ?>"><?= e(\Sam\Domain\Guilds::label($g)) ?></a><?php if ($g['level'] > 0): ?> <small class="muted"><?= e(t('guild.level_n', ['n' => $g['level']])) ?></small><?php endif; ?>
+                            <?php if (!empty($g['terr'])): ?><span class="terr-badge" title="<?= e(implode(', ', $g['terr'])) ?>">&#9873; <?= count($g['terr']) ?></span><?php endif; ?></td>
                         <td class="hide-sm"><?php if ($g['leader'] !== ''): ?><a href="/character/<?= (int) $cluster ?>/<?= e($g['leader']) ?>"><?= e($g['leader_name'] !== '' ? $g['leader_name'] : '#' . $g['leader']) ?></a><?php else: ?>—<?php endif; ?></td>
                         <td class="num"><?= (int) $g['count'] ?></td>
                         <td class="num"><strong><?= $g['power'] > 0 ? e(number((int) $g['power'])) : '—' ?></strong></td>

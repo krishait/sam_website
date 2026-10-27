@@ -21,7 +21,8 @@ SITE_DIR=''                                 # site on THIS host? path to sam_v3:
 # feed the rankings). Empty = only characters. Any `list...` command of the tool is accepted by the site, e.g.
 # listrolemount listrolegem listroleitem listroleequipsoul listrolerune listleague listleaguename (guilds).
 # An argument goes after a colon: listrolerune needs the minimum level (listrolerune:1).
-EXTRA='listleague listleaguename listrolemount listrolegem listroleitem listroleequipsoul listrolerune:1'
+# listterritory is not a db command: the copy's commondata table file (guild war territory owners).
+EXTRA='listleague listleaguename listterritory listrolemount listrolegem listroleitem listroleequipsoul listrolerune:1'
 WORK_BASE=/tmp                              # where the temporary DB copy goes (needs 2x the DB size free)
 # -------------------------------------------
 
@@ -151,6 +152,18 @@ fi
 for ITEM in $EXTRA; do
     KIND=${ITEM%%:*}
     ARG=$([ "$ITEM" != "$KIND" ] && echo "${ITEM#*:}" || true)
+    if [ "$KIND" = listterritory ]; then
+        # Guild war territory owners: the small `commondata` table file of the COPY (after the db tool opened it, so its
+        # logs are applied), sent as it is; the site reads the owners from it (Guilds::territoryOwners).
+        CD="$WORK/dbhome/$DATA_DIR/commondata"
+        if [ -s "$CD" ]; then
+            gzip -9 -c "$CD" > "$KIND.txt.gz"
+            log "$KIND: commondata $(wc -c < "$CD") bytes"
+        else
+            log "$KIND: no commondata in the copy, not sent"
+        fi
+        continue
+    fi
     RC=0
     # shellcheck disable=SC2086
     nice -n 19 ./db gamesys.conf "$KIND" $ARG > "$KIND.txt" 2> "$KIND.err" || RC=$?

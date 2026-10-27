@@ -428,6 +428,8 @@ return [
     'guild.contribution' => 'внесок',
     'guild.joined' => 'з :d',
     'guild.updated' => 'Дані гри від :t.',
+    'guild.territories' => 'Території (битва гільдій)',
+    'guild.territory_free' => 'нічия',
     'guild.no_members' => 'Склад гільдії з’явиться з наступним експортом персонажів (щогодини).',
     'guild.tag_title' => 'Гільдія «:name»',
     'guild.rank_leader' => 'Глава',

@@ -496,3 +496,14 @@ A member list much shorter than the kept one (broken export) is ignored, like th
   `sudo -u www php bin/import_guilds.php 1` (prints the files it found, header lines, counts, where it wrote);
   or with a file: `sudo -u www php bin/import_guilds.php 1 /path/to/listrole.csv[.gz]`
 
+
+### Guild war territories
+
+The owners are not in any db tool list or IWEB command. ctrl keeps them in the game DB table `commondata`: key
+10000 + map id, a string value with the owner guild id in hex. The export script sends that small table file from its
+offline copy as `listterritory` (in `EXTRA`; taken after the db tool opened the copy, so its logs are applied) and the
+site decodes it (`Guilds::territoryOwners`). The 9 guild war maps (InstanceInfoConfig `leagueWarLine`) each have their own
+owner: Dragon Wasteland 20+/50+, The Wild, Magic Forest, Moonlight Iceland, Purgatory Island 40+/60+, Shadow Jungle,
+Eternal Frozen. Shown above the guild rating and on guild pages. **On the game server:** copy the new
+`tools/game_export_roles.sh` (keep your settings at the top: CLUSTER, DB_DIR, SITE_URL, API_SECRET, ...) or add
+`listterritory` to `EXTRA` together with the new `listterritory` block of the extras loop.

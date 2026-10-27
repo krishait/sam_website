@@ -124,11 +124,84 @@ final class Guilds
                 'power' => $power,
                 'avg' => $list === [] ? 0 : (int) round($power / count($list)),
                 'members' => $list,
+                'terr' => [],
             ];
         }
-        self::write(self::file($cluster), ['at' => time(), 'guilds' => $out]);
+        $territories = [];
+        $terrFile = GameExports::path($cluster, 'listterritory');
+        $owners = self::territoryOwners($cluster);
+        foreach (is_file($terrFile) ? self::TERRITORIES + array_fill_keys(array_keys($owners), null) : [] as $key => $name) {
+            $name ??= '#' . $key;
+            $leagueId = $owners[$key] ?? '';
+            $territories[] = ['key' => $key, 'name' => $name, 'owner' => isset($out[$leagueId]) ? $leagueId : '',
+                'owner_name' => $leagueId === '' ? '' : ($names[$leagueId] ?? '#' . $leagueId)];
+            if (isset($out[$leagueId])) {
+                $out[$leagueId]['terr'][] = $name;
+            }
+        }
+        self::write(self::file($cluster), ['at' => time(), 'guilds' => $out, 'territories' => $territories,
+            'territories_at' => is_file($terrFile) ? (int) filemtime($terrFile) : 0]);
         self::$cache = [];
         return count($out);
+    }
+
+    /**
+     * Guild war maps (InstanceInfoConfig maps with leagueWarLine, the same 9 as ctrl's tier table): each one has its own
+     * owner. Names are the game's English map names; two maps share a name, the entry level tells them apart.
+     */
+    public const TERRITORIES = [
+        2 => 'Dragon Wasteland (20+)', 3 => 'Dragon Wasteland (50+)', 6 => 'The Wild (12+)', 8 => 'Magic Forest (40+)',
+        10 => 'Moonlight Iceland (30+)', 9 => 'Purgatory Island (40+)', 52 => 'Purgatory Island (60+)',
+        11 => 'Shadow Jungle (70+)', 12 => 'Eternal Frozen (60+)',
+    ];
+
+    /**
+     * Owners of the guild war territories from the game DB's `commondata` table file (sent as the export kind
+     * listterritory by tools/game_export_roles.sh from its offline copy). ctrl reads them as CommonData 0, key
+     * 10000 + map id, a string value with the guild id in hex ("%lx"). The table file: 4 KB pages; in each page a chain
+     * of records (u16 LE at +8 = offset of the next record, +10 = record length), then u32 LE key length (8), the key
+     * (int64 big-endian), the value: 2 bytes, u32 LE data length, a type byte (6 = string), the data.
+     * @return array<int, string> map id => guild id (decimal), only owned territories
+     */
+    public static function territoryOwners(int $cluster): array
+    {
+        $gz = @file_get_contents(GameExports::path($cluster, 'listterritory'));
+        $b = $gz === false ? false : @gzdecode($gz, 50_000_000);
+        if (!is_string($b) || strlen($b) < 8192) {
+            return [];
+        }
+        $out = [];
+        for ($page = 4096; $page + 4096 <= strlen($b); $page += 4096) {
+            $off = 0;
+            for ($guard = 0; $guard < 1000; $guard++) {
+                $rec = $page + $off;
+                ['next' => $next, 'len' => $len] = unpack('x8/vnext/vlen', substr($b, $rec, 12));
+                if ($len < 12 || unpack('V', substr($b, $rec + 16, 4))[1] !== 8) {
+                    break;
+                }
+                $key = unpack('J', substr($b, $rec + 20, 8))[1];
+                if ($key > 10000 && $key < 11000) {
+                    ['n' => $n, 't' => $type] = unpack('x2/Vn/Ct', substr($b, $rec + 28, 7));
+                    $hex = substr($b, $rec + 35, min($n, 19));
+                    if ($type === 6 && $n > 0 && ctype_xdigit($hex) && hexdec($hex) > 0) {
+                        $out[$key - 10000] = (string) hexdec($hex);
+                    }
+                }
+                if ($next <= $off || $next >= 4096) {
+                    break;
+                }
+                $off = $next;
+            }
+        }
+        ksort($out);
+        return $out;
+    }
+
+    /** Territories of a server with their owners. @return array{list: list<array>, at: int} */
+    public static function territories(int $cluster): array
+    {
+        $d = self::read(self::file($cluster));
+        return ['list' => (array) ($d['territories'] ?? []), 'at' => (int) ($d['territories_at'] ?? 0)];
     }
 
     /** Guilds of a server by total power. @return list<array> */

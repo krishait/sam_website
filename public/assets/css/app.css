@@ -1965,3 +1965,11 @@ body:has(.cookie-bar) .to-top { display: none; }
 .guild-member--leader .guild-rank { color: var(--gold); border-color: var(--gold); }
 .guild-rank { margin-left: 6px; vertical-align: 1px; }
 .guild-status { margin: 0; padding-left: 18px; }
+.territories { padding: 14px 16px; margin-bottom: 12px; box-shadow: none; }
+.territories__title { margin: 0 0 8px; font-size: 15px; }
+.territories__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; }
+.territories__list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.territories__map { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terr-badge { margin-left: 6px; font-size: 11px; color: var(--gold); white-space: nowrap; }
+.guild-terr { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.guild-terr__item { font-size: 12px; color: var(--gold); border-color: var(--gold); }

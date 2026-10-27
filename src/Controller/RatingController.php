@@ -38,6 +38,7 @@ final class RatingController
             render('rating/index', [
                 'title' => t('rating.title'), 'servers' => $servers, 'server' => $server, 'sort' => $sort, 'boards' => $boards,
                 'rows' => self::leaderNames($cluster, Guilds::top($cluster)), 'cluster' => $cluster, 'updated' => Guilds::updatedAt($cluster),
+                'territories' => Guilds::territories($cluster),
             ]);
             return;
         }

@@ -19,6 +19,12 @@ $classKeys = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'arche
             <div><dt><?= e(t('guild.avg_power')) ?></dt><dd><?= $g['avg'] > 0 ? e(number((int) $g['avg'])) : '—' ?></dd></div>
         </dl>
 
+        <?php if (!empty($g['terr'])): ?>
+            <section class="char-wallet">
+                <h2 class="char-wallet__title"><?= e(t('guild.territories')) ?></h2>
+                <p class="guild-terr"><?php foreach ($g['terr'] as $tn): ?><span class="tag guild-terr__item">&#9873; <?= e($tn) ?></span><?php endforeach; ?></p>
+            </section>
+        <?php endif; ?>
         <section class="char-wallet">
             <h2 class="char-wallet__title"><?= e(t('guild.members')) ?></h2>
             <?php if (!$g['members']): ?><p class="muted"><?= e(t('guild.no_members')) ?></p><?php endif; ?>
