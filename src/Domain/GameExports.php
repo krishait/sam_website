@@ -17,7 +17,9 @@ final class GameExports
 
     public static function store(int $cluster, string $kind, string $gz): int
     {
-        if ($cluster < 1 || !in_array($kind, self::KINDS, true)) {
+        // The lists the site knows, and any other list of the db tool (listleague, listleaguename, ...): kept as they
+        // are for Admin → Game until the site uses them. The name only ever becomes part of a file name in game_exports/.
+        if ($cluster < 1 || !(in_array($kind, self::KINDS, true) || preg_match('/^list[a-z_]{2,40}$/', $kind))) {
             throw new RuntimeException('bad cluster or kind');
         }
         $text = @gzdecode($gz, self::MAX_BYTES);

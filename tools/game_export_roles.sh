@@ -17,10 +17,11 @@ BACKUP_GLOB='/export/backup/*'              # SOURCE=backup: folders like /expor
 SITE_URL=https://test.snmo.fun              # site that receives the list (HTTP mode)
 API_SECRET=''                               # the same value as 'api' => ['secret' => ...] in the site's config.php
 SITE_DIR=''                                 # site on THIS host? path to sam_v3: the file is imported directly, no HTTP
-# Extra lists of the db tool, sent as they are for admin > Game (rankings are built once their format is confirmed).
-# Empty = only characters. Allowed: listrolemount listrolerune listrolegem listroleitem listroleequipsoul listroleproperty.
+# Extra lists of the db tool, sent as they are (Admin > Game shows the first lines of each; mounts, gems, items and souls
+# feed the rankings). Empty = only characters. Any `list...` command of the tool is accepted by the site, e.g.
+# listrolemount listrolegem listroleitem listroleequipsoul listrolerune listleague listleaguename (guilds).
 # An argument goes after a colon: listrolerune needs the minimum level (listrolerune:1).
-EXTRA='listrolemount listrolegem listroleitem listroleequipsoul listrolerune:1'
+EXTRA='listleague listleaguename listrolemount listrolegem listroleitem listroleequipsoul listrolerune:1'
 # -------------------------------------------
 
 [ -x "$DB_DIR/db" ] || { echo "$(date '+%F %T') no db tool in $DB_DIR"; exit 1; }
@@ -66,6 +67,7 @@ for ITEM in $EXTRA; do
     ARG=$([ "$ITEM" != "$KIND" ] && echo "${ITEM#*:}" || true)
     # shellcheck disable=SC2086
     if nice -n 19 ./db gamesys.conf "$KIND" $ARG > "$KIND.txt" 2> "$KIND.err" && [ -s "$KIND.txt" ]; then
+        echo "$(date '+%F %T') $KIND: $(wc -l < "$KIND.txt") lines, $(wc -c < "$KIND.txt") bytes"
         gzip -9 "$KIND.txt"
     else
         # The tool writes its messages in GBK; the last lines say why it stopped.
@@ -88,7 +90,8 @@ send_extra() {
             resp=$(curl -sS --max-time 300 -X POST \
                 -H "X-Timestamp: $ts" -H "X-Signature: $sig" -H 'Content-Type: application/octet-stream' \
                 --data-binary @"$KIND.txt.gz" "$SITE_URL/api/characters/extra?cluster=$CLUSTER&kind=$KIND")
-            echo "$(date '+%F %T') cluster $CLUSTER: $KIND sent -> $resp"
+            # {"ok":true,"lines":N} = stored; {"ok":false,"error":...} says why the site refused it.
+            echo "$(date '+%F %T') cluster $CLUSTER: $KIND sent ($(wc -c < "$KIND.txt.gz") bytes gzip) -> $resp"
         fi
     done
 }
