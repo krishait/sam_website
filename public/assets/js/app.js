@@ -96,6 +96,17 @@
             form.querySelector('input[name="keys_list"]').value = boxes.filter((b) => b.checked).map((b) => b.value).join(',');
             boxes.forEach((b) => b.removeAttribute('name'));
         });
+        // "Selected: N rows / M letters" in the send bar.
+        const count = form.querySelector('[data-resend-count]');
+        if (count) {
+            const update = () => {
+                const on = [...form.querySelectorAll('input[name="keys[]"]:checked')];
+                const letters = on.reduce((s, b) => s + (+b.dataset.letters || 0), 0);
+                count.textContent = count.dataset.template.replace(':rows', on.length).replace(':letters', letters);
+            };
+            form.addEventListener('change', update);
+            update();
+        }
     });
 
     // News editor: tiny tag buttons + preview

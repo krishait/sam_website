@@ -651,6 +651,14 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .admin-act .input--select { min-width: 0; flex: 1 1 130px; padding-right: 30px; }
 .admin-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .admin-form { padding: 20px; box-shadow: none; }
+/* Admin → Re-send: the send controls stay in view while scrolling the (long) list */
+.resend-form { padding: 12px; box-shadow: none; }
+.resend-bar {
+    position: sticky; top: 72px; z-index: 5;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+    padding: 12px 14px; margin-bottom: 8px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
 .admin-form.form--inline .input { flex: 1 1 140px; }
 .admin-form__hint { flex-basis: 100%; margin: 0; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }

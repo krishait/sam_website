@@ -155,6 +155,8 @@ return static function (Router $r): void {
     $r->get('/admin/users/{id}', [AdminController::class, 'user'], ['staff']);
     $r->post('/admin/users/{id}', [AdminController::class, 'userAction'], ['staff']);
     $r->post('/admin/mass-cases', [AdminController::class, 'massCases'], ['admin']);
+    $r->post('/admin/mass-credit', [AdminController::class, 'massCreditCreate'], ['admin']);
+    $r->post('/admin/mass-credit/run', [AdminController::class, 'massCreditRun'], ['admin']);
     $r->get('/admin/news', [AdminController::class, 'news'], ['admin']);
     $r->get('/admin/news/{id}', [AdminController::class, 'newsEdit'], ['admin']);
     $r->post('/admin/news/save', [AdminController::class, 'newsSave'], ['admin']);

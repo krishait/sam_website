@@ -39,23 +39,28 @@ foreach ($rows ?? [] as $r) {
         <?php if (!$rows): ?>
             <div class="empty card"><p><?= e(t('resend.none')) ?></p></div>
         <?php else: ?>
-            <form method="post" action="/admin/resend" class="card table-card" data-confirm="<?= e(t('admin.sure')) ?>" data-pack-keys>
+            <form method="post" action="/admin/resend" class="card resend-form" data-confirm="<?= e(t('admin.sure')) ?>" data-pack-keys>
                 <?= csrf_field() ?>
                 <input type="hidden" name="keys_list" value="">
                 <input type="hidden" name="server" value="<?= (int) $server ?>">
                 <input type="hidden" name="since" value="<?= e($sinceInput) ?>">
+                <div class="resend-bar">
+                    <strong data-resend-count data-template="<?= e(t('resend.selected')) ?>"><?= e(t('resend.selected', ['rows' => 0, 'letters' => 0])) ?></strong>
+                    <label class="check"><input type="checkbox" name="confirm" value="1" required> <span><?= e(t('resend.confirm', ['server' => $servers[$server] ?? '#' . $server])) ?></span></label>
+                    <button type="submit" class="btn btn--primary"<?= $ready ? '' : ' disabled' ?>><?= e(t('resend.send')) ?></button>
+                </div>
+                <p class="field__hint"><?= e(t('resend.send_hint', ['n' => Resend::MAX_LETTERS_PER_RUN])) ?></p>
                 <?php foreach ($sources as $src): if (empty($groups[$src])) continue; ?>
                     <h2 class="section__title">
                         <label class="check"><input type="checkbox" data-check-all="<?= e($src) ?>"> <span><?= e(t('resend.src_' . $src)) ?> (<?= count($groups[$src]) ?>)</span></label>
                     </h2>
-                    <table class="table table--compact">
+                    <div class="table-card"><table class="table table--compact">
                         <thead><tr><th></th><th><?= e(t('topup.h_date')) ?></th><th><?= e(t('auth.username')) ?></th><th><?= e(t('inventory.character')) ?></th><th><?= e(t('resend.what')) ?></th><th class="num"><?= e(t('resend.letters')) ?></th><th><?= e(t('admin.delivery_state')) ?></th></tr></thead>
                         <tbody>
                         <?php foreach ($groups[$src] as $r):
-                            $blocked = $r['missing'] || in_array($r['state'], ['done', 'uncertain'], true);
-                            $auto = !$blocked && $r['warn'] === '' && $r['state'] !== 'partial'; ?>
+                            $blocked = $r['missing'] || in_array($r['state'], ['done', 'uncertain'], true); ?>
                             <tr class="<?= $blocked ? 'muted' : '' ?>">
-                                <td><input type="checkbox" name="keys[]" value="<?= e($r['key']) ?>" <?= $blocked ? 'disabled' : 'data-check="' . e($src) . '"' ?> <?= $auto ? 'checked' : '' ?>></td>
+                                <td><input type="checkbox" name="keys[]" value="<?= e($r['key']) ?>" data-letters="<?= count($r['letters']) ?>" <?= $blocked ? 'disabled' : 'data-check="' . e($src) . '"' ?>></td>
                                 <td class="nowrap"><?= e($r['at']) ?></td>
                                 <td><?= e($r['user']) ?></td>
                                 <td><code><?= e($r['character']) ?></code> <?= e($r['name']) ?> · <?= e($servers[$server] ?? '#' . $server) ?></td>
@@ -69,11 +74,8 @@ foreach ($rows ?? [] as $r) {
                             </tr>
                         <?php endforeach; ?>
                         </tbody>
-                    </table>
+                    </table></div>
                 <?php endforeach; ?>
-                <p class="field__hint"><?= e(t('resend.send_hint', ['n' => Resend::MAX_LETTERS_PER_RUN])) ?></p>
-                <label class="check"><input type="checkbox" name="confirm" value="1" required> <span><?= e(t('resend.confirm', ['server' => $servers[$server] ?? '#' . $server])) ?></span></label>
-                <button type="submit" class="btn btn--primary"<?= $ready ? '' : ' disabled' ?>><?= e(t('resend.send')) ?></button>
                 <input type="hidden" name="complete" value="1">
             </form>
         <?php endif; ?>

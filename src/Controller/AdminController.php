@@ -5,6 +5,7 @@ namespace Sam\Controller;
 
 use Sam\Admin\Audit;
 use Sam\Admin\CharacterMail;
+use Sam\Admin\MassCredit;
 use Sam\Admin\Resend;
 use Sam\Admin\ShopAdmin;
 use Sam\Admin\UserAdmin;
@@ -42,6 +43,9 @@ final class AdminController
             ],
             'audit' => Audit::recent(15),
             'unwritable' => Audit::unwritableDirs(),
+            'mcReady' => $mcReady = MassCredit::ready(),
+            'mcJobs' => $mcReady ? MassCredit::jobs() : [],
+            'servers' => Config::get('servers', []),
         ]);
     }
 
@@ -171,6 +175,52 @@ final class AdminController
             $this->failed($e);
         }
         redirect('/admin');
+    }
+
+    /** Mass coin credit, step 1: the job with its accounts (count + total shown, nothing credited yet). */
+    public function massCreditCreate(Request $request): void
+    {
+        try {
+            $r = MassCredit::create([
+                'currency' => $request->input('currency'),
+                'amount' => $request->input('amount'),
+                'reason' => $request->input('reason'),
+                'server' => $request->input('server'),
+                'since' => $request->input('since'),
+                'list' => $request->raw('list'),
+            ], (string) (Auth::user()['username'] ?? '?'));
+            $amount = (int) $request->input('amount');
+            Session::flash('success', t('admin.mc_created', ['id' => $r['id'], 'n' => number($r['total']), 'sum' => number($r['total'] * $amount)])
+                . ($r['unknown'] ? ' ' . t('admin.mc_unknown', ['list' => mb_substr(implode(', ', $r['unknown']), 0, 300)]) : ''));
+        } catch (AccountException $e) {
+            Session::flash('error', t('account.err_' . $e->getMessage()));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin#mass-credit');
+    }
+
+    /** Step 2: credits the next batch of a job (run again until nothing is left), or drops it. */
+    public function massCreditRun(Request $request): void
+    {
+        $job = (int) $request->input('job');
+        try {
+            if ($request->input('cancel') === '1') {
+                MassCredit::cancel($job);
+                Session::flash('success', t('admin.mc_cancelled', ['id' => $job]));
+            } else {
+                if ($request->input('confirm') !== '1') {
+                    throw new AccountException('admin_confirm_box');
+                }
+                $r = MassCredit::run($job, (string) (Auth::user()['username'] ?? '?'));
+                Session::flash($r['failed'] > 0 ? 'error' : 'success', t('admin.mc_result', ['id' => $job] + $r));
+            }
+        } catch (AccountException $e) {
+            Session::flash('error', t('account.err_' . $e->getMessage()));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin#mass-credit');
     }
 
     // ---------- news ----------

@@ -454,11 +454,28 @@ since then:
   `resend.charge_url.<server>` in config.php) with the **same billno** (the game answers 5 if it still has it, so a repeat is
   harmless), then the daemon's bonus letter if it went out then. Pending bills (status 0) stay with the daemon.
 
-For Lumina (1) the rows of the old cluster id 3 (Getcode and the daemon send it to the same host) are listed too, not ticked.
+For Lumina (1) the rows of the old cluster id 3 (Getcode and the daemon send it to the same host) are listed too.
 Site balances (G-Coins, `user_balances`) are in MySQL and are not touched by a game DB restore.
 
-Rows are ticked by default except: character missing (not on the site, or created after the cutoff, i.e. gone with the
-restore: never sent), "the game did not answer then" (uncertain originally), an id found on several servers and old cluster id 3 - check those.
-"Send ticked" sends at most 200 letters per click. Every letter is claimed in `resend_log` first (unique key + letter number),
-so nothing goes out twice; a failed letter (mailbox full, rejected, unreachable) can be sent again, one without an answer is
-shown as "no answer, check in the game" and is not retried. Each run is in the audit log (`resend`).
+Nothing is ticked on load: tick a group (the box in its heading) or single rows. Rows of a missing character (not on the
+site, or created after the cutoff, i.e. gone with the restore) and rows already sent cannot be ticked; check the warned ones
+yourself ("the game did not answer then", an id on several servers, old cluster id 3). The send bar (selected rows/letters,
+confirm box, button) stays at the top while scrolling; the ticked keys go as one field, so `max_input_vars` does not matter.
+"Send ticked" sends at most 200 letters per click and stops at once when the game or its billing port is unreachable.
+Every letter is claimed in `resend_log` first (unique key + letter number), so nothing goes out twice; a failed letter
+(mailbox full, rejected, unreachable) can be sent again, one without an answer is shown as "no answer, check in the game"
+and is not retried. Each run is in the audit log (`resend`).
+
+## Mass coin credit (Admin → Overview)
+
+**SQL (run once):** `sql_mass_credit.sql` (tables `mass_credit_jobs`, `mass_credit_log`). Without them the section only says so.
+
+Currency (G-Coins or a B-Coins column), amount for each account (1 … 10 000 000), reason (players see it), and who: all active
+accounts (players and moderators, verified, not banned), optionally only those with a character on a server and/or a site
+login since a date - or a pasted list of logins, emails, account ids or game userIds (up to 5000; unknown ones are listed).
+"Show who" makes a job with its accounts fixed and shows count and total, crediting nothing. "Credit" in the jobs table
+credits up to 1000 accounts per click (click again until done); "Cancel" drops the rest. Each account is one transaction:
+its `mass_credit_log` row must still be pending, the balance changes through the signed balance code, the row becomes done -
+a double click or two admins never credit twice. G-Coins also get a `payments` row (`admin_comp`, order `MASS-<job>-<user>`,
+shown in the top-up history, not counted for VIP); every account gets a notification with the reason. Audit:
+`mass_credit_new`, `mass_credit_run`, `mass_credit_cancel`.

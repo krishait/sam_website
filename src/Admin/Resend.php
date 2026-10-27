@@ -162,6 +162,10 @@ final class Resend
                     continue;
                 }
                 $res['status'] === Iweb::NO_ANSWER ? $out['uncertain']++ : $out['failed']++;
+                if ($res['status'] === Iweb::UNREACHABLE) {
+                    $out['more'] = true;
+                    break 2; // the game (or its billing port) is down: the rest would only wait for timeouts
+                }
                 break;
             }
         }
@@ -366,9 +370,18 @@ final class Resend
         if ($url === '') {
             return ['status' => Iweb::REJECTED, 'raw' => 'no billing url'];
         }
-        $ctx = stream_context_create(['http' => ['method' => 'POST', 'timeout' => 10, 'ignore_errors' => true,
-            'header' => "Content-Type: application/x-www-form-urlencoded\r\n", 'content' => http_build_query($post)]]);
-        $body = @file_get_contents($url, false, $ctx);
+        // curl, like the bill daemon: a short connect timeout (a stream's 'timeout' does not cover connecting).
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query($post), CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 10]);
+            $body = curl_exec($ch);
+            $body = is_string($body) && curl_getinfo($ch, CURLINFO_HTTP_CODE) === 200 ? $body : false;
+            curl_close($ch);
+        } else {
+            $body = @file_get_contents($url, false, stream_context_create(['http' => ['method' => 'POST', 'timeout' => 10,
+                'header' => "Content-Type: application/x-www-form-urlencoded\r\n", 'content' => http_build_query($post)]]));
+        }
         $code = $body === false ? null : (json_decode($body, true)['code'] ?? null);
         $status = in_array((string) $code, ['100', '5'], true) ? Iweb::OK : ($code === null ? Iweb::UNREACHABLE : Iweb::REJECTED);
         return ['status' => $status, 'raw' => 'billing: ' . ($body === false ? 'no connection' : $body)];
