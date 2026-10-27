@@ -491,5 +491,8 @@ A member list much shorter than the kept one (broken export) is ignored, like th
 - Rating → "Гільдії" (per server): name, leader, members, total and average power; `/guild/<server>/<id>`: members with
   rank, level, power, contribution, join date; a guild tag next to character names (rating, character page, cabinet,
   mini profile). Admin → Game shows guilds/members and when they were built.
-- They appear with the next hourly role export. At once: `php bin/import_guilds.php 1 /path/to/listrole.csv[.gz]`
-  (or without a file: rebuild from what is stored).
+- Until a role list with members arrives, guilds come from `listleague` alone (member count, no members / power).
+  The site keeps the last role list (`game_exports/c<N>-listrole.txt.gz`). Build at once, as the web user:
+  `sudo -u www php bin/import_guilds.php 1` (prints the files it found, header lines, counts, where it wrote);
+  or with a file: `sudo -u www php bin/import_guilds.php 1 /path/to/listrole.csv[.gz]`
+

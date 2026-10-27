@@ -53,8 +53,8 @@ $faction = static fn (?string $f): array => match ($f) {
                         <td><a class="guild-link" href="/guild/<?= (int) $cluster ?>/<?= e($g['id']) ?>"><?= e(\Sam\Domain\Guilds::label($g)) ?></a><?php if ($g['level'] > 0): ?> <small class="muted"><?= e(t('guild.level_n', ['n' => $g['level']])) ?></small><?php endif; ?></td>
                         <td class="hide-sm"><?php if ($g['leader'] !== ''): ?><a href="/character/<?= (int) $cluster ?>/<?= e($g['leader']) ?>"><?= e($g['leader_name'] !== '' ? $g['leader_name'] : '#' . $g['leader']) ?></a><?php else: ?>—<?php endif; ?></td>
                         <td class="num"><?= (int) $g['count'] ?></td>
-                        <td class="num"><strong><?= e(number((int) $g['power'])) ?></strong></td>
-                        <td class="num hide-sm"><?= e(number((int) $g['avg'])) ?></td>
+                        <td class="num"><strong><?= $g['power'] > 0 ? e(number((int) $g['power'])) : '—' ?></strong></td>
+                        <td class="num hide-sm"><?= $g['avg'] > 0 ? e(number((int) $g['avg'])) : '—' ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

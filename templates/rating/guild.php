@@ -15,12 +15,13 @@ $classKeys = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'arche
         <dl class="char__stats">
             <div><dt><?= e(t('guild.leader')) ?></dt><dd><?php if ($g['leader'] !== ''): ?><a href="/character/<?= $cluster ?>/<?= e($g['leader']) ?>"><?= e($g['leader_name'] !== '' ? $g['leader_name'] : '#' . $g['leader']) ?></a><?php else: ?>—<?php endif; ?></dd></div>
             <div><dt><?= e(t('guild.members')) ?></dt><dd><?= (int) $g['count'] ?></dd></div>
-            <div><dt><?= e(t('guild.power')) ?></dt><dd><?= e(number((int) $g['power'])) ?></dd></div>
-            <div><dt><?= e(t('guild.avg_power')) ?></dt><dd><?= e(number((int) $g['avg'])) ?></dd></div>
+            <div><dt><?= e(t('guild.power')) ?></dt><dd><?= $g['power'] > 0 ? e(number((int) $g['power'])) : '—' ?></dd></div>
+            <div><dt><?= e(t('guild.avg_power')) ?></dt><dd><?= $g['avg'] > 0 ? e(number((int) $g['avg'])) : '—' ?></dd></div>
         </dl>
 
         <section class="char-wallet">
             <h2 class="char-wallet__title"><?= e(t('guild.members')) ?></h2>
+            <?php if (!$g['members']): ?><p class="muted"><?= e(t('guild.no_members')) ?></p><?php endif; ?>
             <ul class="guild-members">
                 <?php foreach ($g['members'] as $rid => $m):
                     $rid = (string) $rid;

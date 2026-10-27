@@ -85,13 +85,22 @@ final class Guilds
                 }
                 if ($kind === 'listleague') {
                     $info[$id] = ['leader' => (string) ($r['chairmanid'] ?? $r['chairman_id'] ?? ''), 'leader_name' => RoleImport::name($r['chairmanname'] ?? $r['chairman_name'] ?? ''),
-                        'level' => (int) ($r['level'] ?? $r['leaguelevel'] ?? $r['league_level'] ?? 0)];
+                        'level' => (int) ($r['level'] ?? $r['leaguelevel'] ?? $r['league_level'] ?? 0),
+                        'size' => (int) ($r['membersize'] ?? $r['member_size'] ?? $r['membercount'] ?? 0), 'dismissed' => (int) ($r['dismiss_time'] ?? 0) > 0];
                 }
             }
         }
         $guilds = [];
         foreach ($members as $roleId => $m) {
             $guilds[$m['g']]['m'][(string) $roleId] = $m;
+        }
+        if ($members === []) {
+            // No member list yet (it comes with the next role export): the guilds of the db tool's list, without members.
+            foreach ($info as $id => $i) {
+                if (!$i['dismissed'] && $i['size'] > 0) {
+                    $guilds[$id]['m'] = [];
+                }
+            }
         }
         $out = [];
         foreach ($guilds as $id => $g) {
@@ -111,9 +120,9 @@ final class Guilds
                 'leader' => $leaderId,
                 'leader_name' => (string) ($list[$leaderId]['n'] ?? ($info[$id]['leader_name'] ?? '')),
                 'level' => (int) ($info[$id]['level'] ?? 0),
-                'count' => count($list),
+                'count' => $list === [] ? (int) ($info[$id]['size'] ?? 0) : count($list),
                 'power' => $power,
-                'avg' => (int) round($power / max(1, count($list))),
+                'avg' => $list === [] ? 0 : (int) round($power / count($list)),
                 'members' => $list,
             ];
         }
@@ -243,8 +252,11 @@ final class Guilds
             @mkdir(dirname($file), 0775, true);
         }
         $tmp = $file . '.' . getmypid() . '.tmp';
-        if (@file_put_contents($tmp, json_encode($data, JSON_UNESCAPED_UNICODE)) !== false) {
-            @rename($tmp, $file);
+        if (@file_put_contents($tmp, json_encode($data, JSON_UNESCAPED_UNICODE)) === false || !@rename($tmp, $file)) {
+            @unlink($tmp);
+            // Usually a folder made by root (bin/import_guilds.php run as root) that the web user cannot write.
+            error_log('guilds: cannot write ' . $file);
+            throw new \RuntimeException('cannot write ' . $file . ' (check the owner of storage/data/guilds)');
         }
     }
 }

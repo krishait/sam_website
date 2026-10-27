@@ -428,6 +428,7 @@ return [
     'guild.contribution' => 'contribution',
     'guild.joined' => 'since :d',
     'guild.updated' => 'Game data from :t.',
+    'guild.no_members' => 'The members appear with the next character export (hourly).',
     'guild.tag_title' => 'Guild ":name"',
     'guild.rank_leader' => 'Leader',
     'guild.rank_deputy' => 'Deputy',

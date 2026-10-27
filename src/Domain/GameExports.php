@@ -39,7 +39,11 @@ final class GameExports
             GameRankings::rebuild($cluster);
         }
         if (in_array($kind, ['listleague', 'listleaguename'], true)) {
-            Guilds::rebuild($cluster); // guild names (members come with the role list)
+            try {
+                Guilds::rebuild($cluster); // guild names (members come with the role list)
+            } catch (\Throwable $e) {
+                error_log('guilds rebuild cluster ' . $cluster . ': ' . $e->getMessage()); // the list itself is stored
+            }
         }
         return substr_count($text, "\n");
     }

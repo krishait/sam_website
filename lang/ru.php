@@ -428,6 +428,7 @@ return [
     'guild.contribution' => 'вклад',
     'guild.joined' => 'с :d',
     'guild.updated' => 'Данные игры от :t.',
+    'guild.no_members' => 'Состав гильдии появится со следующим экспортом персонажей (ежечасно).',
     'guild.tag_title' => 'Гильдия «:name»',
     'guild.rank_leader' => 'Глава',
     'guild.rank_deputy' => 'Заместитель',

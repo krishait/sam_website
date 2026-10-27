@@ -15,8 +15,14 @@ final class ApiController
     {
         $cluster = (int) $request->query('cluster');
         try {
-            $r = RoleImport::import($cluster, SignedRequest::body());
+            $body = SignedRequest::body();
+            $r = RoleImport::import($cluster, $body);
             error_log(sprintf('roles import cluster %d: %s', $cluster, json_encode($r)));
+            // The last list is kept (gzip) for bin/import_guilds.php and Admin → Game.
+            $file = \Sam\Domain\GameExports::path($cluster, 'listrole');
+            if (is_dir(dirname($file)) || @mkdir(dirname($file), 0775, true)) {
+                @file_put_contents($file, str_starts_with($body, "\x1f\x8b") ? $body : (string) gzencode($body, 6));
+            }
             json_response(['ok' => true] + $r);
         } catch (\RuntimeException $e) {
             json_response(['ok' => false, 'error' => $e->getMessage()], 422);
