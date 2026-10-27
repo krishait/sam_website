@@ -504,6 +504,6 @@ The owners are not in any db tool list or IWEB command. ctrl keeps them in the g
 offline copy as `listterritory` (in `EXTRA`; taken after the db tool opened the copy, so its logs are applied) and the
 site decodes it (`Guilds::territoryOwners`). The 9 guild war maps (InstanceInfoConfig `leagueWarLine`) each have their own
 owner: Dragon Wasteland 20+/50+, The Wild, Magic Forest, Moonlight Iceland, Purgatory Island 40+/60+, Shadow Jungle,
-Eternal Frozen. Shown above the guild rating and on guild pages. **On the game server:** copy the new
+Eternal Frozen; one active map per guild war line (1-5), so only held maps are listed. Shown above the guild rating and on guild pages. **On the game server:** copy the new
 `tools/game_export_roles.sh` (keep your settings at the top: CLUSTER, DB_DIR, SITE_URL, API_SECRET, ...) or add
 `listterritory` to `EXTRA` together with the new `listterritory` block of the extras loop.

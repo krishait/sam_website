@@ -33,7 +33,9 @@ $faction = static fn (?string $f): array => match ($f) {
     <?php if (!$rows): ?>
         <div class="empty card"><p><?= e(t('rating.empty')) ?></p></div>
     <?php elseif ($sort === 'guilds'): ?>
-        <?php if (!empty($territories['list'])): ?>
+        <?php // Only held maps: each guild war line (1-5) has one active map, the alternates of a line never get an owner.
+        $territories['list'] = array_values(array_filter($territories['list'] ?? [], static fn ($tr) => $tr['owner_name'] !== '')); ?>
+        <?php if ($territories['list']): ?>
             <section class="card territories">
                 <h3 class="territories__title"><?= e(t('guild.territories')) ?></h3>
                 <ul class="territories__list">
