@@ -94,21 +94,36 @@ final class VipRewards
                 }
                 throw $e;
             }
-            foreach ($rewards as $r) {
-                $amount = (int) $r['amount'];
-                match ($r['type']) {
-                    'coins' => BalanceRepo::change($db, $userId, 'goldcoins', $amount),
-                    'premium' => $db->exec(
-                        'UPDATE user SET premium = 1, premium_until = GREATEST(COALESCE(premium_until, NOW()), NOW()) + INTERVAL ? DAY WHERE id = ?',
-                        [$amount, $userId]
-                    ),
-                    'item' => InventoryRepo::add($db, $userId, (int) $r['item'], $amount, 0.0, 'free'),
-                    default => null,
-                };
-            }
+            self::grant($db, $userId, $rewards);
         });
+        return ['rewards' => $rewards, 'character' => $char] + self::deliver($user, $char, $rewards, 'vip');
+    }
 
-        // Items on to the character: one Delivery::send per item, from the 'free' stack they were just added to.
+    /** Puts rewards (G-Coins, premium days, site items into the 'free' stack) on the account. Inside the claim's transaction. */
+    public static function grant(Db $db, int $userId, array $rewards): void
+    {
+        foreach ($rewards as $r) {
+            $amount = (int) $r['amount'];
+            match ($r['type']) {
+                'coins' => BalanceRepo::change($db, $userId, 'goldcoins', $amount),
+                'premium' => $db->exec(
+                    'UPDATE user SET premium = 1, premium_until = GREATEST(COALESCE(premium_until, NOW()), NOW()) + INTERVAL ? DAY WHERE id = ?',
+                    [$amount, $userId]
+                ),
+                'item' => InventoryRepo::add($db, $userId, (int) $r['item'], $amount, 0.0, 'free'),
+                default => null,
+            };
+        }
+    }
+
+    /**
+     * Item rewards on to the character (after grant() committed): one Delivery::send per item from the 'free' stack;
+     * what is not sent stays in the inventory. $path labels the delivery for Admin → Deliveries.
+     * @return array{sent: list<array{reward: array, sent: int}>, kept: list<array{reward: array, reason: string}>}
+     */
+    public static function deliver(array $user, ?array $char, array $rewards, string $path): array
+    {
+        $userId = (int) $user['id'];
         $sent = [];
         $kept = [];
         foreach ($rewards as $r) {
@@ -124,7 +139,7 @@ final class VipRewards
                 [$userId, (int) $r['item']]
             );
             try {
-                $d = $slotId > 0 ? Delivery::send($user, $slotId, (int) $r['amount'], CharacterRepo::ref($char), 'vip') : null;
+                $d = $slotId > 0 ? Delivery::send($user, $slotId, (int) $r['amount'], CharacterRepo::ref($char), $path) : null;
             } catch (ShopException $e) {
                 $d = ['sent' => 0, 'status' => $e->getMessage()];
             } catch (\Throwable $e) {
@@ -140,6 +155,6 @@ final class VipRewards
                 $kept[] = ['reward' => $r, 'reason' => (string) ($d['status'] ?? 'not_found')];
             }
         }
-        return ['rewards' => $rewards, 'sent' => $sent, 'kept' => $kept, 'character' => $char];
+        return ['sent' => $sent, 'kept' => $kept];
     }
 }

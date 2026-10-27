@@ -269,7 +269,7 @@ function guild_tag(int $cluster, string $roleId): string
         return '';
     }
     $short = mb_strlen($g['name']) > 14 ? mb_substr($g['name'], 0, 13) . '…' : $g['name'];
-    return '<a class="guild-tag" href="/guild/' . $cluster . '/' . e($g['id']) . '" title="' . e(t('guild.tag_title', ['name' => $g['name']])) . '">' . e($short) . '</a>';
+    return '<a class="guild-tag guild-c--' . $g['color'] . '" href="/guild/' . $cluster . '/' . e($g['id']) . '" title="' . e(t('guild.tag_title', ['name' => $g['name']])) . '">' . e($short) . '</a>';
 }
 
 function char_name(array $c): string

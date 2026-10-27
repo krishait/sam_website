@@ -125,6 +125,7 @@ final class Guilds
                 'avg' => $list === [] ? 0 : (int) round($power / count($list)),
                 'members' => $list,
                 'terr' => [],
+                'terr_keys' => [],
             ];
         }
         $territories = [];
@@ -137,6 +138,7 @@ final class Guilds
                 'owner_name' => $leagueId === '' ? '' : ($names[$leagueId] ?? '#' . $leagueId)];
             if (isset($out[$leagueId])) {
                 $out[$leagueId]['terr'][] = $name;
+                $out[$leagueId]['terr_keys'][] = (int) $key;
             }
         }
         self::write(self::file($cluster), ['at' => time(), 'guilds' => $out, 'territories' => $territories,
@@ -223,7 +225,40 @@ final class Guilds
         $d = self::load($cluster);
         $gid = $d['roles'][$roleId] ?? null;
         $g = $gid !== null ? ($d['guilds'][$gid] ?? null) : null;
-        return $g ? ['id' => $g['id'], 'name' => self::label($g), 'caste' => (int) $g['members'][$roleId]['c']] : null;
+        return $g ? ['id' => $g['id'], 'name' => self::label($g), 'caste' => (int) $g['members'][$roleId]['c'], 'color' => self::color($g)] : null;
+    }
+
+    /**
+     * A character's guild with its membership as of the last export: guild (id, name, territory map ids) and member
+     * (l level, j join time, c rank). Null when not in a guild.
+     * @return array{guild: array{id: string, name: string, terr_keys: list<int>}, member: array}|null
+     */
+    public static function membership(int $cluster, string $roleId): ?array
+    {
+        $d = self::load($cluster);
+        $g = $d['guilds'][$d['roles'][$roleId] ?? ''] ?? null;
+        if ($g === null) {
+            return null;
+        }
+        return ['guild' => ['id' => $g['id'], 'name' => self::label($g), 'terr_keys' => array_map('intval', $g['terr_keys'] ?? [])],
+            'member' => $g['members'][$roleId]];
+    }
+
+    /** Purgatory Island (40+ / 60+): its holders' names are red in the game. */
+    private const RED_TERRITORIES = [9, 52];
+
+    /**
+     * Guild name colour as in the game: blue = no territory, red = holds Purgatory Island (wins over the rest),
+     * orange = holds another territory. Used as a CSS class suffix (guild-c--blue …).
+     */
+    public static function color(array $g): string
+    {
+        $keys = array_map('intval', $g['terr_keys'] ?? []);
+        return match (true) {
+            (bool) array_intersect($keys, self::RED_TERRITORIES) => 'red',
+            $keys !== [] => 'orange',
+            default => 'blue',
+        };
     }
 
     /** Guild name, or "#id" when no guild list arrived yet. */

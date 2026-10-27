@@ -507,3 +507,17 @@ owner: Dragon Wasteland 20+/50+, The Wild, Magic Forest, Moonlight Iceland, Purg
 Eternal Frozen; one active map per guild war line (1-5), so only held maps are listed. Shown above the guild rating and on guild pages. **On the game server:** copy the new
 `tools/game_export_roles.sh` (keep your settings at the top: CLUSTER, DB_DIR, SITE_URL, API_SECRET, ...) or add
 `listterritory` to `EXTRA` together with the new `listterritory` block of the extras loop.
+
+## Guild bonuses (cabinet → Бонуси гільдії, Admin → Бонуси гільдій) and guild colours
+
+**SQL (run once):** `sql_guild_rewards.sql` (table `guild_reward_claims`). Without it nothing can be claimed.
+
+Admin → Бонуси гільдій: one row per guild war map plus "Без території" (guilds holding none), each on/off with up to
+3 rewards like the VIP gifts (G-Coins, premium days, site items); period weekly (Monday 00:00 Kyiv) or daily; minimum
+days in the guild (league_join_time, default 3) and character level. A guild holding several maps gets each one's row.
+Cabinet → Бонуси гільдії lists what the account's guild characters can claim; an account claims a row once per period per
+server through one of its qualifying characters (primary key user + server + row + period, in the same transaction as
+the rewards). Items go to the site inventory and on to that character (like the VIP gifts). Guild data is up to an hour
+old (the hourly export). Settings: `storage/data/guild_rewards.json`.
+
+Guild names are coloured as in the game: blue = no territory, orange = a territory, red = Purgatory Island (wins).

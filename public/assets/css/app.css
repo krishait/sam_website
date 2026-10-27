@@ -1973,3 +1973,26 @@ body:has(.cookie-bar) .to-top { display: none; }
 .terr-badge { margin-left: 6px; font-size: 11px; color: var(--gold); white-space: nowrap; }
 .guild-terr { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .guild-terr__item { font-size: 12px; color: var(--gold); border-color: var(--gold); }
+/* Guild name colours as in the game: blue = no territory, orange = a territory, red = Purgatory Island */
+.guild-c--blue { --gc: #6fb0ff; }
+.guild-c--orange { --gc: #ffa24a; }
+.guild-c--red { --gc: #ff6b6b; }
+.guild-link[class*="guild-c--"], .char-page__name[class*="guild-c--"] { color: var(--gc); }
+.guild-tag[class*="guild-c--"] {
+    color: var(--gc);
+    border-color: color-mix(in srgb, var(--gc) 50%, transparent);
+    background: color-mix(in srgb, var(--gc) 12%, transparent);
+}
+/* Guild bonuses */
+.gbonus-edit__row { grid-template-columns: 34px 190px repeat(3, minmax(230px, 1fr)); min-width: 1000px; }
+.gbonus-edit__name { font-weight: 600; }
+.gbonus__form { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.gbonus__form .input--select { max-width: 220px; }
+.gbonus .vip-lvl__meta strong { display: block; }
+.gbonus .vip-lvl { grid-template-columns: minmax(150px, 220px) 1fr auto; }
+@media (max-width: 640px) {
+    .gbonus .vip-lvl { grid-template-columns: 1fr auto; }
+    .gbonus .vip-lvl__gifts { grid-column: 1 / -1; grid-row: 2; }
+    .gbonus .vip-lvl__state { grid-row: 1; grid-column: 2; }
+}
+.guild-gives { margin: 4px 0 0; }

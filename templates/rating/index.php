@@ -42,7 +42,7 @@ $faction = static fn (?string $f): array => match ($f) {
                     <?php foreach ($territories['list'] as $tr): ?>
                         <li class="<?= $tr['owner_name'] === '' ? 'muted' : '' ?>">
                             <span class="territories__map"><?= e($tr['name']) ?></span>
-                            <?php if ($tr['owner'] !== ''): ?><a class="guild-tag" href="/guild/<?= (int) $cluster ?>/<?= e($tr['owner']) ?>"><?= e($tr['owner_name']) ?></a>
+                            <?php if ($tr['owner'] !== ''): ?><a class="guild-tag guild-c--<?= \Sam\Domain\Guilds::color(\Sam\Domain\Guilds::find((int) $cluster, $tr['owner']) ?? []) ?>" href="/guild/<?= (int) $cluster ?>/<?= e($tr['owner']) ?>"><?= e($tr['owner_name']) ?></a>
                             <?php elseif ($tr['owner_name'] !== ''): ?><span class="guild-tag"><?= e($tr['owner_name']) ?></span>
                             <?php else: ?><small><?= e(t('guild.territory_free')) ?></small><?php endif; ?>
                         </li>
@@ -68,7 +68,7 @@ $faction = static fn (?string $f): array => match ($f) {
                 <?php foreach ($rows as $i => $g): ?>
                     <tr class="<?= $i < 3 ? 'rating__top rating__top--' . ($i + 1) : '' ?>">
                         <td class="num"><span class="place"><?= $i + 1 ?></span></td>
-                        <td><a class="guild-link" href="/guild/<?= (int) $cluster ?>/<?= e($g['id']) ?>"><?= e(\Sam\Domain\Guilds::label($g)) ?></a><?php if ($g['level'] > 0): ?> <small class="muted"><?= e(t('guild.level_n', ['n' => $g['level']])) ?></small><?php endif; ?>
+                        <td><a class="guild-link guild-c--<?= \Sam\Domain\Guilds::color($g) ?>" href="/guild/<?= (int) $cluster ?>/<?= e($g['id']) ?>"><?= e(\Sam\Domain\Guilds::label($g)) ?></a><?php if ($g['level'] > 0): ?> <small class="muted"><?= e(t('guild.level_n', ['n' => $g['level']])) ?></small><?php endif; ?>
                             <?php if (!empty($g['terr'])): ?><span class="terr-badge" title="<?= e(implode(', ', $g['terr'])) ?>">&#9873; <?= count($g['terr']) ?></span><?php endif; ?></td>
                         <td class="hide-sm"><?php if ($g['leader'] !== ''): ?><a href="/character/<?= (int) $cluster ?>/<?= e($g['leader']) ?>"><?= e($g['leader_name'] !== '' ? $g['leader_name'] : '#' . $g['leader']) ?></a><?php else: ?>—<?php endif; ?></td>
                         <td class="num"><?= (int) $g['count'] ?></td>

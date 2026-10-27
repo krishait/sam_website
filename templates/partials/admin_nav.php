@@ -17,6 +17,7 @@ if ($isAdmin) {
         ['/admin/payments', t('pay.admin_title'), true],
         ['/admin/battlepass', t('bp.admin_title'), true],
         ['/admin/vip', t('vip.admin_title'), true],
+        ['/admin/guild-rewards', t('gbonus.admin_title'), true],
         ['/admin/pages', t('info.admin_title'), true],
         ['/admin/game', t('game.admin_title'), true],
         ['/admin/resend', t('resend.title'), true],

@@ -1,0 +1,69 @@
+<?php
+use Sam\Domain\GuildRewards;
+
+// "123 · Назва / Name / Название": searchable by ID or by the name in any language (the save reads the ID), as in the VIP editor.
+$itemLabel = [];
+foreach ($items as $it) {
+    $names = array_values(array_unique(array_filter(\Sam\Repo\ItemNames::get((string) $it['name_key'])))) ?: [(string) $it['name_key']];
+    $itemLabel[(int) $it['id']] = (int) $it['id'] . ' · ' . implode(' / ', $names)
+        . ((int) $it['is_visible_in_inventory'] === 1 ? '' : ' (' . t('bp.hidden_in_inventory') . ')');
+}
+$rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel): string {
+    $type = $r['type'] ?? 'none';
+    $opts = '';
+    foreach (['none' => t('bp.r_none'), 'coins' => 'G-Coins', 'premium' => t('bp.r_premium'), 'item' => t('bp.r_item')] as $key => $label) {
+        $opts .= '<option value="' . $key . '"' . ($type === $key ? ' selected' : '') . '>' . e($label) . '</option>';
+    }
+    $name = "rows[$row][rewards][$k]";
+    return '<div class="bp-edit__reward">'
+        . '<select class="input input--select" name="' . $name . '[type]" aria-label="' . e(t('vip.reward_n', ['n' => $k + 1])) . '">' . $opts . '</select>'
+        . '<input class="input" type="number" min="1" name="' . $name . '[amount]" value="' . e((string) ($r['amount'] ?? '')) . '" placeholder="' . e(t('bp.r_amount')) . '">'
+        . '<input class="input" type="text" name="' . $name . '[item]" value="' . e(isset($r['item']) ? ($itemLabel[(int) $r['item']] ?? (string) $r['item']) : '') . '" placeholder="' . e(t('bp.r_item_id')) . '" list="gbonus-items" autocomplete="off">'
+        . '</div>';
+};
+?>
+<div class="container store admin">
+    <header class="store__head">
+        <div>
+            <h1 class="page-title"><?= e(t('gbonus.admin_title')) ?></h1>
+            <p class="page-sub"><?= e(t('gbonus.admin_hint')) ?></p>
+        </div>
+    </header>
+    <?= \Sam\Core\View::partial('admin_nav') ?>
+    <?php if (!$ready): ?>
+        <div class="alert alert--warn"><span><?= e(t('gbonus.not_ready')) ?></span></div>
+    <?php endif; ?>
+
+    <form method="post" action="/admin/guild-rewards" class="card admin-form form">
+        <?= csrf_field() ?>
+        <div class="form--inline">
+            <label class="field"><span class="field__label"><?= e(t('gbonus.period')) ?></span>
+                <select class="input input--select" name="period">
+                    <?php foreach (['weekly', 'daily'] as $p): ?><option value="<?= $p ?>" <?= $settings['period'] === $p ? 'selected' : '' ?>><?= e(t('gbonus.period_' . $p)) ?></option><?php endforeach; ?>
+                </select></label>
+            <label class="field"><span class="field__label"><?= e(t('gbonus.min_days')) ?></span>
+                <input class="input" type="number" min="0" max="365" name="min_days" value="<?= (int) $settings['min_days'] ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('gbonus.min_level')) ?></span>
+                <input class="input" type="number" min="0" max="1000" name="min_level" value="<?= (int) $settings['min_level'] ?>"></label>
+        </div>
+
+        <div class="bp-edit gbonus-edit" role="table">
+            <div class="bp-edit__row gbonus-edit__row bp-edit__row--head" role="row">
+                <span><?= e(t('gbonus.on')) ?></span><span><?= e(t('gbonus.row')) ?></span>
+                <?php for ($k = 0; $k < GuildRewards::MAX_REWARDS; $k++): ?><span><?= e(t('vip.reward_n', ['n' => $k + 1])) ?></span><?php endfor; ?>
+            </div>
+            <?php foreach (GuildRewards::rowKeys() as $key): $row = $settings['rows'][$key]; ?>
+                <div class="bp-edit__row gbonus-edit__row" role="row">
+                    <input type="checkbox" name="rows[<?= e($key) ?>][on]" value="1" <?= $row['on'] ? 'checked' : '' ?> aria-label="<?= e(t('gbonus.on')) ?>">
+                    <span class="gbonus-edit__name"><?= e(GuildRewards::rowName($key)) ?></span>
+                    <?php for ($k = 0; $k < GuildRewards::MAX_REWARDS; $k++): ?><?= $rewardFields($key, $k, $row['rewards'][$k] ?? null) ?><?php endfor; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <datalist id="gbonus-items">
+            <?php foreach ($items as $it): ?><option value="<?= e($itemLabel[(int) $it['id']]) ?>"></option><?php endforeach; ?>
+        </datalist>
+        <p class="field__hint"><?= e(t('gbonus.admin_rules')) ?></p>
+        <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
+    </form>
+</div>

@@ -8,7 +8,7 @@ $classKeys = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'arche
         <header class="char__head">
             <span class="avatar guild-avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(Guilds::label($g), 0, 1))) ?></span>
             <div>
-                <h1 class="char-page__name"><?= e(Guilds::label($g)) ?></h1>
+                <h1 class="char-page__name guild-c--<?= Guilds::color($g) ?>"><?= e(Guilds::label($g)) ?></h1>
                 <p class="char__server"><?= e($serverName) ?> · <?= e(t('guild.title')) ?><?php if ($g['level'] > 0): ?> · <?= e(t('guild.level_n', ['n' => $g['level']])) ?><?php endif; ?></p>
             </div>
         </header>
@@ -23,6 +23,22 @@ $classKeys = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'arche
             <section class="char-wallet">
                 <h2 class="char-wallet__title"><?= e(t('guild.territories')) ?></h2>
                 <p class="guild-terr"><?php foreach ($g['terr'] as $tn): ?><span class="tag guild-terr__item">&#9873; <?= e($tn) ?></span><?php endforeach; ?></p>
+            </section>
+        <?php endif; ?>
+        <?php // What the members can claim this period for what the guild holds (Admin → Guild bonuses).
+        $gs = \Sam\Domain\GuildRewards::settings();
+        $gives = [];
+        foreach (($g['terr_keys'] ?? []) ?: [\Sam\Domain\GuildRewards::NONE] as $k) {
+            $row = $gs['rows'][(string) $k] ?? null;
+            if ($row && $row['on'] && $row['rewards']) {
+                $gives[] = \Sam\Domain\GuildRewards::rowName((string) $k) . ': ' . implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $row['rewards']));
+            }
+        } ?>
+        <?php if ($gives && \Sam\Domain\GuildRewards::ready()): ?>
+            <section class="char-wallet">
+                <h2 class="char-wallet__title"><?= e(t('gbonus.title')) ?></h2>
+                <?php foreach ($gives as $line): ?><p class="guild-gives">&#127873; <?= e($line) ?></p><?php endforeach; ?>
+                <p class="field__hint"><?= e(t('gbonus.guild_hint', ['period' => t('gbonus.period_' . $gs['period']), 'days' => $gs['min_days']])) ?> <a href="/cabinet/guild-rewards"><?= e(t('gbonus.title')) ?> &rarr;</a></p>
             </section>
         <?php endif; ?>
         <section class="char-wallet">
