@@ -29,6 +29,17 @@ final class ApiController
         }
     }
 
+    /** POST /api/server/alert, JSON body {level, host, subject, text} (same HMAC): disk / backup alerts from the game hosts. */
+    public function serverAlert(Request $request): void
+    {
+        try {
+            $in = json_decode(SignedRequest::body(), true);
+            json_response(['ok' => true] + \Sam\Admin\ServerAlerts::record(is_array($in) ? $in : []));
+        } catch (\RuntimeException $e) {
+            json_response(['ok' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
+
     /** POST /api/characters/extra?cluster=N&kind=listrolemount (gzip body, same HMAC as the role import). */
     public function importExtra(Request $request): void
     {

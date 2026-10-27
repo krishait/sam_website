@@ -1,0 +1,112 @@
+#!/bin/bash
+# Nightly backup check for the GAME host: is there a fresh archive, does it unpack, and does each server's database
+# in it still have about as many characters as last night? Uses the export script's dry run (game_export_roles.sh
+# backup <archive>: unpacks to a temp folder, runs the db tool read-only, sends nothing, cleans up). Alerts go to the
+# site's admins like disk_guard.sh. Optional retention of old archives (DRY_RUN=1 by default: only lists them).
+#   cron (after the nightly archive is made):  40 2 * * *  /opt/sam/backup_check.sh >> /var/log/sam_backup_check.log 2>&1
+set -uo pipefail
+
+# ---------------- settings ----------------
+HOST_NAME=$(hostname -s 2>/dev/null || hostname)
+ARCHIVE_GLOB='/root/keep/path_export_*.tar.gz'    # the nightly archives (path_export_YYYYMMDD_HHMMSS_xxx.tar.gz)
+MAX_AGE_HOURS=30                                  # the newest one must be younger than this
+# The export script of each server (with its CLUSTER/DB_DIR) and a name for it. Its dry run prints "listrole: N roles".
+CHECKS='server1:/opt/sam/game_export_roles.sh server2:/opt/sam/game_export_roles_server2.sh'
+MIN_SHARE=90                                      # fewer roles than this % of last night = alert
+SITE_URL=https://test.snmo.fun
+API_SECRET=''
+STATE_DIR=/var/lib/sam_backup_check
+# Retention: keep the archives of the last KEEP_DAYS days and one per week for KEEP_WEEKS weeks; DRY_RUN=1 only lists.
+RETENTION=0
+KEEP_DAYS=14
+KEEP_WEEKS=8
+DRY_RUN=1
+# -------------------------------------------
+
+log() { echo "$(date '+%F %T') $*"; }
+mkdir -p "$STATE_DIR" || { log "cannot create $STATE_DIR"; exit 1; }
+
+alert() { # level subject text
+    local body ts sig resp text
+    text=$(printf '%s' "$3" | tr -d '"\\' | tr '\n\r\t' '   ')   # stays valid JSON
+    body=$(printf '{"level":"%s","host":"%s","subject":"%s","text":"%s"}' "$1" "$HOST_NAME" "$2" "$text")
+    if [ -z "$SITE_URL" ] || [ ${#API_SECRET} -lt 32 ]; then
+        log "alert (not sent, no SITE_URL/API_SECRET): $1 $2: $3"
+        return
+    fi
+    ts=$(date +%s)
+    sig=$( { printf '%s\n' "$ts"; printf '%s' "$body"; } | openssl dgst -sha256 -hmac "$API_SECRET" | awk '{print $NF}')
+    resp=$(curl -sS --max-time 20 -X POST -H "X-Timestamp: $ts" -H "X-Signature: $sig" -H 'Content-Type: application/octet-stream' \
+        --data-binary "$body" "$SITE_URL/api/server/alert" 2>&1 || true)
+    log "alert $1 $2 sent -> $resp"
+}
+
+# shellcheck disable=SC2086
+NEWEST=$(ls -1t $ARCHIVE_GLOB 2>/dev/null | head -1)
+if [ -z "$NEWEST" ]; then
+    alert crit backup "no backup archive found ($ARCHIVE_GLOB)"
+    exit 1
+fi
+AGE_H=$(( ($(date +%s) - $(stat -c %Y "$NEWEST")) / 3600 ))
+SIZE_MB=$(( $(stat -c %s "$NEWEST") / 1048576 ))
+log "newest archive: $NEWEST (${SIZE_MB} MB, ${AGE_H} h old)"
+PROBLEMS=''
+[ "$AGE_H" -le "$MAX_AGE_HOURS" ] || PROBLEMS="$PROBLEMS newest archive is ${AGE_H} h old;"
+if ! gzip -t "$NEWEST" 2>/dev/null; then
+    PROBLEMS="$PROBLEMS archive is damaged (gzip -t failed);"
+fi
+
+# Each server's database inside the archive: role count vs last night.
+if [ -z "$PROBLEMS" ]; then
+    for C in $CHECKS; do
+        NAME=${C%%:*}
+        SCRIPT=${C#*:}
+        if [ ! -x "$SCRIPT" ]; then
+            PROBLEMS="$PROBLEMS $NAME: no export script $SCRIPT;"
+            continue
+        fi
+        OUT=$("$SCRIPT" backup "$NEWEST" 2>&1)   # a dry run: nothing is sent
+        N=$(printf '%s\n' "$OUT" | sed -n 's/.*listrole: \([0-9][0-9]*\) roles.*/\1/p' | tail -1)
+        PREV=$(cat "$STATE_DIR/roles.$NAME" 2>/dev/null || echo 0)
+        if [ -z "$N" ]; then
+            PROBLEMS="$PROBLEMS $NAME: the db tool could not read the backup ($(printf '%s' "$OUT" | tail -1 | tr -d '"\\' | cut -c1-120));"
+        elif [ "$PREV" -gt 0 ] && [ $((N * 100)) -lt $((PREV * MIN_SHARE)) ]; then
+            PROBLEMS="$PROBLEMS $NAME: only $N roles (last night $PREV);"
+        else
+            log "$NAME: $N roles (last night $PREV)"
+            echo "$N" > "$STATE_DIR/roles.$NAME"
+        fi
+    done
+fi
+
+if [ -n "$PROBLEMS" ]; then
+    alert crit backup "backup check failed for $(basename "$NEWEST"):$PROBLEMS"
+else
+    log "backup OK: $(basename "$NEWEST")"
+    [ -e "$STATE_DIR/failed" ] && alert ok backup "backup OK again: $(basename "$NEWEST")"
+fi
+if [ -n "$PROBLEMS" ]; then touch "$STATE_DIR/failed"; else rm -f "$STATE_DIR/failed"; fi
+
+# Retention by the date in the name (YYYYMMDD): the last KEEP_DAYS days, then the newest of each week for KEEP_WEEKS weeks.
+if [ "$RETENTION" = 1 ]; then
+    declare -A WEEK_KEPT=()
+    TODAY=$(date +%s)
+    # shellcheck disable=SC2086
+    for F in $(ls -1 $ARCHIVE_GLOB 2>/dev/null | sort -r); do
+        D=$(basename "$F" | grep -oE '_[0-9]{8}_' | tr -d _)
+        [ -n "$D" ] || continue
+        DAYS=$(( (TODAY - $(date -d "$D" +%s)) / 86400 ))
+        WEEK=$(date -d "$D" +%G-%V)
+        if [ "$DAYS" -lt "$KEEP_DAYS" ]; then
+            continue
+        elif [ "$DAYS" -lt $((KEEP_WEEKS * 7)) ] && [ -z "${WEEK_KEPT[$WEEK]:-}" ]; then
+            WEEK_KEPT[$WEEK]=1
+            continue
+        fi
+        if [ "$DRY_RUN" = 1 ]; then
+            log "retention (dry run): would delete $F"
+        else
+            rm -f -- "$F" && log "retention: deleted $F"
+        fi
+    done
+fi

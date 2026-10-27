@@ -521,3 +521,11 @@ the rewards). Items go to the site inventory and on to that character (like the 
 old (the hourly export). Settings: `storage/data/guild_rewards.json`.
 
 Guild names are coloured as in the game: blue = no territory, orange = a territory, red = Purgatory Island (wins).
+
+## Disk and backup alerts from the game host (tools/server/)
+
+`tools/server/disk_guard.sh` (cron every 5 min) and `backup_check.sh` (nightly) run on the game host and send signed alerts
+(same API secret as the export script) to `/api/server/alert`: a banner on every admin page while fresh, a notification
+and an e-mail to the admins at most once an hour per level; "back to normal" clears it. Stored in
+`storage/data/server_alerts.json` (works even when the database is down). Optional AUTO_STOP stops the game servers cleanly
+at the critical level. Instructions in Ukrainian: `tools/server/README_UA.md`. No SQL.

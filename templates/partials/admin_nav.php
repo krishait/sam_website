@@ -25,6 +25,12 @@ if ($isAdmin) {
     );
 }
 ?>
+<?php // Fresh disk / backup alerts from the game hosts (tools/server/*.sh → /api/server/alert).
+foreach (\Sam\Admin\ServerAlerts::active() as $al): ?>
+    <div class="alert alert--<?= $al['level'] === 'crit' ? 'error' : 'warn' ?> alert--wide" role="alert">
+        <span><strong><?= e($al['host']) ?></strong> · <?= e(date('d.m H:i', (int) $al['at'])) ?> · <?= e($al['text']) ?></span>
+    </div>
+<?php endforeach; ?>
 <nav class="tabs admin-tabs" aria-label="<?= e(t('admin.title')) ?>">
     <?php foreach ($links as [$href, $label]): ?>
         <a class="tab <?= ($href === '/admin' ? $p === '/admin' : str_starts_with($p, $href)) ? 'is-active' : '' ?>" href="<?= e($href) ?>"><?= e($label) ?></a>

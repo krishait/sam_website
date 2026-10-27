@@ -524,6 +524,7 @@ return [
     'nav.admin' => 'Admin',
     'admin.title' => 'Admin panel',
     'admin.dashboard' => 'Overview',
+    'alert.notify' => 'Server :host: :text',
     'admin.users' => 'Players',
     'admin.news' => 'News',
     'admin.shop' => 'Shop',

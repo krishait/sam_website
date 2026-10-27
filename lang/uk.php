@@ -524,6 +524,7 @@ return [
     'nav.admin' => 'Адмінка',
     'admin.title' => 'Адмін-панель',
     'admin.dashboard' => 'Огляд',
+    'alert.notify' => 'Сервер :host: :text',
     'admin.users' => 'Гравці',
     'admin.news' => 'Новини',
     'admin.shop' => 'Магазин',
