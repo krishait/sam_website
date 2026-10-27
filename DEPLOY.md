@@ -433,3 +433,24 @@ only the history is missing (the bell's list says so).
   or within ~45 s (the open page asks `/notifications/poll`, two indexed queries, only while the tab is visible): Monobank
   top-up credited (cron), a new VIP level (any top-up), giveaway win (cron), the admin's decision on an unanswered delivery or
   promo letter. Chat messages keep their own counter.
+
+## Re-send after a game DB restore (Admin → Повторна видача)
+
+**SQL (run once):** `sql_resend.sql` (table `resend_log`). Without it the page only says so.
+
+For when a game server's database was restored from a backup and everything since the backup is gone in the game.
+Pick the server and the backup's time **in Kyiv time** (the page shows the same moment in the DB's time zone and UTC;
+e.g. a host backup at 01:30 +0400 on 26.10 is 25.10 23:30 Kyiv). It lists what the site mailed to that server's characters
+since then:
+
+- inventory and VIP deliveries and admin item sends (`transaction_logs` and `transaction_logs_history`, the delivered quantity,
+  split into the same stacks);
+- gold/diamonds of Admin → Send to character (from the audit log, its items are in the rows above);
+- promo code activations (`gift_logs`, same attachments; title/text from the code when it still exists);
+- mass mail letters that reached a player (`mass_mail_log`, rebuilt from the job's payload).
+
+Rows are ticked by default except: character missing (not on the site, or created after the cutoff, i.e. gone with the
+restore: never sent), "the game did not answer then" (uncertain originally) and an id found on several servers - check those.
+"Send ticked" sends at most 200 letters per click. Every letter is claimed in `resend_log` first (unique key + letter number),
+so nothing goes out twice; a failed letter (mailbox full, rejected, unreachable) can be sent again, one without an answer is
+shown as "no answer, check in the game" and is not retried. Each run is in the audit log (`resend`).

@@ -179,6 +179,8 @@ return static function (Router $r): void {
     $r->get('/admin/game-items', [AdminController::class, 'gameItems'], ['admin']);
     $r->get('/admin/characters', [AdminController::class, 'characters'], ['admin']);
     $r->get('/admin/audit', [AdminController::class, 'audit'], ['admin']);
+    $r->get('/admin/resend', [AdminController::class, 'resend'], ['admin']);
+    $r->post('/admin/resend', [AdminController::class, 'resendSend'], ['admin']);
     $r->get('/admin/game', [AdminController::class, 'game'], ['admin']);
     $r->post('/admin/game/announce', [AdminController::class, 'gameAnnounce'], ['admin']);
     $r->post('/admin/game/announce-stop', [AdminController::class, 'gameAnnounceStop'], ['admin']);

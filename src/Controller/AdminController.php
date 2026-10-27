@@ -5,6 +5,7 @@ namespace Sam\Controller;
 
 use Sam\Admin\Audit;
 use Sam\Admin\CharacterMail;
+use Sam\Admin\Resend;
 use Sam\Admin\ShopAdmin;
 use Sam\Admin\UserAdmin;
 use Sam\Auth\Auth;
@@ -344,6 +345,46 @@ final class AdminController
             $this->failed($e);
         }
         redirect('/admin/mail' . (preg_match('/^\d{1,20}$/', $charId) ? '?character=' . $charId . '&server=' . (int) $request->input('server') : ''));
+    }
+
+    /** Re-send what the site mailed to a server's characters since a time (after the game DB was restored from a backup). */
+    public function resend(Request $request): void
+    {
+        $server = (int) $request->query('server');
+        $since = Resend::cutoff($request->query('since'));
+        $ready = Resend::tableReady();
+        render('admin/resend', [
+            'title' => t('resend.title'),
+            'servers' => Config::get('servers', []),
+            'server' => $server,
+            'sinceInput' => $request->query('since'),
+            'since' => $since,
+            'ready' => $ready,
+            'rows' => $ready && $server > 0 && $since ? Resend::plan($server, $since) : null,
+        ]);
+    }
+
+    public function resendSend(Request $request): void
+    {
+        $server = (int) $request->input('server');
+        $sinceInput = $request->input('since');
+        try {
+            $since = Resend::cutoff($sinceInput);
+            if ($since === null || $server < 1) {
+                throw new AccountException('admin_confirm_box');
+            }
+            if ($request->input('confirm') !== '1') {
+                throw new AccountException('admin_confirm_box');
+            }
+            $keys = array_values(array_filter(array_map('strval', (array) ($_POST['keys'] ?? [])), static fn ($k) => preg_match('/^[a-z]+:[0-9a-f]{1,20}$/', $k)));
+            $r = Resend::send($server, $since, $keys, (string) (Auth::user()['username'] ?? '?'));
+            Session::flash($r['failed'] + $r['uncertain'] > 0 ? 'error' : 'success', t('resend.result', array_diff_key($r, ['more' => 1])) . ($r['more'] ? ' ' . t('resend.more') : ''));
+        } catch (AccountException $e) {
+            Session::flash('error', t('account.err_' . $e->getMessage()));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/resend?server=' . $server . '&since=' . rawurlencode($sinceInput));
     }
 
     /** JSON for the send form: items of the game by name or id. */

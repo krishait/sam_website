@@ -82,6 +82,13 @@
         });
     });
 
+    // "Tick all" boxes: data-check-all="<group>" toggles the enabled boxes with data-check="<group>".
+    document.querySelectorAll('input[data-check-all]').forEach((all) => {
+        all.addEventListener('change', () => {
+            document.querySelectorAll(`input[data-check="${all.dataset.checkAll}"]:not(:disabled)`).forEach((b) => { b.checked = all.checked; });
+        });
+    });
+
     // News editor: tiny tag buttons + preview
     const editor = document.querySelector('[data-editor]');
     if (editor) {

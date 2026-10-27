@@ -19,6 +19,7 @@ if ($isAdmin) {
         ['/admin/vip', t('vip.admin_title'), true],
         ['/admin/pages', t('info.admin_title'), true],
         ['/admin/game', t('game.admin_title'), true],
+        ['/admin/resend', t('resend.title'), true],
         ['/admin/audit', t('admin.audit'), true],
     );
 }
