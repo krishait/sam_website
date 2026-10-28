@@ -8,10 +8,11 @@ set -uo pipefail
 
 # ---------------- settings ----------------
 HOST_NAME=$(hostname -s 2>/dev/null || hostname)
-ARCHIVE_GLOB='/root/keep/path_export_*.tar.gz'    # the nightly archives (path_export_YYYYMMDD_HHMMSS_xxx.tar.gz)
+ARCHIVE_GLOB='/www/backup/path/export/path_export_*.tar.gz'  # the nightly archives (path_export_YYYYMMDD_HHMMSS_xxx.tar.gz)
 MAX_AGE_HOURS=30                                  # the newest one must be younger than this
 # The export script of each server (with its CLUSTER/DB_DIR) and a name for it. Its dry run prints "listrole: N roles".
-CHECKS='server1:/opt/sam/game_export_roles.sh server2:/opt/sam/game_export_roles_server2.sh'
+# Each one finds its own db home in the archive (dbf1, dbf2, cross) by the home_dir of its gamesys.conf.
+CHECKS='server1:/data/game_export_roles_server1.sh server2:/data/game_export_roles_server2.sh'
 MIN_SHARE=90                                      # fewer roles than this % of last night = alert
 SITE_URL=https://test.snmo.fun
 API_SECRET=''
@@ -65,7 +66,10 @@ if [ -z "$PROBLEMS" ]; then
             PROBLEMS="$PROBLEMS $NAME: no export script $SCRIPT;"
             continue
         fi
-        OUT=$("$SCRIPT" backup "$NEWEST" 2>&1)   # a dry run: nothing is sent
+        for TRY in 1 2 3 4 5 6; do   # the hourly export of the same server holds its lock: wait (up to 30 min)
+            OUT=$("$SCRIPT" backup "$NEWEST" 2>&1)   # a dry run: nothing is sent
+            case "$OUT" in *'previous run still going'*) log "$NAME: export running, waiting"; sleep 300 ;; *) break ;; esac
+        done
         N=$(printf '%s\n' "$OUT" | sed -n 's/.*listrole: \([0-9][0-9]*\) roles.*/\1/p' | tail -1)
         PREV=$(cat "$STATE_DIR/roles.$NAME" 2>/dev/null || echo 0)
         if [ -z "$N" ]; then

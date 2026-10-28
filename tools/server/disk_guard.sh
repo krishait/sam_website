@@ -3,12 +3,12 @@
 # site's admins (banner in Admin, notification, e-mail) and, only if AUTO_STOP=1, stops the game servers cleanly
 # before the disk is full (a full disk while the db writes is what broke the Lumina and cross databases).
 #   cron:  */5 * * * *  /opt/sam/disk_guard.sh >> /var/log/sam_disk_guard.log 2>&1
-# Test without a real disk:  DF_CMD='echo' FAKE_DF='/dev/sda1 100 95 5 95% /' ./disk_guard.sh
+# Test without a real disk:  FAKE_DF='/dev/x 100 95 5 95% /export' ./disk_guard.sh  (a normal run then closes it)
 set -uo pipefail
 
 # ---------------- settings ----------------
 HOST_NAME=$(hostname -s 2>/dev/null || hostname)                    # shown in the alert
-PATHS='/export/dbf /data /www/backup'       # what to watch (the filesystem of each; one alert per filesystem)
+PATHS='/export/dbf /data /www/backup / /tmp'  # what to watch (the filesystem of each; one alert per filesystem)
 WARN=85                                     # % used: warning
 CRIT=93                                     # % used: critical
 SITE_URL=https://test.snmo.fun              # the site (Admin shows the alerts); empty = log only
@@ -41,7 +41,7 @@ alert() { # level subject text
 
 df_line() { # path -> "filesystem size used avail pct mount" (POSIX df), FAKE_DF for tests
     if [ -n "${FAKE_DF:-}" ]; then echo "$FAKE_DF"; return; fi
-    df -P "$1" 2>/dev/null | awk 'NR==2'
+    df -P "$1" 2>/dev/null | awk 'NR==2 {print "fs", $(NF-4), $(NF-3), $(NF-2), $(NF-1), $NF}'   # a device name may have spaces
 }
 
 # Clean stop, the same commands as servman.sh (stop_gs, then stop_net), the db last and waited for.
@@ -67,6 +67,7 @@ stop_servers() {
 }
 
 SEEN=' '
+KEYS=' '
 for p in $PATHS; do
     [ -e "$p" ] || continue
     read -r fs size used avail pct mount <<< "$(df_line "$p")"
@@ -98,4 +99,17 @@ for p in $PATHS; do
         alert ok "disk:$mount" "back to normal: $text"
     fi
     echo "$level" > "$STATE_DIR/level$key"
+    KEYS="$KEYS$key "
 done
+
+# A filesystem no longer watched (or the FAKE_DF test's made-up mount): close its alert so the banner goes away.
+if [ -z "${FAKE_DF:-}" ]; then
+    for f in "$STATE_DIR"/level_*; do
+        [ -e "$f" ] || continue
+        key=${f#"$STATE_DIR"/level}
+        case "$KEYS" in *" $key "*) continue ;; esac
+        mount=$(echo "$key" | tr '_' '/')
+        [ "$(cat "$f")" != ok ] && alert ok "disk:$mount" "back to normal: disk $mount is not watched any more"
+        rm -f "$f" "$STATE_DIR/at$key".*
+    done
+fi

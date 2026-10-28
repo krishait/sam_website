@@ -51,7 +51,7 @@ du -xh /export --max-depth=3 2>/dev/null | sort -h | tail -15
 journalctl --disk-usage                                 # системний журнал
 ls -lhS /data/*/net/*/core* /data/*/game/core* 2>/dev/null | head   # core-файли падінь (servman ставить ulimit -c unlimited)
 ls -lhS /data/*/net/*/log*.txt /data/*/game/log/* 2>/dev/null | head # логи ігрових процесів
-du -sh /export/dbf/*/dblogs /export/dbf/backup /root/keep 2>/dev/null # журнали бази, бекапи, архіви
+du -sh /export/dbf/*/dblogs /export/dbf/backup /www/backup/path/export 2>/dev/null # журнали бази, бекапи, архіви
 ls -lh /var/lib/mysql/*bin.* 2>/dev/null | tail       # бінлоги MySQL сайту
 ```
 Найчастіші причини: core-файли після падінь (кожен — сотні МБ … ГБ), логи процесів (`log.txt` ростуть без кінця),
@@ -94,5 +94,5 @@ ls -lh /var/lib/mysql/*bin.* 2>/dev/null | tail       # бінлоги MySQL с�
 - Тримати **копію нічних архівів поза сервером** (інший сервер, S3/Backblaze через `rclone`, або `rsync` на домашній ПК):
   якщо диск сервера помре, архів на тому ж диску не допоможе.
   ```bash
-  rclone copy /root/keep remote:sam-backups --max-age 48h      # приклад, після налаштування rclone config
+  rclone copy /www/backup/path/export remote:sam-backups --max-age 48h      # приклад, після налаштування rclone config
   ```
