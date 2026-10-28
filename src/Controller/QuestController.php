@@ -57,6 +57,8 @@ final class QuestController
             'title' => t('quest.admin_title'),
             'settings' => Quests::settings(),
             'ready' => Quests::ready(),
+            'streak' => \Sam\Domain\LoginStreak::settings(),
+            'streakReady' => \Sam\Domain\LoginStreak::ready(),
             'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity, is_visible_in_inventory FROM shop_items WHERE category <> 'test' ORDER BY id"),
         ]);
     }
@@ -77,5 +79,23 @@ final class QuestController
             Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
         }
         redirect('/admin/quests');
+    }
+
+    public function adminStreakSave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Domain\LoginStreak::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', array_slice($bad, 0, 10))]));
+            } else {
+                $s = \Sam\Domain\LoginStreak::settings();
+                Audit::log('login_streak', null, ['on' => $s['on'], 'days' => array_column($s['milestones'], 'day')]);
+                Session::flash('success', t('streak.saved'));
+            }
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/quests#streak');
     }
 }

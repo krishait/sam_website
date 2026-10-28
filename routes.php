@@ -206,6 +206,7 @@ return static function (Router $r): void {
     $r->post('/admin/contests/deliver', [ContestController::class, 'adminDeliver'], ['admin']);
     $r->get('/admin/quests', [QuestController::class, 'admin'], ['admin']);
     $r->post('/admin/quests', [QuestController::class, 'adminSave'], ['admin']);
+    $r->post('/admin/streak', [QuestController::class, 'adminStreakSave'], ['admin']);
     $r->get('/admin/vip', [VipController::class, 'admin'], ['admin']);
     $r->post('/admin/vip', [VipController::class, 'adminSave'], ['admin']);
     $r->post('/admin/payments', [AdminController::class, 'paymentsSave'], ['admin']);

@@ -563,6 +563,16 @@ like the VIP gifts (items go to the site inventory's free stack). Growth uses th
 characters. Claimed once per period (primary key user + period + quest). Settings: `storage/data/quests.json`; the starter
 set is off until rewards are added and quests are switched on.
 
+## Login streak (cabinet block, settings in Admin → Завдання)
+
+**SQL (run once):** `sql_streak.sql` (tables `login_streaks`, `login_streak_rewards`). Without it the streak is hidden.
+
+A logged-in player's first page view of a Kyiv day continues the streak (counted once per session and day in
+`public/index.php`), a missed day starts it again from 1. Milestone days (up to 8, e.g. 1, 3, 7, 14, 30) give up to 2
+rewards each automatically on that day (one row per account and day, so a day never pays twice) and a notification;
+after the largest day the cycle repeats. The cabinet shows the streak, the best one and the milestones. Settings:
+`storage/data/streak.json`.
+
 ## Mentorship (cabinet → Наставництво, Admin → Наставництво)
 
 **SQL (run once):** `sql_mentorship.sql` (tables `mentors`, `mentorships`, `mentorship_claims`; a generated column needs

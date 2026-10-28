@@ -8,7 +8,7 @@ foreach ($items as $it) {
     $itemLabel[(int) $it['id']] = (int) $it['id'] . ' · ' . implode(' / ', $names)
         . ((int) $it['is_visible_in_inventory'] === 1 ? '' : ' (' . t('bp.hidden_in_inventory') . ')');
 }
-$rewardFields = static function (int $i, int $k, ?array $r) use ($itemLabel): string {
+$rewardFields = static function (int|string $i, int $k, ?array $r) use ($itemLabel): string {
     $type = $r['type'] ?? 'none';
     $opts = '';
     foreach (['none' => t('bp.r_none'), 'coins' => 'G-Coins', 'premium' => t('bp.r_premium'), 'item' => t('bp.r_item')] as $key => $label) {
@@ -65,6 +65,29 @@ $rows = [...$settings['quests'], ...array_fill(0, 3, null)]; // three empty rows
             <?php foreach ($items as $it): ?><option value="<?= e($itemLabel[(int) $it['id']]) ?>"></option><?php endforeach; ?>
         </datalist>
         <p class="field__hint"><?= e(t('quest.admin_rules')) ?></p>
+        <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
+    </form>
+
+    <h2 id="streak" class="page-title page-title--sub"><?= e(t('streak.title')) ?></h2>
+    <?php if (!$streakReady): ?>
+        <div class="alert alert--warn"><span><?= e(t('streak.not_ready')) ?></span></div>
+    <?php endif; ?>
+    <form method="post" action="/admin/streak" class="card admin-form form">
+        <?= csrf_field() ?>
+        <label class="check"><input type="checkbox" name="on" value="1" <?= $streak['on'] ? 'checked' : '' ?>> <span><?= e(t('streak.on')) ?></span></label>
+        <div class="bp-edit" role="table">
+            <div class="bp-edit__row streak-edit__row bp-edit__row--head" role="row">
+                <span><?= e(t('streak.day')) ?></span>
+                <?php for ($k = 0; $k < \Sam\Domain\LoginStreak::MAX_REWARDS; $k++): ?><span><?= e(t('vip.reward_n', ['n' => $k + 1])) ?></span><?php endfor; ?>
+            </div>
+            <?php foreach ([...$streak['milestones'], ...array_fill(0, 3, null)] as $i => $ms): ?>
+                <div class="bp-edit__row streak-edit__row" role="row">
+                    <input class="input" type="number" min="0" max="365" name="milestones[<?= $i ?>][day]" value="<?= e((string) ($ms['day'] ?? '')) ?>" aria-label="<?= e(t('streak.day')) ?>">
+                    <?php for ($k = 0; $k < \Sam\Domain\LoginStreak::MAX_REWARDS; $k++): ?><?= str_replace('quests[s' . $i . '][rewards]', 'milestones[' . $i . '][rewards]', $rewardFields('s' . $i, $k, $ms['rewards'][$k] ?? null)) ?><?php endfor; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <p class="field__hint"><?= e(t('streak.admin_rules')) ?></p>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 </div>

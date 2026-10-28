@@ -2022,6 +2022,15 @@ body:has(.cookie-bar) .to-top { display: none; }
     .quest__state { flex: 1 1 100%; display: flex; justify-content: flex-end; }
 }
 
+/* Login streak (cabinet, Admin → Завдання) */
+.streak { padding: 14px 16px; display: grid; gap: 10px; margin-bottom: 18px; }
+.streak__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; }
+.streak__days { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+.streak__day { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(0, 0, 0, .15); font-size: 13px; }
+.streak__day small { color: var(--muted); }
+.streak__day.is-done { border-color: var(--gold); background: rgba(226, 181, 90, .12); }
+.streak-edit__row { grid-template-columns: 90px repeat(2, minmax(230px, 1fr)); min-width: 600px; }
+
 /* Mentorship (cabinet → Наставництво, Admin → Наставництво) */
 .mentor-edit__row { grid-template-columns: 90px repeat(4, minmax(220px, 1fr)); min-width: 1000px; }
 .mentor__milestones { grid-template-columns: 1fr !important; }

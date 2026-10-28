@@ -24,6 +24,9 @@ Session::start($request);
 Session::ageOldInput();
 Lang::boot($request);
 Auth::boot($request);
+if (Auth::check()) {
+    \Sam\Domain\LoginStreak::touch(Auth::user()); // the day's first visit counts the login streak
+}
 
 $router = new Router();
 (require BASE_PATH . '/routes.php')($router);

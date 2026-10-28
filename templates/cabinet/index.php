@@ -188,6 +188,24 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
         </div>
     </section>
 
+    <?php if (\Sam\Domain\LoginStreak::enabled()): $st = \Sam\Domain\LoginStreak::state((int) $user['id']); ?>
+        <section class="card streak">
+            <div class="streak__head">
+                <h2 class="treasury__title">&#128293; <?= e(t('streak.title')) ?>: <?= e(t('streak.days', ['n' => $st['streak']])) ?></h2>
+                <span class="muted"><?= e(t('streak.best', ['n' => $st['best']])) ?></span>
+            </div>
+            <ol class="streak__days">
+                <?php foreach ($st['milestones'] as $ms): ?>
+                    <li class="streak__day <?= $st['pos'] >= $ms['day'] ? 'is-done' : '' ?>" title="<?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $ms['rewards']))) ?>">
+                        <strong><?= e(t('streak.day_n', ['n' => $ms['day']])) ?></strong>
+                        <small><?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $ms['rewards']))) ?></small>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+            <p class="field__hint"><?= e($st['next'] ? t('streak.next', ['n' => $st['to_next'], 'day' => $st['next']['day']]) : '') ?> <?= e(t('streak.hint')) ?></p>
+        </section>
+    <?php endif; ?>
+
     <?php if ($pass): ?>
         <?= \Sam\Core\View::partial('battle_pass', ['p' => $pass]) ?>
     <?php endif; ?>
