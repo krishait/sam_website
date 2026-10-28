@@ -660,6 +660,23 @@ Each event has a start and an end (Kyiv), a title in uk (en / ru optional, empty
 Overlapping events of one type: the largest multiplier / discount counts. While an event runs (and a day before it
 starts) every non-admin page shows a banner with a countdown; a player can close it (kept in the browser per event).
 
+## Screenshot / art contests (/art-contests, Admin → Конкурси робіт)
+
+**SQL (run once):** `sql_art_contests.sql` (tables `art_contests`, `art_entries`, `art_votes`, `art_prizes`). Without it
+the contests are hidden.
+
+The admin creates a contest: title and description (uk, en / ru optional), entries from / until, voting from / until
+(Kyiv; voting not before the entries) and up to 2 rewards for each of places 1-3. While entries are open a logged-in
+player with a confirmed e-mail (not chat-banned) uploads one image per account (JPG / PNG / GIF / WebP up to 8 MB,
+re-encoded to WebP at most 2560 px and stored in `public/uploads/gallery/` like the gallery uploads, `ac{contest}_{user}_…`)
+and may withdraw it (the file and its votes go). While voting is open every account with a confirmed e-mail has one vote
+per contest, never for its own entry, and may move it; counts are shown only after the voting. Moderators and admins
+hide / show entries (hidden ones leave the voting and the ranking). After the voting the ranking is by votes (ties: the
+earlier entry); on Admin → Конкурси робіт → the contest, «Підтвердити видачу» gives a place's prize to the entry now on
+that place, once per place and once per entry (like the VIP rewards, with a notification). Hide rule breakers before
+confirming. A contest with entries is only switched off, never deleted. PHP's `upload_max_filesize` / `post_max_size`
+must allow 8 MB (as for the gallery).
+
 ## Disk and backup alerts from the game host (tools/server/)
 
 `tools/server/disk_guard.sh` (cron every 5 min) and `backup_check.sh` (nightly) run on the game host and send signed alerts

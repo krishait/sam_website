@@ -25,6 +25,7 @@ if ($isAdmin) {
         ['/admin/referrals', t('ref.admin_title'), true],
         ['/admin/predictions', t('pred.admin_title'), true],
         ['/admin/events', t('event.admin_title'), true],
+        ['/admin/art-contests', t('art.admin_title'), true],
         ['/admin/pages', t('info.admin_title'), true],
         ['/admin/game', t('game.admin_title'), true],
         ['/admin/resend', t('resend.title'), true],

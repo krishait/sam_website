@@ -2181,3 +2181,28 @@ body:has(.cookie-bar) .to-top { display: none; }
     .event-prize { grid-template-columns: minmax(0, 1fr) 90px; }
     .event-prize > [name$="[item]"] { grid-column: 1 / -1; }
 }
+
+/* Art / screenshot contests (/art-contests, Admin → Конкурси робіт) */
+.art-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.art-card { display: grid; gap: 6px; color: var(--text); }
+.art-card:hover { border-color: var(--gold-3); }
+.art-card__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.art-card__title { color: var(--gold-2); font-size: 17px; }
+.art-card--over { opacity: .8; }
+.art-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+.art-about__text { margin-bottom: 10px; line-height: 1.55; }
+.art-mine { margin-bottom: 14px; }
+.art-mine__entry { display: flex; gap: 14px; align-items: center; }
+.art-mine__thumb { width: 120px; height: 80px; object-fit: cover; border-radius: var(--radius-sm); }
+.art-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.art-entry .media-card__body { display: grid; gap: 6px; }
+.art-entry.is-voted { border-color: rgba(95, 208, 141, .55); }
+.art-entry.is-place { border-color: var(--gold-3); }
+.art-entry.is-hidden { opacity: .5; }
+.art-entry__place { position: absolute; left: 8px; top: 8px; padding: 3px 9px; border-radius: 999px; background: rgba(11, 13, 20, .8); color: var(--gold-2); font-weight: 700; }
+.art-entry__note { justify-self: start; }
+.art-entry form { margin: 0; }
+.art-hidden { display: grid; gap: 6px; padding-left: 18px; }
+@media (max-width: 760px) {
+    .art-top, .art-form { grid-template-columns: 1fr; }
+}

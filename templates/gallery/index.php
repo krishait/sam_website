@@ -8,6 +8,7 @@ people(array_column($items ?? [], 'username')); // display names of all authors 
             <h1 class="sr-only"><?= e(t('gallery.title')) ?></h1>
             <p class="page-sub"><?= e(t('gallery.subtitle')) ?></p>
         </div>
+        <a class="btn btn--ghost btn--sm" href="/art-contests">&#127912; <?= e(t('art.title')) ?></a>
         <?php if (Auth::check()): ?><a class="btn btn--primary btn--sm" href="/gallery/new<?= $tab !== '' ? '?tab=' . e(rawurlencode($tab)) : '' ?>">+ <?= e(t('gallery.add')) ?></a><?php endif; ?>
     </header>
 
