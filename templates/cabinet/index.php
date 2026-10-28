@@ -28,7 +28,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
         </a>
         <div class="profile__main">
             <div class="profile__id">
-                <h1 class="profile__name"><?= e($user['realName'] ?: $user['username']) ?></h1>
+                <h1 class="profile__name"><?= e($user['realName'] ?: $user['username']) ?><?php if ((int) $user['verified'] === 1): ?><span class="profile__verified" title="<?= e(t('cabinet.verified')) ?>" role="img" aria-label="<?= e(t('cabinet.verified')) ?>">&#10003;</span><?php endif; ?></h1>
                 <p class="profile__meta">
                     @<?= e($user['username']) ?> · <?= e(t('cabinet.since', ['date' => date('d.m.Y', strtotime((string) $user['trn_date']))])) ?>
                 </p>
@@ -37,16 +37,12 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
                 <?php endif; ?>
             </div>
             <div class="badges">
-                <?php /* On phones the avatar's VIP ribbon already says it: the chip is hidden there when the ribbon exists. */ ?>
-                <span class="badge badge--vip <?= $vipLevel > 0 ? 'badge--vip-dup' : '' ?>"><?= e(t('cabinet.vip_level', ['n' => $vip['level']])) ?></span>
                 <?php if ($premiumActive): ?>
                     <span class="badge badge--premium">
                         <?= e(t('cabinet.premium')) ?><?php if ($user['premium_until']): ?> · <?= e(t('cabinet.until', ['date' => date('d.m.Y', strtotime((string) $user['premium_until']))])) ?><?php endif; ?>
                     </span>
                 <?php endif; ?>
-                <?php if ((int) $user['verified'] === 1): ?>
-                    <span class="badge badge--ok"><?= e(t('cabinet.verified')) ?></span>
-                <?php else: ?>
+                <?php if ((int) $user['verified'] !== 1): /* confirmed: a check mark after the name */ ?>
                     <span class="badge badge--warn"><?= e(t('cabinet.not_verified')) ?></span>
                 <?php endif; ?>
                 <?php if ((int) $user['two_factor_method'] > 0): ?>

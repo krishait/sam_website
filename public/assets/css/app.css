@@ -1423,7 +1423,6 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
     .profile__vip-title { margin: 0; }
     .profile .badges, .profile__links { grid-column: 1 / -1; margin: 0; gap: 6px; }
     .profile .badge { font-size: 12px; padding: 3px 9px; }
-    .profile .badge--vip-dup { display: none; }
     .profile__links { display: flex; flex-wrap: wrap; }
     .profile__links .btn { padding: 7px 11px; font-size: 13px; }
     .profile__vip { grid-column: 1 / -1; width: 100%; min-width: 0; padding: 12px 14px; }
@@ -2231,3 +2230,5 @@ tr.is-muted td { opacity: .5; }
     .elect-card__head { flex-wrap: wrap; }
     .elect-card__result { justify-items: start; text-align: left; grid-auto-flow: column; align-items: center; }
 }
+/* Cabinet: confirmed e-mail = a check mark after the name (the VIP level is on the avatar frame) */
+.profile__verified { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin-left: .45em; border-radius: 50%; background: var(--ok); color: #0b0d14; font-family: var(--font); font-size: .5em; font-weight: 900; line-height: 1; vertical-align: .35em; cursor: help; }
