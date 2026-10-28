@@ -11,7 +11,7 @@ $rewardText = implode(', ', array_map([BattlePassController::class, 'rewardLabel
     <header class="store__head">
         <div>
             <h1 class="page-title">&#128302; <?= e(t('pred.title')) ?></h1>
-            <p class="page-sub"><?= e(t('pred.sub', ['reward' => $rewardText])) ?></p>
+            <?php if ($on): ?><p class="page-sub"><?= e(t('pred.sub', ['reward' => $rewardText])) ?></p><?php endif; ?>
         </div>
         <a class="btn btn--ghost btn--sm" href="/rating?sort=guilds">&larr; <?= e(t('guild.rating')) ?></a>
     </header>
@@ -21,7 +21,7 @@ $rewardText = implode(', ', array_map([BattlePassController::class, 'rewardLabel
         <?php if (count($servers) > 1): ?>
             <nav class="tabs"><?php foreach ($servers as $s): ?><a class="tab <?= $s === $cluster ? 'is-active' : '' ?>" href="/predictions?server=<?= (int) $s ?>"><?= e(Contests::serverName($s)) ?></a><?php endforeach; ?></nav>
         <?php endif; ?>
-        <p class="contest__timer"><?= e($round['open'] ? t('pred.open_until', ['t' => date('d.m H:i', $round['close'])]) : t('pred.closed', ['t' => date('d.m H:i', $round['resolve'])])) ?></p>
+        <p class="contest__timer"><?= e($round['open'] ? t('pred.open_until', ['t' => date('d.m H:i', $round['close'])]) : ($round['resolved'] ? t('pred.resolved') : t('pred.closed', ['t' => date('d.m H:i', $round['resolve'])]))) ?></p>
         <?php if (!$b['territories']): ?>
             <div class="empty card"><p><?= e(t('pred.no_territories')) ?></p></div>
         <?php endif; ?>
@@ -33,7 +33,7 @@ $rewardText = implode(', ', array_map([BattlePassController::class, 'rewardLabel
                     <?php if ($votes): ?>
                         <ol class="contest__list">
                             <?php foreach (array_slice($votes, 0, 5, true) as $gid => $n): ?>
-                                <li class="contest__row <?= $mine && (string) $mine['league_id'] === (string) $gid ? 'is-me' : '' ?>"><span class="contest__place"><?= (int) round($n * 100 / max(1, $total)) ?>%</span><span class="contest__name"><?= e($names[$gid] ?? '#' . $gid) ?></span><span class="contest__value muted"><?= (int) $n ?></span><span></span></li>
+                                <li class="contest__row contest__row--pct <?= $mine && (string) $mine['league_id'] === (string) $gid ? 'is-me' : '' ?>"><span class="contest__place"><?= (int) round($n * 100 / max(1, $total)) ?>%</span><span class="contest__name"><?= e($names[$gid] ?? '#' . $gid) ?></span><span class="contest__value muted"><?= (int) $n ?></span></li>
                             <?php endforeach; ?>
                         </ol>
                     <?php endif; ?>
@@ -60,8 +60,8 @@ $rewardText = implode(', ', array_map([BattlePassController::class, 'rewardLabel
                 <h2 class="quests__title"><?= e(t('pred.last', ['w' => $b['last']['week']])) ?></h2>
                 <ul class="contest__prizes">
                     <?php foreach ($b['last']['owners'] as $o): $st = $b['last']['mine'][(int) $o['terr_key']] ?? null; ?>
-                        <li><span class="contest__range"><?= e(Guilds::TERRITORIES[(int) $o['terr_key']] ?? '#' . $o['terr_key']) ?>:</span> <?= e($names[$o['league_id']] ?? '#' . $o['league_id']) ?>
-                            <?php if ($st === 'won'): ?> <span class="badge badge--ok">&#10004; <?= e(t('pred.won')) ?></span><?php elseif ($st === 'lost'): ?> <span class="muted"><?= e(t('pred.lost')) ?></span><?php endif; ?></li>
+                        <li><span class="contest__range"><?= e(Guilds::TERRITORIES[(int) $o['terr_key']] ?? '#' . $o['terr_key']) ?>:</span> <?= e($o['league_id'] === '' ? t('pred.no_owner') : ($names[$o['league_id']] ?? (($g = Guilds::find($cluster, (string) $o['league_id'])) ? Guilds::label($g) : '#' . $o['league_id']))) ?>
+                            <?php if ($st === 'won'): ?> <span class="badge badge--ok">&#10004; <?= e(t('pred.won')) ?></span><?php elseif ($st === 'lost'): ?> <span class="muted">&middot; &#10007; <?= e(t('pred.lost')) ?></span><?php endif; ?></li>
                     <?php endforeach; ?>
                 </ul>
             </section>

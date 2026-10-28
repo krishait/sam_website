@@ -126,6 +126,8 @@ final class Predictions
         $last = $lastWeek === '' ? [] : $db->all('SELECT terr_key, league_id FROM prediction_results WHERE server_id = ? AND week = ?', [$cluster, $lastWeek]);
         $lastMine = $userId === null || $lastWeek === '' ? [] : array_column($db->all('SELECT terr_key, status FROM predictions WHERE user_id = ? AND server_id = ? AND week = ?',
             [$userId, $cluster, $lastWeek]), 'status', 'terr_key');
+        $round['resolved'] = $lastWeek === $round['week'];
+        $round['open'] = $round['open'] && !$round['resolved']; // resolved already (the close moved later): no more picks
         return ['round' => $round, 'territories' => $terr, 'guilds' => $guilds, 'mine' => $mine, 'votes' => $votes,
             'last' => ['week' => $lastWeek, 'owners' => $last, 'mine' => $lastMine]];
     }
@@ -137,7 +139,7 @@ final class Predictions
             throw new PredictionException('off');
         }
         $round = self::round();
-        if (!$round['open']) {
+        if (!$round['open'] || Db::get()->value('SELECT 1 FROM prediction_results WHERE server_id = ? AND week = ? LIMIT 1', [$cluster, $round['week']]) !== null) {
             throw new PredictionException('closed');
         }
         $held = array_column(array_filter(Guilds::territories($cluster)['list'], static fn ($t) => (string) ($t['owner'] ?? '') !== ''), 'key');
@@ -165,7 +167,7 @@ final class Predictions
                     continue;
                 }
                 foreach (self::settings()['servers'] as $cluster) {
-                    self::resolve($cluster, $round['week']);
+                    self::resolve($cluster, $round['week'], $round['close']);
                 }
             }
         } catch (\Throwable $e) {
@@ -173,17 +175,27 @@ final class Predictions
         }
     }
 
-    /** One server and week: owners kept once, picks marked, winners rewarded. @return int right picks */
-    public static function resolve(int $cluster, string $week): int
+    /**
+     * One server and week: owners kept once, picks marked, winners rewarded. The owners come from a territory export made
+     * after the close (an older one still shows the owners before the war: wait for the next); once kept they are reused,
+     * so a second run, or a pick still open, is judged by the same owners and nobody is rewarded twice. A picked territory
+     * without an owner after the war is kept with no guild: every pick on it loses. @return int right picks
+     */
+    public static function resolve(int $cluster, string $week, int $close): int
     {
         $db = Db::get();
-        if ($db->value('SELECT 1 FROM prediction_results WHERE server_id = ? AND week = ? LIMIT 1', [$cluster, $week]) !== null
-            || $db->value("SELECT 1 FROM predictions WHERE server_id = ? AND week = ? AND status = 'open' LIMIT 1", [$cluster, $week]) === null) {
+        if ($db->value("SELECT 1 FROM predictions WHERE server_id = ? AND week = ? AND status = 'open' LIMIT 1", [$cluster, $week]) === null) {
             return 0;
         }
-        $owners = Guilds::territoryOwners($cluster);
+        $owners = array_column($db->all('SELECT terr_key, league_id FROM prediction_results WHERE server_id = ? AND week = ?', [$cluster, $week]), 'league_id', 'terr_key');
         if ($owners === []) {
-            return 0; // no territory export: try again later
+            $file = GameExports::path($cluster, 'listterritory');
+            if (!is_file($file) || (int) filemtime($file) < $close || ($owners = Guilds::territoryOwners($cluster)) === []) {
+                return 0; // no territory export since the close yet: try again later
+            }
+            foreach ($db->all('SELECT DISTINCT terr_key FROM predictions WHERE server_id = ? AND week = ?', [$cluster, $week]) as $t) {
+                $owners[(int) $t['terr_key']] ??= '';
+            }
         }
         $rewards = self::settings()['rewards'];
         $winners = [];
@@ -192,7 +204,8 @@ final class Predictions
                 $db->exec('INSERT IGNORE INTO prediction_results (server_id, week, terr_key, league_id) VALUES (?, ?, ?, ?)', [$cluster, $week, (int) $key, (string) $league]);
             }
             foreach ($db->all("SELECT * FROM predictions WHERE server_id = ? AND week = ? AND status = 'open' FOR UPDATE", [$cluster, $week]) as $p) {
-                $won = isset($owners[(int) $p['terr_key']]) && (string) $owners[(int) $p['terr_key']] === (string) $p['league_id'];
+                $owner = (string) ($owners[(int) $p['terr_key']] ?? '');
+                $won = $owner !== '' && $owner === (string) $p['league_id'];
                 $db->exec('UPDATE predictions SET status = ?, rewards = ? WHERE user_id = ? AND server_id = ? AND week = ? AND terr_key = ?',
                     [$won ? 'won' : 'lost', $won ? json_encode($rewards) : '', (int) $p['user_id'], $cluster, $week, (int) $p['terr_key']]);
                 if ($won) {

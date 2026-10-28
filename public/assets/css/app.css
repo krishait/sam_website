@@ -2065,6 +2065,7 @@ body:has(.cookie-bar) .to-top { display: none; }
 .contest__row.is-top .contest__place { color: var(--gold-2); font-weight: 700; }
 .contest__row.is-me { background: rgba(226, 181, 90, .12); }
 .contest__place { text-align: right; color: var(--muted); }
+.contest__row--pct { grid-template-columns: 44px minmax(0, 1fr) auto; }
 .contest__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .contest__gain { color: var(--ok); font-weight: 600; }
 .contest__value { font-size: 12px; }

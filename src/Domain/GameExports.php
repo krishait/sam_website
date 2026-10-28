@@ -44,6 +44,9 @@ final class GameExports
             } catch (\Throwable $e) {
                 error_log('guilds rebuild cluster ' . $cluster . ': ' . $e->getMessage()); // the list itself is stored
             }
+            if ($kind === 'listterritory') {
+                Predictions::resolveDue(); // the first territory export after a guild war resolves its predictions
+            }
         }
         return substr_count($text, "\n");
     }
