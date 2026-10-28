@@ -35,6 +35,7 @@ use Sam\Controller\PredictionController;
 use Sam\Controller\EventController;
 use Sam\Controller\ArtContestController;
 use Sam\Controller\ElectionController;
+use Sam\Controller\ModRewardController;
 use Sam\Controller\QuestController;
 use Sam\Controller\ReferralController;
 use Sam\Controller\VipController;
@@ -97,6 +98,7 @@ return static function (Router $r): void {
     $r->get('/cabinet', [CabinetController::class, 'index'], ['auth']);
     $r->post('/cabinet/resend-verification', [AuthController::class, 'resendVerification'], ['auth']);
     $r->post('/cabinet/cases/{type}', [CaseController::class, 'open'], ['auth']);
+    $r->post('/cabinet/mod-reward', [ModRewardController::class, 'claim'], ['auth']);
     $r->post('/cabinet/bonus-server', [CaseController::class, 'selectServer'], ['auth']);
     $r->post('/cabinet/pass/checkin', [BattlePassController::class, 'checkIn'], ['auth']);
     $r->post('/cabinet/pass/claim', [BattlePassController::class, 'claim'], ['auth']);
@@ -229,6 +231,8 @@ return static function (Router $r): void {
     $r->get('/admin/events', [EventController::class, 'admin'], ['admin']);
     $r->post('/admin/events/save', [EventController::class, 'save'], ['admin']);
     $r->post('/admin/events/delete', [EventController::class, 'delete'], ['admin']);
+    $r->get('/admin/moderators', [ModRewardController::class, 'admin'], ['admin']);
+    $r->post('/admin/moderators', [ModRewardController::class, 'adminSave'], ['admin']);
     $r->get('/admin/elections', [ElectionController::class, 'admin'], ['admin']);
     $r->post('/admin/elections/save', [ElectionController::class, 'adminSave'], ['admin']);
     $r->post('/admin/elections/delete', [ElectionController::class, 'adminDelete'], ['admin']);

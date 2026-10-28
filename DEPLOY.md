@@ -697,6 +697,18 @@ automatically. The admin page flags votes whose voter used an IP the candidate u
 vote IP) or whose vote IP was used by 3+ voters, and votes can be voided / restored (a voided vote stays voided if the
 voter votes again). An election with applications is only switched off, never deleted.
 
+## Daily moderator reward (cabinet block, Admin → Модератори)
+
+**SQL (run once):** `sql_mod_rewards.sql` (table `moderator_rewards`). Without it the reward is hidden.
+
+Admin → Модератори: on / off, up to 3 rewards (G-Coins, premium days, items to the unsellable free stack, given like the
+VIP gifts) and «also for admins» (off by default). An account with the moderator role claims them with a button in the
+cabinet block «Нагорода модератора» once per Kyiv day (primary key user + day; a countdown shows the next one); missed
+days do not add up. The role is read from the database at the claim, so a removed role stops it at once. Claims show in
+Admin → user → item operations (filter «Нагорода модератора»). The same page reports every moderator for the last 30
+days: days rewarded, their entries in the admin action log (`storage/logs/admin.log`, by type) and last seen. Settings:
+`storage/data/mod_rewards.json`.
+
 ## Disk and backup alerts from the game host (tools/server/)
 
 `tools/server/disk_guard.sh` (cron every 5 min) and `backup_check.sh` (nightly) run on the game host and send signed alerts

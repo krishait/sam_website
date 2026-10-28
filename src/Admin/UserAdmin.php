@@ -77,7 +77,7 @@ final class UserAdmin
         // guild_treasury_log and are merged in by date.
         $resend = [...self::resendRows($userId, $f), ...self::treasuryRows($userId, $f)];
         usort($resend, static fn ($a, $b) => $b['transaction_date'] <=> $a['transaction_date']);
-        $onlyResend = in_array($f['action'] ?? '', ['resend', 'treasury', 'contest'], true);
+        $onlyResend = in_array($f['action'] ?? '', ['resend', 'treasury', 'contest', 'mod_reward'], true);
         $where = ['t.user_id = ?'];
         $params = [$userId];
         if ($onlyResend) {
@@ -242,7 +242,8 @@ final class UserAdmin
     {
         $action = (string) ($f['action'] ?? '');
         $rows = [...(in_array($action, ['', 'treasury'], true) ? \Sam\Domain\GuildTreasury::adminRows($userId) : []),
-            ...(in_array($action, ['', 'contest'], true) ? \Sam\Domain\Contests::adminRows($userId) : [])];
+            ...(in_array($action, ['', 'contest'], true) ? \Sam\Domain\Contests::adminRows($userId) : []),
+            ...(in_array($action, ['', 'mod_reward'], true) ? \Sam\Domain\ModRewards::adminRows($userId) : [])];
         $q = trim((string) ($f['q'] ?? ''));
         [$shopIds] = $q !== '' ? self::itemIdsMatching($q) : [[]];
         $from = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($f['from'] ?? ''));

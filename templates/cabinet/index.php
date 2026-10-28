@@ -206,6 +206,21 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
         </div>
     </section>
 
+    <?php if ($modReward = \Sam\Domain\ModRewards::state($user)): ?>
+        <section class="card streak comeback" id="mod-reward">
+            <div class="streak__head">
+                <h2 class="treasury__title">&#128737; <?= e(t('modr.title')) ?></h2>
+                <?php if ($modReward['claimed']): ?><span class="muted"><?= e(t('modr.next_in')) ?> <strong data-countdown="<?= (int) $modReward['next_in'] ?>"><?= e(t('gw.time', ['d' => 0, 'h' => intdiv($modReward['next_in'], 3600), 'm' => intdiv($modReward['next_in'] % 3600, 60)])) ?></strong></span><?php endif; ?>
+            </div>
+            <p><?= e(t('modr.text')) ?> <strong><?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $modReward['rewards']))) ?></strong></p>
+            <?php if ($modReward['claimed']): ?>
+                <p class="muted">&#10004; <?= e(t('modr.claimed_today')) ?></p>
+            <?php else: ?>
+                <form method="post" action="/cabinet/mod-reward"><?= csrf_field() ?><button type="submit" class="btn btn--primary btn--sm"><?= e(t('bp.claim')) ?></button></form>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
     <?php if ($back = \Sam\Domain\Comeback::offer($user)): ?>
         <section class="card streak comeback">
             <div class="streak__head">
