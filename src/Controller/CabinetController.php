@@ -36,6 +36,11 @@ final class CabinetController
             \Sam\Core\ErrorHandler::log($e); // promo DB down: the cabinet still opens
             $promos = [];
         }
+        // New badges are given when the owner opens the cabinet (or the badge page).
+        $badgesOn = \Sam\Domain\Badges::enabled();
+        if ($badgesOn) {
+            \Sam\Domain\Badges::sync($user);
+        }
         render('cabinet/index', [
             'title' => t('cabinet.title'),
             'user' => $user,
@@ -49,6 +54,7 @@ final class CabinetController
             'vipGifts' => \Sam\Domain\VipRewards::claimableCount($user, (int) $vip['level']),
             'guildGifts' => \Sam\Domain\GuildRewards::claimableCount($user) + \Sam\Domain\GuildGoals::claimableCount($user),
             'questsOn' => \Sam\Domain\Quests::enabled(),
+            'badgesOn' => $badgesOn,
             'questsDone' => \Sam\Domain\Quests::claimableCount($user),
             'pass' => \Sam\Domain\BattlePass::enabled() ? \Sam\Domain\BattlePass::state($user) : null,
             'logins' => UserRepo::recentLogins($id, 5),

@@ -563,6 +563,17 @@ like the VIP gifts (items go to the site inventory's free stack). Growth uses th
 characters. Claimed once per period (primary key user + period + quest). Settings: `storage/data/quests.json`; the starter
 set is off until rewards are added and quests are switched on.
 
+## Badges (profile, cabinet → Значки, Admin → Значки)
+
+**SQL (run once):** `sql_badges.sql` (table `user_badges`). Without it badges are hidden.
+
+25 badges in `Badges::CATALOG` (metric + threshold): character level 50/80/100, power 500k/1M/3M, top 100 / top 10 by
+power on a server, mounts 5/15 and achievement points 2k/10k (role list extras), hours played 100/1000, guild leader, VIP
+1/5/10, 1/2 years on the site, quests done 10/100, a weekly contest prize place / first place, 10 guild treasury gifts. A
+badge is given when the owner opens the cabinet or the badge page and meets it (with its optional one-time reward) and
+stays. Earned badges show on the public profile (/u/{id}). Admin → Значки: on / off per badge, one reward each. Settings:
+`storage/data/badges.json`.
+
 ## Weekly growth contests (/contests, Admin → Змагання)
 
 **SQL (run once, after `sql_activity.sql`):** `sql_contests.sql` (tables `contest_weeks`, `contest_results`). Without it

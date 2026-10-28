@@ -34,6 +34,7 @@ final class ProfileController
             'seenAgo' => UserRepo::secondsSinceSeen((int) $user['id']),
             'gameAgo' => $game > 0 ? max(0, time() - $game) : null,
             'me' => Auth::user(),
+            'badges' => \Sam\Domain\Badges::enabled() ? \Sam\Domain\Badges::earned((int) $user['id']) : [],
         ];
         if ($request->query('partial') === '1') {
             echo View::partial('profile_card', $data);

@@ -33,6 +33,13 @@ $servers = Config::get('servers', []);
         </div>
     </div>
 
+    <?php if (!empty($badges)): ?>
+        <h3 class="pcard__sub"><?= e(t('badge.title')) ?></h3>
+        <p class="pcard__badges">
+            <?php foreach ($badges as $b): ?><span class="pcard__badge" title="<?= e(\Sam\Domain\Badges::name($b['badge']) . ' — ' . \Sam\Domain\Badges::describe($b['badge'])) ?>"><?= \Sam\Domain\Badges::icon($b['badge']) ?></span><?php endforeach; ?>
+        </p>
+    <?php endif; ?>
+
     <h3 class="pcard__sub"><?= e(t('cabinet.characters')) ?></h3>
     <?php if (!$characters): ?>
         <p class="muted"><?= e(t('profile.no_characters')) ?></p>

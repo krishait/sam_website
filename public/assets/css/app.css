@@ -2022,6 +2022,18 @@ body:has(.cookie-bar) .to-top { display: none; }
     .quest__state { flex: 1 1 100%; display: flex; justify-content: flex-end; }
 }
 
+/* Badges (cabinet → Значки, profile, Admin → Значки) */
+.badges { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.badge-card { display: flex; gap: 12px; align-items: center; padding: 12px 14px; opacity: .55; filter: grayscale(.8); }
+.badge-card.is-earned { opacity: 1; filter: none; border-color: var(--gold); }
+.badge-card__icon { font-size: 30px; line-height: 1; flex: none; }
+.badge-card__text { display: grid; gap: 2px; min-width: 0; }
+.badge-card__date { color: var(--ok); }
+.badge-card__reward { color: var(--gold-2); }
+.badge-edit__row { grid-template-columns: 28px minmax(240px, 1fr) minmax(260px, 1fr); min-width: 600px; }
+.pcard__badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.pcard__badge { font-size: 22px; line-height: 1; padding: 4px; border-radius: 8px; background: rgba(226, 181, 90, .1); cursor: help; }
+
 /* Weekly growth contests (/contests, Admin → Змагання) */
 .contest__timer { margin: 0 0 14px; color: var(--gold-2); font-weight: 600; }
 .contests { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 20px; }
