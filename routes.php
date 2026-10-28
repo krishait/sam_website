@@ -28,6 +28,7 @@ use Sam\Controller\SettingsController;
 use Sam\Controller\TopUpController;
 use Sam\Controller\ShopController;
 use Sam\Controller\GuildRewardController;
+use Sam\Controller\QuestController;
 use Sam\Controller\VipController;
 use Sam\Core\Router;
 
@@ -86,6 +87,8 @@ return static function (Router $r): void {
     $r->post('/cabinet/guild-treasury/donate', [GuildRewardController::class, 'treasuryDonate'], ['auth']);
     $r->post('/cabinet/guild-treasury/take', [GuildRewardController::class, 'treasuryTake'], ['auth']);
     $r->post('/cabinet/guild-treasury/withdraw', [GuildRewardController::class, 'treasuryWithdraw'], ['auth']);
+    $r->get('/cabinet/quests', [QuestController::class, 'index'], ['auth']);
+    $r->post('/cabinet/quests/claim', [QuestController::class, 'claim'], ['auth']);
     $r->get('/cabinet/vip-rewards', [VipController::class, 'rewards'], ['auth']);
     $r->post('/cabinet/vip-rewards/claim', [VipController::class, 'claim'], ['auth']);
     $r->post('/cabinet/characters/sync', [CabinetController::class, 'syncCharacters'], ['auth']);
@@ -184,6 +187,8 @@ return static function (Router $r): void {
     $r->get('/admin/guild-rewards', [GuildRewardController::class, 'admin'], ['admin']);
     $r->post('/admin/guild-rewards', [GuildRewardController::class, 'adminSave'], ['admin']);
     $r->post('/admin/guild-treasury', [GuildRewardController::class, 'adminTreasurySave'], ['admin']);
+    $r->get('/admin/quests', [QuestController::class, 'admin'], ['admin']);
+    $r->post('/admin/quests', [QuestController::class, 'adminSave'], ['admin']);
     $r->get('/admin/vip', [VipController::class, 'admin'], ['admin']);
     $r->post('/admin/vip', [VipController::class, 'adminSave'], ['admin']);
     $r->post('/admin/payments', [AdminController::class, 'paymentsSave'], ['admin']);

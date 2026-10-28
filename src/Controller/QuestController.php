@@ -1,0 +1,81 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Controller;
+
+use Sam\Admin\Audit;
+use Sam\Auth\Auth;
+use Sam\Core\ErrorHandler;
+use Sam\Core\Request;
+use Sam\Core\Session;
+use Sam\Domain\QuestException;
+use Sam\Domain\Quests;
+use Sam\Repo\BalanceException;
+
+/** Daily and weekly quests: cabinet → Quests (progress, claim) and Admin → Quests (the list, rewards). */
+final class QuestController
+{
+    public function index(Request $request): void
+    {
+        render('cabinet/quests', [
+            'title' => t('quest.title'),
+            'on' => Quests::enabled(),
+            'quests' => Quests::enabled() ? Quests::overview(Auth::user()) : ['daily' => [], 'weekly' => []],
+            'resetDaily' => Quests::resetAt('daily'),
+            'resetWeekly' => Quests::resetAt('weekly'),
+        ]);
+    }
+
+    public function claim(Request $request): void
+    {
+        try {
+            $r = Quests::claim(Auth::user(), $request->input('quest'));
+            $parts = array_map([BattlePassController::class, 'rewardLabel'], $r['rewards']);
+            if ($r['xp'] > 0) {
+                $parts[] = t('quest.xp', ['n' => $r['xp']]);
+            }
+            Session::flash('success', t('quest.claimed', ['quest' => self::title($r['quest']), 'reward' => implode(', ', $parts)]));
+        } catch (QuestException $e) {
+            Session::flash('error', t('quest.err_' . $e->getMessage()));
+        } catch (BalanceException) {
+            Session::flash('error', t('balance.balance_integrity'));
+        }
+        redirect('/cabinet/quests');
+    }
+
+    /** "Play 60 minutes" - the quest's text from its type and target. */
+    public static function title(array $q): string
+    {
+        return t('quest.t_' . $q['type'] . ($q['period'] === 'weekly' && in_array($q['type'], ['login'], true) ? '_week' : ''), ['n' => number((int) $q['target'])]);
+    }
+
+    // ---- admin ----
+
+    public function admin(Request $request): void
+    {
+        render('admin/quests', [
+            'title' => t('quest.admin_title'),
+            'settings' => Quests::settings(),
+            'ready' => Quests::ready(),
+            'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity, is_visible_in_inventory FROM shop_items WHERE category <> 'test' ORDER BY id"),
+        ]);
+    }
+
+    public function adminSave(Request $request): void
+    {
+        try {
+            $bad = Quests::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', array_slice($bad, 0, 10))]));
+            } else {
+                $s = Quests::settings();
+                Audit::log('quests', null, ['on' => $s['on'], 'quests' => array_map(static fn ($q) => $q['period'] . ':' . $q['type'] . ':' . $q['target'] . ($q['on'] ? '' : ':off'), $s['quests'])]);
+                Session::flash('success', t('quest.saved'));
+            }
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/quests');
+    }
+}

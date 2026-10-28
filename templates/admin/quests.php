@@ -1,0 +1,70 @@
+<?php
+use Sam\Domain\Quests;
+
+// "123 · Назва / Name / Название": searchable by ID or by the name in any language (the save reads the ID), as in the VIP editor.
+$itemLabel = [];
+foreach ($items as $it) {
+    $names = array_values(array_unique(array_filter(\Sam\Repo\ItemNames::get((string) $it['name_key'])))) ?: [(string) $it['name_key']];
+    $itemLabel[(int) $it['id']] = (int) $it['id'] . ' · ' . implode(' / ', $names)
+        . ((int) $it['is_visible_in_inventory'] === 1 ? '' : ' (' . t('bp.hidden_in_inventory') . ')');
+}
+$rewardFields = static function (int $i, int $k, ?array $r) use ($itemLabel): string {
+    $type = $r['type'] ?? 'none';
+    $opts = '';
+    foreach (['none' => t('bp.r_none'), 'coins' => 'G-Coins', 'premium' => t('bp.r_premium'), 'item' => t('bp.r_item')] as $key => $label) {
+        $opts .= '<option value="' . $key . '"' . ($type === $key ? ' selected' : '') . '>' . e($label) . '</option>';
+    }
+    $name = "quests[$i][rewards][$k]";
+    return '<div class="bp-edit__reward">'
+        . '<select class="input input--select" name="' . $name . '[type]" aria-label="' . e(t('vip.reward_n', ['n' => $k + 1])) . '">' . $opts . '</select>'
+        . '<input class="input" type="number" min="1" name="' . $name . '[amount]" value="' . e((string) ($r['amount'] ?? '')) . '" placeholder="' . e(t('bp.r_amount')) . '">'
+        . '<input class="input" type="text" name="' . $name . '[item]" value="' . e(isset($r['item']) ? ($itemLabel[(int) $r['item']] ?? (string) $r['item']) : '') . '" placeholder="' . e(t('bp.r_item_id')) . '" list="quest-items" autocomplete="off">'
+        . '</div>';
+};
+$rows = [...$settings['quests'], ...array_fill(0, 3, null)]; // three empty rows to add quests
+?>
+<div class="container store admin">
+    <header class="store__head">
+        <div>
+            <h1 class="page-title"><?= e(t('quest.admin_title')) ?></h1>
+            <p class="page-sub"><?= e(t('quest.admin_hint')) ?></p>
+        </div>
+    </header>
+    <?= \Sam\Core\View::partial('admin_nav') ?>
+    <?php if (!$ready): ?>
+        <div class="alert alert--warn"><span><?= e(t('quest.not_ready')) ?></span></div>
+    <?php endif; ?>
+
+    <form method="post" action="/admin/quests" class="card admin-form form">
+        <?= csrf_field() ?>
+        <label class="check"><input type="checkbox" name="on" value="1" <?= $settings['on'] ? 'checked' : '' ?>> <span><?= e(t('quest.on')) ?></span></label>
+        <div class="bp-edit quest-edit" role="table">
+            <div class="bp-edit__row quest-edit__row bp-edit__row--head" role="row">
+                <span><?= e(t('gbonus.on')) ?></span><span><?= e(t('gbonus.period')) ?></span><span><?= e(t('quest.type')) ?></span>
+                <span><?= e(t('quest.target')) ?></span><span><?= e(t('quest.xp_col')) ?></span>
+                <?php for ($k = 0; $k < Quests::MAX_REWARDS; $k++): ?><span><?= e(t('vip.reward_n', ['n' => $k + 1])) ?></span><?php endfor; ?>
+            </div>
+            <?php foreach ($rows as $i => $q): ?>
+                <div class="bp-edit__row quest-edit__row" role="row">
+                    <input type="hidden" name="quests[<?= $i ?>][id]" value="<?= e((string) ($q['id'] ?? '')) ?>">
+                    <input type="checkbox" name="quests[<?= $i ?>][on]" value="1" <?= !empty($q['on']) ? 'checked' : '' ?> aria-label="<?= e(t('gbonus.on')) ?>">
+                    <select class="input input--select" name="quests[<?= $i ?>][period]" aria-label="<?= e(t('gbonus.period')) ?>">
+                        <?php foreach (['daily', 'weekly'] as $p): ?><option value="<?= $p ?>" <?= ($q['period'] ?? 'daily') === $p ? 'selected' : '' ?>><?= e(t('quest.' . $p)) ?></option><?php endforeach; ?>
+                    </select>
+                    <select class="input input--select" name="quests[<?= $i ?>][type]" aria-label="<?= e(t('quest.type')) ?>">
+                        <option value="none">—</option>
+                        <?php foreach (Quests::TYPES as $type => $periods): ?><option value="<?= $type ?>" <?= ($q['type'] ?? '') === $type ? 'selected' : '' ?>><?= e(t('quest.type_' . $type) . ($periods === ['daily'] ? ' (' . t('quest.daily') . ')' : '')) ?></option><?php endforeach; ?>
+                    </select>
+                    <input class="input" type="number" min="1" name="quests[<?= $i ?>][target]" value="<?= e((string) ($q['target'] ?? 1)) ?>" aria-label="<?= e(t('quest.target')) ?>">
+                    <input class="input" type="number" min="0" name="quests[<?= $i ?>][xp]" value="<?= e((string) ($q['xp'] ?? 0)) ?>" aria-label="<?= e(t('quest.xp_col')) ?>">
+                    <?php for ($k = 0; $k < Quests::MAX_REWARDS; $k++): ?><?= $rewardFields($i, $k, $q['rewards'][$k] ?? null) ?><?php endfor; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <datalist id="quest-items">
+            <?php foreach ($items as $it): ?><option value="<?= e($itemLabel[(int) $it['id']]) ?>"></option><?php endforeach; ?>
+        </datalist>
+        <p class="field__hint"><?= e(t('quest.admin_rules')) ?></p>
+        <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
+    </form>
+</div>

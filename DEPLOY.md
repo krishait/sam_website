@@ -534,6 +534,24 @@ the taker's 'free' stack, and free items (rewards, cases) cannot be given unless
 moved through the treasury. The donor gets a notification when someone takes. Every move is in Admin → user → item
 operations (filter «Скарбниця гільдії»). Settings (Admin → Бонуси гільдій, below the bonuses): `storage/data/guild_treasury.json`.
 
+## Character snapshots and quests (cabinet → Завдання, Admin → Завдання)
+
+**SQL (run once):** `sql_activity.sql` (tables `char_snapshots`, `quest_claims`). Without it quests are hidden.
+
+Every role import (the hourly export script) also records per character: power, level, achievement points, time played,
+unlocked mounts, guild id and last login (`Snapshots`): the newest values plus the first values of each Kyiv day and ISO
+week; day / week rows older than 60 days are removed. Growth over a period = newest (or the next period's first) values
+minus the period's first ones. Quests, and next the weekly growth contests and guild goals, are counted from it. The role
+list must have the columns `achievement_point`, `time_used`, `unlock_mount_cnt`, `league_id` (the current export script
+sends them); without them those quests stay at 0.
+
+Admin → Завдання: up to 30 quests, daily (Kyiv day) or weekly (Monday 00:00), each with a type and target (game login /
+days, minutes played, power growth % or number, levels, new mounts, achievement points, being in a guild, cases opened,
+shop purchases, items sent to a character, guild treasury gifts, battle pass check-in), battle pass XP and up to 2 rewards
+like the VIP gifts (items go to the site inventory's free stack). Growth uses the account's best character, minutes all its
+characters. Claimed once per period (primary key user + period + quest). Settings: `storage/data/quests.json`; the starter
+set is off until rewards are added and quests are switched on.
+
 ## Disk and backup alerts from the game host (tools/server/)
 
 `tools/server/disk_guard.sh` (cron every 5 min) and `backup_check.sh` (nightly) run on the game host and send signed alerts

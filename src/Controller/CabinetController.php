@@ -48,6 +48,8 @@ final class CabinetController
             'vip' => $vip,
             'vipGifts' => \Sam\Domain\VipRewards::claimableCount($user, (int) $vip['level']),
             'guildGifts' => \Sam\Domain\GuildRewards::claimableCount($user),
+            'questsOn' => \Sam\Domain\Quests::enabled(),
+            'questsDone' => \Sam\Domain\Quests::claimableCount($user),
             'pass' => \Sam\Domain\BattlePass::enabled() ? \Sam\Domain\BattlePass::state($user) : null,
             'logins' => UserRepo::recentLogins($id, 5),
         ]);

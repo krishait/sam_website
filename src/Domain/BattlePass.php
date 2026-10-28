@@ -128,6 +128,17 @@ final class BattlePass
         }
     }
 
+    /** XP from a reward (quests), inside the caller's transaction; nothing when the pass is off. */
+    public static function grantXp(Db $db, int $userId, int $xp): void
+    {
+        if ($xp > 0 && self::enabled()) {
+            $db->exec(
+                'INSERT INTO bp_progress (user_id, season, xp) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE xp = xp + VALUES(xp)',
+                [$userId, self::season(), $xp]
+            );
+        }
+    }
+
     /**
      * Gives one reward. Throws BattlePassException: off, level, locked, paid_locked, claimed.
      * @return array{type: string, amount: int, item?: int}

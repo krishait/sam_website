@@ -136,6 +136,11 @@ final class RoleImport
         } catch (\Throwable $e) {
             error_log('role stats import cluster ' . $cluster . ': ' . $e->getMessage());
         }
+        try {
+            $stats['snapshots'] = Snapshots::record($cluster, $csv); // progress for quests, contests and guild goals
+        } catch (\Throwable $e) {
+            error_log('snapshots cluster ' . $cluster . ': ' . $e->getMessage());
+        }
         return $stats;
     }
 
