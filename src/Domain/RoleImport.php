@@ -146,6 +146,7 @@ final class RoleImport
         }
         try {
             Comeback::record($lastByAccount); // a login after a long break is a return (welcome-back gift)
+            Predictions::resolveDue(); // the first import after a guild war resolves its predictions
         } catch (\Throwable $e) {
             error_log('comeback cluster ' . $cluster . ': ' . $e->getMessage());
         }

@@ -23,6 +23,7 @@ if ($isAdmin) {
         ['/admin/badges', t('badge.admin_title'), true],
         ['/admin/mentor', t('mentor.admin_title'), true],
         ['/admin/referrals', t('ref.admin_title'), true],
+        ['/admin/predictions', t('pred.admin_title'), true],
         ['/admin/pages', t('info.admin_title'), true],
         ['/admin/game', t('game.admin_title'), true],
         ['/admin/resend', t('resend.title'), true],

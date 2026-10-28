@@ -31,6 +31,7 @@ use Sam\Controller\GuildRewardController;
 use Sam\Controller\BadgeController;
 use Sam\Controller\ContestController;
 use Sam\Controller\MentorController;
+use Sam\Controller\PredictionController;
 use Sam\Controller\QuestController;
 use Sam\Controller\ReferralController;
 use Sam\Controller\VipController;
@@ -48,6 +49,8 @@ return static function (Router $r): void {
     $r->get('/news/{id}', [NewsController::class, 'show']);
     $r->get('/rating', [RatingController::class, 'index']);
     $r->get('/contests', [ContestController::class, 'index']);
+    $r->get('/predictions', [PredictionController::class, 'index']);
+    $r->post('/predictions', [PredictionController::class, 'pick'], ['auth']);
     $r->get('/r/{code}', [ReferralController::class, 'link']);
     $r->get('/character/{server}/{id}', [CharacterController::class, 'show']);
     $r->get('/guild/{server}/{id}', [RatingController::class, 'guild']);
@@ -207,6 +210,8 @@ return static function (Router $r): void {
     $r->post('/admin/mentor', [MentorController::class, 'adminSave'], ['admin']);
     $r->get('/admin/badges', [BadgeController::class, 'admin'], ['admin']);
     $r->post('/admin/badges', [BadgeController::class, 'adminSave'], ['admin']);
+    $r->get('/admin/predictions', [PredictionController::class, 'admin'], ['admin']);
+    $r->post('/admin/predictions', [PredictionController::class, 'adminSave'], ['admin']);
     $r->get('/admin/contests', [ContestController::class, 'admin'], ['admin']);
     $r->post('/admin/contests', [ContestController::class, 'adminSave'], ['admin']);
     $r->post('/admin/contests/exclude', [ContestController::class, 'adminExclude'], ['admin']);
