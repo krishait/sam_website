@@ -573,6 +573,17 @@ rewards each automatically on that day (one row per account and day, so a day ne
 after the largest day the cycle repeats. The cabinet shows the streak, the best one and the milestones. Settings:
 `storage/data/streak.json`.
 
+## Invite a friend (cabinet → Запроси друга, Admin → Запрошення)
+
+**SQL (run once):** `sql_referrals.sql` (tables `referrals`, `referral_claims`). Without it invitations do not work.
+
+Every account has a link `/r/{code}` (id + a short check derived from `security.balance_secret`, so codes cannot be
+guessed and stay valid). A guest visit keeps the inviter in the `sam3_ref` cookie for 30 days; an account registered with
+it (form, Google or Telegram) becomes the inviter's friend. When one of the friend's characters reaches `level` (default
+50), the inviter and the friend each claim their rewards (up to 2 each), once. Never oneself; a friend registered from an
+IP the inviter logged in from is marked "under review" and gives nothing (the admin can remove the mark); an inviter
+claims at most `monthly` friends in 30 days. Settings: `storage/data/referrals.json`.
+
 ## Returning players (cabinet block, settings in Admin → Завдання)
 
 **SQL (run once):** `sql_comeback.sql` (tables `account_activity`, `comeback_claims`). Without it nothing happens.

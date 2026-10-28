@@ -177,6 +177,7 @@ final class AuthController
         $needsVerification = (bool) Config::get('security.require_email_verification', true);
         $token = $needsVerification ? bin2hex(random_bytes(32)) : null;
         $id = UserRepo::create($username, $email, Auth::hashPassword($password), Lang::locale(), !$needsVerification, $token);
+        \Sam\Domain\Referrals::attach($id, $request); // registered through a friend's invitation link
         $limiter->hit($key);
 
         if ($token !== null) {

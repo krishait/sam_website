@@ -2034,6 +2034,8 @@ body:has(.cookie-bar) .to-top { display: none; }
 .comeback-edit__row { grid-template-columns: 90px repeat(3, minmax(220px, 1fr)); min-width: 780px; }
 .streak-edit__row { grid-template-columns: 90px repeat(2, minmax(230px, 1fr)); min-width: 600px; }
 
+.ref-edit__row { grid-template-columns: 160px repeat(2, minmax(230px, 1fr)); min-width: 640px; }
+
 /* Mentorship (cabinet → Наставництво, Admin → Наставництво) */
 .mentor-edit__row { grid-template-columns: 90px repeat(4, minmax(220px, 1fr)); min-width: 1000px; }
 .mentor__milestones { grid-template-columns: 1fr !important; }

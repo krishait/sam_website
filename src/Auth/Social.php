@@ -247,6 +247,7 @@ final class Social
         }
 
         $id = UserRepo::create($username, $profile['email'] ?? '', '', 'uk', true, null);
+        \Sam\Domain\Referrals::attach($id, \Sam\Core\Request::current()); // registered through a friend's invitation link
         $db = Db::get();
         $db->exec(
             'UPDATE user SET ' . self::COLUMN[$provider] . ' = ?, realName = ?, password = NULL, email = ? WHERE id = ?',

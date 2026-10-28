@@ -1,0 +1,63 @@
+<?php
+/** Cabinet → Invite a friend: the account's link, the friends it invited and their progress, who invited it. */
+use Sam\Controller\BattlePassController;
+
+$rewards = static fn (array $r): string => $r ? implode(', ', array_map([BattlePassController::class, 'rewardLabel'], $r)) : '—';
+$claim = static fn (int $friend): string => '<form method="post" action="/cabinet/referrals" class="inline-form">' . csrf_field()
+    . '<input type="hidden" name="friend" value="' . $friend . '"><button type="submit" class="btn btn--primary btn--sm">' . e(t('bp.claim')) . '</button></form>';
+?>
+<div class="container cabinet">
+    <header class="store__head">
+        <div>
+            <h1 class="page-title">&#128140; <?= e(t('ref.title')) ?></h1>
+            <p class="page-sub"><?= e(t('ref.sub', ['n' => $settings['level']])) ?></p>
+        </div>
+        <a class="btn btn--ghost btn--sm" href="/cabinet">&larr; <?= e(t('nav.cabinet')) ?></a>
+    </header>
+    <?php if (!$on): ?>
+        <div class="empty card"><p><?= e(t('ref.off')) ?></p></div>
+    <?php else: $link = $base . '/r/' . $r['link']; ?>
+        <section class="card streak">
+            <h2 class="treasury__title"><?= e(t('ref.your_link')) ?></h2>
+            <div class="treasury__donate">
+                <input class="input treasury__slot" type="text" value="<?= e($link) ?>" readonly aria-label="<?= e(t('ref.your_link')) ?>">
+                <button type="button" class="btn btn--primary btn--sm" data-copy="<?= e($link) ?>"><?= e(t('ref.copy')) ?></button>
+            </div>
+            <ul class="contest__prizes">
+                <li><span class="contest__range"><?= e(t('ref.side_referrer')) ?>:</span> <?= e($rewards($settings['referrer'])) ?></li>
+                <li><span class="contest__range"><?= e(t('ref.side_friend')) ?>:</span> <?= e($rewards($settings['friend'])) ?></li>
+            </ul>
+            <p class="field__hint"><?= e(t('ref.limit', ['m' => $settings['monthly'], 'used' => $r['used']])) ?></p>
+        </section>
+
+        <?php if ($r['invitedBy']): $b = $r['invitedBy']; ?>
+            <section class="card streak">
+                <h2 class="treasury__title"><?= e(t('ref.invited_by', ['name' => $b['realName'] ?: $b['username']])) ?></h2>
+                <div class="treasury__head">
+                    <span><?= e(t('ref.progress', ['n' => $b['level'], 'need' => $settings['level']])) ?></span>
+                    <?php if ($b['claimed'] !== null): ?><span class="badge badge--ok">&#10004; <?= e(t('vip.claimed_badge')) ?></span>
+                    <?php elseif ((int) $b['suspicious'] === 1): ?><span class="muted"><?= e(t('ref.err_suspicious')) ?></span>
+                    <?php elseif ($b['level'] >= $settings['level'] && $settings['friend']): ?><?= $claim((int) $b['referred_id']) ?><?php endif; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <section class="treasury">
+            <h2 class="treasury__title"><?= e(t('ref.friends', ['n' => count($r['friends'])])) ?></h2>
+            <?php if (!$r['friends']): ?><p class="muted"><?= e(t('ref.no_friends')) ?></p><?php else: ?>
+                <ul class="treasury__lots">
+                    <?php foreach ($r['friends'] as $f): ?>
+                        <li class="treasury__lot">
+                            <span class="treasury__item"><strong><?= e($f['realName'] ?: $f['username']) ?></strong>
+                                <small class="muted"><?= e(t('ref.progress', ['n' => $f['level'], 'need' => $settings['level']])) ?> · <?= e(date('d.m.Y', strtotime((string) $f['created_at']))) ?></small></span>
+                            <?php if ($f['claimed'] !== null): ?><span class="badge badge--ok">&#10004; <?= e(t('vip.claimed_badge')) ?></span>
+                            <?php elseif ((int) $f['suspicious'] === 1): ?><span class="muted"><?= e(t('ref.suspicious_short')) ?></span>
+                            <?php elseif ($f['level'] >= $settings['level'] && $settings['referrer']): ?><?= $claim((int) $f['referred_id']) ?>
+                            <?php else: ?><span class="muted"><?= e(t('quest.in_progress')) ?></span><?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+</div>
