@@ -73,9 +73,11 @@ final class UserAdmin
     public static function itemLog(int $userId, array $f, int $page): array
     {
         $db = Db::get();
-        // Re-sent letters (Admin → Re-send) are not in the logs: they come from resend_log and are merged in by date.
-        $resend = self::resendRows($userId, $f);
-        $onlyResend = ($f['action'] ?? '') === 'resend';
+        // Re-sent letters (Admin → Re-send) and guild treasury moves are not in the logs: they come from resend_log and
+        // guild_treasury_log and are merged in by date.
+        $resend = [...self::resendRows($userId, $f), ...self::treasuryRows($userId, $f)];
+        usort($resend, static fn ($a, $b) => $b['transaction_date'] <=> $a['transaction_date']);
+        $onlyResend = in_array($f['action'] ?? '', ['resend', 'treasury'], true);
         $where = ['t.user_id = ?'];
         $params = [$userId];
         if ($onlyResend) {
@@ -233,6 +235,25 @@ final class UserAdmin
             && (!$to || $r['transaction_date'] < $to->modify('+1 day')->format('Y-m-d H:i:s'))));
         usort($out, static fn ($a, $b) => $b['transaction_date'] <=> $a['transaction_date']);
         return $out;
+    }
+
+    /** Guild treasury donations, takes and withdrawals of the account, with the item log's filters. @return list<array> */
+    private static function treasuryRows(int $userId, array $f): array
+    {
+        $action = (string) ($f['action'] ?? '');
+        if ($action !== '' && $action !== 'treasury') {
+            return [];
+        }
+        $q = trim((string) ($f['q'] ?? ''));
+        [$shopIds] = $q !== '' ? self::itemIdsMatching($q) : [[]];
+        $from = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($f['from'] ?? ''));
+        $to = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($f['to'] ?? ''));
+        return array_values(array_filter(\Sam\Domain\GuildTreasury::adminRows($userId), static fn ($r) =>
+            ($q === '' || in_array($r['item_id'], $shopIds, true))
+            && (!preg_match('/^\d{1,20}$/', (string) ($f['character'] ?? '')) || $r['character_id'] === (string) $f['character'])
+            && ((int) ($f['server'] ?? 0) <= 0 || $r['cluster'] === (int) $f['server'])
+            && (!$from || $r['transaction_date'] >= $from->format('Y-m-d H:i:s'))
+            && (!$to || $r['transaction_date'] < $to->modify('+1 day')->format('Y-m-d H:i:s'))));
     }
 
     private static function currencyText(array $cur): string

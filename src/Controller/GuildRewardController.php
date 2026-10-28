@@ -10,6 +10,8 @@ use Sam\Core\Request;
 use Sam\Core\Session;
 use Sam\Domain\GuildRewardException;
 use Sam\Domain\GuildRewards;
+use Sam\Domain\GuildTreasury;
+use Sam\Domain\GuildTreasuryException;
 use Sam\Game\Iweb;
 use Sam\Repo\BalanceException;
 
@@ -24,6 +26,10 @@ final class GuildRewardController
             'settings' => GuildRewards::settings(),
             'ready' => GuildRewards::ready(),
             'reset' => GuildRewards::nextReset(),
+            'treasury' => GuildTreasury::enabled() ? GuildTreasury::overview(Auth::user()) : [],
+            'treasuryOn' => GuildTreasury::enabled(),
+            'treasurySettings' => GuildTreasury::settings(),
+            'donatable' => GuildTreasury::enabled() ? GuildTreasury::donatable((int) Auth::user()['id']) : [],
         ]);
     }
 
@@ -55,6 +61,44 @@ final class GuildRewardController
         redirect('/cabinet/guild-rewards');
     }
 
+    // ---- guild treasury ----
+
+    public function treasuryDonate(Request $request): void
+    {
+        $this->treasury(static function () use ($request): string {
+            $r = GuildTreasury::donate(Auth::user(), $request->input('character'), (int) $request->input('slot_id'), (int) $request->input('qty'));
+            return t('treasury.donated', ['n' => $r['qty'], 'item' => $r['name'], 'guild' => $r['guild']]);
+        });
+    }
+
+    public function treasuryTake(Request $request): void
+    {
+        $this->treasury(static function () use ($request): string {
+            $r = GuildTreasury::take(Auth::user(), (int) $request->input('lot'), (int) $request->input('qty'));
+            return t('treasury.taken', ['n' => $r['qty'], 'item' => $r['name']]);
+        });
+    }
+
+    public function treasuryWithdraw(Request $request): void
+    {
+        $this->treasury(static function () use ($request): string {
+            $r = GuildTreasury::withdraw(Auth::user(), (int) $request->input('lot'));
+            return t('treasury.withdrawn', ['n' => $r['qty'], 'item' => $r['name']]);
+        });
+    }
+
+    /** Runs one treasury action and flashes its result. */
+    private function treasury(callable $fn): void
+    {
+        try {
+            Session::flash('success', $fn());
+        } catch (GuildTreasuryException $e) {
+            $s = GuildTreasury::settings();
+            Session::flash('error', t('treasury.err_' . $e->getMessage(), ['n' => $s['daily_takes'], 'max' => $s['take_max'], 'days' => $s['min_days']]));
+        }
+        redirect('/cabinet/guild-rewards#treasury');
+    }
+
     // ---- admin ----
 
     public function admin(Request $request): void
@@ -63,6 +107,8 @@ final class GuildRewardController
             'title' => t('gbonus.admin_title'),
             'settings' => GuildRewards::settings(),
             'ready' => GuildRewards::ready(),
+            'treasury' => GuildTreasury::settings(),
+            'treasuryReady' => GuildTreasury::ready(),
             // Same item list as the VIP / battle pass editors: every site item but the 'test' category.
             'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity, is_visible_in_inventory FROM shop_items WHERE category <> 'test' ORDER BY id"),
         ]);
@@ -85,5 +131,22 @@ final class GuildRewardController
             Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
         }
         redirect('/admin/guild-rewards');
+    }
+
+    public function adminTreasurySave(Request $request): void
+    {
+        try {
+            $bad = GuildTreasury::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', $bad)]));
+            } else {
+                Audit::log('guild_treasury', null, GuildTreasury::settings());
+                Session::flash('success', t('treasury.saved'));
+            }
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/guild-rewards#treasury');
     }
 }

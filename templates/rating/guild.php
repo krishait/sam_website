@@ -63,6 +63,20 @@ $rewardIcon = static function (array $r): string {
             </section>
         <?php endif; ?>
 
+        <?php if ($treasury !== null): ?>
+            <section class="char-wallet">
+                <h2 class="char-wallet__title">&#128176; <?= e(t('treasury.title')) ?></h2>
+                <?php if ($treasury): ?>
+                    <p class="guild-gives">
+                        <?php foreach (array_slice($treasury, 0, 24) as $lot): ?><span class="vip-gift" title="<?= e(t('treasury.from', ['name' => $lot['donor_name'], 'date' => date('d.m.Y', strtotime((string) $lot['created_at']))])) ?>"><span class="pass__icon"><img src="<?= e(\Sam\Repo\ShopRepo::iconUrl((string) $lot['icon'])) ?>" alt="" width="28" height="28" loading="lazy"></span><span class="vip-gift__label"><?= e($lot['name']) ?> &times;<?= e(number((int) $lot['quantity'])) ?></span></span><?php endforeach; ?>
+                    </p>
+                <?php else: ?>
+                    <p class="muted"><?= e(t('treasury.empty')) ?></p>
+                <?php endif; ?>
+                <p class="field__hint"><?= e(t('treasury.guild_hint')) ?> <a href="/cabinet/guild-rewards#treasury"><?= e(t('treasury.title')) ?> &rarr;</a></p>
+            </section>
+        <?php endif; ?>
+
         <section class="char-wallet">
             <h2 class="char-wallet__title"><?= e(t('guild.members')) ?></h2>
             <?php if (!$g['members']): ?><p class="muted"><?= e(t('guild.no_members')) ?></p><?php else: ?>

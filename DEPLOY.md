@@ -522,6 +522,18 @@ old (the hourly export). Settings: `storage/data/guild_rewards.json`.
 
 Guild names are coloured as in the game: blue = no territory, orange = a territory, red = Purgatory Island (wins).
 
+### Guild treasury (same page, below the bonuses; a block on the guild page)
+
+**SQL (run once):** `sql_guild_treasury.sql` (tables `guild_treasury`, `guild_treasury_log`). Without them the treasury is
+hidden and Admin → Бонуси гільдій shows a warning.
+
+Members put items from their site inventory into their guild's pool (guild = server + league id of the latest export);
+members whose power is below `threshold`% of the guild's average power, in the guild for `min_days`, take up to
+`daily_takes` times a day (Kyiv), never their own lots; donors can take back what is left of their lots. Taken items land in
+the taker's 'free' stack, and free items (rewards, cases) cannot be given unless `allow_free` is on, so no coins can be
+moved through the treasury. The donor gets a notification when someone takes. Every move is in Admin → user → item
+operations (filter «Скарбниця гільдії»). Settings (Admin → Бонуси гільдій, below the bonuses): `storage/data/guild_treasury.json`.
+
 ## Disk and backup alerts from the game host (tools/server/)
 
 `tools/server/disk_guard.sh` (cron every 5 min) and `backup_check.sh` (nightly) run on the game host and send signed alerts

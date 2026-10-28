@@ -66,4 +66,26 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
         <p class="field__hint"><?= e(t('gbonus.admin_rules')) ?></p>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
+
+    <h2 id="treasury" class="page-title page-title--sub"><?= e(t('treasury.title')) ?></h2>
+    <?php if (!$treasuryReady): ?>
+        <div class="alert alert--warn"><span><?= e(t('treasury.not_ready')) ?></span></div>
+    <?php endif; ?>
+    <form method="post" action="/admin/guild-treasury" class="card admin-form form">
+        <?= csrf_field() ?>
+        <label class="check"><input type="checkbox" name="on" value="1" <?= $treasury['on'] ? 'checked' : '' ?>> <?= e(t('treasury.on')) ?></label>
+        <div class="form--inline">
+            <label class="field"><span class="field__label"><?= e(t('treasury.threshold')) ?></span>
+                <input class="input" type="number" min="1" max="1000" name="threshold" value="<?= (int) $treasury['threshold'] ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('treasury.min_days')) ?></span>
+                <input class="input" type="number" min="0" max="365" name="min_days" value="<?= (int) $treasury['min_days'] ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('treasury.daily_takes')) ?></span>
+                <input class="input" type="number" min="0" max="100" name="daily_takes" value="<?= (int) $treasury['daily_takes'] ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('treasury.take_max')) ?></span>
+                <input class="input" type="number" min="0" name="take_max" value="<?= (int) $treasury['take_max'] ?>"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="allow_free" value="1" <?= $treasury['allow_free'] ? 'checked' : '' ?>> <?= e(t('treasury.allow_free')) ?></label>
+        <p class="field__hint"><?= e(t('treasury.admin_rules')) ?></p>
+        <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
+    </form>
 </div>

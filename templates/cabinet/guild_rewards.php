@@ -67,4 +67,98 @@ $icon = static function (array $r): string {
         </ol>
     <?php endif; ?>
     <p class="field__hint"><?= e(t('gbonus.hint', ['t' => $reset->format('d.m.Y H:i')])) ?></p>
+
+    <?php if ($treasuryOn): $ts = $treasurySettings; $me = (int) \Sam\Auth\Auth::user()['id']; ?>
+        <section id="treasury" class="treasury">
+            <h2 class="treasury__title">&#128176; <?= e(t('treasury.title')) ?></h2>
+            <p class="page-sub"><?= e(t('treasury.sub', ['pct' => $ts['threshold'], 'days' => $ts['min_days'], 'n' => $ts['daily_takes']])) ?></p>
+            <?php if (!$treasury): ?>
+                <div class="empty card"><p><?= e(t('treasury.no_guild')) ?></p></div>
+            <?php endif; ?>
+            <?php foreach ($treasury as $g): $server = (string) (Config::get('servers.' . $g['server']) ?? '#' . $g['server']); ?>
+                <article class="card treasury__guild">
+                    <header class="treasury__head">
+                        <div>
+                            <h3 class="treasury__name"><a href="/guild/<?= (int) $g['server'] ?>/<?= e((string) $g['guild']['id']) ?>"><?= e($g['guild']['name']) ?></a></h3>
+                            <span class="muted"><?= e($server) ?> · <?= e(t('treasury.avg_power', ['n' => number($g['avg'])])) ?></span>
+                        </div>
+                        <span class="treasury__status">
+                            <?php if ($g['taker'] !== null): ?>
+                                <span class="badge badge--ok"><?= e(t('treasury.can_take', ['name' => (string) ($g['taker']['member']['n'] ?? '') !== '' ? $g['taker']['member']['n'] : char_name($g['taker']), 'n' => $g['takes_left']])) ?></span>
+                            <?php else: $why = $g['why'] ?? []; ?>
+                                <span class="muted">&#128274; <?= e(match (true) {
+                                    isset($why['limit']) => t('treasury.why_limit', ['n' => $why['limit']]),
+                                    isset($why['days']) => t('treasury.why_days', ['n' => $why['days']]),
+                                    default => t('treasury.why_power', ['n' => number((int) ($why['power'] ?? 0))]),
+                                }) ?></span>
+                            <?php endif; ?>
+                        </span>
+                    </header>
+
+                    <?php if ($g['lots']): ?>
+                        <ul class="treasury__lots">
+                            <?php foreach ($g['lots'] as $lot): $own = (int) $lot['donor_user_id'] === $me; ?>
+                                <li class="treasury__lot">
+                                    <img class="treasury__icon" src="<?= e(ShopRepo::iconUrl((string) $lot['icon'])) ?>" alt="" width="36" height="36" loading="lazy">
+                                    <span class="treasury__item">
+                                        <strong><?= e($lot['name']) ?></strong> <span class="treasury__qty">&times;<?= e(number((int) $lot['quantity'])) ?></span>
+                                        <small class="muted"><?= e(t('treasury.from', ['name' => $lot['donor_name'], 'date' => date('d.m.Y H:i', strtotime((string) $lot['created_at']))])) ?></small>
+                                    </span>
+                                    <?php if ($own): ?>
+                                        <form method="post" action="/cabinet/guild-treasury/withdraw" class="treasury__form" data-confirm="<?= e(t('treasury.withdraw_confirm')) ?>">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="lot" value="<?= (int) $lot['id'] ?>">
+                                            <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('treasury.withdraw')) ?></button>
+                                        </form>
+                                    <?php elseif ($g['taker'] !== null): $max = $ts['take_max'] > 0 ? min($ts['take_max'], (int) $lot['quantity']) : (int) $lot['quantity']; ?>
+                                        <form method="post" action="/cabinet/guild-treasury/take" class="treasury__form">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="lot" value="<?= (int) $lot['id'] ?>">
+                                            <?php if ($max > 1): ?><input class="input treasury__num" type="number" name="qty" min="1" max="<?= $max ?>" value="1" aria-label="<?= e(t('treasury.qty')) ?>"><?php else: ?><input type="hidden" name="qty" value="1"><?php endif; ?>
+                                            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('treasury.take')) ?></button>
+                                        </form>
+                                    <?php endif; ?>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php else: ?>
+                        <p class="muted"><?= e(t('treasury.empty')) ?></p>
+                    <?php endif; ?>
+
+                    <?php if ($donatable): ?>
+                        <form method="post" action="/cabinet/guild-treasury/donate" class="treasury__donate" data-confirm="<?= e(t('treasury.donate_confirm')) ?>">
+                            <?= csrf_field() ?>
+                            <?php if (count($g['chars']) > 1): ?>
+                                <select class="input input--select" name="character" aria-label="<?= e(t('treasury.as_char')) ?>">
+                                    <?php foreach ($g['chars'] as $c): ?><option value="<?= e(CharacterRepo::ref($c)) ?>"><?= e(char_name($c)) ?></option><?php endforeach; ?>
+                                </select>
+                            <?php else: ?>
+                                <input type="hidden" name="character" value="<?= e(CharacterRepo::ref($g['chars'][0])) ?>">
+                            <?php endif; ?>
+                            <select class="input input--select treasury__slot" name="slot_id" aria-label="<?= e(t('treasury.item')) ?>" required>
+                                <?php foreach ($donatable as $s): ?><option value="<?= (int) $s['slot_id'] ?>"><?= e($s['name'] . ' ×' . number((int) $s['quantity'])) ?></option><?php endforeach; ?>
+                            </select>
+                            <input class="input treasury__num" type="number" name="qty" min="1" value="1" aria-label="<?= e(t('treasury.qty')) ?>" required>
+                            <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('treasury.donate')) ?></button>
+                        </form>
+                    <?php else: ?>
+                        <p class="field__hint"><?= e(t($ts['allow_free'] ? 'treasury.nothing_to_give' : 'treasury.nothing_to_give_paid')) ?> <a href="/inventory"><?= e(t('inventory.title')) ?> &rarr;</a></p>
+                    <?php endif; ?>
+
+                    <?php if ($g['log']): ?>
+                        <details class="treasury__log">
+                            <summary><?= e(t('treasury.activity')) ?></summary>
+                            <ul>
+                                <?php foreach ($g['log'] as $l): ?>
+                                    <li><span class="muted"><?= e(date('d.m H:i', strtotime((string) $l['created_at']))) ?></span>
+                                        <?= e(t('treasury.log_' . $l['action'], ['name' => $l['character_name'], 'n' => number((int) $l['quantity']), 'item' => $l['name']])) ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </details>
+                    <?php endif; ?>
+                </article>
+            <?php endforeach; ?>
+            <p class="field__hint"><?= e(t('treasury.hint')) ?></p>
+        </section>
+    <?php endif; ?>
 </div>

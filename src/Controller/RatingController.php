@@ -97,6 +97,7 @@ final class RatingController
             'title' => Guilds::label($g), 'g' => $g, 'cluster' => $cluster, 'chars' => $chars,
             'serverName' => (string) (Config::get('servers.' . $cluster) ?? '#' . $cluster),
             'owners' => self::owners(array_column($chars, 'AccountID')), 'updated' => Guilds::updatedAt($cluster),
+            'treasury' => \Sam\Domain\GuildTreasury::enabled() ? \Sam\Domain\GuildTreasury::lots($cluster, (string) $g['id']) : null,
         ]);
     }
 

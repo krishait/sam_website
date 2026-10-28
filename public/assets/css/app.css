@@ -1997,6 +1997,36 @@ body:has(.cookie-bar) .to-top { display: none; }
 }
 .guild-gives { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; }
 
+/* Guild treasury (cabinet → Guild bonuses, admin) */
+.page-title--sub { font-size: 22px; margin: 28px 0 10px; }
+.treasury { margin-top: 32px; scroll-margin-top: 90px; display: grid; gap: 14px; }
+.treasury__title { margin: 0; font: 700 24px/1.2 var(--font-display); color: var(--gold-2); }
+.treasury .page-sub { margin: 0; }
+.treasury__guild { display: grid; gap: 12px; padding: 14px 16px; }
+.treasury__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.treasury__name { margin: 0 0 2px; font-size: 17px; }
+.treasury__lots { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.treasury__lot { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(0, 0, 0, .15); }
+.treasury__icon { flex: none; border-radius: 6px; }
+.treasury__item { flex: 1 1 auto; min-width: 0; }
+.treasury__item small { display: block; }
+.treasury__qty { color: var(--gold-2); font-weight: 600; }
+.treasury__form, .treasury__donate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.treasury__form { justify-content: flex-end; }
+.treasury__num { width: 84px; }
+.treasury__slot { min-width: 0; flex: 1 1 220px; max-width: 360px; }
+.treasury__log summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.treasury__log ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; }
+@media (min-width: 900px) {
+    .treasury__lots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+    .treasury__lot { flex-wrap: wrap; }
+    .treasury__form { flex: 1 1 100%; }
+    .treasury__donate > * { flex: 1 1 100%; max-width: none; }
+    .treasury__num { width: auto; }
+}
+
 /* ---------- Guild / character page: full width on desktop ---------- */
 .page-wide { padding-top: 32px; padding-bottom: 72px; }
 .guild-bonuses { display: grid; gap: 10px; }
