@@ -186,6 +186,21 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
                     <button type="submit" class="btn btn--primary btn--sm case__btn" <?= $cases['mystery'] > 0 ? '' : 'disabled' ?>><?= e(t('cases.open')) ?></button>
                 </form>
             </article>
+
+            <?php if ($eventCase = \Sam\Domain\Events::activeCase()): $ecLeft = \Sam\Domain\Events::opensLeft($eventCase, (int) $user['id']); $ecPrice = (int) $eventCase['params']['price']; $ecEnds = max(0, $eventCase['end'] - time()); ?>
+                <article class="case case--event case--mystery <?= $ecLeft > 0 ? 'is-ready' : '' ?>" data-case="event">
+                    <img class="case__chest" src="<?= e(asset('img/ui/chest-mystery.webp')) ?>" alt="" width="220" height="200">
+                    <h3 class="case__name"><?= e(\Sam\Domain\Events::title($eventCase)) ?></h3>
+                    <p class="case__count"><strong data-case-count><?= $ecLeft ?></strong> / <?= (int) $eventCase['params']['limit'] ?></p>
+                    <p class="case__refill"><?= e(t('event.ends_in')) ?> <strong data-countdown="<?= $ecEnds ?>"><?= e(t('gw.time', ['d' => intdiv($ecEnds, 86400), 'h' => intdiv($ecEnds % 86400, 3600), 'm' => intdiv($ecEnds % 3600, 60)])) ?></strong>
+                        · <span class="case__price"><?= e($ecPrice > 0 ? number($ecPrice) . ' G-Coins' : t('shop.free')) ?></span></p>
+                    <ul class="case__chances"><?php foreach (\Sam\Domain\Events::chances($eventCase) as $c): ?><li><?= e(\Sam\Controller\BattlePassController::rewardLabel($c['prize'])) ?> — <?= e((string) $c['chance']) ?>%</li><?php endforeach; ?></ul>
+                    <form method="post" action="/cabinet/cases/event" data-case-form>
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn btn--primary btn--sm case__btn" <?= $ecLeft > 0 ? '' : 'disabled' ?>><?= e(t('cases.open')) ?></button>
+                    </form>
+                </article>
+            <?php endif; ?>
         </div>
     </section>
 

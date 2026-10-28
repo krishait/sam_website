@@ -52,6 +52,16 @@ final class CaseController
     /** @return array{title: string, subtitle: string, icon: string, rarity: string} */
     private function describe(array $result): array
     {
+        if ($result['kind'] === 'reward') { // event case: G-Coins, premium days or an item
+            $p = $result['prize'];
+            $icon = $p['type'] === 'item' ? \Sam\Repo\ShopRepo::iconPath((string) ($result['item']['icon'] ?? '')) : null;
+            return [
+                'title' => BattlePassController::rewardLabel($p),
+                'subtitle' => t($p['type'] === 'item' ? 'cases.item_to_inventory' : ($p['type'] === 'coins' ? 'cases.coins_credited' : 'event.premium_added')),
+                'icon' => $p['type'] === 'coins' ? asset('img/ui/gold.webp') : ($icon !== null ? '/assets/' . $icon : ($p['type'] === 'premium' ? asset('img/ui/premium.webp') : 'item')),
+                'rarity' => $p['type'] === 'item' ? (string) (($result['item']['rarity'] ?? '') ?: 'common') : 'legendary',
+            ];
+        }
         if ($result['kind'] === 'coins') {
             $label = $result['currency'] === 'goldcoins' ? 'G-Coins' : 'B-Coins';
             return [

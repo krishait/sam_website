@@ -631,6 +631,35 @@ like the VIP gifts). A finished week is frozen once (top 20 per category) and it
 given until the admin presses «Підтвердити видачу»; rows can be excluded before that (the other places do not move).
 Given prizes appear in Admin → user → item operations (filter «Змагання тижня»). Settings: `storage/data/contests.json`.
 
+## Guild war predictions (/predictions, Admin → Прогнози)
+
+**SQL (run once):** `sql_predictions.sql` (tables `predictions`, `prediction_results`). Without it predictions are hidden.
+
+Until the weekly close (admin day and hour, Kyiv) a logged-in player picks for each held territory of a server the guild
+that will hold it after the war, and can change the pick until then. `resolve_after` hours after the close the week is
+resolved once, by the first territory export (listterritory), role import or page view after that time, but only from a
+territory export made after the close (an older one still shows the owners before the war). The owners are kept in
+`prediction_results` (a territory without an owner is kept with no guild: every pick on it loses), every right pick gets
+the rewards at once with a notification; a second run reuses the kept owners and rewards nobody twice. Settings:
+`storage/data/predictions.json`.
+
+## Scheduled events (Admin → Події)
+
+**SQL (run once):** `sql_events.sql` (tables `site_events`, `site_event_opens`). Without it there are no events.
+
+Each event has a start and an end (Kyiv), a title in uk (en / ru optional, empty = uk), an on switch and a type:
+- **XP multiplier** (e.g. 2 for a weekend): multiplies every battle pass XP gain (check-in, cases, purchases, quest XP);
+- **shop discount**: a % for chosen categories (none = the whole shop), only on items that allow the VIP discount; never
+  added to the VIP or the item's own discount (the largest counts, `ShopRepo::discountFor`), still capped at 95% and at
+  least 1 per pack, so the shown price and the charged price are the same;
+- **limited case**: a card in cabinet → cases with N opens per account, an optional G-Coins price, up to 8 prizes
+  (G-Coins, premium days, items to the unsellable free stack) chosen by weight; the user row is locked per open, so
+  parallel requests cannot pass the limit. Opens are kept in `site_event_opens` (shown in the admin list); an opened case
+  can be switched off but not deleted or turned into another type.
+
+Overlapping events of one type: the largest multiplier / discount counts. While an event runs (and a day before it
+starts) every non-admin page shows a banner with a countdown; a player can close it (kept in the browser per event).
+
 ## Disk and backup alerts from the game host (tools/server/)
 
 `tools/server/disk_guard.sh` (cron every 5 min) and `backup_check.sh` (nightly) run on the game host and send signed alerts

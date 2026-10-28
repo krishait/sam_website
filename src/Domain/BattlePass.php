@@ -103,7 +103,7 @@ final class BattlePass
         $done = $db->exec(
             'INSERT INTO bp_progress (user_id, season, xp, last_checkin) VALUES (?, ?, ?, CURDATE())
              ON DUPLICATE KEY UPDATE xp = IF(last_checkin <=> CURDATE(), xp, xp + VALUES(xp)), last_checkin = CURDATE()',
-            [(int) $user['id'], self::season(), (int) self::settings()['xp_checkin']]
+            [(int) $user['id'], self::season(), Events::xp((int) self::settings()['xp_checkin'])]
         );
         return $done !== 0; // MySQL reports 0 rows when nothing changed (already checked in today)
     }
@@ -115,7 +115,7 @@ final class BattlePass
             if (!self::enabled()) {
                 return;
             }
-            $xp = (int) (self::settings()['xp_' . $action] ?? 0);
+            $xp = Events::xp((int) (self::settings()['xp_' . $action] ?? 0)); // a running XP event multiplies it
             if ($xp <= 0) {
                 return;
             }
@@ -134,7 +134,7 @@ final class BattlePass
         if ($xp > 0 && self::enabled()) {
             $db->exec(
                 'INSERT INTO bp_progress (user_id, season, xp) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE xp = xp + VALUES(xp)',
-                [$userId, self::season(), $xp]
+                [$userId, self::season(), Events::xp($xp)]
             );
         }
     }

@@ -907,7 +907,26 @@
         }
     }
 
-    // Live countdowns (giveaway end)
+    // Event banners: a closed one stays hidden for that event (id, start and end: a changed event shows again)
+    document.querySelectorAll('[data-event-banner]').forEach((el) => {
+        const key = 'eventHidden:' + el.dataset.eventBanner;
+        try { if (localStorage.getItem(key)) el.hidden = true; } catch (e) { /* storage blocked: always shown */ }
+        el.querySelector('[data-event-hide]')?.addEventListener('click', () => {
+            el.hidden = true;
+            try { localStorage.setItem(key, '1'); } catch (e) { /* storage blocked */ }
+        });
+    });
+
+    // Admin → Events: only the settings of the chosen type (all of them without JS)
+    document.querySelectorAll('[data-event-form]').forEach((form) => {
+        const type = form.querySelector('[data-event-type]');
+        // A hidden fieldset is also disabled: its fields are neither checked by the browser nor sent
+        const sync = () => form.querySelectorAll('[data-event-params]').forEach((f) => { f.hidden = f.disabled = f.dataset.eventParams !== type.value; });
+        type.addEventListener('change', sync);
+        sync();
+    });
+
+    // Live countdowns (giveaway end, event banners)
     document.querySelectorAll('[data-countdown]').forEach((el) => {
         let left = Number(el.dataset.countdown);
         const tick = () => {

@@ -116,14 +116,14 @@ final class ShopRepo
     }
 
     /**
-     * Discount (%) a buyer gets on this item: the larger of the VIP discount (only if the item allows it) and the
-     * item's own discount. They are never added up.
+     * Discount (%) a buyer gets on this item: the largest of the VIP discount and a running shop event's discount (both
+     * only if the item allows the VIP discount) and the item's own discount. They are never added up.
      */
     public static function discountFor(array $item, int $vipDiscount): int
     {
         $vip = (int) ($item['vip_discount'] ?? 1) === 1 ? $vipDiscount : 0;
         $own = (int) ($item['discount'] ?? 0);
-        return max(0, min(self::MAX_DISCOUNT, max($vip, $own)));
+        return max(0, min(self::MAX_DISCOUNT, max($vip, $own, \Sam\Domain\Events::discount($item))));
     }
 
     /** Price per pack after the discount (discountFor; same rounding as the old site). The server uses the same. */

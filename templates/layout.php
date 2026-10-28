@@ -131,6 +131,7 @@ if ($me) {
         <?php endforeach; ?>
     </div>
 
+    <?= \Sam\Core\View::partial('event_banner') ?>
     <?= $content ?>
 </main>
 

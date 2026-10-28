@@ -2147,3 +2147,37 @@ body:has(.cookie-bar) .to-top { display: none; }
 .tx-item { display: inline-flex; align-items: center; gap: 8px; min-width: 220px; }
 #tx td.num, #tx td.num + td { white-space: nowrap; }
 .tx-item img { flex: none; border-radius: 6px; }
+
+/* Scheduled events: banners under the header (partials/event_banner.php) and Admin → Events */
+.event-banners { display: grid; gap: 8px; width: min(1200px, calc(100% - 32px)); margin: 12px auto 0; }
+.event-banner { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: linear-gradient(90deg, rgba(226, 181, 90, .14), var(--surface)); }
+.event-banner.is-live { border-color: rgba(226, 181, 90, .55); }
+.event-banner--xp { background: linear-gradient(90deg, rgba(111, 220, 207, .14), var(--surface)); }
+.event-banner--case { background: linear-gradient(90deg, rgba(167, 139, 250, .16), var(--surface)); }
+.event-banner[hidden] { display: none; }
+.event-banner__icon { font-size: 24px; line-height: 1; }
+.event-banner__body { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.event-banner__title { color: var(--gold-2); }
+.event-banner__text { color: var(--muted); font-size: 14px; }
+.event-banner__time { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.event-banner__time strong { color: var(--text); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+    .event-banner { flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; }
+    .event-banner__body { flex-basis: calc(100% - 70px); }
+    .event-banner__close { position: absolute; right: 8px; top: 6px; }
+    .event-banner { position: relative; padding-right: 34px; }
+    .event-banner__time { flex: 1; }
+}
+.event-params[hidden] { display: none; }
+.event-params { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px; }
+.event-cats { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.event-prize { grid-template-columns: 150px 110px minmax(0, 1fr) 110px; }
+.event-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.case--event .case__price { color: var(--gold-2); }
+.case__chances { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12px; color: var(--muted); text-align: left; }
+.event-prize > [name$="[item]"] { grid-column: auto; }
+.event-prize + .event-prize { margin-top: 6px; }
+@media (max-width: 640px) {
+    .event-prize { grid-template-columns: minmax(0, 1fr) 90px; }
+    .event-prize > [name$="[item]"] { grid-column: 1 / -1; }
+}

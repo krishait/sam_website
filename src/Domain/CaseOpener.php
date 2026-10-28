@@ -21,7 +21,7 @@ use Sam\Repo\CaseRepo;
  */
 final class CaseOpener
 {
-    public const TYPES = ['daily', 'weekly', 'premium', 'vip', 'mystery'];
+    public const TYPES = ['daily', 'weekly', 'premium', 'vip', 'mystery', 'event'];
 
     /** gifts.gift_type values used by the old site. */
     private const GIFT_TYPE = ['daily' => 1, 'premium' => 2, 'weekly' => 3, 'vip' => 4];
@@ -48,6 +48,7 @@ final class CaseOpener
             'daily', 'weekly', 'premium' => self::openCoinCase($db, $user, $type),
             'vip' => self::openVip($db, $user),
             'mystery' => self::openMystery($db, $user),
+            'event' => Events::openCase($db, $user), // the limited case of a running event (Admin → Події)
         });
     }
 
