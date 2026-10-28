@@ -28,6 +28,7 @@ use Sam\Controller\SettingsController;
 use Sam\Controller\TopUpController;
 use Sam\Controller\ShopController;
 use Sam\Controller\GuildRewardController;
+use Sam\Controller\ContestController;
 use Sam\Controller\QuestController;
 use Sam\Controller\VipController;
 use Sam\Core\Router;
@@ -43,6 +44,7 @@ return static function (Router $r): void {
     $r->get('/news', [NewsController::class, 'index']);
     $r->get('/news/{id}', [NewsController::class, 'show']);
     $r->get('/rating', [RatingController::class, 'index']);
+    $r->get('/contests', [ContestController::class, 'index']);
     $r->get('/character/{server}/{id}', [CharacterController::class, 'show']);
     $r->get('/guild/{server}/{id}', [RatingController::class, 'guild']);
     $r->get('/character/{server}/{id}/wallet', [CharacterController::class, 'wallet'], ['auth']);
@@ -187,6 +189,10 @@ return static function (Router $r): void {
     $r->get('/admin/guild-rewards', [GuildRewardController::class, 'admin'], ['admin']);
     $r->post('/admin/guild-rewards', [GuildRewardController::class, 'adminSave'], ['admin']);
     $r->post('/admin/guild-treasury', [GuildRewardController::class, 'adminTreasurySave'], ['admin']);
+    $r->get('/admin/contests', [ContestController::class, 'admin'], ['admin']);
+    $r->post('/admin/contests', [ContestController::class, 'adminSave'], ['admin']);
+    $r->post('/admin/contests/exclude', [ContestController::class, 'adminExclude'], ['admin']);
+    $r->post('/admin/contests/deliver', [ContestController::class, 'adminDeliver'], ['admin']);
     $r->get('/admin/quests', [QuestController::class, 'admin'], ['admin']);
     $r->post('/admin/quests', [QuestController::class, 'adminSave'], ['admin']);
     $r->get('/admin/vip', [VipController::class, 'admin'], ['admin']);

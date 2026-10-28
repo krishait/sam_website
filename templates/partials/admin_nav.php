@@ -19,6 +19,7 @@ if ($isAdmin) {
         ['/admin/vip', t('vip.admin_title'), true],
         ['/admin/guild-rewards', t('gbonus.admin_title'), true],
         ['/admin/quests', t('quest.admin_title'), true],
+        ['/admin/contests', t('contest.admin_title'), true],
         ['/admin/pages', t('info.admin_title'), true],
         ['/admin/game', t('game.admin_title'), true],
         ['/admin/resend', t('resend.title'), true],

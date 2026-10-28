@@ -77,7 +77,7 @@ final class UserAdmin
         // guild_treasury_log and are merged in by date.
         $resend = [...self::resendRows($userId, $f), ...self::treasuryRows($userId, $f)];
         usort($resend, static fn ($a, $b) => $b['transaction_date'] <=> $a['transaction_date']);
-        $onlyResend = in_array($f['action'] ?? '', ['resend', 'treasury'], true);
+        $onlyResend = in_array($f['action'] ?? '', ['resend', 'treasury', 'contest'], true);
         $where = ['t.user_id = ?'];
         $params = [$userId];
         if ($onlyResend) {
@@ -237,18 +237,17 @@ final class UserAdmin
         return $out;
     }
 
-    /** Guild treasury donations, takes and withdrawals of the account, with the item log's filters. @return list<array> */
+    /** Guild treasury moves and delivered contest prizes of the account, with the item log's filters. @return list<array> */
     private static function treasuryRows(int $userId, array $f): array
     {
         $action = (string) ($f['action'] ?? '');
-        if ($action !== '' && $action !== 'treasury') {
-            return [];
-        }
+        $rows = [...(in_array($action, ['', 'treasury'], true) ? \Sam\Domain\GuildTreasury::adminRows($userId) : []),
+            ...(in_array($action, ['', 'contest'], true) ? \Sam\Domain\Contests::adminRows($userId) : [])];
         $q = trim((string) ($f['q'] ?? ''));
         [$shopIds] = $q !== '' ? self::itemIdsMatching($q) : [[]];
         $from = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($f['from'] ?? ''));
         $to = \DateTimeImmutable::createFromFormat('!Y-m-d', (string) ($f['to'] ?? ''));
-        return array_values(array_filter(\Sam\Domain\GuildTreasury::adminRows($userId), static fn ($r) =>
+        return array_values(array_filter($rows, static fn ($r) =>
             ($q === '' || in_array($r['item_id'], $shopIds, true))
             && (!preg_match('/^\d{1,20}$/', (string) ($f['character'] ?? '')) || $r['character_id'] === (string) $f['character'])
             && ((int) ($f['server'] ?? 0) <= 0 || $r['cluster'] === (int) $f['server'])

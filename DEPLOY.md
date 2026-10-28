@@ -552,6 +552,20 @@ like the VIP gifts (items go to the site inventory's free stack). Growth uses th
 characters. Claimed once per period (primary key user + period + quest). Settings: `storage/data/quests.json`; the starter
 set is off until rewards are added and quests are switched on.
 
+## Weekly growth contests (/contests, Admin → Змагання)
+
+**SQL (run once, after `sql_activity.sql`):** `sql_contests.sql` (tables `contest_weeks`, `contest_results`). Without it
+contests are hidden. No cron: the first role import (or page view) of a new week freezes last week.
+
+Per server chosen in Admin → Змагання and ISO week (Monday 00:00 – Sunday 23:59 Kyiv): who grew the most in power, levels
+and achievement points (each category on/off), from the character snapshots. One entry per account and category: its best
+character. Not counted: characters not on a site account, banned / frozen accounts, the accounts excluded in the settings,
+characters below the minimum level (default 30). /contests shows the live top 20 per category, the prizes, the viewer's
+place and last week's winners (linked from the rating and the cabinet). Prizes per place 1, 2, 3 and 4–10 (up to 3 each,
+like the VIP gifts). A finished week is frozen once (top 20 per category) and its winners are notified, but nothing is
+given until the admin presses «Підтвердити видачу»; rows can be excluded before that (the other places do not move).
+Given prizes appear in Admin → user → item operations (filter «Змагання тижня»). Settings: `storage/data/contests.json`.
+
 ## Disk and backup alerts from the game host (tools/server/)
 
 `tools/server/disk_guard.sh` (cron every 5 min) and `backup_check.sh` (nightly) run on the game host and send signed alerts

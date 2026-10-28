@@ -2021,6 +2021,26 @@ body:has(.cookie-bar) .to-top { display: none; }
     .quest__state { flex: 1 1 100%; display: flex; justify-content: flex-end; }
 }
 
+/* Weekly growth contests (/contests, Admin → Змагання) */
+.contest__timer { margin: 0 0 14px; color: var(--gold-2); font-weight: 600; }
+.contests { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 20px; }
+.contest { padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
+.contest__title { margin: 0; font: 700 18px/1.2 var(--font-display); color: var(--gold-2); }
+.contest__prizes { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+.contest__range { color: var(--gold-2); font-weight: 600; }
+.contest__me { margin: 0; padding: 6px 10px; border-radius: var(--radius-sm); background: rgba(226, 181, 90, .1); font-size: 14px; }
+.contest__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.contest__row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; font-size: 14px; }
+.contest__row.is-top .contest__place { color: var(--gold-2); font-weight: 700; }
+.contest__row.is-me { background: rgba(226, 181, 90, .12); }
+.contest__place { text-align: right; color: var(--muted); }
+.contest__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contest__gain { color: var(--ok); font-weight: 600; }
+.contest__value { font-size: 12px; }
+.contest-edit { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px 12px; margin: 0; }
+.contest-edit__row { grid-template-columns: 90px repeat(3, minmax(230px, 1fr)); min-width: 820px; }
+.contest-week { padding: 14px 16px; display: grid; gap: 10px; margin-bottom: 14px; scroll-margin-top: 90px; }
+
 /* Guild treasury (cabinet → Guild bonuses, admin) */
 .page-title--sub { font-size: 22px; margin: 28px 0 10px; }
 .treasury { margin-top: 32px; scroll-margin-top: 90px; display: grid; gap: 14px; }
