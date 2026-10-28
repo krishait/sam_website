@@ -60,6 +60,7 @@ final class RoleImport
 
         $stats = ['rows' => 0, 'imported' => 0, 'deleted_in_game' => 0, 'removed' => 0, 'skipped' => 0, 'removal_skipped' => false];
         $alive = [];
+        $lastByAccount = [];
         $deleted = [];
         $batch = [];
         while (($r = fgetcsv($fh, 0, ',', '"', '')) !== false) {
@@ -83,6 +84,7 @@ final class RoleImport
             }
             $alive[$id] = true;
             $last = $get('lastlogin_time') !== '' ? strtotime($get('lastlogin_time')) : false;
+            $lastByAccount[$account] = max($lastByAccount[$account] ?? 0, (int) $last);
             $created = $get('create_time') !== '' ? strtotime($get('create_time')) : false;
             $name = self::name($get('name'));
             $level = (string) (int) $get('level');
@@ -141,6 +143,11 @@ final class RoleImport
             Contests::freezeDue(); // the first import of a new week freezes last week's contest results
         } catch (\Throwable $e) {
             error_log('snapshots cluster ' . $cluster . ': ' . $e->getMessage());
+        }
+        try {
+            Comeback::record($lastByAccount); // a login after a long break is a return (welcome-back gift)
+        } catch (\Throwable $e) {
+            error_log('comeback cluster ' . $cluster . ': ' . $e->getMessage());
         }
         return $stats;
     }

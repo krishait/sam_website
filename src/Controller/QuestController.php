@@ -59,6 +59,8 @@ final class QuestController
             'ready' => Quests::ready(),
             'streak' => \Sam\Domain\LoginStreak::settings(),
             'streakReady' => \Sam\Domain\LoginStreak::ready(),
+            'comeback' => \Sam\Domain\Comeback::settings(),
+            'comebackReady' => \Sam\Domain\Comeback::ready(),
             'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity, is_visible_in_inventory FROM shop_items WHERE category <> 'test' ORDER BY id"),
         ]);
     }
@@ -79,6 +81,38 @@ final class QuestController
             Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
         }
         redirect('/admin/quests');
+    }
+
+    /** The welcome-back gift (cabinet block). */
+    public function comebackClaim(Request $request): void
+    {
+        try {
+            $rewards = \Sam\Domain\Comeback::claim(Auth::user());
+            Session::flash('success', t('comeback.claimed', ['reward' => implode(', ', array_map([BattlePassController::class, 'rewardLabel'], $rewards))]));
+        } catch (\Sam\Domain\ComebackException $e) {
+            Session::flash('error', t('comeback.err_' . $e->getMessage()));
+        } catch (BalanceException) {
+            Session::flash('error', t('balance.balance_integrity'));
+        }
+        redirect('/cabinet');
+    }
+
+    public function adminComebackSave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Domain\Comeback::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', array_slice($bad, 0, 10))]));
+            } else {
+                $s = \Sam\Domain\Comeback::settings();
+                Audit::log('comeback', null, ['on' => $s['on'], 'window' => $s['window'], 'cooldown' => $s['cooldown'], 'tiers' => array_column($s['tiers'], 'days')]);
+                Session::flash('success', t('comeback.saved'));
+            }
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/quests#comeback');
     }
 
     public function adminStreakSave(Request $request): void

@@ -2029,6 +2029,9 @@ body:has(.cookie-bar) .to-top { display: none; }
 .streak__day { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(0, 0, 0, .15); font-size: 13px; }
 .streak__day small { color: var(--muted); }
 .streak__day.is-done { border-color: var(--gold); background: rgba(226, 181, 90, .12); }
+.comeback { border-color: var(--gold); box-shadow: 0 0 14px rgba(226, 181, 90, .25); }
+.comeback p { margin: 0; }
+.comeback-edit__row { grid-template-columns: 90px repeat(3, minmax(220px, 1fr)); min-width: 780px; }
 .streak-edit__row { grid-template-columns: 90px repeat(2, minmax(230px, 1fr)); min-width: 600px; }
 
 /* Mentorship (cabinet → Наставництво, Admin → Наставництво) */

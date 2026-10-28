@@ -188,6 +188,17 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
         </div>
     </section>
 
+    <?php if ($back = \Sam\Domain\Comeback::offer($user)): ?>
+        <section class="card streak comeback">
+            <div class="streak__head">
+                <h2 class="treasury__title">&#127881; <?= e(t('comeback.title')) ?></h2>
+                <span class="muted"><?= e(t('comeback.until', ['t' => date('d.m.Y', $back['until'])])) ?></span>
+            </div>
+            <p><?= e(t('comeback.text', ['n' => $back['gap_days']])) ?> <strong><?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $back['tier']['rewards']))) ?></strong></p>
+            <form method="post" action="/cabinet/comeback"><?= csrf_field() ?><button type="submit" class="btn btn--primary btn--sm"><?= e(t('bp.claim')) ?></button></form>
+        </section>
+    <?php endif; ?>
+
     <?php if (\Sam\Domain\LoginStreak::enabled()): $st = \Sam\Domain\LoginStreak::state((int) $user['id']); ?>
         <section class="card streak">
             <div class="streak__head">

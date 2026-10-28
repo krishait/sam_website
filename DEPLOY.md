@@ -573,6 +573,16 @@ rewards each automatically on that day (one row per account and day, so a day ne
 after the largest day the cycle repeats. The cabinet shows the streak, the best one and the milestones. Settings:
 `storage/data/streak.json`.
 
+## Returning players (cabinet block, settings in Admin → Завдання)
+
+**SQL (run once):** `sql_comeback.sql` (tables `account_activity`, `comeback_claims`). Without it nothing happens.
+
+Every role import passes each game account's latest login to `Comeback::record()`; an account seen for the first time
+starts at its latest login on any server. A login at least the smallest threshold's days after the previous one is a
+return: for `window` days (default 14) the cabinet shows the gift of the largest threshold the break reached (up to 4
+thresholds, up to 3 rewards each), claimed once per return and at most once every `cooldown` days (default 90). Counting
+starts with the first export after the update. Settings: `storage/data/comeback.json`.
+
 ## Mentorship (cabinet → Наставництво, Admin → Наставництво)
 
 **SQL (run once):** `sql_mentorship.sql` (tables `mentors`, `mentorships`, `mentorship_claims`; a generated column needs

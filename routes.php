@@ -97,6 +97,7 @@ return static function (Router $r): void {
     $r->post('/cabinet/mentor', [MentorController::class, 'action'], ['auth']);
     $r->get('/cabinet/quests', [QuestController::class, 'index'], ['auth']);
     $r->post('/cabinet/quests/claim', [QuestController::class, 'claim'], ['auth']);
+    $r->post('/cabinet/comeback', [QuestController::class, 'comebackClaim'], ['auth']);
     $r->get('/cabinet/vip-rewards', [VipController::class, 'rewards'], ['auth']);
     $r->post('/cabinet/vip-rewards/claim', [VipController::class, 'claim'], ['auth']);
     $r->post('/cabinet/characters/sync', [CabinetController::class, 'syncCharacters'], ['auth']);
@@ -207,6 +208,7 @@ return static function (Router $r): void {
     $r->get('/admin/quests', [QuestController::class, 'admin'], ['admin']);
     $r->post('/admin/quests', [QuestController::class, 'adminSave'], ['admin']);
     $r->post('/admin/streak', [QuestController::class, 'adminStreakSave'], ['admin']);
+    $r->post('/admin/comeback', [QuestController::class, 'adminComebackSave'], ['admin']);
     $r->get('/admin/vip', [VipController::class, 'admin'], ['admin']);
     $r->post('/admin/vip', [VipController::class, 'adminSave'], ['admin']);
     $r->post('/admin/payments', [AdminController::class, 'paymentsSave'], ['admin']);

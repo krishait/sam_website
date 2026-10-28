@@ -90,4 +90,31 @@ $rows = [...$settings['quests'], ...array_fill(0, 3, null)]; // three empty rows
         <p class="field__hint"><?= e(t('streak.admin_rules')) ?></p>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
+
+    <h2 id="comeback" class="page-title page-title--sub"><?= e(t('comeback.admin_title')) ?></h2>
+    <?php if (!$comebackReady): ?>
+        <div class="alert alert--warn"><span><?= e(t('comeback.not_ready')) ?></span></div>
+    <?php endif; ?>
+    <form method="post" action="/admin/comeback" class="card admin-form form">
+        <?= csrf_field() ?>
+        <label class="check"><input type="checkbox" name="on" value="1" <?= $comeback['on'] ? 'checked' : '' ?>> <span><?= e(t('comeback.on')) ?></span></label>
+        <div class="form--inline">
+            <label class="field"><span class="field__label"><?= e(t('comeback.window')) ?></span><input class="input" type="number" min="1" max="365" name="window" value="<?= (int) $comeback['window'] ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('comeback.cooldown')) ?></span><input class="input" type="number" min="0" max="3650" name="cooldown" value="<?= (int) $comeback['cooldown'] ?>"></label>
+        </div>
+        <div class="bp-edit" role="table">
+            <div class="bp-edit__row comeback-edit__row bp-edit__row--head" role="row">
+                <span><?= e(t('comeback.away')) ?></span>
+                <?php for ($k = 0; $k < \Sam\Domain\Comeback::MAX_REWARDS; $k++): ?><span><?= e(t('vip.reward_n', ['n' => $k + 1])) ?></span><?php endfor; ?>
+            </div>
+            <?php foreach ([...$comeback['tiers'], ...array_fill(0, 2, null)] as $i => $tier): ?>
+                <div class="bp-edit__row comeback-edit__row" role="row">
+                    <input class="input" type="number" min="0" max="3650" name="tiers[<?= $i ?>][days]" value="<?= e((string) ($tier['days'] ?? '')) ?>" aria-label="<?= e(t('comeback.away')) ?>">
+                    <?php for ($k = 0; $k < \Sam\Domain\Comeback::MAX_REWARDS; $k++): ?><?= str_replace('quests[c' . $i . '][rewards]', 'tiers[' . $i . '][rewards]', $rewardFields('c' . $i, $k, $tier['rewards'][$k] ?? null)) ?><?php endfor; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <p class="field__hint"><?= e(t('comeback.admin_rules')) ?></p>
+        <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
+    </form>
 </div>
