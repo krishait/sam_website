@@ -67,6 +67,37 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 
+    <h2 id="goals" class="page-title page-title--sub"><?= e(t('ggoal.title')) ?></h2>
+    <?php if (!$goalsReady): ?>
+        <div class="alert alert--warn"><span><?= e(t('ggoal.not_ready')) ?></span></div>
+    <?php endif; ?>
+    <form method="post" action="/admin/guild-goals" class="card admin-form form">
+        <?= csrf_field() ?>
+        <label class="check"><input type="checkbox" name="on" value="1" <?= $goals['on'] ? 'checked' : '' ?>> <span><?= e(t('ggoal.on')) ?></span></label>
+        <label class="field"><span class="field__label"><?= e(t('gbonus.min_days')) ?></span>
+            <input class="input" type="number" min="0" max="365" name="min_days" value="<?= (int) $goals['min_days'] ?>"></label>
+        <div class="bp-edit" role="table">
+            <div class="bp-edit__row ggoal-edit__row bp-edit__row--head" role="row">
+                <span><?= e(t('gbonus.on')) ?></span><span><?= e(t('quest.type')) ?></span><span><?= e(t('quest.target')) ?></span>
+                <?php for ($k = 0; $k < \Sam\Domain\GuildGoals::MAX_REWARDS; $k++): ?><span><?= e(t('vip.reward_n', ['n' => $k + 1])) ?></span><?php endfor; ?>
+            </div>
+            <?php foreach ([...$goals['goals'], ...array_fill(0, 2, null)] as $i => $goal): ?>
+                <div class="bp-edit__row ggoal-edit__row" role="row">
+                    <input type="hidden" name="goals[<?= $i ?>][id]" value="<?= e((string) ($goal['id'] ?? '')) ?>">
+                    <input type="checkbox" name="goals[<?= $i ?>][on]" value="1" <?= !empty($goal['on']) ? 'checked' : '' ?> aria-label="<?= e(t('gbonus.on')) ?>">
+                    <select class="input input--select" name="goals[<?= $i ?>][type]" aria-label="<?= e(t('quest.type')) ?>">
+                        <option value="none">—</option>
+                        <?php foreach (\Sam\Domain\GuildGoals::TYPES as $type): ?><option value="<?= $type ?>" <?= ($goal['type'] ?? '') === $type ? 'selected' : '' ?>><?= e(t('ggoal.type_' . $type)) ?></option><?php endforeach; ?>
+                    </select>
+                    <input class="input" type="number" min="1" name="goals[<?= $i ?>][target]" value="<?= e((string) ($goal['target'] ?? 1)) ?>" aria-label="<?= e(t('quest.target')) ?>">
+                    <?php for ($k = 0; $k < \Sam\Domain\GuildGoals::MAX_REWARDS; $k++): ?><?= str_replace(['rows[goal' . $i . '][rewards]', 'list="gbonus-items"'], ['goals[' . $i . '][rewards]', 'list="gbonus-items"'], $rewardFields('goal' . $i, $k, $goal['rewards'][$k] ?? null)) ?><?php endfor; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <p class="field__hint"><?= e(t('ggoal.admin_rules')) ?></p>
+        <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
+    </form>
+
     <h2 id="treasury" class="page-title page-title--sub"><?= e(t('treasury.title')) ?></h2>
     <?php if (!$treasuryReady): ?>
         <div class="alert alert--warn"><span><?= e(t('treasury.not_ready')) ?></span></div>

@@ -63,6 +63,14 @@ $rewardIcon = static function (array $r): string {
             </section>
         <?php endif; ?>
 
+        <?php if (\Sam\Domain\GuildGoals::enabled()): ?>
+            <section class="char-wallet">
+                <h2 class="char-wallet__title">&#127919; <?= e(t('ggoal.title')) ?></h2>
+                <?= \Sam\Core\View::partial('guild_goals', ['goals' => \Sam\Domain\GuildGoals::progress($cluster, (string) $g['id'])]) ?>
+                <p class="field__hint"><?= e(t('ggoal.guild_hint', ['days' => \Sam\Domain\GuildGoals::settings()['min_days']])) ?> <a href="/cabinet/guild-rewards#goals"><?= e(t('gbonus.title')) ?> &rarr;</a></p>
+            </section>
+        <?php endif; ?>
+
         <?php if ($treasury !== null): ?>
             <section class="char-wallet">
                 <h2 class="char-wallet__title">&#128176; <?= e(t('treasury.title')) ?></h2>

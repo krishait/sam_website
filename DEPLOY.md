@@ -522,6 +522,17 @@ old (the hourly export). Settings: `storage/data/guild_rewards.json`.
 
 Guild names are coloured as in the game: blue = no territory, orange = a territory, red = Purgatory Island (wins).
 
+### Weekly guild goals (same page, above the treasury; a block on the guild page)
+
+**SQL (run once, after `sql_activity.sql`):** `sql_guild_goals.sql` (table `guild_goal_claims`). Without it goals are hidden.
+
+Admin → Бонуси гільдій → «Цілі гільдії на тиждень»: up to 10 goals, the same for every guild, per ISO week (Kyiv), from the
+character snapshots (the guild = characters with its id in the newest snapshot): power growth (total or % of the
+members' power at the week's start), levels gained (total), members in the game this week, gifts to the guild treasury.
+Up to 2 rewards each. When the guild reaches a goal, each member account with a character in the guild for `min_days`
+claims it once per server and week, whatever guild (primary key user + server + week + goal). Settings:
+`storage/data/guild_goals.json`; the starter goals are off until rewards are added.
+
 ### Guild treasury (same page, below the bonuses; a block on the guild page)
 
 **SQL (run once):** `sql_guild_treasury.sql` (tables `guild_treasury`, `guild_treasury_log`). Without them the treasury is

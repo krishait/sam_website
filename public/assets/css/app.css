@@ -1999,6 +1999,7 @@ body:has(.cookie-bar) .to-top { display: none; }
 
 /* Quests (cabinet → Quests, Admin → Quests) */
 .quest-edit__row { grid-template-columns: 28px 120px minmax(190px, 1.2fr) 90px 80px repeat(2, minmax(230px, 1fr)); min-width: 1100px; }
+.ggoal-edit__row { grid-template-columns: 28px minmax(200px, 1.2fr) 110px repeat(2, minmax(230px, 1fr)); min-width: 900px; }
 .quests { display: grid; gap: 10px; margin-bottom: 24px; }
 .quests__title { margin: 0; font: 700 22px/1.2 var(--font-display); color: var(--gold-2); }
 .quests__title small { font: 400 13px var(--font); margin-left: 8px; }

@@ -9,6 +9,7 @@ use Sam\Core\ErrorHandler;
 use Sam\Core\Request;
 use Sam\Core\Session;
 use Sam\Domain\GuildRewardException;
+use Sam\Domain\GuildGoals;
 use Sam\Domain\GuildRewards;
 use Sam\Domain\GuildTreasury;
 use Sam\Domain\GuildTreasuryException;
@@ -26,6 +27,8 @@ final class GuildRewardController
             'settings' => GuildRewards::settings(),
             'ready' => GuildRewards::ready(),
             'reset' => GuildRewards::nextReset(),
+            'goals' => GuildGoals::overview(Auth::user()),
+            'goalDays' => GuildGoals::settings()['min_days'],
             'treasury' => GuildTreasury::enabled() ? GuildTreasury::overview(Auth::user()) : [],
             'treasuryOn' => GuildTreasury::enabled(),
             'treasurySettings' => GuildTreasury::settings(),
@@ -59,6 +62,47 @@ final class GuildRewardController
             Session::flash('error', t('balance.balance_integrity'));
         }
         redirect('/cabinet/guild-rewards');
+    }
+
+    // ---- guild goals ----
+
+    public function goalClaim(Request $request): void
+    {
+        try {
+            $r = GuildGoals::claim(Auth::user(), $request->input('goal'), $request->input('character'));
+            Session::flash('success', t('ggoal.claimed', ['goal' => self::goalTitle($r['goal']),
+                'reward' => implode(', ', array_map([BattlePassController::class, 'rewardLabel'], $r['rewards']))]));
+        } catch (GuildRewardException $e) {
+            Session::flash('error', t('gbonus.err_' . $e->getMessage()));
+        } catch (BalanceException) {
+            Session::flash('error', t('balance.balance_integrity'));
+        }
+        redirect('/cabinet/guild-rewards#goals');
+    }
+
+    /** "Guild: +3% power" from a goal's type and target. */
+    public static function goalTitle(array $g): string
+    {
+        return t('ggoal.t_' . $g['type'], ['n' => number((int) $g['target'])]);
+    }
+
+    public function adminGoalsSave(Request $request): void
+    {
+        try {
+            $bad = GuildGoals::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', array_slice($bad, 0, 10))]));
+            } else {
+                $s = GuildGoals::settings();
+                Audit::log('guild_goals', null, ['on' => $s['on'], 'min_days' => $s['min_days'],
+                    'goals' => array_map(static fn ($g) => $g['type'] . ':' . $g['target'] . ($g['on'] ? '' : ':off'), $s['goals'])]);
+                Session::flash('success', t('ggoal.saved'));
+            }
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/guild-rewards#goals');
     }
 
     // ---- guild treasury ----
@@ -109,6 +153,8 @@ final class GuildRewardController
             'ready' => GuildRewards::ready(),
             'treasury' => GuildTreasury::settings(),
             'treasuryReady' => GuildTreasury::ready(),
+            'goals' => GuildGoals::settings(),
+            'goalsReady' => GuildGoals::ready(),
             // Same item list as the VIP / battle pass editors: every site item but the 'test' category.
             'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity, is_visible_in_inventory FROM shop_items WHERE category <> 'test' ORDER BY id"),
         ]);

@@ -68,6 +68,25 @@ $icon = static function (array $r): string {
     <?php endif; ?>
     <p class="field__hint"><?= e(t('gbonus.hint', ['t' => $reset->format('d.m.Y H:i')])) ?></p>
 
+    <?php if ($goals): ?>
+        <section id="goals" class="treasury">
+            <h2 class="treasury__title">&#127919; <?= e(t('ggoal.title')) ?></h2>
+            <p class="page-sub"><?= e(t('ggoal.sub', ['days' => $goalDays, 't' => date('d.m H:i', \Sam\Domain\Snapshots::end('week', \Sam\Domain\Snapshots::weekKey()) - 60)])) ?></p>
+            <?php foreach ($goals as $g): $server = (string) (Config::get('servers.' . $g['server']) ?? '#' . $g['server']); ?>
+                <article class="card treasury__guild">
+                    <header class="treasury__head">
+                        <div>
+                            <h3 class="treasury__name"><a href="/guild/<?= (int) $g['server'] ?>/<?= e((string) $g['guild']['id']) ?>"><?= e($g['guild']['name']) ?></a></h3>
+                            <span class="muted"><?= e($server) ?></span>
+                        </div>
+                        <?php if ($g['char'] === null): ?><span class="muted">&#128274; <?= e(t('ggoal.wait', ['n' => $g['wait']])) ?></span><?php endif; ?>
+                    </header>
+                    <?= \Sam\Core\View::partial('guild_goals', ['goals' => $g['goals'], 'char' => $g['char']]) ?>
+                </article>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+
     <?php if ($treasuryOn): $ts = $treasurySettings; $me = (int) \Sam\Auth\Auth::user()['id']; ?>
         <section id="treasury" class="treasury">
             <h2 class="treasury__title">&#128176; <?= e(t('treasury.title')) ?></h2>

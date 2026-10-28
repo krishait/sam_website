@@ -86,6 +86,7 @@ return static function (Router $r): void {
     $r->post('/notifications/clear', [NotificationController::class, 'clear'], ['auth']);
     $r->get('/cabinet/guild-rewards', [GuildRewardController::class, 'rewards'], ['auth']);
     $r->post('/cabinet/guild-rewards/claim', [GuildRewardController::class, 'claim'], ['auth']);
+    $r->post('/cabinet/guild-goals/claim', [GuildRewardController::class, 'goalClaim'], ['auth']);
     $r->post('/cabinet/guild-treasury/donate', [GuildRewardController::class, 'treasuryDonate'], ['auth']);
     $r->post('/cabinet/guild-treasury/take', [GuildRewardController::class, 'treasuryTake'], ['auth']);
     $r->post('/cabinet/guild-treasury/withdraw', [GuildRewardController::class, 'treasuryWithdraw'], ['auth']);
@@ -188,6 +189,7 @@ return static function (Router $r): void {
     $r->post('/admin/battlepass', [BattlePassController::class, 'adminSave'], ['admin']);
     $r->get('/admin/guild-rewards', [GuildRewardController::class, 'admin'], ['admin']);
     $r->post('/admin/guild-rewards', [GuildRewardController::class, 'adminSave'], ['admin']);
+    $r->post('/admin/guild-goals', [GuildRewardController::class, 'adminGoalsSave'], ['admin']);
     $r->post('/admin/guild-treasury', [GuildRewardController::class, 'adminTreasurySave'], ['admin']);
     $r->get('/admin/contests', [ContestController::class, 'admin'], ['admin']);
     $r->post('/admin/contests', [ContestController::class, 'adminSave'], ['admin']);

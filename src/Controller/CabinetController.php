@@ -47,7 +47,7 @@ final class CabinetController
             'vipCooldown' => CaseRepo::vipCooldownLeft($cases['vip_last_opened']),
             'vip' => $vip,
             'vipGifts' => \Sam\Domain\VipRewards::claimableCount($user, (int) $vip['level']),
-            'guildGifts' => \Sam\Domain\GuildRewards::claimableCount($user),
+            'guildGifts' => \Sam\Domain\GuildRewards::claimableCount($user) + \Sam\Domain\GuildGoals::claimableCount($user),
             'questsOn' => \Sam\Domain\Quests::enabled(),
             'questsDone' => \Sam\Domain\Quests::claimableCount($user),
             'pass' => \Sam\Domain\BattlePass::enabled() ? \Sam\Domain\BattlePass::state($user) : null,
