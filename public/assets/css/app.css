@@ -2206,3 +2206,28 @@ body:has(.cookie-bar) .to-top { display: none; }
 @media (max-width: 760px) {
     .art-top, .art-form { grid-template-columns: 1fr; }
 }
+
+/* Moderator elections (/elections, Admin → Вибори модераторів) */
+.elect-list { display: grid; gap: 14px; }
+.elect-card { display: grid; gap: 8px; }
+.elect-card > .badge, .elect-card > span.muted { justify-self: start; }
+.elect-card.is-elected { border-color: rgba(95, 208, 141, .55); }
+.elect-card.is-voted { border-color: var(--gold-3); }
+.elect-card.is-hidden { opacity: .55; }
+.elect-card__head { display: flex; gap: 14px; align-items: center; }
+.elect-card__photo { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; }
+.elect-card__who { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.elect-card__name { font-size: 17px; }
+.elect-card__badges { display: flex; flex-wrap: wrap; gap: 4px; font-size: 18px; }
+.elect-card__result { display: grid; justify-items: end; gap: 4px; text-align: right; }
+.elect-card__result strong { font-size: 22px; color: var(--gold-2); }
+.elect-card__motivation { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.elect-card__meta { margin: 0; font-size: 13px; }
+.elect-form { display: grid; gap: 10px; margin-bottom: 10px; }
+.elect-reject { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0; }
+.elect-reject .input { width: min(320px, 100%); padding: 6px 8px; font-size: 13px; }
+tr.is-muted td { opacity: .5; }
+@media (max-width: 640px) {
+    .elect-card__head { flex-wrap: wrap; }
+    .elect-card__result { justify-items: start; text-align: left; grid-auto-flow: column; align-items: center; }
+}

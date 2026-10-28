@@ -57,7 +57,7 @@ if ($me) {
 
         <nav class="nav" id="main-nav" data-nav>
             <?php
-            $community = ['/news' => t('nav.news'), '/guides' => t('nav.guides'), '/gallery' => t('nav.gallery'), '/art-contests' => t('art.title'), '/rating' => t('nav.rating'), '/finance' => t('finance.title')];
+            $community = ['/news' => t('nav.news'), '/guides' => t('nav.guides'), '/gallery' => t('nav.gallery'), '/art-contests' => t('art.title'), '/elections' => t('elect.title'), '/rating' => t('nav.rating'), '/finance' => t('finance.title')];
             $inCommunity = (bool) array_filter(array_keys($community), static fn ($p) => str_starts_with($current, $p));
             ?>
             <details class="nav__drop <?= $inCommunity ? 'is-active' : '' ?>" data-nav-drop>

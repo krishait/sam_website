@@ -677,6 +677,26 @@ that place, once per place and once per entry (like the VIP rewards, with a noti
 confirming. A contest with entries is only switched off, never deleted. PHP's `upload_max_filesize` / `post_max_size`
 must allow 8 MB (as for the gallery).
 
+## Moderator elections (/elections, Admin → Вибори модераторів)
+
+**SQL (run once):** `sql_elections.sql` (tables `elections`, `election_candidates`, `election_votes`). Without it the
+elections are hidden.
+
+The admin creates an election: title and description (uk, en / ru optional), seats, applications from / until, voting
+from / until (Kyiv; voting not before the applications end) and the requirements (defaults: to apply an account older
+than 30 days with a character of level 50+, to vote 7 days and level 30+; both need a confirmed e-mail and no site, chat
+or account ban — game bans follow the site ban). While applications are open an account (not admin / moderator already)
+applies once with one of its characters, motivation (50+ characters), online hours and languages, and can edit (it goes
+back to review) or withdraw it. Until the voting ends the admin approves or rejects applications (a reason is required to
+reject; the applicant is notified); rejected ones are not on the ballot. While voting is open every eligible account has
+one movable vote, never for itself; counts are shown after the voting. Then the candidates are ranked by counted votes
+(ties: the earlier application), the first `seats` with at least one vote are elected, and every candidate is notified
+once (the first page view after the end). «Призначити модератором» on the admin page gives the site moderator role
+through the same `UserAdmin::setRole` as the user page (audit log `role` + `election_appoint`); nothing is granted
+automatically. The admin page flags votes whose voter used an IP the candidate used (login history of 90 days and the
+vote IP) or whose vote IP was used by 3+ voters, and votes can be voided / restored (a voided vote stays voided if the
+voter votes again). An election with applications is only switched off, never deleted.
+
 ## Disk and backup alerts from the game host (tools/server/)
 
 `tools/server/disk_guard.sh` (cron every 5 min) and `backup_check.sh` (nightly) run on the game host and send signed alerts
