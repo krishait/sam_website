@@ -44,6 +44,17 @@ final class Delivery
         if (Iweb::server($cluster) === null) {
             throw new ShopException('server_unavailable');
         }
+        // The site's character list can be out of date (a game database restore loses characters and re-issues their
+        // role ids to new characters until the next hourly import): the game's own record decides, before anything is
+        // taken from the inventory. The game accepts mail to such a role id ("ok"), so the letter would be lost or reach
+        // someone else. No answer from the game: the letter itself tells (unreachable / no answer are handled below).
+        $game = Iweb::lookup($cluster, $characterId);
+        if ($game['state'] === 'missing' || ($game['state'] === 'found'
+                && ((string) $game['info']['accountid'] !== (string) $user['userId'] || ($game['info']['isdel'] ?? '') === '是'))) {
+            error_log(sprintf('delivery refused: character %d:%s is %s in the game (user %d)', $cluster, $characterId,
+                $game['state'] === 'missing' ? 'missing' : 'another account\'s or deleted', $userId));
+            throw new ShopException('character_gone');
+        }
 
         $maxBatches = (int) Config::get('shop.send_max_batches', 20);
 

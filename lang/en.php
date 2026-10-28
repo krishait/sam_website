@@ -254,6 +254,7 @@ return [
     'shop.err_not_sendable' => 'This item cannot be sent to the game.',
     'shop.err_bad_character' => 'Character not found on your account.',
     'shop.err_server_unavailable' => 'Sending to this character\'s server is not available right now.',
+    'shop.err_character_gone' => 'This character is not in the game any more or now belongs to another account (the server was restored from a backup). The items stay in your site inventory. Refresh your characters in the cabinet and pick another one.',
 
     'inventory.title' => 'Inventory',
     'inventory.subtitle' => 'Items on the site: :n. Send them to a character — they arrive by in-game mail.',

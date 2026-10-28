@@ -129,19 +129,32 @@ final class Iweb
      */
     public static function character(int $clusterId, string $charId): ?array
     {
+        return self::lookup($clusterId, $charId)['info'];
+    }
+
+    /**
+     * GetChar with the three outcomes told apart: 'found' (info has accountid, isdel, ...), 'missing' (the game answered
+     * that there is no such role, e.g. lost with a database restore) and 'unknown' (no answer / unreachable / garbled).
+     * @return array{state: string, info: array<string, string>|null}
+     */
+    public static function lookup(int $clusterId, string $charId): array
+    {
         if (!preg_match('/^\d{1,20}$/', $charId)) {
             throw new \InvalidArgumentException('Bad character id');
         }
         $r = self::send($clusterId, self::command('GetChar', ['charid' => $charId]));
+        if ($r['status'] === self::REJECTED && str_contains($r['raw'], 'return="false"')) {
+            return ['state' => 'missing', 'info' => null];
+        }
         if ($r['status'] !== self::OK) {
-            return null;
+            return ['state' => 'unknown', 'info' => null];
         }
         preg_match_all('/(\w+)\s*=\s*"([^"]*)"/u', $r['raw'], $m, PREG_SET_ORDER);
         $out = [];
         foreach ($m as [, $k, $v]) {
             $out[$k] = html_entity_decode($v, ENT_QUOTES | ENT_XML1, 'UTF-8');
         }
-        return isset($out['accountid']) ? $out : null;
+        return isset($out['accountid']) ? ['state' => 'found', 'info' => $out] : ['state' => 'unknown', 'info' => null];
     }
 
     /**

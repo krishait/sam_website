@@ -11,6 +11,7 @@ declare(strict_types=1);
  *   ends with 666 -> rejected
  *   ends with 777 -> the first letter is accepted, then no answer at all (timeout / dropped connection)
  *   anything else -> accepted
+ * GetChar answers from the local site database (ends with 555 or unknown -> "no record", a role lost with a restore).
  */
 
 $port = (int) ($argv[1] ?? 21899);
@@ -86,8 +87,20 @@ while ($conn = @stream_socket_accept($server, -1)) {
         $reply = $line >= 1 && $line <= 3
             ? '<cmd_command cmd_data = "LineInfo" return="true" rolecount= "' . ($line === 3 ? 0 : random_int(0, 30)) . '" forbid= "' . ($line === 3 ? '是' : '否') . '" />'
             : '<cmd_command cmd_data="LineInfo" return="false" desc="invalid line" />';
-    } elseif (in_array($cmd, ['GetAccCharList', 'GetChar'], true)) {
-        // Character lookups are not simulated: "no record", so the site keeps its local test characters.
+    } elseif ($cmd === 'GetChar') {
+        // From the local site database (so a delivery's ownership check passes for the local test characters);
+        // a role id ending with 555 or not in the database: "no record", like a role lost with a database restore.
+        $c = null;
+        $id = (string) ($attrs['charid'] ?? '');
+        if (!str_ends_with($id, '555')) {
+            require_once dirname(__DIR__) . '/bootstrap.php';
+            $c = \Sam\Core\Db::get()->one('SELECT CharacterId, HostPlayerName, HostPlayerLevel, AccountID FROM characters WHERE CharacterId = ? LIMIT 1', [$id]);
+        }
+        $reply = $c === null ? '<cmd_command cmd_data="GetChar" return="false" desc="未找到相关记录" />'
+            : '<cmd_command cmd_data="GetChar" return="true" accountid="' . htmlspecialchars((string) $c['AccountID'], ENT_QUOTES | ENT_XML1) . '" name="'
+                . htmlspecialchars((string) $c['HostPlayerName'], ENT_QUOTES | ENT_XML1) . '" level="' . (int) $c['HostPlayerLevel'] . '" isdel="否" />';
+    } elseif ($cmd === 'GetAccCharList') {
+        // Not simulated: "no record", so the site keeps its local test characters.
         $reply = '<cmd_command cmd_data="' . $cmd . '" return="false" desc="未找到相关记录" />';
     } elseif ($banKind !== null) {
         $key = $banKind . ($attrs['roleid'] ?? '');
