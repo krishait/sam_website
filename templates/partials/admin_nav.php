@@ -21,6 +21,7 @@ if ($isAdmin) {
         ['/admin/quests', t('quest.admin_title'), true],
         ['/admin/contests', t('contest.admin_title'), true],
         ['/admin/badges', t('badge.admin_title'), true],
+        ['/admin/mentor', t('mentor.admin_title'), true],
         ['/admin/pages', t('info.admin_title'), true],
         ['/admin/game', t('game.admin_title'), true],
         ['/admin/resend', t('resend.title'), true],

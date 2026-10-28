@@ -30,6 +30,7 @@ use Sam\Controller\ShopController;
 use Sam\Controller\GuildRewardController;
 use Sam\Controller\BadgeController;
 use Sam\Controller\ContestController;
+use Sam\Controller\MentorController;
 use Sam\Controller\QuestController;
 use Sam\Controller\VipController;
 use Sam\Core\Router;
@@ -92,6 +93,8 @@ return static function (Router $r): void {
     $r->post('/cabinet/guild-treasury/take', [GuildRewardController::class, 'treasuryTake'], ['auth']);
     $r->post('/cabinet/guild-treasury/withdraw', [GuildRewardController::class, 'treasuryWithdraw'], ['auth']);
     $r->get('/cabinet/badges', [BadgeController::class, 'index'], ['auth']);
+    $r->get('/cabinet/mentor', [MentorController::class, 'index'], ['auth']);
+    $r->post('/cabinet/mentor', [MentorController::class, 'action'], ['auth']);
     $r->get('/cabinet/quests', [QuestController::class, 'index'], ['auth']);
     $r->post('/cabinet/quests/claim', [QuestController::class, 'claim'], ['auth']);
     $r->get('/cabinet/vip-rewards', [VipController::class, 'rewards'], ['auth']);
@@ -193,6 +196,8 @@ return static function (Router $r): void {
     $r->post('/admin/guild-rewards', [GuildRewardController::class, 'adminSave'], ['admin']);
     $r->post('/admin/guild-goals', [GuildRewardController::class, 'adminGoalsSave'], ['admin']);
     $r->post('/admin/guild-treasury', [GuildRewardController::class, 'adminTreasurySave'], ['admin']);
+    $r->get('/admin/mentor', [MentorController::class, 'admin'], ['admin']);
+    $r->post('/admin/mentor', [MentorController::class, 'adminSave'], ['admin']);
     $r->get('/admin/badges', [BadgeController::class, 'admin'], ['admin']);
     $r->post('/admin/badges', [BadgeController::class, 'adminSave'], ['admin']);
     $r->get('/admin/contests', [ContestController::class, 'admin'], ['admin']);

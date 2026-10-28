@@ -2022,6 +2022,10 @@ body:has(.cookie-bar) .to-top { display: none; }
     .quest__state { flex: 1 1 100%; display: flex; justify-content: flex-end; }
 }
 
+/* Mentorship (cabinet → Наставництво, Admin → Наставництво) */
+.mentor-edit__row { grid-template-columns: 90px repeat(4, minmax(220px, 1fr)); min-width: 1000px; }
+.mentor__milestones { grid-template-columns: 1fr !important; }
+
 /* Badges (cabinet → Значки, profile, Admin → Значки) */
 .badges { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 .badge-card { display: flex; gap: 12px; align-items: center; padding: 12px 14px; opacity: .55; filter: grayscale(.8); }

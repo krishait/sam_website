@@ -563,6 +563,18 @@ like the VIP gifts (items go to the site inventory's free stack). Growth uses th
 characters. Claimed once per period (primary key user + period + quest). Settings: `storage/data/quests.json`; the starter
 set is off until rewards are added and quests are switched on.
 
+## Mentorship (cabinet → Наставництво, Admin → Наставництво)
+
+**SQL (run once):** `sql_mentorship.sql` (tables `mentors`, `mentorships`, `mentorship_claims`; a generated column needs
+MySQL 5.7+ / MariaDB 10.2+). Without it mentorship is hidden.
+
+An account with a character of at least `mentor_level` (default 80) offers to mentor on that server; an account with a
+character below `student_max_level` (default 50) asks one with a free place (`max_students`, default 3); the mentor accepts
+or declines. Milestones = levels of the student's character (hourly role import), each with up to 2 rewards for the mentor
+and 2 for the student, claimed once per side; only levels above the student's level when it asked count. Ends after
+`days` (default 60), when both sides took every milestone, or when either ends it. A student account gets one mentorship
+that is not declined, ever. Settings: `storage/data/mentorship.json`.
+
 ## Badges (profile, cabinet → Значки, Admin → Значки)
 
 **SQL (run once):** `sql_badges.sql` (table `user_badges`). Without it badges are hidden.
