@@ -155,13 +155,14 @@ final class Mentorship
         $students = array_map(static fn ($m) => self::withProgress($m), $db->all(
             "SELECT * FROM mentorships WHERE mentor_user_id = ? AND status IN ('pending', 'active') ORDER BY status DESC, id", [$userId]));
         $mine = $db->one("SELECT * FROM mentorships WHERE student_user_id = ? AND status <> 'declined' ORDER BY id DESC LIMIT 1", [$userId]);
-        $studentChars = $mine === null ? array_values(array_filter($chars, static fn ($c) => self::canStudent($c))) : [];
+        $studentChars = $mine === null && self::banOf($userId, 'student') === null ? array_values(array_filter($chars, static fn ($c) => self::canStudent($c))) : [];
         $mentors = [];
         foreach (array_unique(array_map(static fn ($c) => (int) $c['ServerClusterId'], $studentChars)) as $server) {
             $mentors[$server] = self::available($server, $userId);
         }
         return [
-            'mentorChars' => array_values(array_filter($chars, static fn ($c) => self::canMentor($c))),
+            'ban' => self::banOf($userId),
+            'mentorChars' => self::banOf($userId, 'mentor') !== null ? [] : array_values(array_filter($chars, static fn ($c) => self::canMentor($c))),
             'studentChars' => $studentChars,
             'offers' => $offers,
             'students' => $students,
@@ -179,6 +180,7 @@ final class Mentorship
             $db->exec('DELETE FROM mentors WHERE user_id = ? AND server_id = ?', [(int) $user['id'], $server]);
             return;
         }
+        self::requireNotBanned((int) $user['id'], 'mentor');
         self::requireVerified($user);
         $c = self::ownChar($user, $character);
         if (self::level($c) < self::settings()['mentor_level']) {
@@ -195,6 +197,7 @@ final class Mentorship
     public static function ask(array $user, string $character, int $mentorId): void
     {
         self::guard();
+        self::requireNotBanned((int) $user['id'], 'student');
         self::requireVerified($user);
         $c = self::ownChar($user, $character);
         $server = (int) $c['ServerClusterId'];
@@ -242,6 +245,9 @@ final class Mentorship
             if ($m === null) {
                 throw new MentorshipException('gone');
             }
+            if ($accept) {
+                self::requireNotBanned($userId, 'mentor');
+            }
             if ($accept && (int) $db->value("SELECT COUNT(*) FROM mentorships WHERE mentor_user_id = ? AND status = 'active'", [$userId]) >= self::settings()['max_students']) {
                 throw new MentorshipException('full');
             }
@@ -285,6 +291,7 @@ final class Mentorship
             throw new MentorshipException('gone');
         }
         $side = (int) $m['mentor_user_id'] === $userId ? 'mentor' : 'student';
+        self::requireNotBanned($userId, $side);
         // The stage by its key among this mentorship's stages (above the start), with its place k in their order.
         $ms = null;
         $k = 0;
@@ -493,6 +500,140 @@ final class Mentorship
         return $out;
     }
 
+    // ---- bans: an account barred from mentoring (and / or from being a student) ----
+
+    /**
+     * The account's running ban: for $role ('mentor' / 'student') or either when null.
+     * @return array{mentor: bool, student: bool, until: ?int, reason: string, admin: string, at: int}|null
+     */
+    public static function banOf(int $userId, ?string $role = null): ?array
+    {
+        $b = self::bans()[$userId] ?? null;
+        if ($b === null || ($b['until'] !== null && $b['until'] <= time()) || ($role !== null && !$b[$role])) {
+            return null;
+        }
+        return $b;
+    }
+
+    /** Running bans, newest first, with the login. @return array<int, array> user id => ban */
+    public static function activeBans(): array
+    {
+        $out = array_filter(self::bans(), static fn ($b) => $b['until'] === null || $b['until'] > time());
+        uasort($out, static fn ($a, $b) => $b['at'] <=> $a['at']);
+        foreach ($out as $uid => &$b) {
+            $b['login'] = (string) Db::get()->value('SELECT username FROM user WHERE id = ?', [$uid]);
+        }
+        return $out;
+    }
+
+    /**
+     * Bars an account for $days (null = for good) from mentoring and / or being a student. The mentor offers go at once;
+     * with $endRunning its running (and pending) mentorships in that role end too - given rewards stay, claims waiting
+     * «на перевірці» stay for the admin. The player is notified.
+     */
+    public static function ban(int $userId, bool $mentor, bool $student, ?int $days, string $reason, bool $endRunning, string $admin): array
+    {
+        $reason = mb_substr(trim($reason), 0, 200);
+        if ($reason === '') {
+            throw new MentorshipException('ban_reason');
+        }
+        if (!$mentor && !$student) {
+            throw new MentorshipException('ban_role');
+        }
+        if (Db::get()->value('SELECT 1 FROM user WHERE id = ?', [$userId]) === null) {
+            throw new MentorshipException('ban_user');
+        }
+        $ban = ['mentor' => $mentor, 'student' => $student, 'until' => $days === null ? null : time() + $days * 86400, 'reason' => $reason, 'admin' => $admin, 'at' => time()];
+        self::writeBans(static function (array $bans) use ($userId, $ban): array {
+            $bans[$userId] = $ban;
+            return $bans;
+        });
+        $db = Db::get();
+        if ($mentor) {
+            $db->exec('DELETE FROM mentors WHERE user_id = ?', [$userId]);
+        }
+        $ended = [];
+        if ($endRunning) {
+            $where = implode(' OR ', array_filter([$mentor ? 'mentor_user_id = ?' : '', $student ? 'student_user_id = ?' : '']));
+            foreach ($db->all("SELECT id FROM mentorships WHERE status IN ('pending', 'active') AND ($where)", array_values(array_filter([$mentor ? $userId : null, $student ? $userId : null]))) as $x) {
+                if (self::cancel((int) $x['id'], $admin) !== null) {
+                    $ended[] = (int) $x['id'];
+                }
+            }
+        }
+        Notifications::notify($userId, 'error', 'mentor.notify_banned', ['until' => \Sam\Domain\Mentorship::untilText($ban['until']),
+            'reason' => $reason], '/cabinet/mentor');
+        return $ban + ['ended' => $ended];
+    }
+
+    /** Lifts the account's ban. @return bool there was one */
+    public static function unban(int $userId): bool
+    {
+        $had = false;
+        self::writeBans(static function (array $bans) use ($userId, &$had): array {
+            $had = isset($bans[$userId]);
+            unset($bans[$userId]);
+            return $bans;
+        });
+        if ($had) {
+            Notifications::notify($userId, 'success', 'mentor.notify_unbanned', [], '/cabinet/mentor');
+        }
+        return $had;
+    }
+
+    /** "до 05.11.2026 10:00" or "назавжди" for a ban's end. */
+    public static function untilText(?int $until): string
+    {
+        return $until === null ? t('mentor.ban_forever') : t('mentor.ban_until_t', ['t' => date('d.m.Y H:i', $until)]);
+    }
+
+    private static function requireNotBanned(int $userId, string $role): void
+    {
+        $b = self::banOf($userId, $role);
+        if ($b !== null) {
+            throw new MentorshipException('banned_' . $role, ['until' => \Sam\Domain\Mentorship::untilText($b['until'])]);
+        }
+    }
+
+    /** @return array<int, array> user id => ban (expired ones too, dropped at the next write) */
+    private static function bans(): array
+    {
+        $b = json_decode((string) @file_get_contents(self::bansFile()), true);
+        return is_array($b) ? array_map(static fn ($x) => ['mentor' => (bool) ($x['mentor'] ?? false), 'student' => (bool) ($x['student'] ?? false),
+            'until' => isset($x['until']) ? (int) $x['until'] : null, 'reason' => (string) ($x['reason'] ?? ''), 'admin' => (string) ($x['admin'] ?? ''), 'at' => (int) ($x['at'] ?? 0)], $b) : [];
+    }
+
+    /** Read - change - write under an exclusive lock of the file (two admins at once lose nothing). */
+    private static function writeBans(callable $change): void
+    {
+        $dir = dirname(self::bansFile());
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+            throw new RuntimeException('Cannot create ' . $dir);
+        }
+        $h = fopen(self::bansFile(), 'c+');
+        if ($h === false || !flock($h, LOCK_EX)) {
+            throw new RuntimeException('Cannot lock ' . self::bansFile());
+        }
+        try {
+            $raw = stream_get_contents($h);
+            $bans = json_decode((string) $raw, true);
+            $bans = $change(is_array($bans) ? $bans : []);
+            $bans = array_filter($bans, static fn ($x) => !isset($x['until']) || $x['until'] === null || $x['until'] > time()); // expired: gone
+            ftruncate($h, 0);
+            rewind($h);
+            fwrite($h, json_encode($bans, JSON_PRETTY_PRINT));
+            fflush($h);
+        } finally {
+            flock($h, LOCK_UN);
+            fclose($h);
+        }
+    }
+
+    private static function bansFile(): string
+    {
+        return BASE_PATH . '/storage/data/mentor_bans.json';
+    }
+
     /** sql_mentorship_review.sql has been run (claim status, mentorship flag). */
     public static function hasReview(): bool
     {
@@ -536,7 +677,7 @@ final class Mentorship
               ORDER BY CAST(c.HostPlayerFightPower AS UNSIGNED) DESC LIMIT 100",
             [$server, $exceptUser]
         );
-        return array_values(array_filter($rows, static fn ($r) => (int) $r['busy'] < $s['max_students'] && self::canMentor($r)));
+        return array_values(array_filter($rows, static fn ($r) => (int) $r['busy'] < $s['max_students'] && self::canMentor($r) && self::banOf((int) $r['user_id'], 'mentor') === null));
     }
 
     /** Ends active mentorships older than `days`. */

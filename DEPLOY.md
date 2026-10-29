@@ -639,6 +639,12 @@ level, or -power for power alone, so old claims stay); power and level both come
 when one of its requirements was not met at the request (start_level / start_power). The admin form shows the median power
 of the characters at the mentor and student levels and, in a stage's power field, at the stage's level.
 
+**Bans (29.10)**, no SQL (`storage/data/mentor_bans.json`): Admin → Наставництво → «Заборони» (or «заборонити» next to a mentor,
+or the player page → «Наставництво: заборона»): a reason, 7 days / 30 days / forever, as mentor and / or as student, and
+optionally «end the running mentorships» (given rewards stay; claims «на перевірці» stay for the admin). A banned mentor
+loses the offer, is not listed, cannot accept or claim the mentor side; a banned student cannot ask. The player sees the
+ban (and its end) in the cabinet and gets a notification; the admin list lifts bans; mentorship_ban / _unban in the admin log.
+
 ## Badges (profile, cabinet → Значки, Admin → Значки)
 
 **SQL (run once):** `sql_badges.sql` (table `user_badges`). Without it badges are hidden.

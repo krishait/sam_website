@@ -211,6 +211,18 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
         <?php endif; ?>
     </section>
 
+    <?php if ($isAdmin && \Sam\Domain\Mentorship::ready()): $mb = \Sam\Domain\Mentorship::banOf((int) $u['id']); ?>
+        <section class="section" id="mentor-ban">
+            <h2 class="section__title"><?= e(t('mentor.ban_title')) ?></h2>
+            <?php if ($mb !== null): ?>
+                <div class="alert alert--warn"><span><?= e(t('mentor.ban_now', ['roles' => implode(', ', array_filter([$mb['mentor'] ? t('mentor.side_mentor') : '', $mb['student'] ? t('mentor.side_student') : ''])), 'until' => \Sam\Domain\Mentorship::untilText($mb['until']), 'reason' => $mb['reason'], 'admin' => $mb['admin']])) ?></span>
+                    <form method="post" action="/admin/mentor/action" class="inline-form" data-confirm="<?= e(t('mentor.unban_confirm')) ?>"><?= csrf_field() ?><input type="hidden" name="do" value="unban"><input type="hidden" name="id" value="<?= (int) $u['id'] ?>"><input type="hidden" name="back" value="/admin/users/<?= (int) $u['id'] ?>"><button type="submit" class="btn btn--ghost btn--sm"><?= e(t('mentor.unban')) ?></button></form></div>
+            <?php else: ?>
+                <details><summary class="btn btn--ghost btn--sm"><?= e(t('mentor.ban')) ?></summary><?= \Sam\Core\View::partial('mentor_ban_form', ['userId' => (int) $u['id'], 'back' => '/admin/users/' . (int) $u['id']]) ?></details>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
     <section class="section" id="inventory">
         <h2 class="section__title"><?= e(t('inventory.title')) ?> <small class="muted">(<?= count($d['inventory']) ?>)</small></h2>
         <?php if (!$d['inventory']): ?><p class="muted">—</p><?php else: ?>

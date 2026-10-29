@@ -2248,3 +2248,9 @@ tr.is-muted td { opacity: .5; }
 
 /* Admin → Наставництво: a stage = level and / or power */
 .mentor-edit__stage { display: grid; gap: 4px; }
+
+/* Mentorship bans (Admin → Наставництво, the player page) */
+.mentor-ban { margin-bottom: 12px; }
+#mentor-ban details > summary { list-style: none; cursor: pointer; }
+#mentor-ban details > summary::-webkit-details-marker { display: none; }
+#mentor-ban .alert { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }

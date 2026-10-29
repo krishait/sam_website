@@ -76,7 +76,7 @@ $rows = [...$settings['milestones'], ...array_fill(0, 2, null)];
                 <?php foreach ($list as $x): ?>
                     <tr>
                         <td><?= (int) $x['id'] ?></td>
-                        <td><a href="/admin/users/<?= (int) $x['mentor_user_id'] ?>"><?= e((string) $x['mentor_login']) ?></a> · <?= e($x['mentor_name']) ?></td>
+                        <td><a href="/admin/users/<?= (int) $x['mentor_user_id'] ?>"><?= e((string) $x['mentor_login']) ?></a> · <?= e($x['mentor_name']) ?> <a class="muted" href="/admin/mentor?ban=<?= e(rawurlencode((string) $x['mentor_login'])) ?>#bans"><?= e(t('mentor.ban_short')) ?></a></td>
                         <td><a href="/admin/users/<?= (int) $x['student_user_id'] ?>"><?= e((string) $x['student_login']) ?></a> · <?= e($x['student_name']) ?></td>
                         <td><?= (int) $x['start_level'] ?> → <?= (int) $x['level'] ?><br><small class="muted"><?= e(t('mentor.power') . ' ' . number((int) $x['power'])) ?></small></td>
                         <td><?= e(t('mentor.st_' . $x['status'])) ?> <?= \Sam\Domain\Mentorship::flagBadges((string) ($x['flag'] ?? '')) ?></td>
@@ -98,13 +98,33 @@ $rows = [...$settings['milestones'], ...array_fill(0, 2, null)];
                 <?php foreach ($claims as $c): $hours = (int) $c['hours_after']; ?>
                     <tr>
                         <td><?= (int) $c['mentorship_id'] ?></td>
-                        <td><a href="/admin/users/<?= (int) $c['user_id'] ?>"><?= e((string) $c['username']) ?></a> · <?= e(t('mentor.side_' . $c['side'])) ?><?= (int) $c['verified'] !== 1 ? ' <span class="badge badge--warn">' . e(t('mentor.unverified')) . '</span>' : '' ?></td>
+                        <td><a href="/admin/users/<?= (int) $c['user_id'] ?>"><?= e((string) $c['username']) ?></a> · <?= e(t('mentor.side_' . $c['side'])) ?> <a class="muted" href="/admin/mentor?ban=<?= e(rawurlencode((string) $c['username'])) ?>#bans"><?= e(t('mentor.ban_short')) ?></a><?= (int) $c['verified'] !== 1 ? ' <span class="badge badge--warn">' . e(t('mentor.unverified')) . '</span>' : '' ?></td>
                         <td><?= e(\Sam\Domain\Mentorship::stageLabel((int) $c['milestone'])) ?> <small class="muted">(<?= e(t('mentor.from_level', ['n' => (int) $c['start_level']])) ?>)</small><br><small class="muted"><?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], (array) json_decode((string) $c['rewards'], true)))) ?></small></td>
                         <td class="nowrap"><?= e(t('mentor.hours', ['n' => $hours])) ?><?= $hours < 24 ? ' <span class="badge badge--warn">' . e(t('mentor.fast')) . '</span>' : '' ?><br><small class="muted"><?= e((string) $c['claimed_at']) ?></small></td>
                         <td><?= e(t('mentor.st_' . ($c['status'] === 'given' ? 'given' : $c['status']))) ?> <?= \Sam\Domain\Mentorship::flagBadges((string) $c['flag']) ?><?= $c['reviewed_by'] !== '' ? '<br><small class="muted">' . e($c['reviewed_by']) . '</small>' : '' ?></td>
                         <td class="nowrap"><?php if ($c['status'] === 'review'): foreach (['approve' => 'btn--primary', 'reject' => 'btn--ghost'] as $do => $cls): ?>
                             <form method="post" action="/admin/mentor/action" class="inline-form" data-confirm="<?= e(t('mentor.' . $do . '_confirm')) ?>"><?= csrf_field() ?><input type="hidden" name="do" value="<?= $do ?>"><input type="hidden" name="id" value="<?= (int) $c['mentorship_id'] ?>"><input type="hidden" name="milestone" value="<?= (int) $c['milestone'] ?>"><input type="hidden" name="side" value="<?= e((string) $c['side']) ?>"><button type="submit" class="btn <?= $cls ?> btn--sm"><?= e(t('mentor.' . $do)) ?></button></form>
                         <?php endforeach; endif; ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+    <h2 class="page-title page-title--sub" id="bans"><?= e(t('mentor.bans')) ?></h2>
+    <?= \Sam\Core\View::partial('mentor_ban_form', ['user' => $banUser]) ?>
+    <?php if ($bans): ?>
+        <div class="card table-card">
+            <table class="table table--compact">
+                <thead><tr><th><?= e(t('mentor.who')) ?></th><th><?= e(t('mentor.ban_roles')) ?></th><th><?= e(t('mentor.ban_until')) ?></th><th><?= e(t('mentor.ban_reason')) ?></th><th></th></tr></thead>
+                <tbody>
+                <?php foreach ($bans as $uid => $b): ?>
+                    <tr>
+                        <td><a href="/admin/users/<?= (int) $uid ?>"><?= e($b['login'] ?: '#' . $uid) ?></a></td>
+                        <td><?= e(implode(', ', array_filter([$b['mentor'] ? t('mentor.side_mentor') : '', $b['student'] ? t('mentor.side_student') : '']))) ?></td>
+                        <td class="nowrap"><?= e($b['until'] === null ? t('mentor.ban_forever') : date('d.m.Y H:i', $b['until'])) ?></td>
+                        <td><?= e($b['reason']) ?><br><small class="muted"><?= e($b['admin'] . ', ' . date('d.m.Y H:i', $b['at'])) ?></small></td>
+                        <td><form method="post" action="/admin/mentor/action" class="inline-form" data-confirm="<?= e(t('mentor.unban_confirm')) ?>"><?= csrf_field() ?><input type="hidden" name="do" value="unban"><input type="hidden" name="id" value="<?= (int) $uid ?>"><button type="submit" class="btn btn--ghost btn--sm"><?= e(t('mentor.unban')) ?></button></form></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

@@ -78,6 +78,8 @@ final class MentorController
             'ready' => Mentorship::ready(),
             'list' => Mentorship::list(),
             'claims' => Mentorship::claims(),
+            'bans' => Mentorship::activeBans(),
+            'banUser' => mb_substr($request->query('ban'), 0, 64),
             'hasReview' => Mentorship::hasReview(),
             'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity, is_visible_in_inventory FROM shop_items WHERE category <> 'test' ORDER BY id"),
         ]);
@@ -117,6 +119,22 @@ final class MentorController
                         ['mentorship' => $id, 'milestone' => (int) $c['milestone'], 'side' => $c['side'], 'user_id' => (int) $c['user_id'], 'rewards' => json_decode((string) $c['rewards'], true)]);
                     Session::flash('success', t($ok ? 'mentor.approved' : 'mentor.rejected'));
                     break;
+                case 'ban':
+                    // By login (Admin → Наставництво) or user id (the player page)
+                    $who = trim($request->input('user'));
+                    $uid = ctype_digit($who) ? (int) $who : (int) \Sam\Core\Db::get()->value('SELECT id FROM user WHERE username = ?', [$who]);
+                    $days = match ($request->input('days')) { '30' => 30, 'forever' => null, default => 7 }; // null = for good
+                    $b = Mentorship::ban($uid, $request->input('mentor') === '1', $request->input('student') === '1', $days, $request->input('reason'), $request->input('end_running') === '1', $admin);
+                    Audit::log('mentorship_ban', ['id' => $uid, 'username' => (string) \Sam\Core\Db::get()->value('SELECT username FROM user WHERE id = ?', [$uid])],
+                        ['mentor' => $b['mentor'], 'student' => $b['student'], 'until' => $b['until'] === null ? 'forever' : date('Y-m-d H:i', $b['until']), 'reason' => $b['reason'], 'ended' => $b['ended']]);
+                    Session::flash('success', t('mentor.banned', ['n' => count($b['ended'])]));
+                    break;
+                case 'unban':
+                    if (Mentorship::unban($id)) {
+                        Audit::log('mentorship_unban', ['id' => $id, 'username' => (string) \Sam\Core\Db::get()->value('SELECT username FROM user WHERE id = ?', [$id])]);
+                    }
+                    Session::flash('success', t('mentor.unbanned'));
+                    break;
                 case 'cancel':
                     $m = Mentorship::cancel($id, $admin);
                     if ($m !== null) {
@@ -131,6 +149,8 @@ final class MentorController
             ErrorHandler::log($e);
             Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
         }
-        redirect('/admin/mentor#claims');
+        // Back to the player page when the ban came from there
+        $back = $request->input('back');
+        redirect(preg_match('#^/admin/users/\d+$#', $back) ? $back . '#mentor-ban' : '/admin/mentor' . (in_array($request->input('do'), ['ban', 'unban'], true) ? '#bans' : '#claims'));
     }
 }

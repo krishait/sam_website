@@ -48,6 +48,9 @@ $milestones = static function (array $ms, string $side) use ($rewards, $form): s
     <?php if (!$on): ?>
         <div class="empty card"><p><?= e(t('mentor.off')) ?></p></div>
     <?php else: ?>
+        <?php if ($m['ban'] !== null): $mb = $m['ban']; ?>
+            <div class="alert alert--error"><span><?= e(t('mentor.you_banned', ['roles' => implode(', ', array_filter([$mb['mentor'] ? t('mentor.side_mentor') : '', $mb['student'] ? t('mentor.side_student') : ''])), 'until' => \Sam\Domain\Mentorship::untilText($mb['until']), 'reason' => $mb['reason']])) ?></span></div>
+        <?php endif; ?>
         <?php if ($m['mine']): $x = $m['mine']; ?>
             <section class="treasury">
                 <h2 class="treasury__title"><?= e(t('mentor.my_mentor')) ?></h2>
