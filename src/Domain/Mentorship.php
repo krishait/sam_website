@@ -15,11 +15,19 @@ use Sam\Repo\CharacterRepo;
  * milestone and side. Only levels above the student's level when it asked count. A mentorship ends when the last
  * milestone is claimed by both, after `days` days, or when either side ends it. A student account gets one mentorship
  * that is not declined - ever (no re-pairing to farm the same milestones). Settings: storage/data/mentorship.json.
+ *
+ * Against farming with second accounts (29.10): both sides need a confirmed e-mail (offer, ask, accept, claim); the k-th
+ * milestone above the start can be claimed only k × claim_days days after the mentor accepted; when mentor and student
+ * logged in from the same IP (90 days), checked at accept and at every claim, a claim waits «на перевірці» with nothing
+ * paid until an admin approves or rejects it (sql_mentorship_review.sql; without it such claims are refused). The admin
+ * can also cancel a mentorship.
  */
 final class Mentorship
 {
     public const MAX_MILESTONES = 6;
     public const MAX_REWARDS = 2;
+    /** Login history looked at for the same-IP check. */
+    private const IP_DAYS = 90;
 
     public static function ready(): bool
     {
@@ -37,7 +45,7 @@ final class Mentorship
     /** @var array<string, mixed>|null */
     private static ?array $settings = null;
 
-    /** @return array{on: bool, mentor_level: int, student_max_level: int, max_students: int, days: int, milestones: list<array{level: int, mentor: list<array>, student: list<array>}>} */
+    /** @return array{on: bool, mentor_level: int, student_max_level: int, max_students: int, days: int, claim_days: int, milestones: list<array{level: int, mentor: list<array>, student: list<array>}>} */
     public static function settings(): array
     {
         if (self::$settings === null) {
@@ -57,6 +65,7 @@ final class Mentorship
                 'student_max_level' => max(1, (int) ($s['student_max_level'] ?? 50)),
                 'max_students' => max(1, (int) ($s['max_students'] ?? 3)),
                 'days' => max(1, (int) ($s['days'] ?? 60)),
+                'claim_days' => min(30, max(0, (int) ($s['claim_days'] ?? 1))),
                 'milestones' => $ms,
             ];
         }
@@ -75,7 +84,7 @@ final class Mentorship
             return $v;
         };
         $data = ['on' => !empty($in['on']), 'mentor_level' => $num('mentor_level', 1, 1000), 'student_max_level' => $num('student_max_level', 1, 1000),
-            'max_students' => $num('max_students', 1, 50), 'days' => $num('days', 1, 365), 'milestones' => []];
+            'max_students' => $num('max_students', 1, 50), 'days' => $num('days', 1, 365), 'claim_days' => $num('claim_days', 0, 30), 'milestones' => []];
         $levels = [];
         foreach (array_values(array_filter((array) ($in['milestones'] ?? []), 'is_array')) as $i => $m) {
             $level = (int) ($m['level'] ?? 0);
@@ -156,6 +165,7 @@ final class Mentorship
             $db->exec('DELETE FROM mentors WHERE user_id = ? AND server_id = ?', [(int) $user['id'], $server]);
             return;
         }
+        self::requireVerified($user);
         $c = self::ownChar($user, $character);
         if (self::level($c) < self::settings()['mentor_level']) {
             throw new MentorshipException('mentor_level');
@@ -168,6 +178,7 @@ final class Mentorship
     public static function ask(array $user, string $character, int $mentorId): void
     {
         self::guard();
+        self::requireVerified($user);
         $c = self::ownChar($user, $character);
         $server = (int) $c['ServerClusterId'];
         if (self::level($c) >= self::settings()['student_max_level']) {
@@ -181,7 +192,7 @@ final class Mentorship
         foreach (self::available($server, $userId) as $m) {
             $mentor = (int) $m['user_id'] === $mentorId ? $m : $mentor;
         }
-        if ($mentor === null) {
+        if ($mentor === null || !self::isVerified($mentorId)) {
             throw new MentorshipException('mentor_gone');
         }
         try {
@@ -210,7 +221,13 @@ final class Mentorship
             if ($accept && (int) $db->value("SELECT COUNT(*) FROM mentorships WHERE mentor_user_id = ? AND status = 'active'", [$userId]) >= self::settings()['max_students']) {
                 throw new MentorshipException('full');
             }
+            if ($accept && (!self::isVerified($userId) || !self::isVerified((int) $m['student_user_id']))) {
+                throw new MentorshipException('verified'); // both sides confirmed their e-mail
+            }
             $db->exec($accept ? "UPDATE mentorships SET status = 'active', accepted_at = NOW() WHERE id = ?" : "UPDATE mentorships SET status = 'declined', ended_at = NOW() WHERE id = ?", [$id]);
+            if ($accept && self::hasReview() && self::sharedIp($userId, (int) $m['student_user_id'])) {
+                $db->exec("UPDATE mentorships SET flag = 'same_ip' WHERE id = ?", [$id]);
+            }
             return $m;
         });
         Notifications::notify((int) $m['student_user_id'], $accept ? 'success' : 'info', $accept ? 'mentor.notify_accepted' : 'mentor.notify_declined', [], '/cabinet/mentor');
@@ -230,10 +247,14 @@ final class Mentorship
         Notifications::notify($other, 'info', 'mentor.notify_ended', [], '/cabinet/mentor');
     }
 
-    /** One side claims a reached milestone of an active mentorship. @return list<array> the rewards */
+    /**
+     * One side claims a reached milestone of an active mentorship. @return list<array> the rewards, [] when the claim waits
+     * «на перевірці» (mentor and student shared an IP) - the controller tells the player
+     */
     public static function claim(array $user, int $id, int $milestone): array
     {
         self::guard();
+        self::requireVerified($user);
         $userId = (int) $user['id'];
         $m = Db::get()->one("SELECT * FROM mentorships WHERE id = ? AND (mentor_user_id = ? OR student_user_id = ?) AND status = 'active'", [$id, $userId, $userId]);
         if ($m === null) {
@@ -248,18 +269,40 @@ final class Mentorship
         if ($ms === null || $milestone <= (int) $m['start_level'] || $level < $milestone) {
             throw new MentorshipException('not_reached');
         }
+        // The k-th milestone above the start level: at the earliest k × claim_days days after the mentor accepted.
+        $k = count(array_filter(self::settings()['milestones'], static fn ($x) => $x['level'] > (int) $m['start_level'] && $x['level'] <= $milestone));
+        $openAt = strtotime((string) $m['accepted_at']) + $k * self::settings()['claim_days'] * 86400;
+        if ($openAt > time()) {
+            throw new MentorshipException('too_early', ['t' => date('d.m.Y H:i', $openAt)]);
+        }
+        $review = str_contains((string) ($m['flag'] ?? ''), 'same_ip') || self::sharedIp((int) $m['mentor_user_id'], (int) $m['student_user_id']);
+        if ($review && !self::hasReview()) {
+            throw new MentorshipException('review'); // no review columns yet (sql_mentorship_review.sql): never paid
+        }
         $rewards = $ms[$side];
-        Db::get()->transaction(static function (Db $db) use ($id, $milestone, $side, $userId, $rewards): void {
+        Db::get()->transaction(static function (Db $db) use ($id, $milestone, $side, $userId, $rewards, $review): void {
             try {
-                $db->exec('INSERT INTO mentorship_claims (mentorship_id, milestone, side, user_id) VALUES (?, ?, ?, ?)', [$id, $milestone, $side, $userId]);
+                if (self::hasReview()) {
+                    $db->exec('INSERT INTO mentorship_claims (mentorship_id, milestone, side, user_id, status, rewards) VALUES (?, ?, ?, ?, ?, ?)',
+                        [$id, $milestone, $side, $userId, $review ? 'review' : 'given', json_encode($rewards)]);
+                } else {
+                    $db->exec('INSERT INTO mentorship_claims (mentorship_id, milestone, side, user_id) VALUES (?, ?, ?, ?)', [$id, $milestone, $side, $userId]);
+                }
             } catch (\mysqli_sql_exception $e) {
                 if ($e->getCode() === 1062) {
                     throw new MentorshipException('claimed');
                 }
                 throw $e;
             }
-            VipRewards::grant($db, $userId, $rewards);
+            if ($review) {
+                $db->exec("UPDATE mentorships SET flag = 'same_ip' WHERE id = ? AND flag = ''", [$id]);
+            } else {
+                VipRewards::grant($db, $userId, $rewards);
+            }
         });
+        if ($review) {
+            return [];
+        }
         // Both sides took the last milestone the student could reach: the mentorship is done.
         $open = array_filter(self::withProgress($m)['milestones'], static fn ($x) => $x['claimed']['mentor'] === null || $x['claimed']['student'] === null);
         if ($open === []) {
@@ -285,9 +328,12 @@ final class Mentorship
     {
         $db = Db::get();
         $claims = [];
-        foreach ($db->all('SELECT milestone, side, claimed_at FROM mentorship_claims WHERE mentorship_id = ?', [(int) $m['id']]) as $c) {
+        $states = [];
+        foreach ($db->all('SELECT * FROM mentorship_claims WHERE mentorship_id = ?', [(int) $m['id']]) as $c) {
             $claims[(int) $c['milestone']][$c['side']] = (string) $c['claimed_at'];
+            $states[(int) $c['milestone']][$c['side']] = (string) ($c['status'] ?? 'given');
         }
+        $k = 0;
         $level = self::studentLevel($m);
         $m['level'] = $level;
         $m['mentor_name'] = self::charName((int) $m['server_id'], (string) $m['mentor_character_id']);
@@ -296,10 +342,109 @@ final class Mentorship
         $m['milestones'] = [];
         foreach (self::settings()['milestones'] as $ms) {
             if ($ms['level'] > (int) $m['start_level']) {
-                $m['milestones'][] = $ms + ['reached' => $level >= $ms['level'], 'claimed' => ['mentor' => $claims[$ms['level']]['mentor'] ?? null, 'student' => $claims[$ms['level']]['student'] ?? null]];
+                $k++;
+                $m['milestones'][] = $ms + ['reached' => $level >= $ms['level'], 'claimed' => ['mentor' => $claims[$ms['level']]['mentor'] ?? null, 'student' => $claims[$ms['level']]['student'] ?? null],
+                    'state' => ['mentor' => $states[$ms['level']]['mentor'] ?? null, 'student' => $states[$ms['level']]['student'] ?? null],
+                    'opens_at' => $m['accepted_at'] ? strtotime((string) $m['accepted_at']) + $k * self::settings()['claim_days'] * 86400 : null];
             }
         }
         return $m;
+    }
+
+    // ---- admin: claims «на перевірці», cancelling ----
+
+    /** Claims of the last 60 days, the ones waiting for review first (admin). @return list<array> */
+    public static function claims(int $limit = 200): array
+    {
+        if (!self::ready() || !self::hasReview()) {
+            return [];
+        }
+        return Db::get()->all(
+            "SELECT c.*, m.server_id, m.mentor_user_id, m.student_user_id, m.student_character_id, m.start_level, m.accepted_at, m.flag, m.status AS m_status,
+                    u.username, u.verified, TIMESTAMPDIFF(HOUR, m.accepted_at, c.claimed_at) AS hours_after
+               FROM mentorship_claims c JOIN mentorships m ON m.id = c.mentorship_id LEFT JOIN user u ON u.id = c.user_id
+              WHERE c.claimed_at > NOW() - INTERVAL 60 DAY
+              ORDER BY c.status = 'review' DESC, c.claimed_at DESC LIMIT " . max(1, $limit));
+    }
+
+    /** Approve (rewards paid now) or reject a claim waiting «на перевірці»; once (the status moves under a row lock). */
+    public static function review(int $mentorshipId, int $milestone, string $side, bool $approve, string $admin): array
+    {
+        if (!self::hasReview() || !in_array($side, ['mentor', 'student'], true)) {
+            throw new MentorshipException('gone');
+        }
+        $c = Db::get()->transaction(static function (Db $db) use ($mentorshipId, $milestone, $side, $approve, $admin): array {
+            $c = $db->one("SELECT * FROM mentorship_claims WHERE mentorship_id = ? AND milestone = ? AND side = ? AND status = 'review' FOR UPDATE", [$mentorshipId, $milestone, $side]);
+            if ($c === null) {
+                throw new MentorshipException('gone');
+            }
+            $db->exec('UPDATE mentorship_claims SET status = ?, reviewed_by = ? WHERE mentorship_id = ? AND milestone = ? AND side = ?',
+                [$approve ? 'given' : 'rejected', $admin, $mentorshipId, $milestone, $side]);
+            if ($approve) {
+                VipRewards::grant($db, (int) $c['user_id'], (array) json_decode((string) $c['rewards'], true));
+            }
+            return $c;
+        });
+        Notifications::notify((int) $c['user_id'], $approve ? 'success' : 'error', $approve ? 'mentor.notify_review_ok' : 'mentor.notify_review_no',
+            ['n' => $milestone], '/cabinet/mentor');
+        return $c;
+    }
+
+    /** The admin ends a pending / active mentorship (nothing more can be claimed; given rewards stay). */
+    public static function cancel(int $id, string $admin): ?array
+    {
+        $m = Db::get()->one("SELECT * FROM mentorships WHERE id = ? AND status IN ('pending', 'active')", [$id]);
+        if ($m === null) {
+            return null;
+        }
+        // The flag keeps why it was flagged (same_ip) and gets who cancelled it.
+        Db::get()->exec("UPDATE mentorships SET status = IF(status = 'pending', 'declined', 'ended'), ended_at = NOW()" . (self::hasReview() ? ", flag = LEFT(TRIM(CONCAT(flag, ' cancelled:', ?)), 120)" : '') . ' WHERE id = ?',
+            self::hasReview() ? [$admin, $id] : [$id]);
+        foreach ([(int) $m['mentor_user_id'], (int) $m['student_user_id']] as $u) {
+            Notifications::notify($u, 'info', 'mentor.notify_ended', [], '/cabinet/mentor');
+        }
+        return $m;
+    }
+
+    /** Admin badges for a mentorship's flag: «одна IP», «скасовано (admin)». */
+    public static function flagBadges(string $flag): string
+    {
+        $out = str_contains($flag, 'same_ip') ? '<span class="badge badge--warn">' . e(t('mentor.flag_same_ip')) . '</span> ' : '';
+        if (preg_match('/cancelled:(\S+)/', $flag, $x)) {
+            $out .= '<span class="badge">' . e(t('mentor.flag_cancelled', ['by' => $x[1]])) . '</span>';
+        }
+        return $out;
+    }
+
+    /** sql_mentorship_review.sql has been run (claim status, mentorship flag). */
+    public static function hasReview(): bool
+    {
+        static $has = null;
+        return $has ??= Db::get()->value(
+            "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mentorship_claims' AND COLUMN_NAME = 'status'"
+        ) !== null;
+    }
+
+    /** The two accounts logged in from one IP within IP_DAYS (a second account of the same player, most likely). */
+    public static function sharedIp(int $a, int $b): bool
+    {
+        return Db::get()->value(
+            'SELECT 1 FROM login_history x JOIN login_history y ON y.ip_address = x.ip_address AND y.user_id = ?
+              WHERE x.user_id = ? AND x.login_time > NOW() - INTERVAL ' . self::IP_DAYS . ' DAY AND y.login_time > NOW() - INTERVAL ' . self::IP_DAYS . ' DAY LIMIT 1',
+            [$b, $a]
+        ) !== null;
+    }
+
+    private static function isVerified(int $userId): bool
+    {
+        return (int) Db::get()->value('SELECT verified FROM user WHERE id = ?', [$userId]) === 1;
+    }
+
+    private static function requireVerified(array $user): void
+    {
+        if (!self::isVerified((int) $user['id'])) {
+            throw new MentorshipException('verified');
+        }
     }
 
     /** Mentors offering on a server with a free place, strongest first, never the account itself. @return list<array> */

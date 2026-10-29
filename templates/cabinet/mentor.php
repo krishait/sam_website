@@ -19,8 +19,14 @@ $milestones = static function (array $ms, string $side) use ($rewards, $form): s
     $html = '<ul class="quests__list mentor__milestones">';
     foreach ($ms['milestones'] as $x) {
         $claimed = $x['claimed'][$side];
-        $state = $claimed !== null ? '<span class="badge badge--ok">&#10004; ' . e(t('vip.claimed_badge')) . '</span>'
-            : ($x['reached'] && $ms['status'] === 'active' ? $form('claim', ['id' => $ms['id'], 'milestone' => $x['level']], t('bp.claim'), 'btn--primary')
+        $early = $x['opens_at'] !== null && $x['opens_at'] > time();
+        $state = $claimed !== null ? match ($x['state'][$side]) {
+                'review' => '<span class="badge badge--warn">' . e(t('mentor.st_review')) . '</span>',
+                'rejected' => '<span class="muted">' . e(t('mentor.st_rejected')) . '</span>',
+                default => '<span class="badge badge--ok">&#10004; ' . e(t('vip.claimed_badge')) . '</span>',
+            }
+            : ($x['reached'] && $ms['status'] === 'active' ? ($early ? '<span class="muted">' . e(t('mentor.opens_at', ['t' => date('d.m H:i', $x['opens_at'])])) . '</span>'
+                : $form('claim', ['id' => $ms['id'], 'milestone' => $x['level']], t('bp.claim'), 'btn--primary'))
             : '<span class="muted">' . e(t('mentor.level_now', ['n' => $ms['level'], 'need' => $x['level']])) . '</span>');
         $html .= '<li class="quest card ' . ($claimed !== null ? 'is-claimed' : ($x['reached'] ? 'is-done' : '')) . '"><div class="quest__main"><strong class="quest__name">'
             . e(t('mentor.reach', ['n' => $x['level']])) . '</strong><span class="muted">' . e($rewards($x[$side])) . '</span></div><div class="quest__state">' . $state . '</div></li>';

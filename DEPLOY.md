@@ -613,6 +613,14 @@ and 2 for the student, claimed once per side; only levels above the student's le
 `days` (default 60), when both sides took every milestone, or when either ends it. A student account gets one mentorship
 that is not declined, ever. Settings: `storage/data/mentorship.json`.
 
+**Against farming with second accounts (29.10)** - SQL (run once): `sql_mentorship_review.sql` (claim status, mentorship flag;
+without it the checks below still run, but flagged claims are refused instead of reviewed). Both accounts need a confirmed
+e-mail (offer, ask, accept, claim). The k-th milestone above the start opens k × `claim_days` days (default 1) after the
+mentor accepted. When mentor and student logged in from the same IP within 90 days (checked at accept and at every claim)
+the claim is kept «на перевірці» with nothing paid; Admin → Наставництво lists the claims of 60 days (hours after the
+start, «fast» under 24 h, unconfirmed e-mails) with approve / reject for those under review (once, under a row lock), and
+«cancel» for a running mentorship. Given rewards are taken back on the player page (balance, premium days).
+
 ## Badges (profile, cabinet → Значки, Admin → Значки)
 
 **SQL (run once):** `sql_badges.sql` (table `user_badges`). Without it badges are hidden.

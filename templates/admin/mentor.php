@@ -37,9 +37,9 @@ $rows = [...$settings['milestones'], ...array_fill(0, 2, null)];
         <?= csrf_field() ?>
         <label class="check"><input type="checkbox" name="on" value="1" <?= $settings['on'] ? 'checked' : '' ?>> <span><?= e(t('mentor.on')) ?></span></label>
         <div class="form--inline">
-            <?php foreach (['mentor_level' => 1000, 'student_max_level' => 1000, 'max_students' => 50, 'days' => 365] as $k => $max): ?>
+            <?php foreach (['mentor_level' => 1000, 'student_max_level' => 1000, 'max_students' => 50, 'days' => 365, 'claim_days' => 30] as $k => $max): ?>
                 <label class="field"><span class="field__label"><?= e(t('mentor.' . $k)) ?></span>
-                    <input class="input" type="number" min="1" max="<?= $max ?>" name="<?= $k ?>" value="<?= (int) $settings[$k] ?>"></label>
+                    <input class="input" type="number" min="<?= $k === 'claim_days' ? 0 : 1 ?>" max="<?= $max ?>" name="<?= $k ?>" value="<?= (int) $settings[$k] ?>"></label>
             <?php endforeach; ?>
         </div>
         <div class="bp-edit" role="table">
@@ -60,11 +60,14 @@ $rows = [...$settings['milestones'], ...array_fill(0, 2, null)];
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 
+    <?php if (!$hasReview): ?>
+        <div class="alert alert--warn"><span><?= e(t('mentor.no_review_sql')) ?></span></div>
+    <?php endif; ?>
     <h2 class="page-title page-title--sub"><?= e(t('mentor.active_list')) ?></h2>
     <?php if (!$list): ?><p class="muted">—</p><?php else: ?>
         <div class="card table-card">
             <table class="table table--compact">
-                <thead><tr><th>#</th><th><?= e(t('mentor.side_mentor')) ?></th><th><?= e(t('mentor.side_student')) ?></th><th><?= e(t('cabinet.level')) ?></th><th><?= e(t('admin.delivery_state')) ?></th><th><?= e(t('topup.h_date')) ?></th></tr></thead>
+                <thead><tr><th>#</th><th><?= e(t('mentor.side_mentor')) ?></th><th><?= e(t('mentor.side_student')) ?></th><th><?= e(t('cabinet.level')) ?></th><th><?= e(t('admin.delivery_state')) ?></th><th><?= e(t('topup.h_date')) ?></th><th></th></tr></thead>
                 <tbody>
                 <?php foreach ($list as $x): ?>
                     <tr>
@@ -72,8 +75,32 @@ $rows = [...$settings['milestones'], ...array_fill(0, 2, null)];
                         <td><a href="/admin/users/<?= (int) $x['mentor_user_id'] ?>"><?= e((string) $x['mentor_login']) ?></a> · <?= e($x['mentor_name']) ?></td>
                         <td><a href="/admin/users/<?= (int) $x['student_user_id'] ?>"><?= e((string) $x['student_login']) ?></a> · <?= e($x['student_name']) ?></td>
                         <td><?= (int) $x['start_level'] ?> → <?= (int) $x['level'] ?></td>
-                        <td><?= e(t('mentor.st_' . $x['status'])) ?></td>
+                        <td><?= e(t('mentor.st_' . $x['status'])) ?> <?= \Sam\Domain\Mentorship::flagBadges((string) ($x['flag'] ?? '')) ?></td>
                         <td class="nowrap"><?= e((string) $x['created_at']) ?></td>
+                        <td><form method="post" action="/admin/mentor/action" class="inline-form" data-confirm="<?= e(t('mentor.cancel_confirm')) ?>"><?= csrf_field() ?><input type="hidden" name="do" value="cancel"><input type="hidden" name="id" value="<?= (int) $x['id'] ?>"><button type="submit" class="btn btn--ghost btn--sm"><?= e(t('mentor.cancel')) ?></button></form></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+    <h2 class="page-title page-title--sub" id="claims"><?= e(t('mentor.claims')) ?></h2>
+    <p class="field__hint"><?= e(t('mentor.claims_hint')) ?></p>
+    <?php if (!$claims): ?><p class="muted">—</p><?php else: ?>
+        <div class="card table-card">
+            <table class="table table--compact">
+                <thead><tr><th>#</th><th><?= e(t('mentor.who')) ?></th><th><?= e(t('mentor.milestone')) ?></th><th><?= e(t('mentor.after_link')) ?></th><th><?= e(t('admin.delivery_state')) ?></th><th></th></tr></thead>
+                <tbody>
+                <?php foreach ($claims as $c): $hours = (int) $c['hours_after']; ?>
+                    <tr>
+                        <td><?= (int) $c['mentorship_id'] ?></td>
+                        <td><a href="/admin/users/<?= (int) $c['user_id'] ?>"><?= e((string) $c['username']) ?></a> · <?= e(t('mentor.side_' . $c['side'])) ?><?= (int) $c['verified'] !== 1 ? ' <span class="badge badge--warn">' . e(t('mentor.unverified')) . '</span>' : '' ?></td>
+                        <td><?= (int) $c['start_level'] ?> → <?= (int) $c['milestone'] ?><br><small class="muted"><?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], (array) json_decode((string) $c['rewards'], true)))) ?></small></td>
+                        <td class="nowrap"><?= e(t('mentor.hours', ['n' => $hours])) ?><?= $hours < 24 ? ' <span class="badge badge--warn">' . e(t('mentor.fast')) . '</span>' : '' ?><br><small class="muted"><?= e((string) $c['claimed_at']) ?></small></td>
+                        <td><?= e(t('mentor.st_' . ($c['status'] === 'given' ? 'given' : $c['status']))) ?> <?= \Sam\Domain\Mentorship::flagBadges((string) $c['flag']) ?><?= $c['reviewed_by'] !== '' ? '<br><small class="muted">' . e($c['reviewed_by']) . '</small>' : '' ?></td>
+                        <td class="nowrap"><?php if ($c['status'] === 'review'): foreach (['approve' => 'btn--primary', 'reject' => 'btn--ghost'] as $do => $cls): ?>
+                            <form method="post" action="/admin/mentor/action" class="inline-form" data-confirm="<?= e(t('mentor.' . $do . '_confirm')) ?>"><?= csrf_field() ?><input type="hidden" name="do" value="<?= $do ?>"><input type="hidden" name="id" value="<?= (int) $c['mentorship_id'] ?>"><input type="hidden" name="milestone" value="<?= (int) $c['milestone'] ?>"><input type="hidden" name="side" value="<?= e((string) $c['side']) ?>"><button type="submit" class="btn <?= $cls ?> btn--sm"><?= e(t('mentor.' . $do)) ?></button></form>
+                        <?php endforeach; endif; ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

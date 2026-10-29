@@ -224,6 +224,7 @@ return static function (Router $r): void {
     $r->post('/admin/referrals', [ReferralController::class, 'adminSave'], ['admin']);
     $r->get('/admin/mentor', [MentorController::class, 'admin'], ['admin']);
     $r->post('/admin/mentor', [MentorController::class, 'adminSave'], ['admin']);
+    $r->post('/admin/mentor/action', [MentorController::class, 'adminAction'], ['admin']);
     $r->get('/admin/badges', [BadgeController::class, 'admin'], ['admin']);
     $r->post('/admin/badges', [BadgeController::class, 'adminSave'], ['admin']);
     $r->get('/admin/predictions', [PredictionController::class, 'admin'], ['admin']);
