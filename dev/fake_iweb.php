@@ -10,7 +10,8 @@ declare(strict_types=1);
  *   ends with 999 -> mailbox full after 2 letters
  *   ends with 666 -> rejected
  *   ends with 777 -> the first letter is accepted, then no answer at all (timeout / dropped connection)
- *   anything else -> accepted
+ *   ends with 888 -> only the first "true", the final answer never comes (uncertain)
+ *   anything else -> accepted ("true", then the final "true", like the real server)
  * GetChar answers from the local site database (ends with 555 or unknown -> "no record", a role lost with a restore).
  */
 
@@ -122,14 +123,24 @@ while ($conn = @stream_socket_accept($server, -1)) {
     } elseif (str_ends_with($player, '777') && $letters[$player] > 1) {
         $reply = null;
     } elseif (str_ends_with($player, '999') && $letters[$player] > 2) {
-        $reply = '<cmd_command cmd_data="MailToPlayer" return="false" desc="mbox full" />';
+        // Like the real server (checked on Test 29.10): "true" (ctrl took the letter), ~110 ms later the result.
+        $reply = ['<cmd_command cmd_data="MailToPlayer" return="true" />', '<cmd_command cmd_data="MailToPlayer" return="false" desc="mbox full" />'];
     } else {
-        $reply = '<cmd_command cmd_data="MailToPlayer" return="true" />';
+        $reply = ['<cmd_command cmd_data="MailToPlayer" return="true" />', '<cmd_command cmd_data="MailToPlayer" return="true" />'];
+    }
+    if (str_ends_with($player, '888')) { // the final answer never comes (connection stays open): uncertain
+        $reply = ['<cmd_command cmd_data="MailToPlayer" return="true" />'];
     }
 
     file_put_contents($log, date('H:i:s') . ' ' . json_encode(['xml' => $xml, 'attrs' => $attrs, 'reply' => $reply], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND);
-    if ($reply !== null) { // null: like the real server on a malformed command, no answer
-        fwrite($conn, pack('V', strlen($reply)) . $reply);
+    foreach ($reply === null ? [] : (array) $reply as $i => $packet) { // null: like the real server on a malformed command, no answer
+        if ($i > 0) {
+            usleep(110_000);
+        }
+        fwrite($conn, pack('V', strlen($packet)) . $packet);
+    }
+    if (str_ends_with($player, '888')) {
+        sleep(6); // keeps the connection open without the final answer
     }
     fclose($conn);
 }

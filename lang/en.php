@@ -270,7 +270,7 @@ return [
     'inventory.no_chars' => 'No characters on a server that accepts items. Log into the game so your character shows up.',
     'inventory.character' => 'Character',
     'inventory.qty_max' => 'Quantity (up to :n)',
-    'inventory.send_hint' => 'Items arrive by in-game mail, :n per letter.',
+    'inventory.send_hint' => 'Items arrive by in-game mail, :n per letter. The in-game mailbox holds at most 200 letters, empty ones count too: delete read letters, or new ones will not arrive.',
     'inventory.send' => 'Send',
     'inventory.sending' => 'Sending…',
     'inventory.not_sendable' => 'This item cannot be sent to the game.',
@@ -280,7 +280,7 @@ return [
     'inventory.back' => 'Back to inventory',
     'inventory.sold' => 'Sold :n pcs for :sum :cur.',
     'inventory.sent' => 'Sent :n pcs. Check your in-game mail.',
-    'inventory.mailbox_full' => 'Your in-game mailbox is full. Sent :n, returned :back to the inventory. Free up the mailbox and try again.',
+    'inventory.mailbox_full' => 'The in-game mailbox is full (at most 200 letters, empty ones count too). Sent :n, returned to the inventory :back. Delete old letters in the game and try again.',
     'inventory.partial' => 'Sent :n of :total. The rest (:back) was returned to the inventory.',
     'inventory.send_failed' => 'The game server did not answer. The items were returned to your inventory, try again later.',
 

@@ -57,7 +57,7 @@ final class Iweb
             'itemid' => $itemId,
             'itemnum' => (string) $count,
         ]);
-        return self::send($clusterId, $xml);
+        return self::send($clusterId, $xml, true);
     }
 
     /**
@@ -100,7 +100,7 @@ final class Iweb
             'reputation' => '0',
             'attachvipexp' => $num('attachvipexp', 100_000_000),
         ]);
-        return self::send($clusterId, $xml);
+        return self::send($clusterId, $xml, true);
     }
 
     /**
@@ -342,8 +342,15 @@ final class Iweb
         return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
-    /** @return array{status: string, raw: string} */
-    private static function send(int $clusterId, string $xml): array
+    /**
+     * $mail: MailToPlayer answers twice on the same connection (checked on Test 29.10): first return="true" as soon as
+     * ctrl takes the letter, ~0.1 s later the result - return="true" when the letter is in the mailbox, return="false"
+     * desc="mbox full" when the mailbox is full (200 letters, empty ones count; the letter is then lost). Only the second
+     * answer decides: it is awaited for iweb_timeouts.mail_result seconds after the first, and none = NO_ANSWER (the
+     * letter may or may not be there: uncertain, for an admin), never "ok".
+     * @return array{status: string, raw: string}
+     */
+    private static function send(int $clusterId, string $xml, bool $mail = false): array
     {
         $server = self::server($clusterId);
         if ($server === null) {
@@ -381,17 +388,30 @@ final class Iweb
             if ($body === null) {
                 return ['status' => self::NO_ANSWER, 'raw' => 'answer cut off'];
             }
+            $raw = $body;
+            if ($mail && str_contains($body, 'return="true"')) {
+                $wait = max(0.5, (float) Config::get('iweb_timeouts.mail_result', 5));
+                stream_set_timeout($sock, (int) $wait, (int) (($wait - (int) $wait) * 1_000_000));
+                $head = self::readExactly($sock, 4);
+                $len = $head === null ? 0 : unpack('V', $head)[1];
+                $result = $len >= 1 && $len <= 65536 ? self::readExactly($sock, $len) : null;
+                if ($result === null) {
+                    return ['status' => self::NO_ANSWER, 'raw' => $raw . ' (no final answer)'];
+                }
+                $body = $result; // the game's final word on this letter
+                $raw .= ' ' . $result;
+            }
         } finally {
             fclose($sock);
         }
 
         if (str_contains($body, 'return="true"')) {
-            return ['status' => self::OK, 'raw' => $body];
+            return ['status' => self::OK, 'raw' => $raw];
         }
         if (str_contains($body, 'mbox full')) {
-            return ['status' => self::MAILBOX_FULL, 'raw' => $body];
+            return ['status' => self::MAILBOX_FULL, 'raw' => $raw];
         }
-        return ['status' => self::REJECTED, 'raw' => $body];
+        return ['status' => self::REJECTED, 'raw' => $raw];
     }
 
     /** @param resource $sock */

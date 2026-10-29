@@ -139,6 +139,13 @@ from cron with `php` if the daily bonus coins are still wanted.
   Without `mail.transports` the chain is `mail.driver` then smtp, smtp2, mail(). For letters not to land in spam, add SPF
   (`v=spf1 include:sendgrid.net include:_spf.google.com ~all` or your mail host) and DKIM for the domain in DNS.
 - **Game servers**: list every server that accepts items in `iweb` (cluster id → host, port).
+- **In-game mail answers twice** (checked on Test 29.10): `MailToPlayer` first replies `return="true"` when ctrl takes
+  the letter, then ~0.1 s later the result: `return="true"` = in the mailbox, `return="false" desc="mbox full"` = lost (the
+  mailbox holds 200 letters and emptied letters still count). The site waits `iweb_timeouts.mail_result` seconds (default 5)
+  for that second answer: "mbox full" returns the items to the inventory, no second answer = "uncertain" for Admin →
+  Deliveries. Before 29.10 the site read only the first answer, so letters to full mailboxes were logged "ok" and lost.
+- **Before every send** the game is asked for the character (read-only `GetChar`): a role the game does not know
+  (`invalid char`), a deleted one or one of another game account is refused and the items stay on the site.
 
 ## 6. Test on the subdomain
 

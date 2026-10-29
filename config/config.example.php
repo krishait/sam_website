@@ -148,7 +148,8 @@ return [
         1 => ['host' => 'eu-gs1.snmo.fun', 'port' => 21800],   // S1-4 Lumina
         2 => ['host' => 'eu-gs1.snmo.fun', 'port' => 31800],   // Test
     ],
-    'iweb_timeouts' => ['connect' => 3, 'read' => 10],
+    // mail_result: seconds to wait for MailToPlayer's second (final) answer - none = the letter is "uncertain"
+    'iweb_timeouts' => ['connect' => 3, 'read' => 10, 'mail_result' => 5],
 
     'shop' => [
         'per_page' => 48,
