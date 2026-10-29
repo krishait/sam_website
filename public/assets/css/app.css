@@ -2254,3 +2254,9 @@ tr.is-muted td { opacity: .5; }
 #mentor-ban details > summary { list-style: none; cursor: pointer; }
 #mentor-ban details > summary::-webkit-details-marker { display: none; }
 #mentor-ban .alert { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+
+/* Cards of the art contests and moderator elections: inner padding like .contest / .streak (.card itself has none) */
+.art-about, .art-prizes, .art-mine, .art-card, .elect-card { padding: 16px 18px; }
+@media (max-width: 640px) {
+    .art-about, .art-prizes, .art-mine, .art-card, .elect-card { padding: 14px; }
+}
