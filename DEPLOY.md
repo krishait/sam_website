@@ -151,6 +151,11 @@ from cron with `php` if the daily bonus coins are still wanted.
   other, only a failed re-send can be tried again or its rest returned; a send Повторна видача re-sent gets no buttons,
   and Повторна видача skips sends handled here; "pending" / "uncertain" sends handled here leave Admin → Deliveries.
   Each action is in the admin log and the player gets a notification.
+- **Admin → player → inventory** (admins only, no SQL): per stack «Дії» → new count (up or down, 0 = destroy) or
+  «Знищити», and «Знищити вибрані» for ticked stacks; a reason is required, notifying the player is optional. The stack
+  row is locked like a player's send / sell and must still hold the count the page showed (else: reload). The stack keeps
+  its currency and price. Logged in transaction_logs (admin_penalty / admin_recovery, "inventory a→b · reason · admin",
+  shown as «Інвентар (адмін)» in the item operations) and in the admin log (inventory_set / inventory_destroy).
 - **Before every send** the game is asked for the character (read-only `GetChar`): a role the game does not know
   (`invalid char`), a deleted one or one of another game account is refused and the items stay on the site.
 

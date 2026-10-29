@@ -76,6 +76,15 @@
         });
     });
 
+    // Admin → player → inventory: the confirmation names the new count the admin typed (set) or the whole stack (destroy).
+    // The click comes before the submit, so the form's data-confirm read above is already the right text.
+    document.querySelectorAll('form[data-inv-form]').forEach((form) => {
+        form.querySelectorAll('button[name="do"]').forEach((b) => b.addEventListener('click', () => {
+            const to = form.querySelector('[name="quantity"]').value;
+            form.dataset.confirm = b.value === 'destroy' ? form.dataset.confirmDestroy : form.dataset.confirmSet.replace(':to', to);
+        }));
+    });
+
     document.querySelectorAll('button[data-confirm-click]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
             if (!window.confirm(btn.dataset.confirmClick)) e.preventDefault();

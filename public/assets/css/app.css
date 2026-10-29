@@ -2237,3 +2237,11 @@ tr.is-muted td { opacity: .5; }
 .tx-actions { min-width: 150px; }
 .tx-actions__buttons { display: flex; flex-wrap: wrap; gap: 4px; }
 .tx-actions form { margin: 0; }
+
+/* Admin → player → inventory: change / destroy a stack */
+.inv-admin summary { list-style: none; cursor: pointer; }
+.inv-admin summary::-webkit-details-marker { display: none; }
+.inv-admin__form { display: grid; gap: 6px; margin-top: 6px; min-width: 220px; }
+.inv-admin__form .input { padding: 6px 8px; font-size: 13px; }
+.inv-admin__bulk { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.inv-admin__bulk .input { width: min(320px, 100%); }

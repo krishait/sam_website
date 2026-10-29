@@ -194,7 +194,7 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
                     <?php foreach ($txLog['rows'] as $r): ?>
                         <tr class="<?= $r['archived'] ? 'muted' : '' ?>">
                             <td class="nowrap"><?= e((string) $r['transaction_date']) ?></td>
-                            <td><?php if ($r['action_type'] === 'resend'): ?><span class="tag tag--magic"><?= e(t('resend.title')) ?></span><br><small class="muted"><?= e(t('resend.src_' . $r['source'])) ?></small><?php elseif ($r['action_type'] === 'treasury'): ?><span class="tag tag--magic"><?= e(t('treasury.title')) ?></span><br><small class="muted"><?= e(t('treasury.act_' . $r['source'])) ?></small><?php elseif ($r['action_type'] === 'contest'): ?><span class="tag tag--magic"><?= e(t('contest.title')) ?></span><br><small class="muted"><?= e(t('contest.cat_' . $r['source'])) ?></small><?php elseif ($r['action_type'] === 'mod_reward'): ?><span class="tag tag--magic"><?= e(t('modr.title')) ?></span><br><small class="muted"><?= e(t('modr.role_' . $r['source'])) ?></small><?php else: ?><?= e((string) $r['action_type']) ?><?php endif; ?></td>
+                            <td><?php if ($r['action_type'] === 'resend'): ?><span class="tag tag--magic"><?= e(t('resend.title')) ?></span><br><small class="muted"><?= e(t('resend.src_' . $r['source'])) ?></small><?php elseif ($r['action_type'] === 'treasury'): ?><span class="tag tag--magic"><?= e(t('treasury.title')) ?></span><br><small class="muted"><?= e(t('treasury.act_' . $r['source'])) ?></small><?php elseif ($r['action_type'] === 'contest'): ?><span class="tag tag--magic"><?= e(t('contest.title')) ?></span><br><small class="muted"><?= e(t('contest.cat_' . $r['source'])) ?></small><?php elseif (in_array($r['action_type'], ['admin_penalty', 'admin_recovery'], true) && str_starts_with((string) $r['server_response'], 'inventory ')): ?><span class="tag tag--magic"><?= e(t('admin.inv_tx')) ?></span><br><small class="muted"><?= e(t($r['action_type'] === 'admin_penalty' ? 'admin.inv_tx_less' : 'admin.inv_tx_more')) ?></small><?php elseif ($r['action_type'] === 'mod_reward'): ?><span class="tag tag--magic"><?= e(t('modr.title')) ?></span><br><small class="muted"><?= e(t('modr.role_' . $r['source'])) ?></small><?php else: ?><?= e((string) $r['action_type']) ?><?php endif; ?></td>
                             <td><span class="tx-item"><?php if ($r['item_icon'] !== ''): ?><img src="<?= e($r['item_icon']) ?>" alt="" width="26" height="26" loading="lazy"><?php endif; ?><span><?= e($r['item_name']) ?> <small class="muted"><?= implode(' / ', array_filter([(int) $r['item_id'] > 0 ? '#' . (int) $r['item_id'] : '', !in_array((string) $r['item_ingame_id'], ['', '0'], true) ? e((string) $r['item_ingame_id']) : ''])) ?></small></span></span></td>
                             <td class="num"><?= (int) $r['quantity'] !== 0 || $r['action_type'] !== 'resend' ? e(number((int) $r['quantity'])) : '—' ?></td>
                             <td class="nowrap"><?= $r['price_paid'] !== null && (int) $r['price_paid'] !== 0 ? e(number((int) $r['price_paid']) . ' ' . $r['currency_used']) : e((string) ($r['currency_used'] ?? '')) ?></td>
@@ -211,24 +211,46 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
         <?php endif; ?>
     </section>
 
-    <section class="section">
+    <section class="section" id="inventory">
         <h2 class="section__title"><?= e(t('inventory.title')) ?> <small class="muted">(<?= count($d['inventory']) ?>)</small></h2>
         <?php if (!$d['inventory']): ?><p class="muted">—</p><?php else: ?>
             <div class="card table-card">
                 <table class="table table--compact">
-                    <thead><tr><th><?= e(t('admin.tx_item_col')) ?></th><th class="num"><?= e(t('admin.tx_qty')) ?></th><th><?= e(t('admin.inv_currency')) ?></th><th class="num"><?= e(t('admin.inv_price')) ?></th></tr></thead>
+                    <thead><tr><?php if ($isAdmin): ?><th><input type="checkbox" data-check-all="inv" aria-label="<?= e(t('admin.inv_pick_all')) ?>"></th><?php endif; ?><th><?= e(t('admin.tx_item_col')) ?></th><th class="num"><?= e(t('admin.tx_qty')) ?></th><th><?= e(t('admin.inv_currency')) ?></th><th class="num"><?= e(t('admin.inv_price')) ?></th><?php if ($isAdmin): ?><th></th><?php endif; ?></tr></thead>
                     <tbody>
-                    <?php foreach ($d['inventory'] as $r): $v = \Sam\Admin\UserAdmin::itemView((int) $r['id'], (string) $r['itemid']); ?>
+                    <?php foreach ($d['inventory'] as $r): $v = \Sam\Admin\UserAdmin::itemView((int) $r['id'], (string) $r['itemid']); $slot = (int) $r['slot_id']; $qty = (int) $r['quantity']; ?>
                         <tr>
+                            <?php if ($isAdmin): ?><td><input type="checkbox" name="pick[<?= $slot ?>]" value="1" form="inv-bulk" data-check="inv" aria-label="<?= e($v['item_name']) ?>"><input type="hidden" name="expected[<?= $slot ?>]" value="<?= $qty ?>" form="inv-bulk"></td><?php endif; ?>
                             <td><span class="tx-item"><?php if ($v['item_icon'] !== ''): ?><img src="<?= e($v['item_icon']) ?>" alt="" width="26" height="26" loading="lazy"><?php endif; ?><span><?= e($v['item_name']) ?> <small class="muted">#<?= (int) $r['id'] ?> / <?= e((string) $r['itemid']) ?></small></span></span></td>
-                            <td class="num"><?= e(number((int) $r['quantity'])) ?></td>
+                            <td class="num"><?= e(number($qty)) ?></td>
                             <td><?= e((string) $r['currency_type']) ?></td>
                             <td class="num"><?= (float) $r['buy_price'] > 0 ? e(rtrim(rtrim(number_format((float) $r['buy_price'], 6, '.', ''), '0'), '.')) : '—' ?></td>
+                            <?php if ($isAdmin): ?><td>
+                                <details class="inv-admin">
+                                    <summary class="btn btn--ghost btn--sm"><?= e(t('admin.inv_actions')) ?></summary>
+                                    <form method="post" action="/admin/users/<?= (int) $u['id'] ?>/inventory" class="inv-admin__form" data-inv-form data-confirm=""
+                                          data-confirm-set="<?= e(t('admin.inv_confirm_set', ['item' => $v['item_name'], 'from' => $qty])) ?>" data-confirm-destroy="<?= e(t('admin.inv_confirm_destroy', ['item' => $v['item_name'], 'n' => $qty])) ?>">
+                                        <?= csrf_field() ?><input type="hidden" name="slot" value="<?= $slot ?>"><input type="hidden" name="expected" value="<?= $qty ?>">
+                                        <label class="field"><span class="field__label"><?= e(t('admin.inv_new_qty')) ?></span><input class="input" type="number" name="quantity" min="0" value="<?= $qty ?>" required></label>
+                                        <label class="field"><span class="field__label"><?= e(t('admin.inv_reason')) ?></span><input class="input" type="text" name="reason" maxlength="120" required></label>
+                                        <label class="check"><input type="checkbox" name="notify" value="1" checked> <span><?= e(t('admin.inv_notify')) ?></span></label>
+                                        <span class="tx-actions__buttons"><button type="submit" name="do" value="set" class="btn btn--primary btn--sm"><?= e(t('admin.inv_set')) ?></button><button type="submit" name="do" value="destroy" class="btn btn--ghost btn--sm"><?= e(t('admin.inv_destroy')) ?></button></span>
+                                    </form>
+                                </details>
+                            </td><?php endif; ?>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
+            <?php if ($isAdmin): ?>
+                <form method="post" action="/admin/users/<?= (int) $u['id'] ?>/inventory" id="inv-bulk" class="inv-admin__bulk" data-confirm="<?= e(t('admin.inv_confirm_bulk')) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="do" value="bulk">
+                    <input class="input" type="text" name="reason" maxlength="120" placeholder="<?= e(t('admin.inv_reason')) ?>" required>
+                    <label class="check"><input type="checkbox" name="notify" value="1" checked> <span><?= e(t('admin.inv_notify')) ?></span></label>
+                    <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('admin.inv_destroy_picked')) ?></button>
+                </form>
+            <?php endif; ?>
         <?php endif; ?>
     </section>
 

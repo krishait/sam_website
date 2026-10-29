@@ -55,7 +55,7 @@ final class UserAdmin
             'cases' => $db->all('SELECT case_type, available_count, last_opened_at FROM user_case_status WHERE user_id = ?', [$id]),
             'payments' => $db->all('SELECT amount, action, order_id, created_at FROM payments WHERE user_id = ? OR (user_id IS NULL AND username = ?) ORDER BY created_at DESC LIMIT 30', [$id, (string) $u['username']]),
             'logins' => $db->all('SELECT ip_address, user_agent, login_time FROM login_history WHERE user_id = ? ORDER BY login_time DESC LIMIT 15', [$id]),
-            'inventory' => $db->all('SELECT si.id, si.itemid, si.name_key, ui.quantity, ui.currency_type, ui.buy_price FROM user_inventory ui JOIN shop_items si ON si.id = ui.item_id WHERE ui.user_id = ? ORDER BY ui.quantity DESC LIMIT 200', [$id]),
+            'inventory' => $db->all('SELECT ui.id AS slot_id, si.id, si.itemid, si.name_key, ui.quantity, ui.currency_type, ui.buy_price FROM user_inventory ui JOIN shop_items si ON si.id = ui.item_id WHERE ui.user_id = ? ORDER BY ui.quantity DESC LIMIT 200', [$id]),
             'bans' => $db->all('SELECT action, message, ban_until, chatban_until, admin, created_at FROM ban_history WHERE userId = ? ORDER BY created_at DESC LIMIT 15', [(string) $u['userId']]),
             'audit' => Audit::recent(20, $id),
         ];
