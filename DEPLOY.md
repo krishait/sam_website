@@ -633,6 +633,12 @@ the claim is kept «на перевірці» with nothing paid; Admin → На�
 start, «fast» under 24 h, unconfirmed e-mails) with approve / reject for those under review (once, under a row lock), and
 «cancel» for a running mentorship. Given rewards are taken back on the player page (balance, premium days).
 
+**Power (29.10)** - SQL (run once): `sql_mentorship_power.sql` (`mentorships.start_power`). Next to the levels: `mentor_power` (at
+least) and `student_max_power` (below, at the request), 0 = not checked; a stage needs a level, a power or both (key = the
+level, or -power for power alone, so old claims stay); power and level both come from the hourly import. A stage counts
+when one of its requirements was not met at the request (start_level / start_power). The admin form shows the median power
+of the characters at the mentor and student levels and, in a stage's power field, at the stage's level.
+
 ## Badges (profile, cabinet → Значки, Admin → Значки)
 
 **SQL (run once):** `sql_badges.sql` (table `user_badges`). Without it badges are hidden.

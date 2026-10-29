@@ -91,8 +91,8 @@ final class MentorController
                 Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', array_slice($bad, 0, 10))]));
             } else {
                 $s = Mentorship::settings();
-                Audit::log('mentorship', null, ['on' => $s['on'], 'mentor_level' => $s['mentor_level'], 'student_max_level' => $s['student_max_level'],
-                    'max_students' => $s['max_students'], 'days' => $s['days'], 'claim_days' => $s['claim_days'], 'milestones' => array_column($s['milestones'], 'level')]);
+                Audit::log('mentorship', null, ['on' => $s['on'], 'mentor_level' => $s['mentor_level'], 'student_max_level' => $s['student_max_level'], 'mentor_power' => $s['mentor_power'], 'student_max_power' => $s['student_max_power'],
+                    'max_students' => $s['max_students'], 'days' => $s['days'], 'claim_days' => $s['claim_days'], 'milestones' => array_map([Mentorship::class, 'stageLabel'], $s['milestones'])]);
                 Session::flash('success', t('mentor.saved'));
             }
         } catch (\Throwable $e) {

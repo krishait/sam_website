@@ -26,10 +26,12 @@ $milestones = static function (array $ms, string $side) use ($rewards, $form): s
                 default => '<span class="badge badge--ok">&#10004; ' . e(t('vip.claimed_badge')) . '</span>',
             }
             : ($x['reached'] && $ms['status'] === 'active' ? ($early ? '<span class="muted">' . e(t('mentor.opens_at', ['t' => date('d.m H:i', $x['opens_at'])])) . '</span>'
-                : $form('claim', ['id' => $ms['id'], 'milestone' => $x['level']], t('bp.claim'), 'btn--primary'))
-            : '<span class="muted">' . e(t('mentor.level_now', ['n' => $ms['level'], 'need' => $x['level']])) . '</span>');
+                : $form('claim', ['id' => $ms['id'], 'milestone' => $x['key']], t('bp.claim'), 'btn--primary'))
+            : '<span class="muted">' . e(implode(' · ', array_filter([ // progress to each requirement of the stage
+                $x['level'] > 0 ? t('mentor.level_now', ['n' => $ms['level'], 'need' => $x['level']]) : '',
+                $x['power'] > 0 ? t('mentor.power_now', ['n' => number($ms['power']), 'need' => number($x['power'])]) : '']))) . '</span>');
         $html .= '<li class="quest card ' . ($claimed !== null ? 'is-claimed' : ($x['reached'] ? 'is-done' : '')) . '"><div class="quest__main"><strong class="quest__name">'
-            . e(t('mentor.reach', ['n' => $x['level']])) . '</strong><span class="muted">' . e($rewards($x[$side])) . '</span></div><div class="quest__state">' . $state . '</div></li>';
+            . e(t('mentor.reach_stage', ['stage' => \Sam\Domain\Mentorship::stageLabel($x)])) . '</strong><span class="muted">' . e($rewards($x[$side])) . '</span></div><div class="quest__state">' . $state . '</div></li>';
     }
     return $html . '</ul>';
 };
@@ -38,7 +40,7 @@ $milestones = static function (array $ms, string $side) use ($rewards, $form): s
     <header class="store__head">
         <div>
             <h1 class="page-title">&#129309; <?= e(t('mentor.title')) ?></h1>
-            <p class="page-sub"><?= e(t('mentor.sub', ['mentor' => $settings['mentor_level'], 'student' => $settings['student_max_level'], 'days' => $settings['days']])) ?></p>
+            <p class="page-sub"><?= e(t('mentor.sub', ['mentor' => $settings['mentor_level'], 'student' => $settings['student_max_level'], 'days' => $settings['days']])) ?><?php if ($settings['mentor_power'] > 0): ?> <?= e(t('mentor.sub_mentor_power', ['n' => number($settings['mentor_power'])])) ?><?php endif; ?><?php if ($settings['student_max_power'] > 0): ?> <?= e(t('mentor.sub_student_power', ['n' => number($settings['student_max_power'])])) ?><?php endif; ?></p>
         </div>
         <a class="btn btn--ghost btn--sm" href="/cabinet">&larr; <?= e(t('nav.cabinet')) ?></a>
     </header>

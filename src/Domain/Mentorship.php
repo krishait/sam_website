@@ -9,7 +9,9 @@ use Sam\Repo\CharacterRepo;
 
 /**
  * Mentorship (cabinet → Наставництво, Admin → Наставництво). An account with a character of at least mentor_level offers
- * to mentor on that server; an account whose character is below student_max_level asks one of them; the mentor accepts
+ * to mentor on that server; an account whose character is below student_max_level asks one of them; the mentor accepts.
+ * Power (fight power of the hourly import) can limit both too: mentor_power (at least) and student_max_power (below);
+ * 0 = no limit. The mentor accepts
  * (up to max_students at a time). Milestones are levels of the student's character (from the hourly role import): when it
  * reaches one, the mentor and the student each claim that milestone's rewards (like the VIP gifts), once per mentorship,
  * milestone and side. Only levels above the student's level when it asked count. A mentorship ends when the last
@@ -45,7 +47,11 @@ final class Mentorship
     /** @var array<string, mixed>|null */
     private static ?array $settings = null;
 
-    /** @return array{on: bool, mentor_level: int, student_max_level: int, max_students: int, days: int, claim_days: int, milestones: list<array{level: int, mentor: list<array>, student: list<array>}>} */
+    /**
+     * A stage (milestone) needs a level, a power or both of the student's character; its key (claims, forms) is the level,
+     * or -power for a stage of power alone, so the stages of before 29.10 (levels) keep their claims.
+     * @return array{on: bool, mentor_level: int, student_max_level: int, mentor_power: int, student_max_power: int, max_students: int, days: int, claim_days: int, milestones: list<array{key: int, level: int, power: int, mentor: list<array>, student: list<array>}>}
+     */
     public static function settings(): array
     {
         if (self::$settings === null) {
@@ -53,16 +59,21 @@ final class Mentorship
             $s = is_array($s) ? $s : [];
             $ms = [];
             foreach ((array) ($s['milestones'] ?? []) as $m) {
-                if (is_array($m) && (int) ($m['level'] ?? 0) > 0) {
-                    $ms[] = ['level' => (int) $m['level'], 'mentor' => array_values(array_filter((array) ($m['mentor'] ?? []), 'is_array')),
+                $level = max(0, (int) ($m['level'] ?? 0));
+                $power = max(0, (int) ($m['power'] ?? 0));
+                if (is_array($m) && ($level > 0 || $power > 0)) {
+                    $ms[] = ['key' => $level > 0 ? $level : -$power, 'level' => $level, 'power' => $power,
+                        'mentor' => array_values(array_filter((array) ($m['mentor'] ?? []), 'is_array')),
                         'student' => array_values(array_filter((array) ($m['student'] ?? []), 'is_array'))];
                 }
             }
-            usort($ms, static fn ($a, $b) => $a['level'] <=> $b['level']);
+            usort($ms, static fn ($a, $b) => [$a['level'], $a['power']] <=> [$b['level'], $b['power']]);
             self::$settings = [
                 'on' => (bool) ($s['on'] ?? false),
                 'mentor_level' => max(1, (int) ($s['mentor_level'] ?? 80)),
                 'student_max_level' => max(1, (int) ($s['student_max_level'] ?? 50)),
+                'mentor_power' => max(0, (int) ($s['mentor_power'] ?? 0)),
+                'student_max_power' => max(0, (int) ($s['student_max_power'] ?? 0)),
                 'max_students' => max(1, (int) ($s['max_students'] ?? 3)),
                 'days' => max(1, (int) ($s['days'] ?? 60)),
                 'claim_days' => min(30, max(0, (int) ($s['claim_days'] ?? 1))),
@@ -84,20 +95,23 @@ final class Mentorship
             return $v;
         };
         $data = ['on' => !empty($in['on']), 'mentor_level' => $num('mentor_level', 1, 1000), 'student_max_level' => $num('student_max_level', 1, 1000),
+            'mentor_power' => $num('mentor_power', 0, 2_000_000_000), 'student_max_power' => $num('student_max_power', 0, 2_000_000_000),
             'max_students' => $num('max_students', 1, 50), 'days' => $num('days', 1, 365), 'claim_days' => $num('claim_days', 0, 30), 'milestones' => []];
-        $levels = [];
+        $keys = [];
         foreach (array_values(array_filter((array) ($in['milestones'] ?? []), 'is_array')) as $i => $m) {
             $level = (int) ($m['level'] ?? 0);
-            if ($level < 1) {
-                continue;
+            $power = (int) ($m['power'] ?? 0);
+            if ($level < 1 && $power < 1) {
+                continue; // an empty row: removed
             }
-            $label = t('mentor.milestone') . ' ' . $level;
-            if (isset($levels[$level]) || $level > 1000) {
+            $key = $level > 0 ? $level : -$power;
+            $label = t('mentor.milestone') . ' ' . self::stageLabel($key);
+            if (isset($keys[$key]) || $level < 0 || $level > 1000 || $power < 0 || $power > 2_000_000_000) {
                 $bad[] = $label;
                 continue;
             }
-            $levels[$level] = true;
-            $row = ['level' => $level, 'mentor' => [], 'student' => []];
+            $keys[$key] = true;
+            $row = ['level' => max(0, $level), 'power' => max(0, $power), 'mentor' => [], 'student' => []];
             foreach (['mentor', 'student'] as $side) {
                 foreach (array_slice(array_values(array_filter((array) ($m[$side] ?? []), 'is_array')), 0, self::MAX_REWARDS) as $r) {
                     $reward = BattlePass::reward($r, $bad, $label, 1);
@@ -141,13 +155,13 @@ final class Mentorship
         $students = array_map(static fn ($m) => self::withProgress($m), $db->all(
             "SELECT * FROM mentorships WHERE mentor_user_id = ? AND status IN ('pending', 'active') ORDER BY status DESC, id", [$userId]));
         $mine = $db->one("SELECT * FROM mentorships WHERE student_user_id = ? AND status <> 'declined' ORDER BY id DESC LIMIT 1", [$userId]);
-        $studentChars = $mine === null ? array_values(array_filter($chars, static fn ($c) => $level($c) < $s['student_max_level'])) : [];
+        $studentChars = $mine === null ? array_values(array_filter($chars, static fn ($c) => self::canStudent($c))) : [];
         $mentors = [];
         foreach (array_unique(array_map(static fn ($c) => (int) $c['ServerClusterId'], $studentChars)) as $server) {
             $mentors[$server] = self::available($server, $userId);
         }
         return [
-            'mentorChars' => array_values(array_filter($chars, static fn ($c) => $level($c) >= $s['mentor_level'])),
+            'mentorChars' => array_values(array_filter($chars, static fn ($c) => self::canMentor($c))),
             'studentChars' => $studentChars,
             'offers' => $offers,
             'students' => $students,
@@ -170,6 +184,9 @@ final class Mentorship
         if (self::level($c) < self::settings()['mentor_level']) {
             throw new MentorshipException('mentor_level');
         }
+        if (!self::canMentor($c)) {
+            throw new MentorshipException('mentor_power', ['n' => number(self::settings()['mentor_power'])]);
+        }
         $db->exec('INSERT INTO mentors (user_id, server_id, character_id) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE character_id = VALUES(character_id)',
             [(int) $user['id'], (int) $c['ServerClusterId'], (string) $c['CharacterId']]);
     }
@@ -184,6 +201,9 @@ final class Mentorship
         if (self::level($c) >= self::settings()['student_max_level']) {
             throw new MentorshipException('student_level');
         }
+        if (!self::canStudent($c)) {
+            throw new MentorshipException('student_power', ['n' => number(self::settings()['student_max_power'])]);
+        }
         $userId = (int) $user['id'];
         if ($mentorId === $userId) {
             throw new MentorshipException('self');
@@ -196,8 +216,12 @@ final class Mentorship
             throw new MentorshipException('mentor_gone');
         }
         try {
-            Db::get()->exec('INSERT INTO mentorships (server_id, mentor_user_id, mentor_character_id, student_user_id, student_character_id, start_level) VALUES (?, ?, ?, ?, ?, ?)',
-                [$server, $mentorId, (string) $mentor['character_id'], $userId, (string) $c['CharacterId'], self::level($c)]);
+            // The power at the start (sql_mentorship_power.sql): stages of power alone count only above it.
+            self::hasStartPower()
+                ? Db::get()->exec('INSERT INTO mentorships (server_id, mentor_user_id, mentor_character_id, student_user_id, student_character_id, start_level, start_power) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    [$server, $mentorId, (string) $mentor['character_id'], $userId, (string) $c['CharacterId'], self::level($c), self::power($c)])
+                : Db::get()->exec('INSERT INTO mentorships (server_id, mentor_user_id, mentor_character_id, student_user_id, student_character_id, start_level) VALUES (?, ?, ?, ?, ?, ?)',
+                    [$server, $mentorId, (string) $mentor['character_id'], $userId, (string) $c['CharacterId'], self::level($c)]);
         } catch (\mysqli_sql_exception $e) {
             if ($e->getCode() === 1062) {
                 throw new MentorshipException('once');
@@ -261,16 +285,19 @@ final class Mentorship
             throw new MentorshipException('gone');
         }
         $side = (int) $m['mentor_user_id'] === $userId ? 'mentor' : 'student';
+        // The stage by its key among this mentorship's stages (above the start), with its place k in their order.
         $ms = null;
-        foreach (self::settings()['milestones'] as $x) {
-            $ms = $x['level'] === $milestone ? $x : $ms;
+        $k = 0;
+        foreach (self::stagesFor($m) as $i => $x) {
+            if ($x['key'] === $milestone) {
+                [$ms, $k] = [$x, $i + 1];
+            }
         }
-        $level = self::studentLevel($m);
-        if ($ms === null || $milestone <= (int) $m['start_level'] || $level < $milestone) {
+        $char = self::studentChar($m);
+        if ($ms === null || !self::stageReached($ms, self::level($char), self::power($char))) {
             throw new MentorshipException('not_reached');
         }
-        // The k-th milestone above the start level: at the earliest k × claim_days days after the mentor accepted.
-        $k = count(array_filter(self::settings()['milestones'], static fn ($x) => $x['level'] > (int) $m['start_level'] && $x['level'] <= $milestone));
+        // The k-th stage above the start: at the earliest k × claim_days days after the mentor accepted.
         $openAt = strtotime((string) $m['accepted_at']) + $k * self::settings()['claim_days'] * 86400;
         if ($openAt > time()) {
             throw new MentorshipException('too_early', ['t' => date('d.m.Y H:i', $openAt)]);
@@ -333,22 +360,72 @@ final class Mentorship
             $claims[(int) $c['milestone']][$c['side']] = (string) $c['claimed_at'];
             $states[(int) $c['milestone']][$c['side']] = (string) ($c['status'] ?? 'given');
         }
-        $k = 0;
-        $level = self::studentLevel($m);
+        $char = self::studentChar($m);
+        $level = self::level($char);
         $m['level'] = $level;
+        $m['power'] = self::power($char);
         $m['mentor_name'] = self::charName((int) $m['server_id'], (string) $m['mentor_character_id']);
         $m['student_name'] = self::charName((int) $m['server_id'], (string) $m['student_character_id']);
         $m['ends_at'] = $m['accepted_at'] ? strtotime((string) $m['accepted_at']) + self::settings()['days'] * 86400 : null;
         $m['milestones'] = [];
-        foreach (self::settings()['milestones'] as $ms) {
-            if ($ms['level'] > (int) $m['start_level']) {
-                $k++;
-                $m['milestones'][] = $ms + ['reached' => $level >= $ms['level'], 'claimed' => ['mentor' => $claims[$ms['level']]['mentor'] ?? null, 'student' => $claims[$ms['level']]['student'] ?? null],
-                    'state' => ['mentor' => $states[$ms['level']]['mentor'] ?? null, 'student' => $states[$ms['level']]['student'] ?? null],
-                    'opens_at' => $m['accepted_at'] ? strtotime((string) $m['accepted_at']) + $k * self::settings()['claim_days'] * 86400 : null];
-            }
+        foreach (self::stagesFor($m) as $i => $ms) {
+            $key = $ms['key'];
+            $m['milestones'][] = $ms + ['reached' => self::stageReached($ms, $level, $m['power']),
+                'claimed' => ['mentor' => $claims[$key]['mentor'] ?? null, 'student' => $claims[$key]['student'] ?? null],
+                'state' => ['mentor' => $states[$key]['mentor'] ?? null, 'student' => $states[$key]['student'] ?? null],
+                'opens_at' => $m['accepted_at'] ? strtotime((string) $m['accepted_at']) + ($i + 1) * self::settings()['claim_days'] * 86400 : null];
         }
         return $m;
+    }
+
+    /**
+     * The stages a mentorship can reach, in order: those with a requirement the student did not meet when it asked (a level
+     * above start_level, or a power above start_power - 0 before sql_mentorship_power.sql).
+     */
+    private static function stagesFor(array $m): array
+    {
+        return array_values(array_filter(self::settings()['milestones'], static fn ($x) =>
+            ($x['level'] > 0 && $x['level'] > (int) $m['start_level']) || ($x['power'] > 0 && $x['power'] > (int) ($m['start_power'] ?? 0))));
+    }
+
+    /** Every requirement of the stage met now (level and / or power of the hourly import). */
+    private static function stageReached(array $ms, int $level, int $power): bool
+    {
+        return ($ms['level'] === 0 || $level >= $ms['level']) && ($ms['power'] === 0 || $power >= $ms['power']);
+    }
+
+    /** "рівень 30", "сила 50 000" or "рівень 30 + сила 50 000" for a stage key / stage. */
+    public static function stageLabel(int|array $stage): string
+    {
+        if (is_int($stage)) {
+            foreach (self::settings()['milestones'] as $x) {
+                if ($x['key'] === $stage) {
+                    return self::stageLabel($x);
+                }
+            }
+            return $stage > 0 ? t('mentor.stage_level', ['n' => $stage]) : t('mentor.stage_power', ['n' => number(-$stage)]);
+        }
+        return implode(' + ', array_filter([$stage['level'] > 0 ? t('mentor.stage_level', ['n' => $stage['level']]) : '',
+            $stage['power'] > 0 ? t('mentor.stage_power', ['n' => number($stage['power'])]) : '']));
+    }
+
+    /** Median power of the characters around a level (±2), all servers - a hint for the admin form. 0 when none. */
+    public static function medianPower(int $level): int
+    {
+        $rows = Db::get()->all(
+            "SELECT CAST(HostPlayerFightPower AS UNSIGNED) AS p FROM characters
+              WHERE CAST(COALESCE(NULLIF(HostPlayerLevel, ''), Level) AS UNSIGNED) BETWEEN ? AND ? AND CAST(HostPlayerFightPower AS UNSIGNED) > 0
+              ORDER BY p LIMIT 20000", [max(1, $level - 2), $level + 2]);
+        return $rows === [] ? 0 : (int) $rows[intdiv(count($rows), 2)]['p'];
+    }
+
+    /** sql_mentorship_power.sql has been run (mentorships.start_power). */
+    private static function hasStartPower(): bool
+    {
+        static $has = null;
+        return $has ??= Db::get()->value(
+            "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mentorships' AND COLUMN_NAME = 'start_power'"
+        ) !== null;
     }
 
     // ---- admin: claims «на перевірці», cancelling ----
@@ -386,7 +463,7 @@ final class Mentorship
             return $c;
         });
         Notifications::notify((int) $c['user_id'], $approve ? 'success' : 'error', $approve ? 'mentor.notify_review_ok' : 'mentor.notify_review_no',
-            ['n' => $milestone], '/cabinet/mentor');
+            ['n' => self::stageLabel($milestone)], '/cabinet/mentor');
         return $c;
     }
 
@@ -459,7 +536,7 @@ final class Mentorship
               ORDER BY CAST(c.HostPlayerFightPower AS UNSIGNED) DESC LIMIT 100",
             [$server, $exceptUser]
         );
-        return array_values(array_filter($rows, static fn ($r) => (int) $r['busy'] < $s['max_students'] && self::level($r) >= $s['mentor_level']));
+        return array_values(array_filter($rows, static fn ($r) => (int) $r['busy'] < $s['max_students'] && self::canMentor($r)));
     }
 
     /** Ends active mentorships older than `days`. */
@@ -469,17 +546,36 @@ final class Mentorship
             [date('Y-m-d H:i:s', time() - self::settings()['days'] * 86400)]);
     }
 
-    private static function studentLevel(array $m): int
+    /** The student's character as of the hourly import (level, power); an empty row when it is gone. */
+    private static function studentChar(array $m): array
     {
-        $c = Db::get()->one('SELECT HostPlayerLevel, Level FROM characters WHERE CharacterId = ? AND ServerClusterId = ?',
-            [(string) $m['student_character_id'], (string) $m['server_id']]);
-        return $c ? self::level($c) : 0;
+        return Db::get()->one('SELECT HostPlayerLevel, Level, HostPlayerFightPower FROM characters WHERE CharacterId = ? AND ServerClusterId = ?',
+            [(string) $m['student_character_id'], (string) $m['server_id']]) ?? [];
     }
 
     private static function charName(int $server, string $id): string
     {
         $c = Db::get()->one('SELECT CharacterId, HostPlayerName, CharacterName FROM characters WHERE CharacterId = ? AND ServerClusterId = ?', [$id, (string) $server]);
         return $c ? char_name($c) : '#' . $id;
+    }
+
+    /** A character that may mentor: mentor_level and, when set, mentor_power reached. */
+    private static function canMentor(array $c): bool
+    {
+        $s = self::settings();
+        return self::level($c) >= $s['mentor_level'] && ($s['mentor_power'] === 0 || self::power($c) >= $s['mentor_power']);
+    }
+
+    /** A character that may be a student: below student_max_level and, when set, below student_max_power. */
+    private static function canStudent(array $c): bool
+    {
+        $s = self::settings();
+        return self::level($c) < $s['student_max_level'] && ($s['student_max_power'] === 0 || self::power($c) < $s['student_max_power']);
+    }
+
+    private static function power(array $c): int
+    {
+        return (int) ($c['HostPlayerFightPower'] ?? 0);
     }
 
     private static function level(array $c): int
@@ -493,7 +589,7 @@ final class Mentorship
         if ($ref === null) {
             throw new MentorshipException('character');
         }
-        return Db::get()->one('SELECT CharacterId, ServerClusterId, HostPlayerName, CharacterName, HostPlayerLevel, Level FROM characters WHERE CharacterId = ? AND ServerClusterId = ?',
+        return Db::get()->one('SELECT CharacterId, ServerClusterId, HostPlayerName, CharacterName, HostPlayerLevel, Level, HostPlayerFightPower FROM characters WHERE CharacterId = ? AND ServerClusterId = ?',
             [(string) $ref['CharacterId'], (string) $ref['ServerClusterId']]) ?? throw new MentorshipException('character');
     }
 

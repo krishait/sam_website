@@ -37,11 +37,12 @@ $rows = [...$settings['milestones'], ...array_fill(0, 2, null)];
         <?= csrf_field() ?>
         <label class="check"><input type="checkbox" name="on" value="1" <?= $settings['on'] ? 'checked' : '' ?>> <span><?= e(t('mentor.on')) ?></span></label>
         <div class="form--inline">
-            <?php foreach (['mentor_level' => 1000, 'student_max_level' => 1000, 'max_students' => 50, 'days' => 365, 'claim_days' => 30] as $k => $max): ?>
+            <?php foreach (['mentor_level' => 1000, 'student_max_level' => 1000, 'mentor_power' => 2000000000, 'student_max_power' => 2000000000, 'max_students' => 50, 'days' => 365, 'claim_days' => 30] as $k => $max): ?>
                 <label class="field"><span class="field__label"><?= e(t('mentor.' . $k)) ?></span>
-                    <input class="input" type="number" min="<?= $k === 'claim_days' ? 0 : 1 ?>" max="<?= $max ?>" name="<?= $k ?>" value="<?= (int) $settings[$k] ?>"></label>
+                    <input class="input" type="number" min="<?= in_array($k, ['claim_days', 'mentor_power', 'student_max_power'], true) ? 0 : 1 ?>" max="<?= $max ?>" name="<?= $k ?>" value="<?= (int) $settings[$k] ?>"></label>
             <?php endforeach; ?>
         </div>
+        <p class="field__hint"><?= e(t('mentor.power_hint', ['ml' => $settings['mentor_level'], 'mp' => ($mp = Mentorship::medianPower($settings['mentor_level'])) > 0 ? number($mp) : '—', 'sl' => $settings['student_max_level'], 'sp' => ($sp = Mentorship::medianPower($settings['student_max_level'])) > 0 ? number($sp) : '—'])) ?></p>
         <div class="bp-edit" role="table">
             <div class="bp-edit__row mentor-edit__row bp-edit__row--head" role="row">
                 <span><?= e(t('mentor.milestone')) ?></span>
@@ -50,7 +51,10 @@ $rows = [...$settings['milestones'], ...array_fill(0, 2, null)];
             </div>
             <?php foreach ($rows as $i => $ms): ?>
                 <div class="bp-edit__row mentor-edit__row" role="row">
-                    <input class="input" type="number" min="0" name="milestones[<?= $i ?>][level]" value="<?= e((string) ($ms['level'] ?? '')) ?>" placeholder="<?= e(t('cabinet.level')) ?>" aria-label="<?= e(t('mentor.milestone')) ?>">
+                    <span class="mentor-edit__stage">
+                        <input class="input" type="number" min="0" name="milestones[<?= $i ?>][level]" value="<?= e(!empty($ms['level']) ? (string) $ms['level'] : '') ?>" placeholder="<?= e(t('cabinet.level')) ?>" aria-label="<?= e(t('mentor.milestone')) ?>">
+                        <input class="input" type="number" min="0" name="milestones[<?= $i ?>][power]" value="<?= e(!empty($ms['power']) ? (string) $ms['power'] : '') ?>" placeholder="<?= e(t('mentor.stage_power_ph') . (!empty($ms['level']) && ($med = Mentorship::medianPower((int) $ms['level'])) > 0 ? ' ~' . number($med) : '')) ?>" aria-label="<?= e(t('mentor.power')) ?>">
+                    </span>
                     <?php foreach (['mentor', 'student'] as $side): for ($k = 0; $k < Mentorship::MAX_REWARDS; $k++): ?><?= $rewardFields("milestones[$i][$side][$k]", $ms[$side][$k] ?? null) ?><?php endfor; endforeach; ?>
                 </div>
             <?php endforeach; ?>
@@ -74,7 +78,7 @@ $rows = [...$settings['milestones'], ...array_fill(0, 2, null)];
                         <td><?= (int) $x['id'] ?></td>
                         <td><a href="/admin/users/<?= (int) $x['mentor_user_id'] ?>"><?= e((string) $x['mentor_login']) ?></a> · <?= e($x['mentor_name']) ?></td>
                         <td><a href="/admin/users/<?= (int) $x['student_user_id'] ?>"><?= e((string) $x['student_login']) ?></a> · <?= e($x['student_name']) ?></td>
-                        <td><?= (int) $x['start_level'] ?> → <?= (int) $x['level'] ?></td>
+                        <td><?= (int) $x['start_level'] ?> → <?= (int) $x['level'] ?><br><small class="muted"><?= e(t('mentor.power') . ' ' . number((int) $x['power'])) ?></small></td>
                         <td><?= e(t('mentor.st_' . $x['status'])) ?> <?= \Sam\Domain\Mentorship::flagBadges((string) ($x['flag'] ?? '')) ?></td>
                         <td class="nowrap"><?= e((string) $x['created_at']) ?></td>
                         <td><form method="post" action="/admin/mentor/action" class="inline-form" data-confirm="<?= e(t('mentor.cancel_confirm')) ?>"><?= csrf_field() ?><input type="hidden" name="do" value="cancel"><input type="hidden" name="id" value="<?= (int) $x['id'] ?>"><button type="submit" class="btn btn--ghost btn--sm"><?= e(t('mentor.cancel')) ?></button></form></td>
@@ -95,7 +99,7 @@ $rows = [...$settings['milestones'], ...array_fill(0, 2, null)];
                     <tr>
                         <td><?= (int) $c['mentorship_id'] ?></td>
                         <td><a href="/admin/users/<?= (int) $c['user_id'] ?>"><?= e((string) $c['username']) ?></a> · <?= e(t('mentor.side_' . $c['side'])) ?><?= (int) $c['verified'] !== 1 ? ' <span class="badge badge--warn">' . e(t('mentor.unverified')) . '</span>' : '' ?></td>
-                        <td><?= (int) $c['start_level'] ?> → <?= (int) $c['milestone'] ?><br><small class="muted"><?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], (array) json_decode((string) $c['rewards'], true)))) ?></small></td>
+                        <td><?= e(\Sam\Domain\Mentorship::stageLabel((int) $c['milestone'])) ?> <small class="muted">(<?= e(t('mentor.from_level', ['n' => (int) $c['start_level']])) ?>)</small><br><small class="muted"><?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], (array) json_decode((string) $c['rewards'], true)))) ?></small></td>
                         <td class="nowrap"><?= e(t('mentor.hours', ['n' => $hours])) ?><?= $hours < 24 ? ' <span class="badge badge--warn">' . e(t('mentor.fast')) . '</span>' : '' ?><br><small class="muted"><?= e((string) $c['claimed_at']) ?></small></td>
                         <td><?= e(t('mentor.st_' . ($c['status'] === 'given' ? 'given' : $c['status']))) ?> <?= \Sam\Domain\Mentorship::flagBadges((string) $c['flag']) ?><?= $c['reviewed_by'] !== '' ? '<br><small class="muted">' . e($c['reviewed_by']) . '</small>' : '' ?></td>
                         <td class="nowrap"><?php if ($c['status'] === 'review'): foreach (['approve' => 'btn--primary', 'reject' => 'btn--ghost'] as $do => $cls): ?>
