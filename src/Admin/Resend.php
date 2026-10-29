@@ -102,12 +102,13 @@ final class Resend
         $rows = array_values(array_column($rows, null, 'key')); // a bill the daemon just moved to the history is listed once
         $chars = self::characters($cluster, array_values(array_unique(array_column($rows, 'character'))));
         $states = self::states(array_column($rows, 'key'));
+        $handled = DeliveryActions::handled(array_column($rows, 'key')); // re-sent / returned on the player page
         foreach ($rows as &$r) {
             $c = $chars[$r['character']] ?? null;
             $r['name'] = $r['name'] !== '' ? $r['name'] : (string) ($c['HostPlayerName'] ?? '');
             $created = $c ? self::time((string) $c['CreateTime']) : null;
             $r['missing'] = $c === null || ($created !== null && $created >= $since->getTimestamp());
-            $r['state'] = self::state($states[$r['key']] ?? [], count($r['letters']));
+            $r['state'] = isset($handled[$r['key']]) ? 'done' : self::state($states[$r['key']] ?? [], count($r['letters']));
         }
         unset($r);
         usort($rows, static fn ($a, $b) => [$a['at'], $a['key']] <=> [$b['at'], $b['key']]);

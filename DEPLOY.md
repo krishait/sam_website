@@ -144,6 +144,13 @@ from cron with `php` if the daily bonus coins are still wanted.
   mailbox holds 200 letters and emptied letters still count). The site waits `iweb_timeouts.mail_result` seconds (default 5)
   for that second answer: "mbox full" returns the items to the inventory, no second answer = "uncertain" for Admin →
   Deliveries. Before 29.10 the site read only the first answer, so letters to full mailboxes were logged "ok" and lost.
+- **Admin → player → item operations** (sql_delivery_actions.sql, once): on every send to a character «Відправити повторно»
+  (same items, same character, stack-sized letters, the character checked with the game first, the final answer decides)
+  and «Повернути в інвентар сайту» (the free stack; an "uncertain" send with its price and currency). delivery_actions
+  (key `tl:<id>` / `tlh:<id>`, like resend_log) is the claim under a row lock: one action per send, the two exclude each
+  other, only a failed re-send can be tried again or its rest returned; a send Повторна видача re-sent gets no buttons,
+  and Повторна видача skips sends handled here; "pending" / "uncertain" sends handled here leave Admin → Deliveries.
+  Each action is in the admin log and the player gets a notification.
 - **Before every send** the game is asked for the character (read-only `GetChar`): a role the game does not know
   (`invalid char`), a deleted one or one of another game account is refused and the items stay on the site.
 

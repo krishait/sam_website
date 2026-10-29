@@ -2232,3 +2232,8 @@ tr.is-muted td { opacity: .5; }
 }
 /* Cabinet: confirmed e-mail = a check mark after the name (the VIP level is on the avatar frame) */
 .profile__verified { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin-left: .45em; border-radius: 50%; background: var(--ok); color: #0b0d14; font-family: var(--font); font-size: .5em; font-weight: 900; line-height: 1; vertical-align: .35em; cursor: help; }
+
+/* Admin → player → item operations: re-send / return a send to a character */
+.tx-actions { min-width: 150px; }
+.tx-actions__buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+.tx-actions form { margin: 0; }

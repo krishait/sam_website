@@ -189,7 +189,7 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
         <?php if (!$txLog['rows']): ?><p class="muted">—</p><?php else: ?>
             <div class="card table-card">
                 <table class="table table--compact">
-                    <thead><tr><th><?= e(t('topup.h_date')) ?></th><th><?= e(t('admin.tx_action')) ?></th><th><?= e(t('admin.tx_item_col')) ?></th><th class="num"><?= e(t('admin.tx_qty')) ?></th><th><?= e(t('admin.tx_price')) ?></th><th><?= e(t('inventory.character')) ?></th><th><?= e(t('admin.delivery_state')) ?></th></tr></thead>
+                    <thead><tr><th><?= e(t('topup.h_date')) ?></th><th><?= e(t('admin.tx_action')) ?></th><th><?= e(t('admin.tx_item_col')) ?></th><th class="num"><?= e(t('admin.tx_qty')) ?></th><th><?= e(t('admin.tx_price')) ?></th><th><?= e(t('inventory.character')) ?></th><th><?= e(t('admin.delivery_state')) ?></th><?php if ($txActions !== null): ?><th></th><?php endif; ?></tr></thead>
                     <tbody>
                     <?php foreach ($txLog['rows'] as $r): ?>
                         <tr class="<?= $r['archived'] ? 'muted' : '' ?>">
@@ -200,6 +200,8 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
                             <td class="nowrap"><?= $r['price_paid'] !== null && (int) $r['price_paid'] !== 0 ? e(number((int) $r['price_paid']) . ' ' . $r['currency_used']) : e((string) ($r['currency_used'] ?? '')) ?></td>
                             <td><?= e((string) ($r['character_id'] ?? '')) ?></td>
                             <td class="table__details"><?= e((string) ($r['server_response'] ?? '')) ?></td>
+                            <?php if ($txActions !== null): ?><td class="tx-actions"><?= $r['action_type'] === 'send_to_char' && (int) $r['id'] > 0
+                                ? \Sam\Core\View::partial('delivery_actions', ['r' => $r, 'uid' => (int) $u['id'], 'state' => $txActions[($r['archived'] ? 'tlh:' : 'tl:') . $r['id']] ?? null, 'filter' => $txFilter, 'page' => $txLog['page']]) : '' ?></td><?php endif; ?>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

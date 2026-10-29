@@ -67,7 +67,11 @@ final class AdminController
         $txFilter = ['action' => $request->query('tx_action'), 'q' => mb_substr($request->query('tx_q'), 0, 60), 'character' => $request->query('tx_char'),
             'server' => $request->query('tx_server'), 'from' => $request->query('tx_from'), 'to' => $request->query('tx_to')];
         render('admin/user', ['title' => $u['username'], 'u' => $u, 'd' => UserAdmin::dossier($u), 'isAdmin' => $this->isAdmin(),
-            'txFilter' => $txFilter, 'txLog' => UserAdmin::itemLog((int) $u['id'], $txFilter, max(1, (int) $request->query('tx_page'))),
+            'txFilter' => $txFilter, 'txLog' => $txLog = UserAdmin::itemLog((int) $u['id'], $txFilter, max(1, (int) $request->query('tx_page'))),
+            // «Відправити повторно» / «Повернути в інвентар сайту» on sends to a character (Admin\DeliveryActions)
+            'txActions' => $this->isAdmin() && \Sam\Admin\DeliveryActions::ready() ? \Sam\Admin\DeliveryActions::states(array_values(array_map(
+                static fn ($r) => ($r['archived'] ? 'tlh:' : 'tl:') . $r['id'],
+                array_filter($txLog['rows'], static fn ($r) => $r['action_type'] === 'send_to_char' && (int) $r['id'] > 0)))) : null,
             'servers' => Config::get('servers', []),
             // Asks the game servers only on request: one round trip per character and kind.
             'gameBans' => $request->query('game') === '1' ? \Sam\Admin\GameBans::status($u) : null]);
