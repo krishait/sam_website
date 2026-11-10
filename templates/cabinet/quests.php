@@ -8,7 +8,7 @@ $icon = static function (array $r): string {
     if ($r['type'] === 'item' && ($row = BattlePassController::item((int) $r['item'])) !== null) {
         return '<img src="' . e(ShopRepo::iconUrl((string) $row['icon'])) . '" alt="" width="30" height="30" loading="lazy">';
     }
-    return ['coins' => '&#9673;', 'premium' => '&#9813;', 'item' => '&#127873;'][$r['type']] ?? '?';
+    return reward_symbol($r);
 };
 ?>
 <div class="container cabinet quests-page">

@@ -20,7 +20,7 @@ $cell = static function (int $lvl, string $track, ?array $r, array $def) use ($p
     $claimed = isset($p['claimed'][$track . ':' . $lvl]);
     $locked = $track === 'paid' && !$p['paid_open'];
     $icon = $itemIcon($r);
-    $sym = ['coins' => '&#9673;', 'premium' => '&#9813;', 'item' => '&#127873;'][$r['type']] ?? '?';
+    $sym = reward_symbol($r);
     $html = '<div class="pass__reward pass__reward--' . e($r['type']) . ($claimed ? ' is-claimed' : ($reached && !$locked ? ' is-ready' : '')) . ($locked ? ' is-locked' : '') . '">';
     $html .= '<span class="pass__icon">' . ($icon ? '<img src="' . e($icon) . '" alt="" width="36" height="36" loading="lazy">' : $sym) . '</span>';
     $html .= '<span class="pass__label">' . e(BattlePassController::rewardLabel($r)) . '</span>';

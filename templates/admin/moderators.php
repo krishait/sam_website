@@ -30,7 +30,7 @@ foreach ($items as $it) {
                 <strong><?= e(t('modr.reward')) ?></strong>
                 <?php for ($k = 0; $k < ModRewards::MAX_REWARDS; $k++): $r = $settings['rewards'][$k] ?? null; $type = $r['type'] ?? 'none'; ?>
                     <div class="bp-edit__reward">
-                        <select class="input input--select" name="rewards[<?= $k ?>][type]" aria-label="<?= e(t('modr.reward')) ?>"><?php foreach (['none' => t('bp.r_none'), 'coins' => 'G-Coins', 'premium' => t('bp.r_premium'), 'item' => t('bp.r_item')] as $key => $label): ?><option value="<?= $key ?>" <?= $type === $key ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+                        <select class="input input--select" name="rewards[<?= $k ?>][type]" aria-label="<?= e(t('modr.reward')) ?>"><?php foreach (reward_options() as $key => $label): ?><option value="<?= $key ?>" <?= $type === $key ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
                         <input class="input" type="number" min="1" name="rewards[<?= $k ?>][amount]" value="<?= e((string) ($r['amount'] ?? '')) ?>" placeholder="<?= e(t('bp.r_amount')) ?>">
                         <input class="input" type="text" name="rewards[<?= $k ?>][item]" value="<?= e(isset($r['item']) ? ($itemLabel[(int) $r['item']] ?? (string) $r['item']) : '') ?>" placeholder="<?= e(t('bp.r_item_id')) ?>" list="modr-items" autocomplete="off">
                     </div>

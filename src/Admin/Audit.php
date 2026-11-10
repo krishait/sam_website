@@ -20,6 +20,7 @@ final class Audit
             'at' => date('c'),
             'admin' => $me['username'] ?? '?',
             'admin_id' => isset($me['id']) ? (int) $me['id'] : null,
+            'role' => (int) ($me['usertype'] ?? 0) === \Sam\Repo\UserRepo::ROLE_MODERATOR ? 'moderator' : 'admin',
             'ip' => Request::current()?->ip(),
             'action' => $action,
             'target' => $target ? ['id' => (int) $target['id'], 'username' => $target['username']] : null,

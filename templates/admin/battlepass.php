@@ -13,7 +13,7 @@ foreach ($items as $it) {
 $rewardFields = static function (int $i, string $track, ?array $r) use ($itemLabel): string {
     $type = $r['type'] ?? 'none';
     $opts = '';
-    foreach (['none' => t('bp.r_none'), 'coins' => 'G-Coins', 'premium' => t('bp.r_premium'), 'item' => t('bp.r_item')] as $k => $label) {
+    foreach (reward_options() as $k => $label) {
         $opts .= '<option value="' . $k . '"' . ($type === $k ? ' selected' : '') . '>' . e($label) . '</option>';
     }
     $name = "levels[$i][$track]";

@@ -11,7 +11,7 @@ foreach ($items as $it) {
 $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel): string {
     $type = $r['type'] ?? 'none';
     $opts = '';
-    foreach (['none' => t('bp.r_none'), 'coins' => 'G-Coins', 'premium' => t('bp.r_premium'), 'item' => t('bp.r_item')] as $key => $label) {
+    foreach (reward_options() as $key => $label) {
         $opts .= '<option value="' . $key . '"' . ($type === $key ? ' selected' : '') . '>' . e($label) . '</option>';
     }
     $name = "rows[$row][rewards][$k]";

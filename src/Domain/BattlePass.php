@@ -169,22 +169,9 @@ final class BattlePass
                 throw new BattlePassException('claimed');
             }
             $db->exec('INSERT INTO bp_claims (user_id, season, level, track) VALUES (?, ?, ?, ?)', [$userId, $season, $level, $track]);
-            $amount = (int) $reward['amount'];
-            switch ($reward['type']) {
-                case 'coins':
-                    BalanceRepo::change($db, $userId, 'goldcoins', $amount);
-                    break;
-                case 'premium':
-                    $db->exec(
-                        'UPDATE user SET premium = 1, premium_until = GREATEST(COALESCE(premium_until, NOW()), NOW()) + INTERVAL ? DAY WHERE id = ?',
-                        [$amount, $userId]
-                    );
-                    break;
-                case 'item':
-                    // 'free' stack (sendable, not sellable): a gift must not lower the sell price of bought ones.
-                    InventoryRepo::add($db, $userId, (int) $reward['item'], $amount, 0.0, 'free');
-                    break;
-            }
+            // The shared reward code: G-Coins / B-Coins / premium days / an item into the 'free' stack (sendable, not
+            // sellable: a gift must not lower the sell price of bought ones).
+            VipRewards::grant($db, $userId, [$reward]);
             return $reward;
         });
     }
@@ -268,19 +255,59 @@ final class BattlePass
     }
 
     /** One reward row of an admin form (battle pass, VIP gifts). @return array{type: string, amount: int, item?: int}|null */
+    /**
+     * Balance column a coin reward credits: 'coins' = G-Coins (goldcoins), 'bcoins<N>' = B-Coins of server N
+     * (BalanceRepo::coinColumnForServer: 1 = coins, 2-5 = coinsN). null for premium / item / unknown.
+     */
+    public static function rewardCurrency(string $type): ?string
+    {
+        if ($type === 'coins') {
+            return 'goldcoins';
+        }
+        return preg_match('/^bcoins([1-5])$/', $type, $m) ? BalanceRepo::coinColumnForServer((int) $m[1]) : null;
+    }
+
+    /** G-Coins or B-Coins of any server. */
+    public static function isCoins(string $type): bool
+    {
+        return self::rewardCurrency($type) !== null;
+    }
+
+    /** B-Coins reward types of the servers in config 'servers' (the ones an admin may pick). */
+    public static function bcoinTypes(): array
+    {
+        $out = [];
+        foreach (array_keys((array) (\Sam\Core\Config::get('servers') ?? [])) as $n) {
+            if ((int) $n >= 1 && (int) $n <= 5) {
+                $out[] = 'bcoins' . (int) $n;
+            }
+        }
+        return $out;
+    }
+
+    /** The reward type select of every admin form: none, G-Coins, B-Coins per server, premium, item. */
+    public static function rewardOptions(): array
+    {
+        $out = ['none' => t('bp.r_none'), 'coins' => 'G-Coins'];
+        foreach (self::bcoinTypes() as $type) {
+            $out[$type] = currency_label((string) self::rewardCurrency($type));
+        }
+        return $out + ['premium' => t('bp.r_premium'), 'item' => t('bp.r_item')];
+    }
+
     public static function reward(array $r, array &$bad, string $label, int $level): ?array
     {
         $type = (string) ($r['type'] ?? '');
         if ($type === '' || $type === 'none') {
             return null;
         }
-        if (!in_array($type, self::REWARDS, true)) {
+        if (!in_array($type, self::REWARDS, true) && !in_array($type, self::bcoinTypes(), true)) {
             $bad[] = $label;
             return null;
         }
-        // Empty amount: 1 item / 1 day of premium / 50 G-Coins per level.
+        // Empty amount: 1 item / 1 day of premium / 50 G-Coins (or B-Coins) per level.
         $raw = trim((string) ($r['amount'] ?? ''));
-        $amount = $raw === '' ? ($type === 'coins' ? 50 * $level : 1) : (int) $raw;
+        $amount = $raw === '' ? (self::isCoins($type) ? 50 * $level : 1) : (int) $raw;
         if ($amount < 1 || $amount > 1_000_000) {
             $bad[] = $label . ': ' . t('bp.err_amount');
             return null;

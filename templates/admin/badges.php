@@ -29,7 +29,7 @@ foreach ($items as $it) {
                     <span><?= Badges::icon($key) ?> <strong><?= e(Badges::name($key)) ?></strong><br><small class="muted"><?= e(Badges::describe($key)) ?> · <?= e(t('badge.count', ['n' => number((int) ($counts[$key] ?? 0))])) ?></small></span>
                     <div class="bp-edit__reward">
                         <select class="input input--select" name="badges[<?= $key ?>][reward][type]" aria-label="<?= e(t('vip.reward_n', ['n' => 1])) ?>">
-                            <?php foreach (['none' => t('bp.r_none'), 'coins' => 'G-Coins', 'premium' => t('bp.r_premium'), 'item' => t('bp.r_item')] as $k => $label): ?><option value="<?= $k ?>" <?= $type === $k ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+                            <?php foreach (reward_options() as $k => $label): ?><option value="<?= $k ?>" <?= $type === $k ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
                         </select>
                         <input class="input" type="number" min="1" name="badges[<?= $key ?>][reward][amount]" value="<?= e((string) ($r['amount'] ?? '')) ?>" placeholder="<?= e(t('bp.r_amount')) ?>">
                         <input class="input" type="text" name="badges[<?= $key ?>][reward][item]" value="<?= e(isset($r['item']) ? ($itemLabel[(int) $r['item']] ?? (string) $r['item']) : '') ?>" placeholder="<?= e(t('bp.r_item_id')) ?>" list="badge-items" autocomplete="off">

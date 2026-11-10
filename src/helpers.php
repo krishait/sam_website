@@ -295,6 +295,21 @@ function currency_icon(string $currency): string
     return asset($currency === 'goldcoins' ? 'img/ui/gold.webp' : 'img/ui/coins.webp');
 }
 
+/** Reward type select of the admin forms: none, G-Coins, B-Coins of each server, premium, item. */
+function reward_options(): array
+{
+    return \Sam\Domain\BattlePass::rewardOptions();
+}
+
+/** Symbol of a reward without its own picture: coins (G-Coins or B-Coins), premium, item. */
+function reward_symbol(array $r): string
+{
+    if (\Sam\Domain\BattlePass::isCoins((string) ($r['type'] ?? ''))) {
+        return '&#9673;';
+    }
+    return ['premium' => '&#9813;', 'item' => '&#127873;'][$r['type'] ?? ''] ?? '?';
+}
+
 /** Coin picture for an item price: G-Coins only when the item can be bought with nothing else. */
 function price_icon(string $allowedCurrencies): string
 {

@@ -97,6 +97,17 @@ final class Router
                 }
                 break;
             default:
+                // 'perm:<section>': admins, and moderators when Admin → Права модераторів turns the section on.
+                if (str_starts_with($guard, 'perm:')) {
+                    if (!Auth::check()) {
+                        Session::put('intended', Request::current()?->path ?? '/');
+                        redirect('/login');
+                    }
+                    if (!\Sam\Admin\ModPerms::allowed(substr($guard, 5))) {
+                        throw new HttpException(403);
+                    }
+                    break;
+                }
                 throw new \LogicException("Unknown guard: $guard");
         }
     }

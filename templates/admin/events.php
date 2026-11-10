@@ -110,7 +110,7 @@ $describe = static function (array $e): string {
                 <div class="bp-edit" role="table">
                     <?php for ($k = 0; $k < Events::MAX_PRIZES; $k++): $r = $v['prizes'][$k] ?? null; $type = $r['type'] ?? 'none'; ?>
                         <div class="bp-edit__reward event-prize">
-                            <select class="input input--select" name="prizes[<?= $k ?>][type]" aria-label="<?= e(t('event.prize_n', ['n' => $k + 1])) ?>"><?php foreach (['none' => t('bp.r_none'), 'coins' => 'G-Coins', 'premium' => t('bp.r_premium'), 'item' => t('bp.r_item')] as $key => $label): ?><option value="<?= $key ?>" <?= $type === $key ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+                            <select class="input input--select" name="prizes[<?= $k ?>][type]" aria-label="<?= e(t('event.prize_n', ['n' => $k + 1])) ?>"><?php foreach (reward_options() as $key => $label): ?><option value="<?= $key ?>" <?= $type === $key ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
                             <input class="input" type="number" min="1" name="prizes[<?= $k ?>][amount]" value="<?= e((string) ($r['amount'] ?? '')) ?>" placeholder="<?= e(t('bp.r_amount')) ?>">
                             <input class="input" type="text" name="prizes[<?= $k ?>][item]" value="<?= e((string) ($r['item'] ?? '')) ?>" placeholder="<?= e(t('bp.r_item_id')) ?>" list="event-items" autocomplete="off">
                             <input class="input" type="number" min="1" name="prizes[<?= $k ?>][weight]" value="<?= e((string) ($r['weight'] ?? '')) ?>" placeholder="<?= e(t('event.weight')) ?>">

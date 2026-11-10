@@ -168,6 +168,8 @@ final class ArtContestController
             Session::flash('success', t('art.prize_given', ['n' => $place, 'user' => (string) $entry['username']]));
         } catch (ArtContestException $e) {
             Session::flash('error', t('art.err_' . $e->getMessage()));
+        } catch (\Sam\Admin\ModPermException $e) {
+            Session::flash('error', $e->getMessage());
         } catch (\Throwable $e) {
             ErrorHandler::log($e);
             Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));

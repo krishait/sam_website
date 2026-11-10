@@ -201,6 +201,7 @@ final class ArtContests
         if ($entry === null || $place < 1 || $place > self::PLACES) {
             throw new ArtContestException('place');
         }
+        \Sam\Admin\ModPerms::denySelf([(int) $entry['user_id']]); // a moderator never confirms his own prize
         Db::get()->transaction(static function (Db $db) use ($contest, $place, $entry, $rewards, $admin): void {
             if ($db->value('SELECT 1 FROM art_prizes WHERE contest_id = ? AND (place = ? OR entry_id = ?) FOR UPDATE', [(int) $contest['id'], $place, (int) $entry['id']]) !== null) {
                 throw new ArtContestException('given');

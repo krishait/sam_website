@@ -462,6 +462,9 @@ final class Mentorship
             if ($c === null) {
                 throw new MentorshipException('gone');
             }
+            // A moderator does not review a claim of a mentorship he is part of (his own or his partner's reward).
+            $pair = $db->one('SELECT mentor_user_id, student_user_id FROM mentorships WHERE id = ?', [$mentorshipId]) ?? [];
+            \Sam\Admin\ModPerms::denySelf([(int) $c['user_id'], (int) ($pair['mentor_user_id'] ?? 0), (int) ($pair['student_user_id'] ?? 0)]);
             $db->exec('UPDATE mentorship_claims SET status = ?, reviewed_by = ? WHERE mentorship_id = ? AND milestone = ? AND side = ?',
                 [$approve ? 'given' : 'rejected', $admin, $mentorshipId, $milestone, $side]);
             if ($approve) {

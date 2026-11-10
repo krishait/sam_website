@@ -124,12 +124,14 @@ final class MentorController
                     $who = trim($request->input('user'));
                     $uid = ctype_digit($who) ? (int) $who : (int) \Sam\Core\Db::get()->value('SELECT id FROM user WHERE username = ?', [$who]);
                     $days = match ($request->input('days')) { '30' => 30, 'forever' => null, default => 7 }; // null = for good
+                    \Sam\Admin\ModPerms::denySelf([$uid]); // ending his own running mentorships, etc.
                     $b = Mentorship::ban($uid, $request->input('mentor') === '1', $request->input('student') === '1', $days, $request->input('reason'), $request->input('end_running') === '1', $admin);
                     Audit::log('mentorship_ban', ['id' => $uid, 'username' => (string) \Sam\Core\Db::get()->value('SELECT username FROM user WHERE id = ?', [$uid])],
                         ['mentor' => $b['mentor'], 'student' => $b['student'], 'until' => $b['until'] === null ? 'forever' : date('Y-m-d H:i', $b['until']), 'reason' => $b['reason'], 'ended' => $b['ended']]);
                     Session::flash('success', t('mentor.banned', ['n' => count($b['ended'])]));
                     break;
                 case 'unban':
+                    \Sam\Admin\ModPerms::denySelf([$id]); // a moderator does not lift his own ban
                     if (Mentorship::unban($id)) {
                         Audit::log('mentorship_unban', ['id' => $id, 'username' => (string) \Sam\Core\Db::get()->value('SELECT username FROM user WHERE id = ?', [$id])]);
                     }
@@ -145,6 +147,8 @@ final class MentorController
             }
         } catch (MentorshipException $e) {
             Session::flash('error', t('mentor.err_' . $e->getMessage(), $e->params + ['n' => Mentorship::settings()['max_students']]));
+        } catch (\Sam\Admin\ModPermException $e) {
+            Session::flash('error', $e->getMessage());
         } catch (\Throwable $e) {
             ErrorHandler::log($e);
             Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));

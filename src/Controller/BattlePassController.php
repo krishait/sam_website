@@ -42,8 +42,11 @@ final class BattlePassController
 
     public static function rewardLabel(array $r): string
     {
+        $currency = BattlePass::rewardCurrency((string) $r['type']);
+        if ($currency !== null) { // "50 G-Coins" / "50 B-Coins · S1-4 Lumina"
+            return number((int) $r['amount']) . ' ' . currency_label($currency);
+        }
         return match ($r['type']) {
-            'coins' => number((int) $r['amount']) . ' G-Coins',
             'premium' => t('bp.premium_days', ['n' => (int) $r['amount']]),
             'item' => \Sam\Core\Lang::item((string) (self::item((int) $r['item'])['name_key'] ?? '?')) . ' ×' . (int) $r['amount'],
             default => '?',

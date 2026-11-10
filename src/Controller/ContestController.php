@@ -94,9 +94,13 @@ final class ContestController
     {
         $week = (string) $request->input('week');
         $excluded = $request->input('excluded') === '1';
-        Contests::setExcluded($week, (int) $request->input('cluster'), (string) $request->input('category'), (int) $request->input('place'), $excluded);
-        Audit::log('contest_exclude', null, ['week' => $week, 'cluster' => (int) $request->input('cluster'), 'category' => $request->input('category'),
-            'place' => (int) $request->input('place'), 'excluded' => $excluded]);
+        try {
+            Contests::setExcluded($week, (int) $request->input('cluster'), (string) $request->input('category'), (int) $request->input('place'), $excluded);
+            Audit::log('contest_exclude', null, ['week' => $week, 'cluster' => (int) $request->input('cluster'), 'category' => $request->input('category'),
+                'place' => (int) $request->input('place'), 'excluded' => $excluded]);
+        } catch (\Sam\Admin\ModPermException $e) {
+            Session::flash('error', $e->getMessage());
+        }
         redirect('/admin/contests#w-' . rawurlencode($week));
     }
 
@@ -108,6 +112,8 @@ final class ContestController
             $n = Contests::deliver($week, $cluster, (string) (Auth::user()['username'] ?? ''));
             Audit::log('contest_deliver', null, ['week' => $week, 'cluster' => $cluster, 'prizes' => $n]);
             Session::flash('success', t('contest.delivered', ['n' => $n, 'week' => $week]));
+        } catch (\Sam\Admin\ModPermException $e) {
+            Session::flash('error', $e->getMessage());
         } catch (\Throwable $e) {
             ErrorHandler::log($e);
             Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));

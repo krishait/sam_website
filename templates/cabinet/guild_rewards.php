@@ -13,7 +13,7 @@ $icon = static function (array $r): string {
             return '<img src="' . e(ShopRepo::iconUrl((string) $row['icon'])) . '" alt="" width="36" height="36" loading="lazy">';
         }
     }
-    return ['coins' => '&#9673;', 'premium' => '&#9813;', 'item' => '&#127873;'][$r['type']] ?? '?';
+    return reward_symbol($r);
 };
 ?>
 <div class="container cabinet vip-page">

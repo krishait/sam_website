@@ -2204,4 +2204,11 @@ return [
     'game_login.expired' => 'This login request has expired. Press Google in the game again.',
     'game_login.retry' => 'Try again: press Google in the game.',
     'game_login.disabled' => 'Google sign-in is turned off right now.',
+    'modperm.title' => 'Moderator permissions',
+    'modperm.hint' => 'Admin sections moderators may manage. Administrators always see everything.',
+    'modperm.always_admin' => 'Always administrators only: balances, mass credit, payments, item sends, player inventories, re-sends, deliveries, bans and roles, moderator rewards, elections, site settings, promo codes.',
+    'modperm.self_hint' => 'A moderator cannot reward their own account: contest and art contest prizes, mentorship reviews and mentorship bans of their own account are confirmed by an administrator. Every change a moderator makes goes to the admin log with their name.',
+    'modperm.saved' => 'Moderator permissions saved.',
+    'modperm.self' => 'A moderator cannot reward their own account or change their own restrictions: an administrator does that.',
+    'modperm.mod' => 'moderator',
 ];

@@ -99,13 +99,20 @@ final class VipRewards
         return ['rewards' => $rewards, 'character' => $char] + self::deliver($user, $char, $rewards, 'vip');
     }
 
-    /** Puts rewards (G-Coins, premium days, site items into the 'free' stack) on the account. Inside the claim's transaction. */
+    /**
+     * Puts rewards (G-Coins, B-Coins of a server, premium days, site items into the 'free' stack) on the account.
+     * Inside the claim's transaction. Every reward on the site goes through here.
+     */
     public static function grant(Db $db, int $userId, array $rewards): void
     {
         foreach ($rewards as $r) {
             $amount = (int) $r['amount'];
+            $currency = BattlePass::rewardCurrency((string) $r['type']);
+            if ($currency !== null) { // 'coins' = G-Coins, 'bcoins<N>' = B-Coins of server N
+                BalanceRepo::change($db, $userId, $currency, $amount);
+                continue;
+            }
             match ($r['type']) {
-                'coins' => BalanceRepo::change($db, $userId, 'goldcoins', $amount),
                 'premium' => $db->exec(
                     'UPDATE user SET premium = 1, premium_until = GREATEST(COALESCE(premium_until, NOW()), NOW()) + INTERVAL ? DAY WHERE id = ?',
                     [$amount, $userId]

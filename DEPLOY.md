@@ -755,3 +755,22 @@ days: days rewarded, their entries in the admin action log (`storage/logs/admin.
 and an e-mail to the admins at most once an hour per level; "back to normal" clears it. Stored in
 `storage/data/server_alerts.json` (works even when the database is down). Optional AUTO_STOP stops the game servers cleanly
 at the critical level. Instructions in Ukrainian: `tools/server/README_UA.md`. No SQL.
+
+## B-Coins as a reward (every reward form)
+
+Wherever an admin picks a reward (VIP gifts, battle pass, quests, login streak, comeback, guild territory rewards and
+guild goals, badges, mentorship, referrals, contests, art contests, predictions, event case, moderator reward), the
+type list has "B-Coins · <server>" next to G-Coins, one per server in config `servers` (type `bcoins<N>`, credited to
+`coins` for server 1 and `coinsN` for 2-5 through `BalanceRepo::change`, so the balance checksum and the secret are
+unchanged). Saved configs keep working: `coins` still means G-Coins. The weekly VIP chest stays G-Coins (its own
+number per level). No SQL.
+
+## Moderator permissions (Admin → Права модераторів, admins only)
+
+Per-section checkboxes, stored in `storage/data/mod_perms.json` (no SQL; a missing file = all on). Sections: events,
+quests (+ streak, comeback), guild bonuses (+ goals, treasury settings), VIP, battle pass, contests, art contests,
+predictions, badges, mentorship, referrals. Routes use the guard `perm:<section>`: admins always pass, moderators when
+the section is on; menu items follow the same rule; POSTs keep the CSRF check. Everything else stays `admin`.
+Moderator actions go to the admin log with their name and "(модератор)". A moderator cannot reward his own account:
+contest prize delivery for a week where he is a winner, contest exclude / include of his own row, art contest prize
+for his entry, mentorship review of a mentorship he is part of, mentorship ban / unban of himself (an admin does these).

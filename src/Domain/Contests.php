@@ -239,6 +239,9 @@ final class Contests
     /** Excludes a prize row from the delivery (or puts it back). Only before the week is delivered. */
     public static function setExcluded(string $week, int $cluster, string $category, int $place, bool $excluded): void
     {
+        // A moderator does not decide about his own prize row.
+        \Sam\Admin\ModPerms::denySelf([(int) Db::get()->value('SELECT user_id FROM contest_results WHERE week = ? AND cluster = ? AND category = ? AND place = ?',
+            [$week, $cluster, $category, $place])]);
         Db::get()->exec(
             "UPDATE contest_results r JOIN contest_weeks w ON w.week = r.week AND w.cluster = r.cluster AND w.delivered_at IS NULL
                 SET r.status = ? WHERE r.week = ? AND r.cluster = ? AND r.category = ? AND r.place = ? AND r.status IN ('pending', 'excluded')",
@@ -259,6 +262,8 @@ final class Contests
                 throw new RuntimeException('already delivered or not frozen');
             }
             foreach ($db->all("SELECT * FROM contest_results WHERE week = ? AND cluster = ? AND status = 'pending' FOR UPDATE", [$week, $cluster]) as $r) {
+                // A moderator among the winners: an admin confirms this week (the transaction rolls back, nothing given).
+                \Sam\Admin\ModPerms::denySelf([(int) $r['user_id']]);
                 VipRewards::grant($db, (int) $r['user_id'], (array) json_decode((string) $r['rewards'], true));
                 $db->exec("UPDATE contest_results SET status = 'delivered', delivered_at = NOW() WHERE week = ? AND cluster = ? AND category = ? AND place = ?",
                     [$week, $cluster, $r['category'], $r['place']]);

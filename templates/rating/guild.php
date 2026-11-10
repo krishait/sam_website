@@ -18,7 +18,7 @@ $rewardIcon = static function (array $r): string {
     $row = $r['type'] === 'item' ? BattlePassController::item((int) $r['item']) : null;
     return $row !== null
         ? '<img src="' . e(\Sam\Repo\ShopRepo::iconUrl((string) $row['icon'])) . '" alt="" width="28" height="28" loading="lazy">'
-        : (['coins' => '&#9673;', 'premium' => '&#9813;'][$r['type']] ?? '&#127873;');
+        : reward_symbol($r);
 };
 ?>
 <div class="container page-wide">

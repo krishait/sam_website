@@ -118,8 +118,11 @@ final class Events
         $balance = $price > 0 ? BalanceRepo::change($db, $userId, 'goldcoins', -$price) : null;
         $prize = self::roll($event['params']['prizes']);
         VipRewards::grant($db, $userId, [$prize]);
-        if ($prize['type'] === 'coins') {
-            $balance = (int) $db->value("SELECT balance FROM user_balances WHERE user_id = ? AND currency_type = 'goldcoins'", [$userId]);
+        $currency = $balance === null ? null : 'goldcoins';
+        $prizeCurrency = BattlePass::rewardCurrency((string) $prize['type']);
+        if ($prizeCurrency !== null) { // G-Coins or B-Coins won: show that wallet's new balance
+            $currency = $prizeCurrency;
+            $balance = (int) $db->value('SELECT balance FROM user_balances WHERE user_id = ? AND currency_type = ?', [$userId, $prizeCurrency]);
         }
         if ($prize['type'] === 'item') {
             $item = $db->one('SELECT id, itemid, name_key, description_key, icon, rarity FROM shop_items WHERE id = ?', [(int) $prize['item']]);
@@ -130,7 +133,7 @@ final class Events
             );
         }
         $db->exec('INSERT INTO site_event_opens (event_id, user_id, prize, paid) VALUES (?, ?, ?, ?)', [(int) $event['id'], $userId, json_encode($prize), $price]);
-        return ['type' => 'event', 'kind' => 'reward', 'prize' => $prize, 'item' => $item ?? null, 'balance' => $balance, 'currency' => $balance === null ? null : 'goldcoins', 'remaining' => $left - 1];
+        return ['type' => 'event', 'kind' => 'reward', 'prize' => $prize, 'item' => $item ?? null, 'balance' => $balance, 'currency' => $currency, 'remaining' => $left - 1];
     }
 
     /** @param list<array> $prizes each with a weight */
