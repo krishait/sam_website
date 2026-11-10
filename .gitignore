@@ -14,3 +14,4 @@ Thumbs.db
 /public/uploads/gallery/*
 !/public/uploads/gallery/.gitkeep
 /storage/cache/*
+/public/assets/download/

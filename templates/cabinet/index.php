@@ -14,9 +14,22 @@ $coinLabel = static function (string $currency) use ($serverName): string {
 $premiumActive = (int) $user['premium'] === 1;
 $caseCaps = ['daily' => 3, 'weekly' => 4, 'premium' => 12];
 $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
+// /cabinet opened in the game: the bonus blocks are on the "Bonuses" tab (/game/bonuses), not here.
+$gameCabinet = empty($gameBonus) && game_mode();
 ?>
-<div class="container cabinet">
+<div class="container cabinet <?= empty($gameBonus) ? '' : 'cabinet--game' ?>">
 
+    <?php if (!empty($gameBonus)): /* /game/bonuses: in-game page, only what can be taken */ ?>
+    <p class="profile__links game-links">
+        <a class="btn btn--ghost btn--sm" href="/cabinet/vip-rewards">&#127873; <?= e(t('vip.rewards_title')) ?><?php if ($vipGifts > 0): ?> <span class="nav__badge"><?= $vipGifts ?></span><?php endif; ?></a>
+        <a class="btn btn--ghost btn--sm" href="/cabinet/guild-rewards">&#9873; <?= e(t('gbonus.title')) ?><?php if ($guildGifts > 0): ?> <span class="nav__badge"><?= $guildGifts ?></span><?php endif; ?></a>
+        <?php if ($questsOn): ?><a class="btn btn--ghost btn--sm" href="/cabinet/quests">&#127919; <?= e(t('quest.title')) ?><?php if ($questsDone > 0): ?> <span class="nav__badge"><?= $questsDone ?></span><?php endif; ?></a><?php endif; ?>
+        <a class="btn btn--ghost btn--sm" href="/promo">&#127915; <?= e(t('promo.link')) ?></a>
+    </p>
+    <?php else: ?>
+    <?php if ($gameCabinet && !game_mode_by_ua()): ?>
+    <p class="game-exit"><span class="muted"><?= e(t('game.exit_hint')) ?></span> <a class="btn btn--ghost btn--sm" href="/game/exit">&#8599; <?= e(t('game.exit')) ?></a></p>
+    <?php endif; ?>
     <section class="profile card">
         <?php $vipLevel = (int) $vip['level']; ?>
         <a class="avatar-edit vip-frame <?= e(\Sam\Domain\Vip::frameClass($vipLevel)) ?>" href="/cabinet?pick=1" data-avatar-open title="<?= e(t('avatars.change')) ?>" aria-label="<?= e(t('avatars.change')) ?>">
@@ -52,6 +65,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
             <p class="profile__links">
                 <a class="btn btn--ghost btn--sm" href="/settings">&#9881; <?= e(t('nav.settings')) ?></a>
                 <a class="btn btn--ghost btn--sm" href="/settings#password">&#128274; <?= e(t('settings.change_password')) ?></a>
+                <?php if (!$gameCabinet): ?>
                 <a class="btn btn--ghost btn--sm" href="/cabinet/vip-rewards">&#127873; <?= e(t('vip.rewards_title')) ?><?php if ($vipGifts > 0): ?> <span class="nav__badge"><?= $vipGifts ?></span><?php endif; ?></a>
                 <a class="btn btn--ghost btn--sm" href="/cabinet/guild-rewards">&#9873; <?= e(t('gbonus.title')) ?><?php if ($guildGifts > 0): ?> <span class="nav__badge"><?= $guildGifts ?></span><?php endif; ?></a>
                 <?php if (\Sam\Domain\Contests::enabled()): ?><a class="btn btn--ghost btn--sm" href="/contests">&#127942; <?= e(t('contest.title')) ?></a><?php endif; ?>
@@ -61,6 +75,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
                 <?php if (\Sam\Domain\Mentorship::enabled()): ?><a class="btn btn--ghost btn--sm" href="/cabinet/mentor">&#129309; <?= e(t('mentor.title')) ?></a><?php endif; ?>
                 <?php if ($badgesOn): ?><a class="btn btn--ghost btn--sm" href="/cabinet/badges">&#127941; <?= e(t('badge.title')) ?></a><?php endif; ?>
                 <?php if ($questsOn): ?><a class="btn btn--ghost btn--sm" href="/cabinet/quests">&#127919; <?= e(t('quest.title')) ?><?php if ($questsDone > 0): ?> <span class="nav__badge"><?= $questsDone ?></span><?php endif; ?></a><?php endif; ?>
+                <?php endif; ?>
             </p>
         </div>
         <div class="profile__vip">
@@ -78,6 +93,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
             <a class="profile__vip-link" href="/cabinet/vip-rewards"><?= e($vipGifts > 0 ? t('vip.gifts_waiting', ['n' => $vipGifts]) : t('vip.rewards_link')) ?> &rarr;</a>
         </div>
     </section>
+    <?php endif; ?>
 
     <?php if ((int) $user['verified'] !== 1): ?>
         <section class="alert alert--warn alert--wide">
@@ -115,6 +131,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
         </div>
     </section>
 
+    <?php if (!$gameCabinet): /* bonuses: in the game they are on /game/bonuses */ ?>
     <section class="section" id="cases">
         <div class="section__head">
             <h2 class="section__title"><?= e(t('cabinet.cases')) ?></h2>
@@ -218,7 +235,7 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
     <?php endif; ?>
 
     <?php if ($back = \Sam\Domain\Comeback::offer($user)): ?>
-        <section class="card streak comeback">
+        <section class="card streak comeback" id="comeback">
             <div class="streak__head">
                 <h2 class="treasury__title">&#127881; <?= e(t('comeback.title')) ?></h2>
                 <span class="muted"><?= e(t('comeback.until', ['t' => date('d.m.Y', $back['until'])])) ?></span>
@@ -317,7 +334,9 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
             </div>
             <?php endif; ?>
         </section>
+    <?php endif; /* !$gameCabinet */ ?>
 
+    <?php if (empty($gameBonus)): ?>
     <section class="section" id="characters" data-char-section>
         <?= \Sam\Core\View::partial('cabinet_characters', ['characters' => $characters]) ?>
     </section>
@@ -341,5 +360,8 @@ $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
             </table>
         </div>
     </section>
+    <?php endif; ?>
 </div>
+<?php if (empty($gameBonus)): ?>
 <?= \Sam\Core\View::partial('avatar_dialog', ['back' => '/cabinet']) ?>
+<?php endif; ?>

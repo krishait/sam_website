@@ -7,6 +7,8 @@ use Sam\Core\Session;
 
 $current = Request::current()?->path ?? '/';
 $me = Auth::user();
+// Opened from the game client (/game/sso): game tabs instead of the site header, no footer / phone tab bar.
+$gameUi = game_mode();
 $flashes = Session::takeFlashes();
 // Messages pop up as toasts; for a signed-in player they are also kept in the notification center (the bell), with
 // background events (top-up credited, giveaway win, ...) that were not shown yet.
@@ -33,11 +35,41 @@ if ($me) {
     <?php /* Same URL as in app.css (versioned by hand there): fetched early, then reused from cache on every page. */ ?>
     <link rel="preload" as="image" href="/assets/img/hero.webp?v=2" fetchpriority="high">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+    <?php if ($gameUi): ?><link rel="stylesheet" href="<?= e(asset('css/game.css')) ?>"><?php endif; ?>
     <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 </head>
-<body<?= $me ? ' data-uid="' . (int) $me['id'] . '"' : '' ?>>
+<body<?= $me ? ' data-uid="' . (int) $me['id'] . '"' : '' ?><?= $gameUi ? ' class="is-game"' : '' ?>>
 <a class="skip-link" href="#main"><?= e(t('nav.skip')) ?></a>
 
+<?php if ($gameUi): ?>
+<header class="gamebar">
+    <?php if ($me):
+        $gameBonusCount = \Sam\Controller\CabinetController::bonusCount($me);
+        $gameUnread = \Sam\Domain\Chat::unreadCount((int) $me['id']);
+        $onBonus = str_starts_with($current, '/game/bonuses') || str_starts_with($current, '/cabinet/') || str_starts_with($current, '/promo');
+        $gameTabs = [
+            ['/game/bonuses', 'nav.bonuses', '<rect x="4" y="10" width="16" height="10" rx="1"/><path d="M3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', $onBonus, $gameBonusCount],
+            ['/shop', 'nav.shop', '<path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', str_starts_with($current, '/shop'), 0],
+            ['/inventory', 'nav.inventory', '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5h6v2M4 12h16M11 12v2h2v-2"/>', str_starts_with($current, '/inventory'), 0],
+            ['/chat', 'nav.chat', '<path d="M4 5h16v11H9l-5 4z"/>', str_starts_with($current, '/chat'), $gameUnread],
+            ['/topup', 'nav.topup_short', '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>', str_starts_with($current, '/topup'), 0],
+            ['/cabinet', 'nav.cabinet', '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', $current === '/cabinet', 0],
+        ];
+    ?>
+        <nav class="gamebar__tabs" aria-label="<?= e(t('nav.menu')) ?>">
+            <?php foreach ($gameTabs as [$href, $key, $icon, $active, $count]): ?>
+                <a class="gamebar__tab <?= $active ? 'is-active' : '' ?>" href="<?= e($href) ?>" <?= $active ? 'aria-current="page"' : '' ?>>
+                    <svg class="gamebar__icon" viewBox="0 0 24 24" aria-hidden="true"><?= $icon ?></svg>
+                    <span><?= e(t($key)) ?></span>
+                    <?php if ($count > 0): ?><span class="gamebar__badge"><?= $count > 99 ? '99+' : (int) $count ?></span><?php endif; ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+    <?php elseif (!game_mode_by_ua()): ?>
+        <nav class="gamebar__tabs"><a class="gamebar__tab" href="/game/exit">&#8599; <?= e(t('game.exit')) ?></a></nav>
+    <?php endif; ?>
+</header>
+<?php else: ?>
 <header class="topbar">
     <div class="container topbar__inner">
         <a class="brand" href="/">
@@ -119,6 +151,7 @@ if ($me) {
         </nav>
     </div>
 </header>
+<?php endif; ?>
 
 <main id="main" class="main">
     <?php /* Pop-up toasts (app.js hides them after a few seconds; without JS they stay until closed). */ ?>
@@ -135,6 +168,7 @@ if ($me) {
     <?= $content ?>
 </main>
 
+<?php if (!$gameUi): ?>
 <footer class="footer">
     <div class="container footer__inner">
         <ul class="footer__links">
@@ -151,7 +185,8 @@ if ($me) {
         <p class="footer__copy">&copy; <?= date('Y') ?> Sword &amp; Magic. <?= e(t('footer.rights')) ?></p>
     </div>
 </footer>
-<?php if ($me): ?>
+<?php endif; ?>
+<?php if ($me && !$gameUi): ?>
     <?php
     // Phones/tablets: a fixed bottom bar with the account's main sections (hidden on wide screens by CSS).
     $tabs = [
@@ -191,7 +226,7 @@ if ($me) {
     <button type="button" class="sheet__close" data-info-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
     <div data-info-body></div>
 </dialog>
-<?php if (empty($_COOKIE['sam3_cookies'])): ?>
+<?php if (empty($_COOKIE['sam3_cookies']) && !$gameUi): ?>
     <div class="cookie-bar" role="region" aria-label="Cookies" data-cookie-bar>
         <p class="cookie-bar__text">&#127850; <?= e(t('cookies.text')) ?></p>
         <form method="post" action="/cookies" class="inline-form" data-cookie-form>

@@ -218,6 +218,34 @@ final class Social
         return ['action' => 'created', 'user' => $user];
     }
 
+    /**
+     * Google / Telegram sign-in started by the game client (see Sam\Domain\GameLogin): same account rules as resolve(),
+     * but it never links or logs into the site in this browser.
+     * @return array{action: string, user?: array, created?: bool} action: ok | blocked | email_exists
+     */
+    public static function resolveForGame(string $provider, array $profile): array
+    {
+        $column = self::COLUMN[$provider];
+        $linkedId = Db::get()->value("SELECT id FROM user WHERE $column = ? LIMIT 1", [$profile['id']]);
+        if ($linkedId !== null) {
+            $user = UserRepo::find((int) $linkedId);
+            if ($user === null) {
+                return ['action' => 'blocked'];
+            }
+            // In the game a password login does not ask for the site 2FA either; Google itself is the second proof.
+            $status = Auth::statusWithoutPassword($user);
+            if ($status !== Auth::OK && $status !== Auth::NEEDS_2FA) {
+                return ['action' => 'blocked'];
+            }
+            return ['action' => 'ok', 'user' => $user, 'created' => false];
+        }
+        if ($profile['email'] !== null && UserRepo::emailTaken($profile['email'])) {
+            return ['action' => 'email_exists'];
+        }
+        $user = UserRepo::find(self::createAccount($provider, $profile));
+        return $user === null ? ['action' => 'failed'] : ['action' => 'ok', 'user' => $user, 'created' => true];
+    }
+
     public static function unlink(array $user, string $provider): bool
     {
         $column = self::COLUMN[$provider];

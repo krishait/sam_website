@@ -28,6 +28,12 @@ return [
         'require_email_verification' => true,
     ],
 
+    // Game login tokens are signed with this secret; the game server's ctrlext.conf must have the same
+    // secret= value (64 hex chars: openssl rand -hex 32). Used by GameLogin (Google/Telegram) and samapi/Login.php.
+    'game' => [
+        'token_secret' => '',
+    ],
+
     // Promo codes (gift_code / gift_logs, also read by the game) and mass mail jobs.
     'db_sam' => [
         'host' => '127.0.0.1',

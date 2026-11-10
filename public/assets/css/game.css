@@ -1,0 +1,83 @@
+/* In-game pages (site opened from the game client, see game_mode() in src/helpers.php).
+   The game window is small (phones in landscape: ~780x360 CSS px), so everything is
+   tighter than on the site: smaller tabs, titles, cards, numbers and gaps. */
+.gamebar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(16, 19, 29, .97);
+    border-bottom: 1px solid var(--line);
+}
+.gamebar__tabs {
+    display: flex; gap: 4px;
+    max-width: 1160px; margin: 0 auto; padding: 4px 8px;
+    overflow-x: auto; scrollbar-width: none;
+}
+.gamebar__tabs::-webkit-scrollbar { display: none; }
+.gamebar__tab {
+    position: relative; flex: 1 0 auto;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 36px; padding: 5px 10px;
+    border: 1px solid transparent; border-radius: 8px;
+    color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap;
+}
+.gamebar__tab:hover { color: var(--text); }
+.gamebar__tab.is-active { color: var(--gold-2); background: rgba(226, 181, 90, .1); border-color: rgba(226, 181, 90, .3); }
+.gamebar__icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gamebar__badge { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+
+body.is-game { font-size: 14px; }
+body.is-game .container { padding-left: 12px; padding-right: 12px; }
+body.is-game .main { padding-top: 8px; padding-bottom: 16px; }
+
+body.is-game .btn { padding: 8px 14px; font-size: 13px; border-radius: 8px; }
+body.is-game .btn--sm { padding: 5px 10px; font-size: 12px; gap: 5px; }
+body.is-game .nav__badge { min-width: 16px; padding: 0 5px; font-size: 10px; }
+
+body.is-game .cabinet { padding-top: 4px; }
+body.is-game .section { padding-top: 12px; }
+body.is-game .section:last-child { padding-bottom: 16px; }
+body.is-game .section__head { margin-bottom: 8px; gap: 8px; }
+body.is-game .section__title { font-size: 16px; margin-bottom: 8px; }
+body.is-game .treasury { margin-top: 12px; gap: 8px; }
+body.is-game .treasury__title { font-size: 16px; }
+.cabinet--game .game-links { gap: 6px; margin: 0; }
+.game-exit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 0 0 10px; padding: 8px 12px; border: 1px dashed var(--line-2); border-radius: var(--radius-sm); font-size: 13px; }
+
+body.is-game .balance-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+body.is-game .balance { padding: 8px 12px; gap: 0; }
+body.is-game .balance__label { font-size: 12px; }
+body.is-game .balance__value { font-size: 20px; }
+body.is-game .balance__note, body.is-game .balance__warn { font-size: 11px; }
+
+body.is-game .case-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+body.is-game .case { padding: 10px 8px; gap: 2px; }
+body.is-game .case__chest { width: 60px; height: 54px; margin: -4px 0 2px; }
+body.is-game .case__name { font-size: 13px; }
+body.is-game .case__count { font-size: 12px; }
+body.is-game .case__count strong { font-size: 16px; }
+body.is-game .case__refill, body.is-game .case__price, body.is-game .case__chances { font-size: 11px; }
+body.is-game .case form { margin-top: 6px; }
+
+body.is-game .streak { padding: 10px 12px; gap: 8px; margin-bottom: 10px; }
+body.is-game .streak__days { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
+body.is-game .streak__day { padding: 6px 8px; font-size: 12px; }
+body.is-game .promo-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+body.is-game .promo-card { padding: 10px 12px; gap: 4px; }
+body.is-game .card { box-shadow: none; }
+body.is-game .alert { padding: 8px 12px; font-size: 13px; }
+
+body.is-game .store__head { margin-bottom: 8px; gap: 8px; }
+
+/* Chat: the game bar is much lower than the site header, so the chat gets the rest of the window. */
+body.is-game .chat-page.store { padding-top: 8px; padding-bottom: 8px; }
+body.is-game .chat__side, body.is-game .chat__main { height: calc(100dvh - 76px); min-height: 220px; }
+@media (max-width: 820px) {
+    body.is-game .chat--list .chat__side { height: auto; }
+    body.is-game .chat--open .chat__main { height: calc(100dvh - 62px); min-height: 220px; }
+}
+
+/* Very small game window (portrait phones). */
+@media (max-width: 520px) {
+    .gamebar__tab { padding: 5px 8px; font-size: 12px; gap: 4px; }
+    body.is-game .balance-grid { grid-template-columns: repeat(2, 1fr); }
+    body.is-game .case-grid { grid-template-columns: repeat(3, 1fr); }
+}

@@ -53,11 +53,56 @@ function json_response(array $data, int $status = 200): void
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
 }
 
+/**
+ * Site opened from the game client (in-game webview on Android, Edge window on PC):
+ * compact layout with the game tabs (templates/layout.php). Turned on by /game/sso.
+ */
+function game_mode(): bool
+{
+    return ($_COOKIE['sam3_game'] ?? '') === '1'
+        || str_contains((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 'SAMGame/');
+}
+
+/** In-game webview on Android (user agent suffix " SAMGame/1"): game mode can not be switched off there. */
+function game_mode_by_ua(): bool
+{
+    return str_contains((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 'SAMGame/');
+}
+
+/** Back to the normal site (link on the in-game cabinet for people who got there not from the game). */
+function clear_game_mode(): void
+{
+    setcookie('sam3_game', '', [
+        'expires' => time() - 3600,
+        'path' => '/',
+        'secure' => \Sam\Core\Request::current()?->isSecure() ?? false,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    unset($_COOKIE['sam3_game']);
+}
+
+function set_game_mode(): void
+{
+    setcookie('sam3_game', '1', [
+        'expires' => time() + 86400 * 365,
+        'path' => '/',
+        'secure' => \Sam\Core\Request::current()?->isSecure() ?? false,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    $_COOKIE['sam3_game'] = '1';
+}
+
 /** Redirects only to local paths, so ?next=https://evil can never be used. */
 function redirect(string $path): never
 {
     if (!str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '\\')) {
         $path = '/';
+    }
+    // In the game the bonus blocks live on /game/bonuses: claim/open actions come back there.
+    if (game_mode() && preg_match('~^/cabinet(#(?:cases|pass|mod-reward|comeback))$~', $path, $m)) {
+        $path = '/game/bonuses' . $m[1];
     }
     header('Location: ' . $path, true, 303);
     exit;

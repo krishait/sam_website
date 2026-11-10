@@ -23,6 +23,10 @@ final class AuthController
 
     public function showLogin(Request $request): void
     {
+        // Old game clients open /login?AccountID=..&token=.. from the cabinet button.
+        if ($request->query('token') !== '' && $request->query('AccountID') !== '') {
+            redirect('/game/sso?' . http_build_query(['AccountID' => $request->query('AccountID'), 'token' => $request->query('token')]));
+        }
         render('auth/login', ['title' => t('auth.login_title')]);
     }
 

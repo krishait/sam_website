@@ -17,18 +17,30 @@ final class SocialController
         if (!Social::enabled($provider)) {
             throw new HttpException(404);
         }
+        Session::pull('game_login'); // a normal site login, not the end of an abandoned game sign-in
         redirect_external($provider === 'google' ? Social::googleAuthUrl() : Social::telegramAuthUrl());
     }
 
     public function googleCallback(Request $request): void
     {
+        // Sign-in started from the game client (GameLoginController::google).
+        $gameRequest = GameLoginController::pendingFromSession();
         if ($request->query('error') !== '') {
+            if ($gameRequest !== null) {
+                GameLoginController::finishSocial($gameRequest, 'google', null, 'cancelled');
+            }
             $this->fail('cancelled');
         }
         try {
             $profile = Social::googleProfile($request->query('state'), $request->query('code'));
         } catch (SocialException $e) {
+            if ($gameRequest !== null) {
+                GameLoginController::finishSocial($gameRequest, 'google', null, $e->getMessage());
+            }
             $this->fail($e->getMessage());
+        }
+        if ($gameRequest !== null) {
+            GameLoginController::finishSocial($gameRequest, 'google', $profile, '');
         }
         $this->finish('google', $profile, $request);
     }
@@ -41,6 +53,8 @@ final class SocialController
 
     public function telegramVerify(Request $request): void
     {
+        // Sign-in started from the game client (GameLoginController::social).
+        $gameRequest = GameLoginController::pendingFromSession();
         try {
             Social::checkTelegramState($request->input('state'));
             $json = json_decode((string) base64_decode(strtr($request->input('payload'), '-_', '+/'), true), true);
@@ -49,7 +63,13 @@ final class SocialController
             }
             $profile = Social::telegramProfile(array_map('strval', array_filter($json, 'is_scalar')));
         } catch (SocialException $e) {
+            if ($gameRequest !== null) {
+                GameLoginController::finishSocial($gameRequest, 'telegram', null, $e->getMessage());
+            }
             $this->fail($e->getMessage());
+        }
+        if ($gameRequest !== null) {
+            GameLoginController::finishSocial($gameRequest, 'telegram', $profile, '');
         }
         $this->finish('telegram', $profile, $request);
     }

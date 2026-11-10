@@ -18,6 +18,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
                 <p class="page-sub"><?= e(t('shop.vip_discount', ['n' => $discount])) ?></p>
             <?php endif; ?>
         </div>
+        <?php if (!game_mode()): /* in the game the site coins are shown in the game's own currency bar */ ?>
         <div class="wallet">
             <?php foreach ($balances as $cur => $b): if ($b['balance'] === 0 && $cur !== 'goldcoins') continue; ?>
                 <span class="wallet__item <?= $cur === 'goldcoins' ? 'wallet__item--gold' : '' ?>">
@@ -25,6 +26,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
                 </span>
             <?php endforeach; ?>
         </div>
+        <?php endif; ?>
     </header>
 
     <div class="toolbar">

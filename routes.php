@@ -23,6 +23,8 @@ use Sam\Controller\NewsController;
 use Sam\Controller\NotificationController;
 use Sam\Controller\RatingController;
 use Sam\Controller\SocialController;
+use Sam\Controller\GameLoginController;
+use Sam\Controller\GameVersionController;
 use Sam\Controller\PasswordResetController;
 use Sam\Controller\SettingsController;
 use Sam\Controller\TopUpController;
@@ -81,6 +83,22 @@ return static function (Router $r): void {
     $r->post('/auth/mock/{provider}', [SocialController::class, 'mock']);
     $r->post('/auth/{provider}/unlink', [SocialController::class, 'unlink'], ['auth']);
     $r->get('/auth/{provider}', [SocialController::class, 'start']);
+    // Google sign-in for the game client (no CSRF on the API: start only creates a pending request,
+    // poll needs the secret that only the game knows).
+    $r->post('/api/game/login/start', [GameLoginController::class, 'start'], ['hook']);
+    $r->post('/api/game/login/poll', [GameLoginController::class, 'poll'], ['hook']);
+    $r->get('/game/login/{id}', [GameLoginController::class, 'page']);
+    $r->get('/game/login/{id}/{provider}', [GameLoginController::class, 'social']);
+    // In-game cabinet button: game uid + token (samapi/Login.php) -> site session, then /cabinet.
+    $r->get('/game/sso', [GameLoginController::class, 'sso']);
+    // Red dot on the game's Bonuses button + site coins indicator:
+    // GET ?AccountID=..&token=..[&ClusterId=N] -> {ok, count[, coins: {server, gold, total}]}.
+    $r->get('/api/game/bonus-count', [GameLoginController::class, 'bonusCount']);
+    $r->get('/game/bonuses', [CabinetController::class, 'bonuses'], ['auth']);
+    // "Open the full site" on the in-game pages: forgets the game-mode cookie.
+    $r->get('/game/exit', [GameLoginController::class, 'exitGame']);
+    // Latest client version + download link for the game login screen ("Update" icon).
+    $r->get('/api/game/version', [GameVersionController::class, 'show']);
 
     $r->get('/login', [AuthController::class, 'showLogin'], ['guest']);
     $r->post('/login', [AuthController::class, 'login'], ['guest']);

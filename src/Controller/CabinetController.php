@@ -20,7 +20,56 @@ final class CabinetController
 {
     public function index(Request $request): void
     {
-        $user = Auth::user();
+        render('cabinet/index', $this->data(Auth::user()) + ['title' => t('cabinet.title')]);
+    }
+
+    /** GET /game/bonuses: only the bonus blocks of the cabinet, for the game client (button under HP). */
+    public function bonuses(Request $request): void
+    {
+        render('cabinet/index', $this->data(Auth::user()) + ['title' => t('nav.bonuses'), 'gameBonus' => true]);
+    }
+
+    /**
+     * How many bonuses can be taken right now (red dot on the game button and the Bonuses tab).
+     * Cheap enough for every game-mode page and the game's poll.
+     */
+    public static function bonusCount(array $user): int
+    {
+        $id = (int) $user['id'];
+        $n = 0;
+        try {
+            $cases = CaseRepo::summary($id);
+            if ((int) $user['bonus_svr'] >= 1) {
+                $n += $cases['daily'] + $cases['weekly'] + ((int) $user['premium'] === 1 ? $cases['premium'] : 0);
+            }
+            $n += $cases['mystery'];
+            $vipLevel = (int) Vip::info(Vip::totalDonated((string) $user['username']))['level'];
+            if ($vipLevel > 0 && CaseRepo::vipCooldownLeft($cases['vip_last_opened']) === 0) {
+                $n++;
+            }
+            $n += \Sam\Domain\VipRewards::claimableCount($user, $vipLevel);
+            $n += \Sam\Domain\GuildRewards::claimableCount($user) + \Sam\Domain\GuildGoals::claimableCount($user);
+            if (\Sam\Domain\Quests::enabled()) {
+                $n += \Sam\Domain\Quests::claimableCount($user);
+            }
+            if (\Sam\Domain\BattlePass::enabled() && !\Sam\Domain\BattlePass::state($user)['checked_in']) {
+                $n++;
+            }
+            $mod = \Sam\Domain\ModRewards::state($user);
+            if ($mod && !$mod['claimed']) {
+                $n++;
+            }
+            if (\Sam\Domain\Comeback::offer($user)) {
+                $n++;
+            }
+        } catch (\Throwable $e) {
+            \Sam\Core\ErrorHandler::log($e);
+        }
+        return $n;
+    }
+
+    private function data(array $user): array
+    {
         $id = (int) $user['id'];
 
         $donated = Vip::totalDonated((string) $user['username']);
@@ -41,8 +90,7 @@ final class CabinetController
         if ($badgesOn) {
             \Sam\Domain\Badges::sync($user);
         }
-        render('cabinet/index', [
-            'title' => t('cabinet.title'),
+        return [
             'user' => $user,
             'balances' => BalanceRepo::forUser($id),
             'bonusCoin' => BalanceRepo::coinColumnForServer((int) $user['bonus_svr']),
@@ -58,7 +106,7 @@ final class CabinetController
             'questsDone' => \Sam\Domain\Quests::claimableCount($user),
             'pass' => \Sam\Domain\BattlePass::enabled() ? \Sam\Domain\BattlePass::state($user) : null,
             'logins' => UserRepo::recentLogins($id, 5),
-        ]);
+        ];
     }
 
     // ---------- characters (refreshed from the game servers, read-only) ----------
