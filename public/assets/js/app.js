@@ -1386,6 +1386,33 @@
             }, 0);
         });
     });
+    // Home hero video (Admin → Налаштування сайту → Фон): loaded only on wide screens (or phones too when the admin
+    // allows it) and without reduced motion; shown once it really plays, removed on an error - the image stays.
+    const heroVideo = document.querySelector('[data-hero-video]');
+    if (heroVideo) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const narrow = window.matchMedia('(max-width: 760px)').matches;
+        if (reduce || (narrow && heroVideo.dataset.mobile !== '1')) {
+            heroVideo.remove();
+        } else {
+            heroVideo.addEventListener('playing', () => heroVideo.classList.add('is-playing'));
+            heroVideo.addEventListener('error', () => heroVideo.remove());
+            heroVideo.muted = true;
+            heroVideo.src = heroVideo.dataset.src;
+            heroVideo.play()?.catch(() => {}); // autoplay refused: the poster / image stays
+        }
+    }
+
+    // File inputs with a size limit (data-max-bytes): say it at once instead of a failed upload.
+    document.querySelectorAll('input[type="file"][data-max-bytes]').forEach((input) => {
+        input.addEventListener('change', () => {
+            const max = Number(input.dataset.maxBytes);
+            const big = [...(input.files || [])].some((f) => max > 0 && f.size > max);
+            input.setCustomValidity(big ? (input.dataset.tooBig || 'Too big') : '');
+            if (big) input.reportValidity();
+        });
+    });
+
     // Coming back with the browser's Back button must not leave buttons locked.
     window.addEventListener('pageshow', (e) => {
         if (e.persisted) document.querySelectorAll('button[data-locked]').forEach((b) => { b.disabled = false; delete b.dataset.locked; });

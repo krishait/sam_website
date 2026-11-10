@@ -774,3 +774,17 @@ the section is on; menu items follow the same rule; POSTs keep the CSRF check. E
 Moderator actions go to the admin log with their name and "(модератор)". A moderator cannot reward his own account:
 contest prize delivery for a week where he is a winner, contest exclude / include of his own row, art contest prize
 for his entry, mentorship review of a mentorship he is part of, mentorship ban / unban of himself (an admin does these).
+
+## Site background and home video (Admin → Головна сторінка → Фон сайту, admins only)
+
+- Background image: upload JPG / PNG / WebP (up to 10 MB, re-encoded to WebP, max 3840 px) or pick an earlier upload;
+  "Скинути на стандартний" goes back to /assets/img/hero.webp. Applied on every page through
+  `public/uploads/backgrounds/site-bg.css` (`--site-bg`, read by app.css; the CSP allows no inline styles) and the
+  preload link in layout.php.
+- Home video: upload MP4 / WebM (checked by signature) or a direct https link. Muted, autoplay, loop, playsinline,
+  the background image as the poster, under the same dark overlay. app.js loads it only on screens wider than 760 px
+  (unless "Показувати відео на мобільних" is on), never with prefers-reduced-motion, and removes it on a load error.
+- Settings: `storage/data/background.json`; files: `public/uploads/backgrounds/` (must be writable by PHP, listed on the
+  dashboard check). No SQL. Changes go to the admin log (`site_background`).
+- Upload limit for videos = min(upload_max_filesize, post_max_size) shown in the form. For videos raise them in php.ini
+  (e.g. `upload_max_filesize = 64M`, `post_max_size = 70M`) and nginx `client_max_body_size 70m;`, or use a link.

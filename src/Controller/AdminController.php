@@ -484,6 +484,8 @@ final class AdminController
 
     public function site(Request $request): void
     {
+        // Background previews may show an https video URL the admin entered.
+        csp_header(['media-src' => "'self' https:"]);
         render('admin/site', ['title' => t('admin.site'), 's' => \Sam\Repo\SiteSettings::all()]);
     }
 
@@ -501,6 +503,63 @@ final class AdminController
             $this->failed($e);
         }
         redirect('/admin/site');
+    }
+
+    /** POST /admin/site/background: background image (upload / pick / reset / delete) and the home video. */
+    public function backgroundSave(Request $request): void
+    {
+        $bg = \Sam\Repo\SiteBackground::class;
+        $do = (string) $request->input('do');
+        $name = (string) $request->input('name');
+        try {
+            switch ($do) {
+                case 'image_upload':
+                    $details = ['image' => $bg::uploadImage($_FILES['image'] ?? [])];
+                    break;
+                case 'image_pick':
+                    $bg::pickImage($name);
+                    $details = ['image' => $name];
+                    break;
+                case 'image_reset':
+                    $bg::resetImage();
+                    $details = ['image' => 'hero.webp'];
+                    break;
+                case 'image_delete':
+                    $bg::deleteImage($name);
+                    $details = ['deleted' => $name];
+                    break;
+                case 'video_upload':
+                    $details = ['video' => $bg::uploadVideo($_FILES['video'] ?? [])];
+                    break;
+                case 'video_url':
+                    $bg::setVideoUrl((string) $request->input('url'));
+                    $details = ['video' => trim((string) $request->input('url'))];
+                    break;
+                case 'video_remove':
+                    $bg::removeVideo();
+                    $details = ['video' => ''];
+                    break;
+                case 'video_mobile':
+                    $bg::setVideoMobile($request->input('on') === '1');
+                    $details = ['video_mobile' => $request->input('on') === '1'];
+                    break;
+                default:
+                    $details = null;
+            }
+            if ($details !== null) {
+                Audit::log('site_background', null, ['do' => $do] + $details);
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\RuntimeException $e) {
+            // Known codes (upload / size / type / not_found / in_use / url) have a text; anything else is logged.
+            $code = $e->getMessage();
+            if (in_array($code, ['upload', 'size', 'type', 'not_found', 'in_use', 'url'], true)) {
+                Session::flash('error', t('bg.err_' . $code, ['n' => (int) floor($bg::phpUploadLimit() / 1048576)]));
+            } else {
+                $this->failed($e);
+            }
+        }
+        redirect('/admin/site#background');
     }
 
     /** POST: a test letter through the mail transports; the flash says which one worked or every error. */

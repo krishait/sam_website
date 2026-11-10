@@ -15,3 +15,5 @@ Thumbs.db
 !/public/uploads/gallery/.gitkeep
 /storage/cache/*
 /public/assets/download/
+/public/uploads/backgrounds/*
+!/public/uploads/backgrounds/.gitkeep

@@ -31,6 +31,83 @@ $field = static fn (string $key, string $placeholder = '') =>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 
+    <?php
+    $bg = \Sam\Repo\SiteBackground::settings();
+    $bgLimit = \Sam\Repo\SiteBackground::phpUploadLimit();
+    $mb = static fn (int $b): string => number((int) floor($b / 1048576)) . ' MB';
+    $videoUrl = \Sam\Repo\SiteBackground::videoUrl();
+    ?>
+    <section class="card admin-box bg-admin" id="background">
+        <h2 class="admin-box__title"><?= e(t('bg.title')) ?></h2>
+        <p class="muted"><?= e(t('bg.hint')) ?></p>
+
+        <h3 class="bg-admin__sub"><?= e(t('bg.image')) ?></h3>
+        <div class="bg-admin__current">
+            <img src="<?= e(\Sam\Repo\SiteBackground::imageUrl()) ?>" alt="<?= e(t('bg.current')) ?>" width="320" height="180" loading="lazy">
+            <div>
+                <p><strong><?= e(t('bg.current')) ?>:</strong> <?= e($bg['image'] === '' ? t('bg.default') : $bg['image']) ?></p>
+                <?php if ($bg['image'] !== ''): ?>
+                    <form method="post" action="/admin/site/background"><?= csrf_field() ?><input type="hidden" name="do" value="image_reset">
+                        <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('bg.reset')) ?></button></form>
+                <?php endif; ?>
+            </div>
+        </div>
+        <form method="post" action="/admin/site/background" enctype="multipart/form-data" class="inline-form">
+            <?= csrf_field() ?><input type="hidden" name="do" value="image_upload">
+            <input class="input" type="file" name="image" accept="image/jpeg,image/png,image/webp" required data-max-bytes="<?= min(\Sam\Repo\SiteBackground::IMAGE_MAX, $bgLimit ?: PHP_INT_MAX) ?>" data-too-big="<?= e(t('bg.err_size', ['n' => (int) floor(min(\Sam\Repo\SiteBackground::IMAGE_MAX, $bgLimit ?: PHP_INT_MAX) / 1048576)])) ?>" aria-label="<?= e(t('bg.upload_image')) ?>">
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('bg.upload_image')) ?></button>
+        </form>
+        <p class="field__hint"><?= e(t('bg.image_hint', ['max' => $mb(min(\Sam\Repo\SiteBackground::IMAGE_MAX, $bgLimit ?: PHP_INT_MAX))])) ?></p>
+        <?php if ($images = \Sam\Repo\SiteBackground::images()): ?>
+            <div class="bg-admin__list">
+                <?php foreach ($images as $img): $isCur = $img === $bg['image']; ?>
+                    <figure class="bg-admin__item<?= $isCur ? ' is-current' : '' ?>">
+                        <img src="<?= e(\Sam\Repo\SiteBackground::DIR . '/' . $img) ?>" alt="" width="200" height="112" loading="lazy">
+                        <figcaption>
+                            <?php if ($isCur): ?><span class="badge"><?= e(t('bg.in_use')) ?></span><?php else: ?>
+                                <form method="post" action="/admin/site/background"><?= csrf_field() ?><input type="hidden" name="do" value="image_pick"><input type="hidden" name="name" value="<?= e($img) ?>">
+                                    <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('bg.pick')) ?></button></form>
+                                <form method="post" action="/admin/site/background" data-confirm="<?= e(t('bg.delete_confirm')) ?>"><?= csrf_field() ?><input type="hidden" name="do" value="image_delete"><input type="hidden" name="name" value="<?= e($img) ?>">
+                                    <button type="submit" class="btn btn--ghost btn--sm">&times;</button></form>
+                            <?php endif; ?>
+                        </figcaption>
+                    </figure>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
+        <h3 class="bg-admin__sub"><?= e(t('bg.video')) ?></h3>
+        <?php if ($videoUrl !== ''): ?>
+            <div class="bg-admin__current">
+                <video src="<?= e($videoUrl) ?>" poster="<?= e(\Sam\Repo\SiteBackground::imageUrl()) ?>" muted loop playsinline controls preload="metadata" width="320" height="180"></video>
+                <div>
+                    <p><strong><?= e(t('bg.current')) ?>:</strong> <?= e($bg['video']) ?></p>
+                    <form method="post" action="/admin/site/background"><?= csrf_field() ?><input type="hidden" name="do" value="video_remove">
+                        <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('bg.video_remove')) ?></button></form>
+                </div>
+            </div>
+        <?php else: ?>
+            <p class="muted"><?= e(t('bg.video_none')) ?></p>
+        <?php endif; ?>
+        <form method="post" action="/admin/site/background" enctype="multipart/form-data" class="inline-form">
+            <?= csrf_field() ?><input type="hidden" name="do" value="video_upload">
+            <input class="input" type="file" name="video" accept="video/mp4,video/webm" required data-max-bytes="<?= min(\Sam\Repo\SiteBackground::VIDEO_MAX, $bgLimit ?: PHP_INT_MAX) ?>" data-too-big="<?= e(t('bg.err_size', ['n' => (int) floor(min(\Sam\Repo\SiteBackground::VIDEO_MAX, $bgLimit ?: PHP_INT_MAX) / 1048576)])) ?>" aria-label="<?= e(t('bg.upload_video')) ?>">
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('bg.upload_video')) ?></button>
+        </form>
+        <p class="field__hint"><?= e(t('bg.video_hint', ['max' => $mb(min(\Sam\Repo\SiteBackground::VIDEO_MAX, $bgLimit ?: PHP_INT_MAX))])) ?></p>
+        <form method="post" action="/admin/site/background" class="inline-form">
+            <?= csrf_field() ?><input type="hidden" name="do" value="video_url">
+            <input class="input" type="url" name="url" required maxlength="500" placeholder="https://…/background.mp4" value="<?= e(\Sam\Repo\SiteBackground::isVideoUrl($bg['video']) ? $bg['video'] : '') ?>" aria-label="<?= e(t('bg.video_url')) ?>">
+            <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('bg.video_url')) ?></button>
+        </form>
+        <form method="post" action="/admin/site/background" class="inline-form">
+            <?= csrf_field() ?><input type="hidden" name="do" value="video_mobile"><input type="hidden" name="on" value="<?= $bg['video_mobile'] ? '0' : '1' ?>">
+            <span><?= e(t('bg.video_mobile')) ?>: <strong><?= e(t($bg['video_mobile'] ? 'bg.on' : 'bg.off')) ?></strong></span>
+            <button type="submit" class="btn btn--ghost btn--sm"><?= e(t($bg['video_mobile'] ? 'bg.turn_off' : 'bg.turn_on')) ?></button>
+        </form>
+        <p class="field__hint"><?= e(t('bg.video_fallback')) ?></p>
+    </section>
+
     <section class="card admin-box" id="mail-test">
         <h2 class="admin-box__title"><?= e(t('mailtest.title')) ?></h2>
         <p class="muted"><?= e(t('mailtest.order', ['list' => implode(' → ', \Sam\Mail\Mailer::transports())])) ?></p>

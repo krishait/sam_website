@@ -7,6 +7,10 @@ $difficulty = [1 => 2, 2 => 5, 3 => 3, 4 => 1, 5 => 3, 6 => 5];
 $site = \Sam\Repo\SiteSettings::all();
 ?>
 <section class="hero">
+    <?php if (($heroVideo = \Sam\Repo\SiteBackground::videoUrl()) !== ''): // src is set by app.js (not on phones / reduced motion) ?>
+        <video class="hero__video" data-hero-video data-src="<?= e($heroVideo) ?>" data-mobile="<?= \Sam\Repo\SiteBackground::settings()['video_mobile'] ? '1' : '0' ?>"
+               poster="<?= e(\Sam\Repo\SiteBackground::imageUrl()) ?>" muted autoplay loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+    <?php endif; ?>
     <div class="hero__art hero__art--left" aria-hidden="true"><img src="<?= e(asset('img/class/1.webp')) ?>" alt="" width="560" height="616"></div>
     <div class="hero__art hero__art--right" aria-hidden="true"><img src="<?= e(asset('img/class/3.webp')) ?>" alt="" width="560" height="407"></div>
     <div class="container hero__inner">
