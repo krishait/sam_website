@@ -71,6 +71,8 @@ foreach (glob("$assets/bundleresources/interface/atlas/*/*.prefab") ?: [] as $pr
     preg_match_all('/- name: (\S+)\s+x: (\d+)\s+y: (\d+)\s+width: (\d+)\s+height: (\d+)/', $yaml, $sprites, PREG_SET_ORDER);
     $n = 0;
     foreach ($sprites as [, $name, $x, $y, $w, $h]) {
+        // Some sprites are named with the extension ("Korea_Item_SengDanShu_Ico.png"); the item data has the bare name.
+        $name = preg_replace('/\.png$/i', '', $name) ?? $name;
         $key = strtolower($name);
         if ((!$all && !isset($wanted[$key])) || isset($found[$key]) || (int) $w < 8 || (int) $h < 8 || !preg_match('/^[\w\-.]+$/', $name)) {
             continue;
