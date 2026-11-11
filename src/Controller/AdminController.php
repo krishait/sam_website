@@ -562,6 +562,32 @@ final class AdminController
         redirect('/admin/site#background');
     }
 
+    /** POST /admin/site/hero: home hero layout (logo show / position / size, characters, full screen) and the logo file. */
+    public function heroSave(Request $request): void
+    {
+        $hero = \Sam\Repo\HeroSettings::class;
+        $do = (string) $request->input('do');
+        try {
+            $details = match ($do) {
+                'save' => $hero::save($_POST),
+                'logo_upload' => ['logo' => $hero::uploadLogo($_FILES['logo'] ?? [])],
+                'logo_reset' => (static function () use ($hero): array { $hero::resetLogo(); return ['logo' => 'default']; })(),
+                default => null,
+            };
+            if ($details !== null) {
+                Audit::log('site_hero', null, ['do' => $do] + $details);
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\RuntimeException $e) {
+            if (in_array($e->getMessage(), ['upload', 'size', 'type'], true)) {
+                Session::flash('error', t('bg.err_' . $e->getMessage(), ['n' => (int) floor(min(\Sam\Repo\HeroSettings::LOGO_MAX, \Sam\Repo\SiteBackground::phpUploadLimit() ?: PHP_INT_MAX) / 1048576)]));
+            } else {
+                $this->failed($e);
+            }
+        }
+        redirect('/admin/site#hero');
+    }
+
     /** POST: a test letter through the mail transports; the flash says which one worked or every error. */
     public function mailTest(Request $request): void
     {

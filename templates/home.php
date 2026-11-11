@@ -5,17 +5,21 @@ use Sam\Core\Config;
 $classes = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'archer', 6 => 'blade'];
 $difficulty = [1 => 2, 2 => 5, 3 => 3, 4 => 1, 5 => 3, 6 => 5];
 $site = \Sam\Repo\SiteSettings::all();
+$hero = \Sam\Repo\HeroSettings::settings();
 ?>
-<section class="hero">
+<section class="<?= e(\Sam\Repo\HeroSettings::classes()) ?>">
     <?php if (($heroVideo = \Sam\Repo\SiteBackground::videoUrl()) !== ''): // src is set by app.js (not on phones / reduced motion) ?>
         <video class="hero__video" data-hero-video data-src="<?= e($heroVideo) ?>" data-mobile="<?= \Sam\Repo\SiteBackground::settings()['video_mobile'] ? '1' : '0' ?>"
                poster="<?= e(\Sam\Repo\SiteBackground::imageUrl()) ?>" muted autoplay loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <?php endif; ?>
-    <div class="hero__art hero__art--left" aria-hidden="true"><img src="<?= e(asset('img/class/1.webp')) ?>" alt="" width="560" height="616"></div>
-    <div class="hero__art hero__art--right" aria-hidden="true"><img src="<?= e(asset('img/class/3.webp')) ?>" alt="" width="560" height="407"></div>
+    <?php if ($hero['chars']): ?>
+        <div class="hero__art hero__art--left" aria-hidden="true"><img src="<?= e(asset('img/class/1.webp')) ?>" alt="" width="560" height="616"></div>
+        <div class="hero__art hero__art--right" aria-hidden="true"><img src="<?= e(asset('img/class/3.webp')) ?>" alt="" width="560" height="407"></div>
+    <?php endif; ?>
     <div class="container hero__inner">
-        <h1 class="hero__logo">
-            <img src="<?= e(asset('img/logo.webp')) ?>" alt="Sword &amp; Magic" width="560" height="280">
+        <?php // The h1 stays for screen readers and search engines when the logo is hidden (.hero--no-logo). ?>
+        <h1 class="hero__logo<?= $hero['logo_show'] ? '' : ' sr-only' ?>">
+            <img src="<?= e(\Sam\Repo\HeroSettings::logoUrl()) ?>" alt="Sword &amp; Magic" width="560" height="280">
         </h1>
         <p class="eyebrow"><?= e(t('home.eyebrow')) ?></p>
         <p class="hero__lead"><?= e(t('home.lead')) ?></p>
@@ -43,6 +47,7 @@ $site = \Sam\Repo\SiteSettings::all();
                 <a class="online__link" href="/status"><?= e(t('status.link')) ?> &rarr;</a>
             </div>
         <?php endif; ?>
+        <?php if ($hero['full']): ?><div class="hero__spacer" aria-hidden="true"></div><?php endif; ?>
         <a class="hero__download" href="#download"><?= e(t('home.download_game')) ?> &darr;</a>
     </div>
 </section>

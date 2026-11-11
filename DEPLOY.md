@@ -788,3 +788,13 @@ for his entry, mentorship review of a mentorship he is part of, mentorship ban /
   dashboard check). No SQL. Changes go to the admin log (`site_background`).
 - Upload limit for videos = min(upload_max_filesize, post_max_size) shown in the form. For videos raise them in php.ini
   (e.g. `upload_max_filesize = 64M`, `post_max_size = 70M`) and nginx `client_max_body_size 70m;`, or use a link.
+
+## Home header layout (Admin → Головна сторінка → Головний блок, admins only)
+
+`storage/data/hero.json` (no SQL; missing = defaults): full screen (on), show logo (on), logo position
+(center / left / right / top), logo size (s / m / l), side characters (on), and an own logo (PNG / WebP with
+transparency, re-encoded to `public/uploads/backgrounds/logo_*.webp`; reset = `/assets/img/logo.webp`; the header logo
+is not changed). Full screen: the hero is `100svh` minus the sticky top bar (measured by app.js into `--topbar-h`),
+content centred, "download" hint at the bottom, characters on the bottom edge sized by the height. On screens up to
+760 px every position is centred. A hidden logo keeps the h1 for screen readers. Changes go to the admin log
+(`site_hero`).

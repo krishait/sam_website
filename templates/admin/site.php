@@ -37,6 +37,44 @@ $field = static fn (string $key, string $placeholder = '') =>
     $mb = static fn (int $b): string => number((int) floor($b / 1048576)) . ' MB';
     $videoUrl = \Sam\Repo\SiteBackground::videoUrl();
     ?>
+    <?php $hero = \Sam\Repo\HeroSettings::settings(); $logoMax = min(\Sam\Repo\HeroSettings::LOGO_MAX, $bgLimit ?: PHP_INT_MAX); ?>
+    <section class="card admin-box bg-admin" id="hero">
+        <h2 class="admin-box__title"><?= e(t('hero.title')) ?></h2>
+        <p class="muted"><?= e(t('hero.hint')) ?></p>
+        <form method="post" action="/admin/site/hero" class="form">
+            <?= csrf_field() ?><input type="hidden" name="do" value="save">
+            <label class="check"><input type="checkbox" name="full" value="1" <?= $hero['full'] ? 'checked' : '' ?>> <span><?= e(t('hero.full')) ?></span></label>
+            <label class="check"><input type="checkbox" name="logo_show" value="1" <?= $hero['logo_show'] ? 'checked' : '' ?>> <span><?= e(t('hero.logo_show')) ?></span></label>
+            <label class="check"><input type="checkbox" name="chars" value="1" <?= $hero['chars'] ? 'checked' : '' ?>> <span><?= e(t('hero.chars')) ?></span></label>
+            <div class="form-grid">
+                <label class="field"><span class="field__label"><?= e(t('hero.logo_pos')) ?></span>
+                    <select class="input input--select" name="logo_pos"><?php foreach (\Sam\Repo\HeroSettings::POSITIONS as $p): ?><option value="<?= $p ?>" <?= $hero['logo_pos'] === $p ? 'selected' : '' ?>><?= e(t('hero.pos_' . $p)) ?></option><?php endforeach; ?></select></label>
+                <label class="field"><span class="field__label"><?= e(t('hero.logo_size')) ?></span>
+                    <select class="input input--select" name="logo_size"><?php foreach (\Sam\Repo\HeroSettings::SIZES as $z): ?><option value="<?= $z ?>" <?= $hero['logo_size'] === $z ? 'selected' : '' ?>><?= e(t('hero.size_' . $z)) ?></option><?php endforeach; ?></select></label>
+            </div>
+            <p class="field__hint"><?= e(t('hero.mobile_hint')) ?></p>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+        </form>
+
+        <h3 class="bg-admin__sub"><?= e(t('hero.logo')) ?></h3>
+        <div class="bg-admin__current">
+            <img class="bg-admin__logo" src="<?= e(\Sam\Repo\HeroSettings::logoUrl()) ?>" alt="<?= e(t('bg.current')) ?>" width="320" height="160" loading="lazy">
+            <div>
+                <p><strong><?= e(t('bg.current')) ?>:</strong> <?= e($hero['logo'] === '' ? t('hero.logo_default') : $hero['logo']) ?></p>
+                <?php if ($hero['logo'] !== ''): ?>
+                    <form method="post" action="/admin/site/hero"><?= csrf_field() ?><input type="hidden" name="do" value="logo_reset">
+                        <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('bg.reset')) ?></button></form>
+                <?php endif; ?>
+            </div>
+        </div>
+        <form method="post" action="/admin/site/hero" enctype="multipart/form-data" class="inline-form">
+            <?= csrf_field() ?><input type="hidden" name="do" value="logo_upload">
+            <input class="input" type="file" name="logo" accept="image/png,image/webp" required data-max-bytes="<?= $logoMax ?>" data-too-big="<?= e(t('bg.err_size', ['n' => (int) floor($logoMax / 1048576)])) ?>" aria-label="<?= e(t('hero.logo_upload')) ?>">
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('hero.logo_upload')) ?></button>
+        </form>
+        <p class="field__hint"><?= e(t('hero.logo_hint', ['max' => $mb($logoMax)])) ?></p>
+    </section>
+
     <section class="card admin-box bg-admin" id="background">
         <h2 class="admin-box__title"><?= e(t('bg.title')) ?></h2>
         <p class="muted"><?= e(t('bg.hint')) ?></p>

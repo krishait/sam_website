@@ -750,6 +750,58 @@ body {
 .hero__art--left { left: max(-60px, calc(50% - 900px)); }
 .hero__art--right { right: max(-40px, calc(50% - 880px)); width: min(36vw, 520px); }
 
+/* Hero layout from Admin → Головна сторінка → Головний блок (HeroSettings: classes on .hero) */
+.hero--logo-s .hero__logo { max-width: 340px; }
+.hero--logo-l .hero__logo { max-width: 720px; }
+
+.hero__logo { width: 100%; }
+/* Hidden logo: the h1 stays for screen readers and search engines (visually hidden) */
+.hero--no-logo .hero__logo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* Logo and text on the left / right: the character on that side steps aside */
+.hero--logo-left .hero__inner { text-align: left; }
+.hero--logo-left .hero__logo, .hero--logo-left .hero__lead, .hero--logo-left .online { margin-left: 0; }
+.hero--logo-left .hero__actions, .hero--logo-left .online { justify-content: flex-start; }
+.hero--logo-left .hero__art--left { display: none; }
+.hero--logo-right .hero__inner { text-align: right; }
+.hero--logo-right .hero__logo, .hero--logo-right .hero__lead, .hero--logo-right .online { margin-right: 0; }
+.hero--logo-right .hero__actions, .hero--logo-right .online { justify-content: flex-end; }
+.hero--logo-right .hero__art--right { display: none; }
+@media (min-width: 1241px) {
+    .hero--logo-left .hero__inner { padding-right: 38%; }
+    .hero--logo-right .hero__inner { padding-left: 38%; }
+}
+/* Logo at the top, the text in the middle */
+.hero--logo-top .hero__logo { margin-bottom: 28px; }
+.hero--full.hero--logo-top .hero__logo { order: -1; margin-bottom: 0; }
+
+/* Full screen: the hero fills the window under the sticky top bar (--topbar-h, measured by app.js); the content is
+   centred, the "download" hint sits at the bottom, the characters stand on the bottom edge and follow the height. */
+.hero--full { min-height: calc(100vh - var(--topbar-h, 67px)); min-height: calc(100svh - var(--topbar-h, 67px)); display: flex; flex-direction: column; padding: 28px 0 22px; }
+.hero--full .hero__inner { flex: 1; display: flex; flex-direction: column; width: 100%; }
+.hero--full .hero__inner::before, .hero--full .hero__spacer { content: ""; flex: 1 1 0; min-height: 12px; }
+.hero--full .hero__logo { flex: none; }
+.hero--full .hero__download { margin-top: 18px; align-self: center; }
+.hero--full .hero__download::after { content: ""; display: block; width: 1px; height: 22px; margin: 6px auto 0; background: linear-gradient(var(--gold-2), transparent); animation: hero-hint 1.8s ease-in-out infinite; }
+@keyframes hero-hint { 50% { transform: translateY(6px); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .hero--full .hero__download::after { animation: none; } }
+.hero--full .hero__art--left { width: min(34vw, 60vh, 640px); width: min(34vw, 60svh, 640px); }
+.hero--full .hero__art--right { width: min(36vw, 80vh, 720px); width: min(36vw, 80svh, 720px); }
+/* Logo sizes follow the screen (the file is 560 px wide: medium stays close to it), capped by the height */
+.hero--full .hero__logo { max-width: min(clamp(380px, 27vw, 640px), 46vh); max-width: min(clamp(380px, 27vw, 640px), 46svh); }
+.hero--full.hero--logo-s .hero__logo { max-width: min(clamp(260px, 18vw, 440px), 30svh); }
+.hero--full.hero--logo-l .hero__logo { max-width: min(clamp(480px, 36vw, 860px), 60svh); }
+/* Phones and narrow screens: every logo position is centred again */
+@media (max-width: 760px) {
+    .hero--logo-left .hero__inner, .hero--logo-right .hero__inner { text-align: center; }
+    .hero--logo-left .hero__logo, .hero--logo-left .hero__lead, .hero--logo-left .online,
+    .hero--logo-right .hero__logo, .hero--logo-right .hero__lead, .hero--logo-right .online { margin-left: auto; margin-right: auto; }
+    .hero--logo-left .hero__actions, .hero--logo-left .online, .hero--logo-right .hero__actions, .hero--logo-right .online { justify-content: center; }
+    .hero--full.hero--logo-top .hero__logo { order: 0; }
+    .hero--logo-top .hero__logo { margin-bottom: 0; }
+    .hero .hero__logo, .hero--full .hero__logo, .hero--logo-s .hero__logo, .hero--logo-l .hero__logo,
+    .hero--full.hero--logo-s .hero__logo, .hero--full.hero--logo-l .hero__logo { max-width: min(320px, 80vw); }
+}
+
 /* Ornate section titles */
 .section__title--ornate { display: flex; align-items: center; justify-content: center; gap: 18px; text-align: center; font-size: 26px; color: var(--gold-2); margin-bottom: 22px; }
 .section__title--ornate::before, .section__title--ornate::after {
@@ -2283,3 +2335,4 @@ tr.is-muted td { opacity: .5; }
 @media (max-width: 640px) {
     .art-about, .art-prizes, .art-mine, .art-card, .elect-card { padding: 14px; }
 }
+.bg-admin__current img.bg-admin__logo { object-fit: contain; background: #0b0d14; padding: 8px; }

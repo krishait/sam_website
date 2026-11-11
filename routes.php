@@ -233,6 +233,7 @@ return static function (Router $r): void {
     $r->get('/admin/site', [AdminController::class, 'site'], ['admin']);
     $r->post('/admin/site', [AdminController::class, 'siteSave'], ['admin']);
     $r->post('/admin/site/background', [AdminController::class, 'backgroundSave'], ['admin']);
+    $r->post('/admin/site/hero', [AdminController::class, 'heroSave'], ['admin']);
     $r->post('/admin/mail-test', [AdminController::class, 'mailTest'], ['admin']);
     $r->get('/admin/payments', [AdminController::class, 'payments'], ['admin']);
     $r->get('/admin/battlepass', [BattlePassController::class, 'admin'], ['perm:battlepass']);

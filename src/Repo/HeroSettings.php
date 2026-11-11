@@ -1,0 +1,137 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Repo;
+
+use RuntimeException;
+use Sam\Security\ImageUpload;
+
+/**
+ * Home page hero (Admin → Головна сторінка → Головний блок): the logo (own upload or the default
+ * /assets/img/logo.webp, shown or hidden, position and size), the side characters and the full-screen mode.
+ *
+ * Settings: storage/data/hero.json (a missing file = the defaults below, i.e. the layout before these settings, plus
+ * full screen on). Logo uploads: public/uploads/backgrounds/logo_*.webp (PNG / WebP with transparency, re-encoded
+ * by ImageUpload). On phones every position falls back to centred (CSS, see .hero--logo-* in app.css).
+ */
+final class HeroSettings
+{
+    public const POSITIONS = ['center', 'left', 'right', 'top'];
+    public const SIZES = ['s', 'm', 'l'];
+    public const DEFAULT_LOGO = 'img/logo.webp';
+    public const LOGO_MAX = 5 * 1024 * 1024;
+    private const DEFAULTS = ['logo' => '', 'logo_show' => true, 'logo_pos' => 'center', 'logo_size' => 'm', 'chars' => true, 'full' => true];
+
+    private static ?array $cache = null;
+
+    /** @return array{logo: string, logo_show: bool, logo_pos: string, logo_size: string, chars: bool, full: bool} */
+    public static function settings(): array
+    {
+        if (self::$cache === null) {
+            $s = json_decode((string) @file_get_contents(self::file()), true);
+            $s = array_merge(self::DEFAULTS, is_array($s) ? $s : []);
+            $logo = (string) $s['logo'];
+            self::$cache = [
+                'logo' => self::isLogoName($logo) && is_file(self::dir() . '/' . $logo) ? $logo : '',
+                'logo_show' => (bool) $s['logo_show'],
+                'logo_pos' => in_array($s['logo_pos'], self::POSITIONS, true) ? (string) $s['logo_pos'] : 'center',
+                'logo_size' => in_array($s['logo_size'], self::SIZES, true) ? (string) $s['logo_size'] : 'm',
+                'chars' => (bool) $s['chars'],
+                'full' => (bool) $s['full'],
+            ];
+        }
+        return self::$cache;
+    }
+
+    public static function logoUrl(): string
+    {
+        $logo = self::settings()['logo'];
+        return $logo === '' ? asset(self::DEFAULT_LOGO) : SiteBackground::DIR . '/' . $logo;
+    }
+
+    /** Hero section classes for the chosen layout. */
+    public static function classes(): string
+    {
+        $s = self::settings();
+        $out = ['hero', 'hero--logo-' . $s['logo_pos'], 'hero--logo-' . $s['logo_size']];
+        if ($s['full']) {
+            $out[] = 'hero--full';
+        }
+        if (!$s['logo_show']) {
+            $out[] = 'hero--no-logo';
+        }
+        if (!$s['chars']) {
+            $out[] = 'hero--no-chars';
+        }
+        return implode(' ', $out);
+    }
+
+    /** Admin form: position, size and the three switches. @return array the saved settings */
+    public static function save(array $in): array
+    {
+        return self::write([
+            'logo_show' => !empty($in['logo_show']),
+            'logo_pos' => in_array($in['logo_pos'] ?? '', self::POSITIONS, true) ? (string) $in['logo_pos'] : 'center',
+            'logo_size' => in_array($in['logo_size'] ?? '', self::SIZES, true) ? (string) $in['logo_size'] : 'm',
+            'chars' => !empty($in['chars']),
+            'full' => !empty($in['full']),
+        ]);
+    }
+
+    /** PNG or WebP only (a logo needs transparency); the previous uploaded logo is removed. @return string file name */
+    public static function uploadLogo(array $file): string
+    {
+        $info = ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK ? @getimagesize((string) $file['tmp_name']) : false;
+        if (($file['error'] ?? 0) === UPLOAD_ERR_INI_SIZE || ($file['error'] ?? 0) === UPLOAD_ERR_FORM_SIZE) {
+            throw new RuntimeException(ImageUpload::ERR_SIZE);
+        }
+        if ($info !== false && !in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+            throw new RuntimeException(ImageUpload::ERR_TYPE);
+        }
+        $name = ImageUpload::save($file, self::dir(), 'logo', self::LOGO_MAX, 1600);
+        $old = self::settings()['logo'];
+        self::write(['logo' => $name]);
+        if ($old !== '' && $old !== $name) {
+            @unlink(self::dir() . '/' . $old);
+        }
+        return $name;
+    }
+
+    public static function resetLogo(): void
+    {
+        $old = self::settings()['logo'];
+        self::write(['logo' => '']);
+        if ($old !== '') {
+            @unlink(self::dir() . '/' . $old);
+        }
+    }
+
+    private static function isLogoName(string $n): bool
+    {
+        return (bool) preg_match('/^logo_[a-f0-9]{16}\.(webp|png)$/', $n);
+    }
+
+    private static function write(array $changes): array
+    {
+        $out = array_merge(self::settings(), $changes);
+        $dir = dirname(self::file());
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+            throw new RuntimeException('Cannot create ' . $dir);
+        }
+        if (@file_put_contents(self::file(), json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX) === false) {
+            throw new RuntimeException('Cannot write ' . self::file());
+        }
+        self::$cache = null;
+        return self::settings();
+    }
+
+    private static function dir(): string
+    {
+        return BASE_PATH . '/public' . SiteBackground::DIR;
+    }
+
+    private static function file(): string
+    {
+        return BASE_PATH . '/storage/data/hero.json';
+    }
+}
