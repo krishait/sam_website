@@ -8,7 +8,10 @@ use Sam\Security\ImageUpload;
 
 /**
  * Home page hero (Admin → Головна сторінка → Головний блок): the logo (own upload or the default
- * /assets/img/logo.webp, shown or hidden, position and size), the side characters and the full-screen mode.
+ * /assets/img/logo.webp, shown or hidden, size), where the logo and the text stand (horizontal: left / center / right /
+ * spread = logo left, text right; vertical: top / center / bottom / split = logo at the top, text at the bottom, any
+ * pair), the side characters and the full-screen mode. The «download» link under them is always centred.
+ * The old single position (logo_pos: center / left / right / top) is read as a pair (H_V_FROM_OLD) until saved again.
  *
  * Settings: storage/data/hero.json (a missing file = the defaults below, i.e. the layout before these settings, plus
  * full screen on). Logo uploads: public/uploads/backgrounds/logo_*.webp (PNG / WebP with transparency, re-encoded
@@ -16,29 +19,34 @@ use Sam\Security\ImageUpload;
  */
 final class HeroSettings
 {
-    public const POSITIONS = ['center', 'left', 'right', 'top'];
+    public const H_POSITIONS = ['left', 'center', 'right', 'spread'];
+    public const V_POSITIONS = ['top', 'center', 'bottom', 'split'];
+    /** The old logo_pos → [horizontal, vertical]. */
+    private const H_V_FROM_OLD = ['center' => ['center', 'center'], 'left' => ['left', 'center'], 'right' => ['right', 'center'], 'top' => ['center', 'split']];
     public const SIZES = ['s', 'm', 'l'];
     public const DEFAULT_LOGO = 'img/logo.webp';
     public const LOGO_MAX = 5 * 1024 * 1024;
     /** Header (navbar) logo: the default file, the home logo above, or an own upload (header_logo). */
     public const HEADER_MODES = ['default', 'hero', 'own'];
     public const HEADER_MAX = 2 * 1024 * 1024;
-    private const DEFAULTS = ['logo' => '', 'logo_show' => true, 'logo_pos' => 'center', 'logo_size' => 'm', 'chars' => true, 'full' => true,
+    private const DEFAULTS = ['logo' => '', 'logo_show' => true, 'logo_pos' => 'center', 'pos_h' => '', 'pos_v' => '', 'logo_size' => 'm', 'chars' => true, 'full' => true,
         'header' => 'default', 'header_logo' => ''];
 
     private static ?array $cache = null;
 
-    /** @return array{logo: string, logo_show: bool, logo_pos: string, logo_size: string, chars: bool, full: bool} */
+    /** @return array{logo: string, logo_show: bool, pos_h: string, pos_v: string, logo_size: string, chars: bool, full: bool} */
     public static function settings(): array
     {
         if (self::$cache === null) {
             $s = json_decode((string) @file_get_contents(self::file()), true);
             $s = array_merge(self::DEFAULTS, is_array($s) ? $s : []);
             $logo = (string) $s['logo'];
+            [$oldH, $oldV] = self::H_V_FROM_OLD[$s['logo_pos']] ?? ['center', 'center'];
             self::$cache = [
                 'logo' => self::isLogoName($logo) && is_file(self::dir() . '/' . $logo) ? $logo : '',
                 'logo_show' => (bool) $s['logo_show'],
-                'logo_pos' => in_array($s['logo_pos'], self::POSITIONS, true) ? (string) $s['logo_pos'] : 'center',
+                'pos_h' => in_array($s['pos_h'], self::H_POSITIONS, true) ? (string) $s['pos_h'] : $oldH,
+                'pos_v' => in_array($s['pos_v'], self::V_POSITIONS, true) ? (string) $s['pos_v'] : $oldV,
                 'logo_size' => in_array($s['logo_size'], self::SIZES, true) ? (string) $s['logo_size'] : 'm',
                 'chars' => (bool) $s['chars'],
                 'full' => (bool) $s['full'],
@@ -105,7 +113,7 @@ final class HeroSettings
     public static function classes(): string
     {
         $s = self::settings();
-        $out = ['hero', 'hero--logo-' . $s['logo_pos'], 'hero--logo-' . $s['logo_size']];
+        $out = ['hero', 'hero--h-' . $s['pos_h'], 'hero--v-' . $s['pos_v'], 'hero--logo-' . $s['logo_size']];
         if ($s['full']) {
             $out[] = 'hero--full';
         }
@@ -123,7 +131,8 @@ final class HeroSettings
     {
         return self::write([
             'logo_show' => !empty($in['logo_show']),
-            'logo_pos' => in_array($in['logo_pos'] ?? '', self::POSITIONS, true) ? (string) $in['logo_pos'] : 'center',
+            'pos_h' => in_array($in['pos_h'] ?? '', self::H_POSITIONS, true) ? (string) $in['pos_h'] : 'center',
+            'pos_v' => in_array($in['pos_v'] ?? '', self::V_POSITIONS, true) ? (string) $in['pos_v'] : 'center',
             'logo_size' => in_array($in['logo_size'] ?? '', self::SIZES, true) ? (string) $in['logo_size'] : 'm',
             'chars' => !empty($in['chars']),
             'full' => !empty($in['full']),
@@ -166,6 +175,7 @@ final class HeroSettings
     private static function write(array $changes): array
     {
         $out = array_merge(self::settings(), $changes);
+        unset($out['logo_pos']); // replaced by pos_h / pos_v
         $dir = dirname(self::file());
         if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
             throw new RuntimeException('Cannot create ' . $dir);

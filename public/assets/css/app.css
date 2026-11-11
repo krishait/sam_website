@@ -763,30 +763,57 @@ body {
 .hero__logo { width: 100%; }
 /* Hidden logo: the h1 stays for screen readers and search engines (visually hidden) */
 .hero--no-logo .hero__logo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-/* Logo and text on the left / right: the character on that side steps aside */
-.hero--logo-left .hero__inner { text-align: left; }
-.hero--logo-left .hero__logo, .hero--logo-left .hero__lead, .hero--logo-left .online { margin-left: 0; }
-.hero--logo-left .hero__actions, .hero--logo-left .online { justify-content: flex-start; }
-.hero--logo-left .hero__art--left { display: none; }
-.hero--logo-right .hero__inner { text-align: right; }
-.hero--logo-right .hero__logo, .hero--logo-right .hero__lead, .hero--logo-right .online { margin-right: 0; }
-.hero--logo-right .hero__actions, .hero--logo-right .online { justify-content: flex-end; }
-.hero--logo-right .hero__art--right { display: none; }
+/* Logo and text placement (HeroSettings pos_h / pos_v → .hero--h-* / .hero--v-*, any pair). .hero__main holds the logo
+   (.hero__logo) and the text (.hero__text: eyebrow, lead, buttons, online, launch strip); the «download» link under it
+   is always centred. */
+.hero__main { display: flex; flex-direction: column; align-items: center; }
+.hero__text { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.hero__text > .hero__lead, .hero__text > .online, .hero__text > .launch-strip { margin-left: 0; margin-right: 0; }
+.hero__download { display: table; margin: 22px auto 0; }
+/* Horizontal: left / right (the character on that side steps aside), spread (logo left, text right, no characters) */
+.hero--h-left .hero__main, .hero--h-left .hero__text { align-items: flex-start; text-align: left; }
+.hero--h-left .hero__actions, .hero--h-left .online { justify-content: flex-start; }
+.hero--h-left .hero__art--left { display: none; }
+.hero--h-right .hero__main, .hero--h-right .hero__text { align-items: flex-end; text-align: right; }
+.hero--h-right .hero__actions, .hero--h-right .online { justify-content: flex-end; }
+.hero--h-right .hero__art--right { display: none; }
+.hero--h-left .hero__logo, .hero--h-right .hero__logo { margin-left: 0; margin-right: 0; }
 @media (min-width: 1241px) {
-    .hero--logo-left .hero__inner { padding-right: 38%; }
-    .hero--logo-right .hero__inner { padding-left: 38%; }
+    .hero--h-left .hero__main { padding-right: 38%; }
+    .hero--h-right .hero__main { padding-left: 38%; }
 }
-/* Logo at the top, the text in the middle */
-.hero--logo-top .hero__logo { margin-bottom: 28px; }
-.hero--full.hero--logo-top .hero__logo { order: -1; margin-bottom: 0; }
+@media (min-width: 761px) {
+    .hero--h-spread .hero__art { display: none; }
+    .hero--h-spread .hero__main { flex-direction: row; align-items: center; justify-content: space-between; gap: 40px; }
+    .hero.hero--h-spread .hero__logo { margin: 0; flex: 0 1 42%; }
+    .hero.hero--h-spread .hero__text { flex: 0 1 52%; width: auto; min-width: 0; align-items: flex-end; text-align: right; }
+    .hero--h-spread .hero__actions, .hero--h-spread .online { justify-content: flex-end; }
+}
+/* Vertical outside full screen: «split» only adds air between the logo and the text */
+.hero--v-split .hero__logo { margin-bottom: 28px; }
 
-/* Full screen: the hero fills the window under the sticky top bar (--topbar-h, measured by app.js); the content is
-   centred, the "download" hint sits at the bottom, the characters stand on the bottom edge and follow the height. */
+/* Full screen: the hero fills the window under the sticky top bar (--topbar-h, measured by app.js); .hero__main takes
+   the free height and places the logo and the text in it (top / center / bottom / split), the «download» hint sits at
+   the bottom, the characters stand on the bottom edge and follow the height. */
 .hero--full { min-height: calc(100vh - var(--topbar-h, 67px)); min-height: calc(100svh - var(--topbar-h, 67px)); display: flex; flex-direction: column; padding: 28px 0 22px; }
 .hero--full .hero__inner { flex: 1; display: flex; flex-direction: column; width: 100%; }
-.hero--full .hero__inner::before, .hero--full .hero__spacer { content: ""; flex: 1 1 0; min-height: 12px; }
+.hero--full .hero__main { flex: 1 0 auto; justify-content: center; }
 .hero--full .hero__logo { flex: none; }
-.hero--full .hero__download { margin-top: 18px; align-self: center; }
+.hero--full.hero--v-top .hero__main { justify-content: flex-start; }
+.hero--full.hero--v-bottom .hero__main { justify-content: flex-end; }
+.hero--full.hero--v-split .hero__main { justify-content: space-between; }
+.hero--full.hero--v-split .hero__logo { margin-bottom: 18px; }
+.hero--full .hero__text { flex: none; }
+@media (min-width: 761px) {
+    /* spread: one row, the vertical setting moves both (split: logo up, text down) */
+    .hero--full.hero--h-spread .hero__main { justify-content: space-between; }
+    .hero--full.hero--h-spread.hero--v-top .hero__main { align-items: flex-start; }
+    .hero--full.hero--h-spread.hero--v-bottom .hero__main { align-items: flex-end; }
+    .hero--full.hero--h-spread.hero--v-split .hero__main { align-items: stretch; }
+    .hero--full.hero--h-spread.hero--v-split .hero__logo { align-self: flex-start; margin-bottom: 0; }
+    .hero--full.hero--h-spread.hero--v-split .hero__text { align-self: flex-end; }
+}
+.hero--full .hero__download { margin-top: 18px; }
 .hero--full .hero__download::after { content: ""; display: block; width: 1px; height: 22px; margin: 6px auto 0; background: linear-gradient(var(--gold-2), transparent); animation: hero-hint 1.8s ease-in-out infinite; }
 @keyframes hero-hint { 50% { transform: translateY(6px); opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .hero--full .hero__download::after { animation: none; } }
@@ -796,14 +823,12 @@ body {
 .hero--full .hero__logo { max-width: min(clamp(380px, 27vw, 640px), 46vh); max-width: min(clamp(380px, 27vw, 640px), 46svh); }
 .hero--full.hero--logo-s .hero__logo { max-width: min(clamp(260px, 18vw, 440px), 30svh); }
 .hero--full.hero--logo-l .hero__logo { max-width: min(clamp(480px, 36vw, 860px), 60svh); }
-/* Phones and narrow screens: every logo position is centred again */
+/* Phones and narrow screens: everything centred in one column again (the vertical setting still applies) */
 @media (max-width: 760px) {
-    .hero--logo-left .hero__inner, .hero--logo-right .hero__inner { text-align: center; }
-    .hero--logo-left .hero__logo, .hero--logo-left .hero__lead, .hero--logo-left .online,
-    .hero--logo-right .hero__logo, .hero--logo-right .hero__lead, .hero--logo-right .online { margin-left: auto; margin-right: auto; }
-    .hero--logo-left .hero__actions, .hero--logo-left .online, .hero--logo-right .hero__actions, .hero--logo-right .online { justify-content: center; }
-    .hero--full.hero--logo-top .hero__logo { order: 0; }
-    .hero--logo-top .hero__logo { margin-bottom: 0; }
+    .hero .hero__main, .hero .hero__text { align-items: center; text-align: center; padding-left: 0; padding-right: 0; }
+    .hero .hero__actions, .hero .online { justify-content: center; }
+    .hero--h-left .hero__logo, .hero--h-right .hero__logo { margin-left: auto; margin-right: auto; }
+    .hero--v-split .hero__logo { margin-bottom: 0; }
     .hero .hero__logo, .hero--full .hero__logo, .hero--logo-s .hero__logo, .hero--logo-l .hero__logo,
     .hero--full.hero--logo-s .hero__logo, .hero--full.hero--logo-l .hero__logo { max-width: min(320px, 80vw); }
 }
@@ -2452,8 +2477,6 @@ tr.is-muted td { opacity: .5; }
     margin: 20px auto 0; padding: 12px 18px; border: 1px solid rgba(226, 181, 90, .55); border-radius: 18px; text-align: left;
     background: linear-gradient(90deg, rgba(226, 181, 90, .14), rgba(11, 13, 20, .8) 45%), rgba(11, 13, 20, .78); backdrop-filter: blur(6px);
     box-shadow: 0 6px 24px rgba(0, 0, 0, .45), 0 0 18px rgba(226, 181, 90, .16); }
-.hero--logo-left .launch-strip { margin-left: 0; }
-.hero--logo-right .launch-strip { margin-right: 0; }
 .launch-strip__info { display: grid; line-height: 1.2; }
 .launch-strip__eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--magic); }
 .launch-strip.is-open .launch-strip__eyebrow { color: var(--ok); }
@@ -2477,7 +2500,6 @@ tr.is-muted td { opacity: .5; }
     .launch__unit b { font-size: 24px; }
     .launch__actions .btn--lg { width: 100%; }
     .launch__actions form { width: 100%; }
-    .hero--logo-left .launch-strip, .hero--logo-right .launch-strip { margin-left: auto; margin-right: auto; }
     .launch-strip { margin-top: 16px; border-radius: var(--radius); padding: 10px 12px; gap: 8px 12px; }
     .launch-strip__info { text-align: center; width: 100%; }
     .launch-strip__act { width: 100%; justify-content: center; flex-wrap: wrap; }

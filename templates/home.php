@@ -17,10 +17,13 @@ $hero = \Sam\Repo\HeroSettings::settings();
         <div class="hero__art hero__art--right" aria-hidden="true"><img src="<?= e(asset('img/class/3.webp')) ?>" alt="" width="560" height="407"></div>
     <?php endif; ?>
     <div class="container hero__inner">
+        <?php // .hero__main: the logo and the text, placed by the H / V settings (HeroSettings); the download link stays centred. ?>
+        <div class="hero__main">
         <?php // The h1 stays for screen readers and search engines when the logo is hidden (.hero--no-logo). ?>
         <h1 class="hero__logo<?= $hero['logo_show'] ? '' : ' sr-only' ?>">
             <img src="<?= e(\Sam\Repo\HeroSettings::logoUrl()) ?>" alt="Sword &amp; Magic" width="560" height="280">
         </h1>
+        <div class="hero__text">
         <p class="eyebrow"><?= e(t('home.eyebrow')) ?></p>
         <p class="hero__lead"><?= e(t('home.lead')) ?></p>
         <div class="hero__actions">
@@ -48,7 +51,8 @@ $hero = \Sam\Repo\HeroSettings::settings();
             </div>
         <?php endif; ?>
         <?= \Sam\Core\View::partial('launch_strip') ?>
-        <?php if ($hero['full']): ?><div class="hero__spacer" aria-hidden="true"></div><?php endif; ?>
+        </div>
+        </div>
         <a class="hero__download" href="#download"><?= e(t('home.download_game')) ?> &darr;</a>
     </div>
 </section>

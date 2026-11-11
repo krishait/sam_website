@@ -792,8 +792,10 @@ for his entry, mentorship review of a mentorship he is part of, mentorship ban /
 
 ## Home header layout (Admin → Головна сторінка → Головний блок, admins only)
 
-`storage/data/hero.json` (no SQL; missing = defaults): full screen (on), show logo (on), logo position
-(center / left / right / top), logo size (s / m / l), side characters (on), and an own logo (PNG / WebP with
+`storage/data/hero.json` (no SQL; missing = defaults): full screen (on), show logo (on), where the logo and the text stand: horizontal (left / center / right / spread = logo
+left, text right) and vertical (top / center / bottom / split = logo at the top, text at the bottom), any pair; the old
+single position is read as a pair (center → center/center, left → left/center, right → right/center, top → center/split)
+until the form is saved; the «download» link is always centred; logo size (s / m / l), side characters (on), and an own logo (PNG / WebP with
 transparency, re-encoded to `public/uploads/backgrounds/logo_*.webp`; reset = `/assets/img/logo.webp`; the header logo
 is not changed). Full screen: the hero is `100svh` minus the sticky top bar (measured by app.js into `--topbar-h`),
 content centred, "download" hint at the bottom, characters on the bottom edge sized by the height. On screens up to

@@ -48,8 +48,10 @@ $field = static fn (string $key, string $placeholder = '') =>
             <label class="check"><input type="checkbox" name="logo_show" value="1" <?= $hero['logo_show'] ? 'checked' : '' ?>> <span><?= e(t('hero.logo_show')) ?></span></label>
             <label class="check"><input type="checkbox" name="chars" value="1" <?= $hero['chars'] ? 'checked' : '' ?>> <span><?= e(t('hero.chars')) ?></span></label>
             <div class="form-grid">
-                <label class="field"><span class="field__label"><?= e(t('hero.logo_pos')) ?></span>
-                    <select class="input input--select" name="logo_pos"><?php foreach (\Sam\Repo\HeroSettings::POSITIONS as $p): ?><option value="<?= $p ?>" <?= $hero['logo_pos'] === $p ? 'selected' : '' ?>><?= e(t('hero.pos_' . $p)) ?></option><?php endforeach; ?></select></label>
+                <label class="field"><span class="field__label"><?= e(t('hero.pos_h')) ?></span>
+                    <select class="input input--select" name="pos_h"><?php foreach (\Sam\Repo\HeroSettings::H_POSITIONS as $p): ?><option value="<?= $p ?>" <?= $hero['pos_h'] === $p ? 'selected' : '' ?>><?= e(t('hero.h_' . $p)) ?></option><?php endforeach; ?></select></label>
+                <label class="field"><span class="field__label"><?= e(t('hero.pos_v')) ?></span>
+                    <select class="input input--select" name="pos_v"><?php foreach (\Sam\Repo\HeroSettings::V_POSITIONS as $p): ?><option value="<?= $p ?>" <?= $hero['pos_v'] === $p ? 'selected' : '' ?>><?= e(t('hero.v_' . $p)) ?></option><?php endforeach; ?></select></label>
                 <label class="field"><span class="field__label"><?= e(t('hero.logo_size')) ?></span>
                     <select class="input input--select" name="logo_size"><?php foreach (\Sam\Repo\HeroSettings::SIZES as $z): ?><option value="<?= $z ?>" <?= $hero['logo_size'] === $z ? 'selected' : '' ?>><?= e(t('hero.size_' . $z)) ?></option><?php endforeach; ?></select></label>
             </div>
