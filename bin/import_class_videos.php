@@ -10,7 +10,8 @@ declare(strict_types=1);
  * Classes as on the home page: Warrior 1, Assassin 2, Magician 3, Dancer 4, Archer 5, Nightblade 6.
  * Elements (pinyin in the names): huo fire, shui water, feng wind, bing ice, guang light, an dark, tu earth,
  * lei thunder, du poison. MP4 files get "faststart" (lossless). Originals are left as they are.
- * Posters: Admin → Головна сторінка → Відео класів → «Створити постери» (frames grabbed in the browser).
+ * Posters: an image next to a video with the same name (Warrior.webp / .jpg / .png) is used; otherwise
+ * Admin → Головна сторінка → Відео класів → «Створити постери» (frames grabbed in the browser).
  */
 
 require dirname(__DIR__) . '/bootstrap.php';
@@ -55,6 +56,14 @@ foreach ($found as $class => $files) {
         $name = ClassVideos::setVideo($class, $slot, $f, false);
         if ($slot !== 'main') {
             ClassVideos::setElement($class, $slot, $element);
+        }
+        // A poster next to the video (same name, .webp / .jpg / .png) is used; otherwise «Створити постери» in the admin.
+        foreach (['webp', 'jpg', 'png'] as $ext) {
+            $poster = preg_replace('/\.(mp4|webm)$/i', '.' . $ext, $f);
+            if (is_file($poster)) {
+                ClassVideos::setPosterFromPath($class, $slot, $poster);
+                break;
+            }
         }
         printf("class %d %-4s %-22s -> %s (%s, %.1f MB, %.1fs)\n", $class, $slot, basename($f), $name, $element, filesize($f) / 1048576, microtime(true) - $t);
     }

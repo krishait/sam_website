@@ -124,6 +124,30 @@ final class ClassVideos
         return $name;
     }
 
+    /** Poster from a local image file (import script), re-encoded to WebP like an upload. */
+    public static function setPosterFromPath(int $class, string $slot, string $path): string
+    {
+        self::check($class, $slot);
+        $src = @imagecreatefromstring((string) @file_get_contents($path));
+        if ($src === false || self::all()[$class][$slot]['file'] === '') {
+            throw new RuntimeException(ImageUpload::ERR_TYPE);
+        }
+        $w = imagesx($src);
+        $h = imagesy($src);
+        $scale = min(1, 1280 / max($w, $h));
+        $dst = imagecreatetruecolor(max(1, (int) round($w * $scale)), max(1, (int) round($h * $scale)));
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, imagesx($dst), imagesy($dst), $w, $h);
+        self::ensureDir();
+        $name = "c{$class}_{$slot}p_" . bin2hex(random_bytes(8)) . '.webp';
+        if (!@imagewebp($dst, self::dir() . '/' . $name, 82)) {
+            throw new RuntimeException(ImageUpload::ERR_UPLOAD);
+        }
+        $old = self::all()[$class][$slot]['poster'];
+        self::write($class, $slot, ['poster' => $name]);
+        self::drop($old);
+        return $name;
+    }
+
     public static function setElement(int $class, string $slot, string $element): void
     {
         self::check($class, $slot);
