@@ -1,7 +1,7 @@
 <?php
 /**
- * New server launch banner (ServerLaunch::view()): home page (under the hero) and, compact, the cabinet.
- * $compact: the cabinet variant (no image, no text). The countdown is filled by app.js ([data-launch-left]) and the page
+ * New server launch banner (ServerLaunch::view()) on the home page, under the hero. $compact (a smaller card without
+ * image and text) is not used now. The countdown is filled by app.js ([data-launch-left]) and the page
  * reloads at the launch, so the banner switches to «Сервер відкрито».
  */
 use Sam\Auth\Auth;

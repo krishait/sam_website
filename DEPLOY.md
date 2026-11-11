@@ -827,12 +827,12 @@ A campaign = server name, launch time (site time), optional end of the bonus, th
 (or «ще не додано»), title / text in uk / en / ru, up to 5 rewards (shared reward picker), optional banner image
 (`public/uploads/launch/`, re-encoded to WebP, not in git), «show count», «email at launch». Campaigns are kept as
 history; ticking «Показувати банер» on one turns the others off. Every save / image / CSV export goes to the admin log.
-- Before the launch: banner under the home hero (compact in the cabinet) with a countdown (seconds from the server
+- Before the launch: banner under the home hero (home page only) with a countdown (seconds from the server
   clock, launch time in the visitor's time zone), the bonus preview and «Передреєструватися». An account must be logged
   in, have a confirmed email and not be banned; once per campaign. Guests go to /launch/login → login or register →
   back to the banner. Several accounts from one IP are only flagged (red row, «IP ×N») in the admin list and the CSV.
 - At the launch the page reloads itself; the banner says «Сервер відкрито». A pre-registered account takes the bonus
-  once («Забрати бонус», home or cabinet): coins / premium as everywhere, items into an inventory stack bound to the
+  once («Забрати бонус» on the home page): coins / premium as everywhere, items into an inventory stack bound to the
   target server (`user_inventory.currency_type = 'free@<cluster>'`: free, not sellable, not for the guild treasury,
   shown as «лише для <server>», only that server's characters in the send form; Delivery refuses another server
   before asking the game). With items and no target server the claim waits («скоро буде доступний»).

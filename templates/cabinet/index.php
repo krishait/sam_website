@@ -219,8 +219,6 @@ $gameCabinet = empty($gameBonus) && game_mode();
         </div>
     </section>
 
-    <?= \Sam\Core\View::partial('launch_banner', ['compact' => true]) ?>
-
     <?php if ($modReward = \Sam\Domain\ModRewards::state($user)): ?>
         <section class="card streak comeback" id="mod-reward">
             <div class="streak__head">
