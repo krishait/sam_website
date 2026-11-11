@@ -2100,6 +2100,10 @@ body:has(.cookie-bar) .to-top { display: none; }
 
 /* Login streak (cabinet, Admin → Завдання) */
 .streak { padding: 14px 16px; display: grid; gap: 10px; margin-bottom: 18px; }
+/* Cabinet cards (moderator reward, comeback, streak) right after a section (the cases): the usual 40 px between blocks,
+   like .section's padding; before the next section no extra 18 px on top of its 40. */
+.section + .streak { margin-top: 40px; }
+.streak:has(+ .section) { margin-bottom: 0; }
 .streak__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 14px; }
 .streak__days { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 .streak__day { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(0, 0, 0, .15); font-size: 13px; }
