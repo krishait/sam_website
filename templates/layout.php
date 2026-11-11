@@ -27,7 +27,9 @@ if ($me) {
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title><?= e(($title ?? '') !== Config::get('app.name') && !empty($title) ? $title . ' · ' . Config::get('app.name') : Config::get('app.name')) ?></title>
     <meta name="description" content="<?= e(t('meta.description')) ?>">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <?php /* Admin → Головна сторінка → Іконка сайту (default /favicon.svg) */ foreach (\Sam\Repo\SiteIcon::links() as $icon): ?>
+    <link rel="<?= e($icon['rel']) ?>" href="<?= e($icon['href']) ?>"<?= isset($icon['type']) ? ' type="' . e($icon['type']) . '"' : '' ?><?= isset($icon['sizes']) ? ' sizes="' . e($icon['sizes']) . '"' : '' ?>>
+    <?php endforeach; ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">

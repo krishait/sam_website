@@ -2260,4 +2260,9 @@ return [
     'hero.logo_upload' => 'Upload logo',
     'hero.logo_hint' => 'PNG or WebP with a transparent background, up to :max (up to 1600 px on the long side). The logo in the site header does not change.',
     'home.to_classes' => 'To the hero classes',
+    'fav.title' => 'Site icon (favicon)',
+    'fav.default' => 'default (favicon.svg)',
+    'fav.own' => 'own',
+    'fav.upload' => 'Upload icon',
+    'fav.hint' => 'PNG, WebP or ICO up to 1 MB, ideally a square of 180×180 or more with a transparent background (other shapes are centred). The site makes the 16, 32, 48 (favicon.ico) and 180 (iPhone / iPad) sizes. SVG is not accepted for security reasons. A browser may show the new icon only after a page reload.',
 ];

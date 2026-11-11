@@ -2345,3 +2345,8 @@ tr.is-muted td { opacity: .5; }
 /* "Next section" link under a home block, like the hero's download hint */
 .section-next { display: table; margin: 26px auto 0; color: #cfd3e0; font-size: 14px; text-shadow: 0 1px 6px #000; }
 .section-next:hover { color: var(--gold-2); }
+.fav-preview { display: inline-flex; align-items: flex-end; gap: 14px; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--line); background: #0b0d14; }
+.bg-admin__current .fav-preview img { display: block; height: auto; padding: 0; border: 0; border-radius: 0; background: none; object-fit: contain; }
+.bg-admin__current .fav-preview img:nth-child(1) { width: 64px; }
+.bg-admin__current .fav-preview img:nth-child(2) { width: 32px; }
+.bg-admin__current .fav-preview img:nth-child(3) { width: 16px; }

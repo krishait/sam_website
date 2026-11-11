@@ -588,6 +588,29 @@ final class AdminController
         redirect('/admin/site#hero');
     }
 
+    /** POST /admin/site/favicon: upload (PNG / WebP / ICO → 16, 32, 48, 180 PNG + .ico) or reset to /favicon.svg. */
+    public function faviconSave(Request $request): void
+    {
+        $do = (string) $request->input('do');
+        try {
+            if ($do === 'upload') {
+                Audit::log('site_favicon', null, ['do' => 'upload', 'id' => \Sam\Repo\SiteIcon::upload($_FILES['icon'] ?? [])]);
+                Session::flash('success', t('admin.done'));
+            } elseif ($do === 'reset') {
+                \Sam\Repo\SiteIcon::reset();
+                Audit::log('site_favicon', null, ['do' => 'reset']);
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\RuntimeException $e) {
+            if (in_array($e->getMessage(), ['upload', 'size', 'type'], true)) {
+                Session::flash('error', t('bg.err_' . $e->getMessage(), ['n' => 1]));
+            } else {
+                $this->failed($e);
+            }
+        }
+        redirect('/admin/site#favicon');
+    }
+
     /** POST: a test letter through the mail transports; the flash says which one worked or every error. */
     public function mailTest(Request $request): void
     {

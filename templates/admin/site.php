@@ -75,6 +75,27 @@ $field = static fn (string $key, string $placeholder = '') =>
         <p class="field__hint"><?= e(t('hero.logo_hint', ['max' => $mb($logoMax)])) ?></p>
     </section>
 
+    <?php $iconId = \Sam\Repo\SiteIcon::id(); ?>
+    <section class="card admin-box bg-admin" id="favicon">
+        <h2 class="admin-box__title"><?= e(t('fav.title')) ?></h2>
+        <div class="bg-admin__current">
+            <span class="fav-preview"><img src="<?= e(\Sam\Repo\SiteIcon::previewUrl()) ?>" alt="" width="64" height="64"><img src="<?= e(\Sam\Repo\SiteIcon::previewUrl()) ?>" alt="" width="32" height="32"><img src="<?= e(\Sam\Repo\SiteIcon::previewUrl()) ?>" alt="" width="16" height="16"></span>
+            <div>
+                <p><strong><?= e(t('bg.current')) ?>:</strong> <?= e($iconId === '' ? t('fav.default') : t('fav.own')) ?></p>
+                <?php if ($iconId !== ''): ?>
+                    <form method="post" action="/admin/site/favicon"><?= csrf_field() ?><input type="hidden" name="do" value="reset">
+                        <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('bg.reset')) ?></button></form>
+                <?php endif; ?>
+            </div>
+        </div>
+        <form method="post" action="/admin/site/favicon" enctype="multipart/form-data" class="inline-form">
+            <?= csrf_field() ?><input type="hidden" name="do" value="upload">
+            <input class="input" type="file" name="icon" accept="image/png,image/webp,image/x-icon,image/vnd.microsoft.icon,.ico" required data-max-bytes="<?= \Sam\Repo\SiteIcon::MAX ?>" data-too-big="<?= e(t('bg.err_size', ['n' => 1])) ?>" aria-label="<?= e(t('fav.upload')) ?>">
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('fav.upload')) ?></button>
+        </form>
+        <p class="field__hint"><?= e(t('fav.hint')) ?></p>
+    </section>
+
     <section class="card admin-box bg-admin" id="background">
         <h2 class="admin-box__title"><?= e(t('bg.title')) ?></h2>
         <p class="muted"><?= e(t('bg.hint')) ?></p>
