@@ -56,7 +56,10 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 :focus-visible { outline: 2px solid var(--magic); outline-offset: 2px; border-radius: 4px; }
 
 .container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 20px; }
-.main { flex: 1; }
+/* The one gap between the page and the footer (containers, sections and the footer add none of their own, so nesting
+   never doubles it); the fixed phone tab bar is handled separately by body padding-bottom. */
+.main { flex: 1; padding-bottom: 56px; }
+@media (max-width: 760px) { .main { padding-bottom: 36px; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip-link { position: absolute; left: -999px; top: 8px; background: var(--gold); color: #000; padding: 8px 14px; border-radius: 6px; z-index: 100; }
 .skip-link:focus { left: 8px; }
@@ -129,7 +132,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .card__title { font: 700 26px/1.2 var(--font-display); color: var(--gold-2); text-align: center; }
 .card__subtitle { color: var(--muted); text-align: center; margin: 8px 0 24px; }
 
-.auth { display: grid; place-items: center; padding: 56px 20px 72px; }
+.auth { display: grid; place-items: center; padding: 56px 20px 0; }
 .auth__card { width: 100%; max-width: 430px; padding: 36px 32px; position: relative; }
 .auth__card::before {
     content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
@@ -177,7 +180,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 /* ---------- Hero ---------- */
 
 .section { padding-top: 40px; }
-.section:last-child { padding-bottom: 72px; }
+.section:last-child { padding-bottom: 0; }
 .section__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .section__head .section__title { margin: 0; }
 .section__title { font: 700 22px/1.2 var(--font-display); color: var(--text); margin: 0 0 16px; letter-spacing: .03em; }
@@ -278,7 +281,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .error-page__debug { text-align: left; margin-top: 32px; padding: 16px; background: #000; border-radius: 8px; overflow: auto; font-size: 12px; color: #ffb4b4; }
 
 /* ---------- Footer ---------- */
-.footer { border-top: 1px solid var(--line); background: var(--bg-2); padding: 14px 0; margin-top: 32px; line-height: 1.35; }
+.footer { border-top: 1px solid var(--line); background: var(--bg-2); padding: 14px 0; margin-top: 0; line-height: 1.35; }
 .footer__inner { display: grid; grid-template-columns: 1fr auto; gap: 6px 24px; align-items: center; }
 .footer__links { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; }
 .footer__links a { color: var(--muted); font-size: 13px; }
@@ -365,12 +368,12 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .prize--mythic, .prize--overlord { --c: #ff6f91; }
 
 /* ---------- Shop & inventory ---------- */
-.store { padding-top: 28px; padding-bottom: 72px; }
+.store { padding-top: 28px; }
 .store__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
 .page-title { font: 700 30px/1.15 var(--font-display); color: var(--gold-2); letter-spacing: .03em; }
 .page-sub { color: var(--muted); margin: 6px 0 0; font-size: 14px; }
 .muted { color: var(--muted); font-size: 14px; }
-.narrow { max-width: 560px; padding-top: 32px; padding-bottom: 72px; }
+.narrow { max-width: 560px; padding-top: 32px; }
 .sheet-page { padding: 26px; }
 .sheet-page__back { margin: 18px 0 0; font-size: 14px; }
 
@@ -2185,7 +2188,7 @@ body:has(.cookie-bar) .to-top { display: none; }
 }
 
 /* ---------- Guild / character page: full width on desktop ---------- */
-.page-wide { padding-top: 32px; padding-bottom: 72px; }
+.page-wide { padding-top: 32px; }
 .guild-bonuses { display: grid; gap: 10px; }
 .guild-bonus { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(0, 0, 0, .15); }
 .guild-bonus__name { margin: 0 0 4px; font-size: 14px; color: var(--gold-2); }
