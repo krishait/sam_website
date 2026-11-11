@@ -6,7 +6,7 @@
 $key = ($r['archived'] ? 'tlh:' : 'tl:') . (int) $r['id'];
 $a = $state['action'] ?? null;
 $note = (string) ($r['server_response'] ?? '');
-$by = static fn (array $a): string => t('admin.delivery_by', ['admin' => (string) $a['admin'], 't' => date('d.m.Y H:i', strtotime((string) $a['updated_at']))]);
+$by = static fn (array $a): \Sam\Core\Html => new \Sam\Core\Html(t_html('admin.delivery_by', ['admin' => (string) $a['admin'], 't' => ltime((string) $a['updated_at'], 'd.m.Y H:i')]));
 $button = static function (string $do, string $label, string $confirm, string $class) use ($key, $uid, $filter, $page): string {
     return '<form method="post" action="/admin/users/' . $uid . '/delivery" class="inline-form" data-confirm="' . e($confirm) . '">' . csrf_field()
         . '<input type="hidden" name="key" value="' . e($key) . '"><input type="hidden" name="do" value="' . $do . '">'
@@ -32,7 +32,7 @@ if ((int) $r['quantity'] < 1 || str_starts_with($note, 'returned')) {
 }
 if ($a !== null) { // a failed re-send: the rest can be tried again or returned
     echo '<span class="badge badge--warn">&#10007; ' . e(t('admin.delivery_st_failed', ['n' => (int) $a['done_qty'], 'total' => (int) $a['quantity']])) . '</span><br><small class="muted">'
-        . e($by($a) . ' · ' . mb_substr((string) $a['response'], 0, 60)) . '</small><br>';
+        . $by($a) . ' · ' . e(mb_substr((string) $a['response'], 0, 60)) . '</small><br>';
 }
 $qty = $a !== null ? (int) $a['quantity'] - (int) $a['done_qty'] : (int) $r['quantity'];
 echo '<span class="tx-actions__buttons">'

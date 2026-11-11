@@ -50,10 +50,10 @@ $faction = static fn (?string $f): array => match ($f) {
                         </li>
                     <?php endforeach; ?>
                 </ul>
-                <?php if ($territories['at']): ?><p class="field__hint"><?= e(t('guild.updated', ['t' => date('d.m.Y H:i', $territories['at'])])) ?></p><?php endif; ?>
+                <?php if ($territories['at']): ?><p class="field__hint"><?= t_html('guild.updated', ['t' => ltime($territories['at'], 'd.m.Y H:i')]) ?></p><?php endif; ?>
             </section>
         <?php endif; ?>
-        <p class="page-sub"><?= e(t('rating.board_guilds_hint')) ?><?php if (!empty($updated)): ?> <?= e(t('rating.updated', ['t' => date('d.m.Y H:i', $updated)])) ?><?php endif; ?></p>
+        <p class="page-sub"><?= e(t('rating.board_guilds_hint')) ?><?php if (!empty($updated)): ?> <?= t_html('rating.updated', ['t' => ltime($updated, 'd.m.Y H:i')]) ?><?php endif; ?></p>
         <div class="card table-card">
             <table class="table rating">
                 <thead>
@@ -82,7 +82,7 @@ $faction = static fn (?string $f): array => match ($f) {
             </table>
         </div>
     <?php elseif (in_array($sort, $boards ?? [], true)): ?>
-        <p class="page-sub"><?= e(t('rating.board_' . $sort . '_hint')) ?><?php if (!empty($updated)): ?> <?= e(t('rating.updated', ['t' => date('d.m.Y H:i', $updated)])) ?><?php endif; ?></p>
+        <p class="page-sub"><?= e(t('rating.board_' . $sort . '_hint')) ?><?php if (!empty($updated)): ?> <?= t_html('rating.updated', ['t' => ltime($updated, 'd.m.Y H:i')]) ?><?php endif; ?></p>
         <div class="card table-card">
             <table class="table rating">
                 <thead>

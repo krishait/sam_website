@@ -53,7 +53,7 @@
                         <td class="table__details"><?= e(implode(', ', $reward) ?: '—') ?></td>
                         <td class="num nowrap"><?= (int) $c['used_count'] ?> / <?= (int) $c['used_max'] ?></td>
                         <td><?= (int) $c['serverid'] === 0 ? e(t('promo.any')) : e($servers[(int) $c['serverid']] ?? '#' . $c['serverid']) ?></td>
-                        <td class="nowrap"><?= (int) $c['time_expired'] === 0 ? '—' : e(date('d.m.Y H:i', (int) $c['time_expired'])) ?><?= $expired ? ' ⌛' : '' ?></td>
+                        <td class="nowrap"><?= (int) $c['time_expired'] === 0 ? '—' : ltime((int) $c['time_expired'], 'd.m.Y H:i') ?><?= $expired ? ' ⌛' : '' ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

@@ -11,7 +11,7 @@ use Sam\Repo\UserRepo;
 
 /**
  * Daily moderator reward (cabinet block «Нагорода модератора», Admin → Модератори): an account with the moderator role
- * (and admins when `admins` is on) claims up to 3 rewards once per Kyiv day; missed days do not add up. The role is read
+ * (and admins when `admins` is on) claims up to 3 rewards once per day (site time zone); missed days do not add up. The role is read
  * from the database at the claim, so a removed role stops it at once. Rewards are given like the VIP gifts (G-Coins,
  * premium days, items to the unsellable free stack) and show in Admin → user → item operations ('mod_reward'). The admin
  * page also reports per moderator for the last 30 days: days claimed, actions in the admin audit log, last seen.
@@ -19,7 +19,6 @@ use Sam\Repo\UserRepo;
  */
 final class ModRewards
 {
-    private const TZ = 'Europe/Kyiv';
     public const MAX_REWARDS = 3;
     public const REPORT_DAYS = 30;
 
@@ -82,19 +81,19 @@ final class ModRewards
         return $type === UserRepo::ROLE_MODERATOR || ($type === UserRepo::ROLE_ADMIN && self::settings()['admins']);
     }
 
-    /** For the cabinet block: claimed today or not, seconds to the next Kyiv day, the rewards. */
+    /** For the cabinet block: claimed today or not, seconds to the next day (site time zone), the rewards. */
     public static function state(array $user): ?array
     {
         if (!self::enabled() || !self::eligible($user)) {
             return null;
         }
         $claimed = Db::get()->value('SELECT 1 FROM moderator_rewards WHERE user_id = ? AND day = ?', [(int) $user['id'], self::today()]) !== null;
-        $midnight = (new DateTimeImmutable('tomorrow', new DateTimeZone(self::TZ)))->getTimestamp();
+        $midnight = (new DateTimeImmutable('tomorrow', app_tz()))->getTimestamp();
         return ['claimed' => $claimed, 'next_in' => max(0, $midnight - time()), 'rewards' => self::settings()['rewards']];
     }
 
     /**
-     * Today's reward, once per account and Kyiv day (primary key), only while the account has the role (read again from
+     * Today's reward, once per account and day (site time zone) (primary key), only while the account has the role (read again from
      * the database). Throws ModRewardException (off, role, claimed). @return list<array> the rewards given
      */
     public static function claim(int $userId): array
@@ -143,7 +142,7 @@ final class ModRewards
     public static function report(): array
     {
         $db = Db::get();
-        $since = (new DateTimeImmutable('now', new DateTimeZone(self::TZ)))->modify('-' . (self::REPORT_DAYS - 1) . ' days')->format('Y-m-d');
+        $since = (new DateTimeImmutable('now', app_tz()))->modify('-' . (self::REPORT_DAYS - 1) . ' days')->format('Y-m-d');
         $claims = self::ready() ? array_column($db->all('SELECT user_id, COUNT(*) AS n, MAX(day) AS last FROM moderator_rewards WHERE day >= ? GROUP BY user_id', [$since]), null, 'user_id') : [];
         $types = self::settings()['admins'] ? [UserRepo::ROLE_MODERATOR, UserRepo::ROLE_ADMIN] : [UserRepo::ROLE_MODERATOR];
         $ids = array_map('intval', array_keys($claims));
@@ -182,7 +181,7 @@ final class ModRewards
 
     private static function today(): string
     {
-        return (new DateTimeImmutable('now', new DateTimeZone(self::TZ)))->format('Y-m-d');
+        return (new DateTimeImmutable('now', app_tz()))->format('Y-m-d');
     }
 
     private static function file(): string

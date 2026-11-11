@@ -60,7 +60,7 @@ $describe = static function (array $e): string {
                     <tr>
                         <td><strong><?= e($e['title_uk']) ?></strong><br><small class="muted"><?= e($describe($e)) ?><?php if ($e['type'] === 'case' && $e['opens']['n'] > 0): ?> · <?= e(t('event.opened', ['n' => number((int) $e['opens']['n']), 'u' => number((int) $e['opens']['users']), 'paid' => number((int) $e['opens']['paid'])])) ?><?php endif; ?></small></td>
                         <td><?= e(t('event.t_' . $e['type'])) ?></td>
-                        <td class="nowrap"><?= e(date('d.m.Y H:i', $e['start'])) ?> &ndash;<br><?= e(date('d.m.Y H:i', $e['end'])) ?></td>
+                        <td class="nowrap"><?= ltime($e['start'], 'd.m.Y H:i') ?> &ndash;<br><?= ltime($e['end'], 'd.m.Y H:i') ?></td>
                         <td><span class="badge <?= $st === 'live' ? 'badge--ok' : '' ?>"><?= e(t('event.st_' . $st)) ?></span></td>
                         <td class="nowrap">
                             <a class="btn btn--ghost btn--sm" href="/admin/events?edit=<?= (int) $e['id'] ?>#form"><?= e(t('event.edit')) ?></a>

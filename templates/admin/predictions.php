@@ -45,7 +45,7 @@ $days = [1 => t('pred.d1'), 2 => t('pred.d2'), 3 => t('pred.d3'), 4 => t('pred.d
             </div>
         </div>
         <datalist id="pred-items"><?php foreach ($items as $it): ?><option value="<?= e($itemLabel[(int) $it['id']]) ?>"></option><?php endforeach; ?></datalist>
-        <p class="field__hint"><?= e(t('pred.admin_rules', ['close' => date('d.m H:i', $round['close']), 'resolve' => date('d.m H:i', $round['resolve'])])) ?></p>
+        <p class="field__hint"><?= t_html('pred.admin_rules', ['close' => ltime($round['close'], 'd.m H:i'), 'resolve' => ltime($round['resolve'], 'd.m H:i')]) ?></p>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
     <?php if ($stats): ?>

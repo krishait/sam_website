@@ -6,7 +6,7 @@ $staff = in_array((int) (Auth::user()['usertype'] ?? 0), [2, 4], true);
 <div class="container narrow narrow--wide">
     <article class="card article">
         <p class="article__meta">
-            <time datetime="<?= e(date('c', strtotime((string) $guide['created_at']))) ?>"><?= e(date('d.m.Y H:i', strtotime((string) $guide['created_at']))) ?></time>
+            <time datetime="<?= e(date('c', strtotime((string) $guide['created_at']))) ?>"><?= ltime(strtotime((string) $guide['created_at']), 'd.m.Y H:i') ?></time>
             · <?php $a = person((string) ($guide['username'] ?: 'Admin')); ?><?= profile_link($a['id'], $a['name']) ?>
             <?php if ($staff): ?> · <a href="/admin/guides/<?= (int) $guide['id'] ?>"><?= e(t('guides.edit')) ?></a><?php endif; ?>
         </p>

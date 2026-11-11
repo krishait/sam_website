@@ -9,7 +9,7 @@ use Sam\Repo\BalanceRepo;
 use Sam\Repo\ShopRepo;
 
 /**
- * Scheduled events (Admin → Події): from starts_at to ends_at (Kyiv) an enabled event
+ * Scheduled events (Admin → Події): from starts_at to ends_at (site time zone) an enabled event
  *  - xp: multiplies every battle pass XP gain (check-in, cases, purchases, quests);
  *  - discount: a shop discount for some categories (or all), only on items that allow the VIP discount; like the VIP
  *    and the item's own discount it is never added to them: the largest one counts, capped as before (ShopRepo);
@@ -281,10 +281,10 @@ final class Events
         return true;
     }
 
-    /** "2026-10-31T18:00" (Kyiv, from datetime-local) → timestamp. */
+    /** "2026-10-31T18:00" (site time zone, from datetime-local) → timestamp. */
     private static function parseTime(string $v): ?int
     {
-        $d = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', trim($v), new \DateTimeZone('Europe/Kyiv'));
+        $d = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', trim($v), app_tz());
         return $d === false ? null : $d->getTimestamp();
     }
 

@@ -12,7 +12,7 @@ $givenEntries = array_column($given, 'place', 'entry_id');
     <header class="store__head">
         <div>
             <h1 class="page-title"><?= e(ArtContests::title($c)) ?></h1>
-            <p class="page-sub"><?= e(t('art.dates_long', ['s1' => date('d.m H:i', $c['submit_start']), 's2' => date('d.m H:i', $c['submit_end']), 'v1' => date('d.m H:i', $c['vote_start']), 'v2' => date('d.m H:i', $c['vote_end'])])) ?>
+            <p class="page-sub"><?= t_html('art.dates_long', ['s1' => ltime($c['submit_start'], 'd.m H:i'), 's2' => ltime($c['submit_end'], 'd.m H:i'), 'v1' => ltime($c['vote_start'], 'd.m H:i'), 'v2' => ltime($c['vote_end'], 'd.m H:i')]) ?>
                 · <a href="/art-contests/<?= (int) $c['id'] ?>"><?= e(t('art.public_page')) ?> &rarr;</a></p>
         </div>
         <a class="btn btn--ghost btn--sm" href="/admin/art-contests">&larr; <?= e(t('art.admin_title')) ?></a>
@@ -21,7 +21,7 @@ $givenEntries = array_column($given, 'place', 'entry_id');
 
     <h2 class="page-title page-title--sub"><?= e(t('art.results')) ?></h2>
     <?php if (!$over): ?>
-        <p class="field__hint"><?= e(t('art.confirm_after', ['t' => date('d.m.Y H:i', $c['vote_end'])])) ?></p>
+        <p class="field__hint"><?= t_html('art.confirm_after', ['t' => ltime($c['vote_end'], 'd.m.Y H:i')]) ?></p>
     <?php endif; ?>
     <div class="card table-card"><table class="table table--compact">
         <thead><tr><th>#</th><th><?= e(t('art.entry_title')) ?></th><th><?= e(t('art.author')) ?></th><th class="num"><?= e(t('art.votes')) ?></th><th><?= e(t('art.prize')) ?></th></tr></thead>
@@ -30,7 +30,7 @@ $givenEntries = array_column($given, 'place', 'entry_id');
             <tr>
                 <td><?= $place ?></td>
                 <?php if ($g !== null): ?>
-                    <td colspan="3"><?= e(t('art.given_row', ['user' => person((string) (\Sam\Repo\UserRepo::find((int) $g['user_id'])['username'] ?? '?'))['name'], 'votes' => (int) $g['votes'], 'by' => (string) $g['given_by'], 't' => date('d.m.Y H:i', strtotime((string) $g['given_at']))])) ?></td>
+                    <td colspan="3"><?= t_html('art.given_row', ['user' => person((string) (\Sam\Repo\UserRepo::find((int) $g['user_id'])['username'] ?? '?'))['name'], 'votes' => (int) $g['votes'], 'by' => (string) $g['given_by'], 't' => ltime(strtotime((string) $g['given_at']), 'd.m.Y H:i')]) ?></td>
                     <td><span class="badge badge--ok">&#10004; <?= e(implode(', ', array_map([BattlePassController::class, 'rewardLabel'], json_decode((string) $g['rewards'], true) ?: []))) ?></span></td>
                 <?php elseif ($row !== null): ?>
                     <td><a href="/<?= e((string) $row['image']) ?>" target="_blank" rel="noopener"><?= e((string) $row['title'] ?: t('art.untitled')) ?></a></td>
@@ -68,7 +68,7 @@ $givenEntries = array_column($given, 'place', 'entry_id');
                     <a class="media-card__thumb" href="/<?= e((string) $en['image']) ?>" target="_blank" rel="noopener"><img src="/<?= e((string) $en['image']) ?>" alt="" loading="lazy"></a>
                     <span class="media-card__body">
                         <strong class="media-card__title"><?= e((string) $en['title'] ?: t('art.untitled')) ?></strong>
-                        <span class="media-card__meta"><?= e(person((string) ($en['username'] ?: '?'))['name']) ?> · <?= e(t('art.votes_n', ['n' => (int) $en['votes']])) ?> · <?= e(date('d.m H:i', strtotime((string) $en['created_at']))) ?></span>
+                        <span class="media-card__meta"><?= e(person((string) ($en['username'] ?: '?'))['name']) ?> · <?= e(t('art.votes_n', ['n' => (int) $en['votes']])) ?> · <?= ltime(strtotime((string) $en['created_at']), 'd.m H:i') ?></span>
                         <form method="post" action="/art-contests/entry/<?= (int) $en['id'] ?>/hide" <?= (int) $en['hidden'] ? '' : 'data-confirm="' . e(t('art.hide_confirm')) . '"' ?>>
                             <?= csrf_field() ?><input type="hidden" name="hidden" value="<?= (int) $en['hidden'] ? '0' : '1' ?>"><input type="hidden" name="back" value="/admin/">
                             <button type="submit" class="btn btn--ghost btn--sm"><?= e((int) $en['hidden'] ? t('art.unhide') : t('art.hide')) ?></button>

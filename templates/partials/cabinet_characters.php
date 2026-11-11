@@ -56,7 +56,7 @@ $syncServers = CharacterSync::servers();
                 <dl class="char__stats">
                     <div><dt><?= e(t('cabinet.level')) ?></dt><dd><?= e($level) ?></dd></div>
                     <div><dt><?= e(t('cabinet.power')) ?></dt><dd><?= (int) $c['HostPlayerFightPower'] > 0 ? e(number((int) $c['HostPlayerFightPower'])) : '—' ?></dd></div>
-                    <div><dt><?= e(t('cabinet.last_seen')) ?></dt><dd><?= $last ? e(date('d.m.Y H:i', $last)) : '—' ?></dd></div>
+                    <div><dt><?= e(t('cabinet.last_seen')) ?></dt><dd><?= $last ? ltime($last, 'd.m.Y H:i') : '—' ?></dd></div>
                 </dl>
                 <?php if (!empty($c['GameWorldInstInfoName'])): ?>
                     <p class="char__where"><?= e(t('cabinet.location')) ?>: <?= e($c['GameWorldInstInfoName']) ?></p>
@@ -100,10 +100,10 @@ $syncServers = CharacterSync::servers();
                             <?php if (!empty($rs['sv'])): ?><div><dt><?= e(t('chars.servants')) ?></dt><dd><?= (int) $rs['sv'] ?></dd></div><?php endif; ?>
                             <?php if (!empty($rs['tu'])): ?><div><dt><?= e(t('chars.played')) ?></dt><dd><?= e(t('chars.hours', ['n' => number(intdiv((int) $rs['tu'], 3600))])) ?></dd></div><?php endif; ?>
                             <?php if (!empty($rs['pk'])): ?><div><dt>PK</dt><dd><?= (int) $rs['pk'] ?></dd></div><?php endif; ?>
-                            <?php if (!empty($rs['ct'])): ?><div><dt><?= e(t('chars.created')) ?></dt><dd><?= e(date('d.m.Y', (int) $rs['ct'])) ?></dd></div><?php endif; ?>
+                            <?php if (!empty($rs['ct'])): ?><div><dt><?= e(t('chars.created')) ?></dt><dd><?= ltime((int) $rs['ct'], 'd.m.Y') ?></dd></div><?php endif; ?>
                             <?php if ($gm): ?><div><dt><?= e(t('guild.contribution')) ?></dt><dd><?= e(number((int) $gm['member']['w'])) ?> / <?= e(number((int) $gm['member']['t'])) ?></dd></div><?php endif; ?>
                         </dl>
-                        <p class="field__hint"><?= e(t('chars.details_hint', ['t' => date('d.m.Y H:i', \Sam\Domain\RoleStats::updatedAt($cluster))])) ?></p>
+                        <p class="field__hint"><?= t_html('chars.details_hint', ['t' => ltime(\Sam\Domain\RoleStats::updatedAt($cluster), 'd.m.Y H:i')]) ?></p>
                     </details>
                 <?php endif; ?>
                 <a class="char__more" href="/character/<?= $cluster ?>/<?= e((string) $c['CharacterId']) ?>"><?= e(t('chars.more')) ?> &rarr;</a>

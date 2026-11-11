@@ -29,7 +29,7 @@ $servers = Config::get('servers', []);
                     <span class="muted"><?= e(t('profile.last_game', ['time' => ago($gameAgo)])) ?></span>
                 <?php endif; ?>
             </p>
-            <p class="muted pcard__since"><?= e(t('cabinet.since', ['date' => date('d.m.Y', strtotime((string) $person['trn_date']))])) ?></p>
+            <p class="muted pcard__since"><?= t_html('cabinet.since', ['date' => ltime(strtotime((string) $person['trn_date']), 'd.m.Y')]) ?></p>
         </div>
     </div>
 

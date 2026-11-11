@@ -11,7 +11,7 @@ use Sam\Security\ImageUpload;
 
 /**
  * Screenshot / art contests (/art-contests, Admin → Конкурси робіт). The admin sets the submission and voting periods
- * (Kyiv) and prizes for places 1-3. While submissions are open a player with a verified e-mail uploads one image per
+ * (site time zone) and prizes for places 1-3. While submissions are open a player with a verified e-mail uploads one image per
  * account (stored and checked like the gallery uploads) and may withdraw it; while voting is open every logged-in
  * account with a verified e-mail has one vote per contest (movable, never for its own entry). Moderators hide entries
  * (out of the voting and the results). After the voting the entries are ranked by votes (ties: the earlier entry), and
@@ -263,7 +263,7 @@ final class ArtContests
         }
         $times = [];
         foreach (['submit_from', 'submit_until', 'vote_from', 'vote_until'] as $k) {
-            $d = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', trim((string) ($in[$k] ?? '')), new \DateTimeZone('Europe/Kyiv'));
+            $d = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', trim((string) ($in[$k] ?? '')), app_tz());
             $times[$k] = $d === false ? null : $d->getTimestamp();
         }
         if (in_array(null, $times, true) || $times['submit_until'] <= $times['submit_from'] || $times['vote_until'] <= $times['vote_from']

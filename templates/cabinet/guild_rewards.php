@@ -37,7 +37,7 @@ $icon = static function (array $r): string {
                         <strong><?= e($r['name']) ?></strong>
                         <span class="muted"><?= e($server) ?></span>
                         <?php if (\Sam\Domain\Purgatory::isPurgatory($r['key']) && ($nb = \Sam\Domain\Purgatory::nextBattle())): ?>
-                            <small class="muted"><?= e(t('purg.cycle_hint', ['t' => $nb->format('d.m H:i')])) ?></small>
+                            <small class="muted"><?= t_html('purg.cycle_hint', ['t' => ltime($nb, 'd.m H:i')]) ?></small>
                         <?php endif; ?>
                     </span>
                     <span class="vip-lvl__gifts">
@@ -47,7 +47,7 @@ $icon = static function (array $r): string {
                     </span>
                     <span class="vip-lvl__state gbonus__state">
                         <?php if ($r['claimed'] !== null): ?>
-                            <span class="badge badge--ok" title="<?= e(date('d.m.Y H:i', strtotime($r['claimed']))) ?>">&#10004; <?= e(t('vip.claimed_badge')) ?></span>
+                            <span class="badge badge--ok" title="<?= ltime(strtotime($r['claimed']), 'd.m.Y H:i') ?>">&#10004; <?= e(t('vip.claimed_badge')) ?></span>
                         <?php elseif ($r['chars']): ?>
                             <form method="post" action="/cabinet/guild-rewards/claim" class="gbonus__form">
                                 <?= csrf_field() ?>
@@ -69,12 +69,12 @@ $icon = static function (array $r): string {
             <?php endforeach; ?>
         </ol>
     <?php endif; ?>
-    <p class="field__hint"><?= e(t('gbonus.hint', ['t' => $reset->format('d.m.Y H:i')])) ?></p>
+    <p class="field__hint"><?= t_html('gbonus.hint', ['t' => ltime($reset, 'd.m.Y H:i')]) ?></p>
 
     <?php if ($goals): ?>
         <section id="goals" class="treasury">
             <h2 class="treasury__title">&#127919; <?= e(t('ggoal.title')) ?></h2>
-            <p class="page-sub"><?= e(t('ggoal.sub', ['days' => $goalDays, 't' => date('d.m H:i', \Sam\Domain\Snapshots::end('week', \Sam\Domain\Snapshots::weekKey()) - 60)])) ?></p>
+            <p class="page-sub"><?= t_html('ggoal.sub', ['days' => $goalDays, 't' => ltime(\Sam\Domain\Snapshots::end('week', \Sam\Domain\Snapshots::weekKey()) - 60, 'd.m H:i')]) ?></p>
             <?php foreach ($goals as $g): $server = (string) (Config::get('servers.' . $g['server']) ?? '#' . $g['server']); ?>
                 <article class="card treasury__guild">
                     <header class="treasury__head">
@@ -124,7 +124,7 @@ $icon = static function (array $r): string {
                                     <img class="treasury__icon" src="<?= e(ShopRepo::iconUrl((string) $lot['icon'])) ?>" alt="" width="36" height="36" loading="lazy">
                                     <span class="treasury__item">
                                         <strong><?= e($lot['name']) ?></strong> <span class="treasury__qty">&times;<?= e(number((int) $lot['quantity'])) ?></span>
-                                        <small class="muted"><?= e(t('treasury.from', ['name' => $lot['donor_name'], 'date' => date('d.m.Y H:i', strtotime((string) $lot['created_at']))])) ?></small>
+                                        <small class="muted"><?= t_html('treasury.from', ['name' => $lot['donor_name'], 'date' => ltime(strtotime((string) $lot['created_at']), 'd.m.Y H:i')]) ?></small>
                                     </span>
                                     <?php if ($own): ?>
                                         <form method="post" action="/cabinet/guild-treasury/withdraw" class="treasury__form" data-confirm="<?= e(t('treasury.withdraw_confirm')) ?>">
@@ -172,7 +172,7 @@ $icon = static function (array $r): string {
                             <summary><?= e(t('treasury.activity')) ?></summary>
                             <ul>
                                 <?php foreach ($g['log'] as $l): ?>
-                                    <li><span class="muted"><?= e(date('d.m H:i', strtotime((string) $l['created_at']))) ?></span>
+                                    <li><span class="muted"><?= ltime(strtotime((string) $l['created_at']), 'd.m H:i') ?></span>
                                         <?= e(t('treasury.log_' . $l['action'], ['name' => $l['character_name'], 'n' => number((int) $l['quantity']), 'item' => $l['name']])) ?></li>
                                 <?php endforeach; ?>
                             </ul>

@@ -60,10 +60,10 @@ final class Resend
         'com.uegame.sam.e1' => 2, 'com.uegame.sam.e2' => 5, 'com.uegame.sam.e3' => 10,
     ];
 
-    /** Kyiv wall time from the form ("2026-10-25T23:30") -> the moment, also as the DB's local time (app.timezone). */
-    public static function cutoff(string $kyiv): ?DateTimeImmutable
+    /** site wall time from the form ("2026-10-25T23:30") -> the moment, also as the DB's local time (app.timezone). */
+    public static function cutoff(string $local): ?DateTimeImmutable
     {
-        $d = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', trim($kyiv), new DateTimeZone('Europe/Kyiv'));
+        $d = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', trim($local), app_tz());
         return $d ?: null;
     }
 

@@ -169,7 +169,7 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
                     <tbody>
                     <?php foreach ($history as $h): ?>
                         <tr>
-                            <td><?= e(date('d.m.Y H:i', strtotime((string) $h['created_at']))) ?></td>
+                            <td><?= ltime(strtotime((string) $h['created_at']), 'd.m.Y H:i') ?></td>
                             <td><?= e($labels[$h['action']] ?? $h['action']) ?></td>
                             <td><code><?= e($h['order_id'] ?: '—') ?></code></td>
                             <td class="num">+<?= e(number($h['amount'])) ?></td>

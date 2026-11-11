@@ -9,7 +9,7 @@ use Sam\Core\Request;
 use Sam\Core\Session;
 use Sam\Domain\Events;
 
-/** Admin → Події: scheduled events (XP multiplier, shop discount, limited case) with start / end in Kyiv time. */
+/** Admin → Події: scheduled events (XP multiplier, shop discount, limited case) with start / end in the site time zone time. */
 final class EventController
 {
     public function admin(Request $request): void

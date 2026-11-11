@@ -107,7 +107,7 @@ $kindLabel = ['login' => t('admin.game_ban_login'), 'talk' => t('admin.game_ban_
         <?php foreach ($exports as $x): ?>
             <details class="game-export">
                 <summary><strong><?= e((string) (\Sam\Core\Config::get('servers.' . $x['cluster']) ?? $x['cluster'])) ?> · <?= e($x['kind']) ?></strong>
-                    <small class="muted"><?= e(date('d.m.Y H:i', $x['at'])) ?> · <?= e(number(intdiv($x['bytes'], 1024))) ?> KB</small></summary>
+                    <small class="muted"><?= ltime($x['at'], 'd.m.Y H:i') ?> · <?= e(number(intdiv($x['bytes'], 1024))) ?> KB</small></summary>
                 <pre class="game-export__head"><?= e(implode("\n", $x['head'])) ?></pre>
             </details>
         <?php endforeach; ?>
@@ -116,8 +116,8 @@ $kindLabel = ['login' => t('admin.game_ban_login'), 'talk' => t('admin.game_ban_
         <ul class="guild-status">
             <?php foreach ((array) \Sam\Core\Config::get('servers', []) as $n => $sname): $s = \Sam\Domain\Guilds::status((int) $n); ?>
                 <li><strong><?= e((string) $sname) ?></strong>:
-                    <?= $s['at'] ? e(t('guild.admin_status', ['g' => $s['guilds'], 'm' => $s['members'], 't' => date('d.m.Y H:i', $s['at']),
-                        'r' => $s['members_at'] ? date('d.m.Y H:i', $s['members_at']) : '—'])) : e(t('guild.admin_none')) ?></li>
+                    <?= $s['at'] ? t_html('guild.admin_status', ['g' => $s['guilds'], 'm' => $s['members'], 't' => ltime($s['at'], 'd.m.Y H:i'),
+                        'r' => $s['members_at'] ? ltime($s['members_at'], 'd.m.Y H:i') : '—']) : e(t('guild.admin_none')) ?></li>
             <?php endforeach; ?>
         </ul>
     </section>

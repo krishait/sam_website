@@ -16,7 +16,7 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
             <h1 class="page-title"><?= e($u['username']) ?> <small class="muted">#<?= $id ?></small></h1>
             <p class="page-sub">
                 <?= e($u['email'] ?: '—') ?> · userId <code><?= e($u['userId']) ?></code> · <?= e(t('admin.role_' . (int) $u['usertype'])) ?>
-                · <?= e(t('admin.registered')) ?> <?= e(date('d.m.Y', strtotime((string) $u['trn_date']))) ?>
+                · <?= e(t('admin.registered')) ?> <?= ltime(strtotime((string) $u['trn_date']), 'd.m.Y') ?>
             </p>
             <div class="badges">
                 <?php if ($banned): ?><span class="badge badge--warn"><?= e(t('admin.banned')) ?> <?= $u['ban_until'] ? e(t('cabinet.until', ['date' => $u['ban_until']])) : e(t('admin.forever')) ?></span><?php endif; ?>
@@ -146,8 +146,8 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
                         <?php foreach ($d[$key] as $row): ?>
                             <tr><?php foreach ($cols as $c):
                                 $v = $row[$c] ?? '';
-                                if ($c === 'LastLoginTime') { $ts = CharacterRepo::lastLogin($v); $v = $ts ? date('d.m.Y H:i', $ts) : '—'; }
-                            ?><td class="<?= in_array($c, ['user_agent', 'server_response', 'message'], true) ? 'table__details' : '' ?>"><?= e((string) $v) ?></td><?php endforeach; ?><?php if ($key === 'characters' && $isAdmin): ?><td><a class="btn btn--ghost btn--sm" href="/admin/mail?character=<?= e(rawurlencode((string) $row['CharacterId'])) ?>&amp;server=<?= (int) $row['ServerClusterId'] ?>">&#9993; <?= e(t('admin.send_link')) ?></a></td><?php endif; ?></tr>
+                                if ($c === 'LastLoginTime') { $ts = CharacterRepo::lastLogin($v); $v = ltime($ts ?: null, 'd.m.Y H:i'); }
+                            ?><td class="<?= in_array($c, ['user_agent', 'server_response', 'message'], true) ? 'table__details' : '' ?>"><?= e($v instanceof \Sam\Core\Html ? $v : (string) $v) ?></td><?php endforeach; ?><?php if ($key === 'characters' && $isAdmin): ?><td><a class="btn btn--ghost btn--sm" href="/admin/mail?character=<?= e(rawurlencode((string) $row['CharacterId'])) ?>&amp;server=<?= (int) $row['ServerClusterId'] ?>">&#9993; <?= e(t('admin.send_link')) ?></a></td><?php endif; ?></tr>
                         <?php endforeach; ?>
                         </tbody>
                     </table>

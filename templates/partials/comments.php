@@ -16,7 +16,7 @@ $staff = $me !== null && Chat::isStaff($me);
             <div class="msg__body">
                 <header class="msg__head">
                     <?= profile_link((int) $c['user_id'], (string) ((($c['realName'] ?? '') ?: ($c['username'] ?? '?'))), 'msg__name') ?>
-                    <time class="msg__time"><?= e(date('d.m.Y H:i', strtotime((string) $c['created_at']))) ?></time>
+                    <time class="msg__time"><?= ltime(strtotime((string) $c['created_at']), 'd.m.Y H:i') ?></time>
                 </header>
                 <div class="msg__text comment__text"><?= comment_html((string) $c['comment']) ?></div>
                 <div class="comment__actions">

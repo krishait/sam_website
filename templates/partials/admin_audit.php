@@ -7,7 +7,7 @@
             <tbody>
             <?php foreach ($rows as $r): ?>
                 <tr>
-                    <td class="nowrap"><?= e(date('d.m H:i', strtotime((string) $r['at']))) ?></td>
+                    <td class="nowrap"><?= ltime(strtotime((string) $r['at']), 'd.m H:i') ?></td>
                     <td><?= e($r['admin']) ?><?php if (($r['role'] ?? '') === 'moderator'): ?> <small class="muted">(<?= e(t('modperm.mod')) ?>)</small><?php endif; ?></td>
                     <td><code><?= e($r['action']) ?></code></td>
                     <td><?php if (!empty($r['target'])): ?><a href="/admin/users/<?= (int) $r['target']['id'] ?>"><?= e($r['target']['username']) ?></a><?php else: ?>—<?php endif; ?></td>

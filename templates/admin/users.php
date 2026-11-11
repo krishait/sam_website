@@ -22,7 +22,7 @@
                             <?php if ($banned): ?><span class="badge badge--warn"><?= e(t('admin.banned')) ?></span><?php endif; ?>
                             <?php if ((int) $u['verified'] !== 1): ?><span class="badge"><?= e(t('cabinet.not_verified')) ?></span><?php endif; ?>
                         </td>
-                        <td class="nowrap"><?= e(date('d.m.Y', strtotime((string) $u['trn_date']))) ?></td>
+                        <td class="nowrap"><?= ltime(strtotime((string) $u['trn_date']), 'd.m.Y') ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

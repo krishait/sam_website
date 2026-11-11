@@ -45,8 +45,8 @@ $v += ['id' => 0, 'enabled' => 0, 'prizes' => [], 'title_uk' => '', 'title_en' =
                 <?php foreach ($contests as $c): ?>
                     <tr>
                         <td><a href="/admin/art-contests/<?= (int) $c['id'] ?>"><strong><?= e($c['title_uk']) ?></strong></a><br><small class="muted"><?= e(t('art.entries_n', ['n' => (int) $c['entries']])) ?> · <?= e(t('art.votes_n', ['n' => (int) $c['votes']])) ?></small></td>
-                        <td class="nowrap"><?= e(date('d.m.Y H:i', $c['submit_start'])) ?> &ndash;<br><?= e(date('d.m.Y H:i', $c['submit_end'])) ?></td>
-                        <td class="nowrap"><?= e(date('d.m.Y H:i', $c['vote_start'])) ?> &ndash;<br><?= e(date('d.m.Y H:i', $c['vote_end'])) ?></td>
+                        <td class="nowrap"><?= ltime($c['submit_start'], 'd.m.Y H:i') ?> &ndash;<br><?= ltime($c['submit_end'], 'd.m.Y H:i') ?></td>
+                        <td class="nowrap"><?= ltime($c['vote_start'], 'd.m.Y H:i') ?> &ndash;<br><?= ltime($c['vote_end'], 'd.m.Y H:i') ?></td>
                         <td><span class="badge <?= $c['enabled'] && $c['phase'] === 'open' ? 'badge--ok' : '' ?>"><?= e(!(int) $c['enabled'] ? t('event.st_off') : t('art.phase_' . ($c['phase'] === 'open' ? ($c['phase_vote'] === 'open' ? 'vote' : 'submit') : $c['phase']))) ?></span></td>
                         <td class="nowrap">
                             <a class="btn btn--ghost btn--sm" href="/admin/art-contests/<?= (int) $c['id'] ?>"><?= e(t('art.entries')) ?></a>

@@ -14,7 +14,7 @@
                 <?php foreach ($items as $it): ?>
                     <tr>
                         <td><?php if ($it['thumb']): ?><img src="<?= e($it['thumb']) ?>" alt="" width="64" height="40" class="admin-thumb" loading="lazy"><?php else: ?>&#9654;<?php endif; ?></td>
-                        <td class="nowrap"><?= e(date('d.m.Y', strtotime((string) $it['created_at']))) ?></td>
+                        <td class="nowrap"><?= ltime(strtotime((string) $it['created_at']), 'd.m.Y') ?></td>
                         <td><a href="/gallery/<?= (int) $it['id'] ?>"><?= e($it['title'] ?: t('news.untitled')) ?></a></td>
                         <td><?= e(t('gallery.tab_' . $it['tab'])) ?></td>
                         <td>@<?= e($it['username']) ?></td>

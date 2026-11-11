@@ -9,7 +9,7 @@ use Sam\Core\Db;
 use Sam\Core\Lang;
 
 /**
- * Weekly growth contests (/contests, Admin → Змагання): per server and ISO week (Monday 00:00 - Sunday 23:59 Kyiv), who
+ * Weekly growth contests (/contests, Admin → Змагання): per server and ISO week (Monday 00:00 - Sunday 23:59 site time zone), who
  * grew the most in power, levels or achievement points, from the character snapshots (Snapshots: the week's first
  * values to the newest, or to the next week's first once the week is over). A character first seen during the week counts
  * from then.

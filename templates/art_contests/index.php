@@ -20,7 +20,7 @@ use Sam\Domain\ArtContests;
                         <strong class="art-card__title"><?= e(ArtContests::title($c)) ?></strong>
                         <span class="badge <?= $c['phase'] === 'open' ? 'badge--ok' : '' ?>"><?= e(t('art.phase_' . ($c['phase'] === 'open' ? ($c['phase_vote'] === 'open' ? 'vote' : 'submit') : $c['phase']))) ?></span>
                     </span>
-                    <span class="muted"><?= e(t('art.dates_short', ['s1' => date('d.m', $c['submit_start']), 's2' => date('d.m H:i', $c['submit_end']), 'v1' => date('d.m', $c['vote_start']), 'v2' => date('d.m H:i', $c['vote_end'])])) ?></span>
+                    <span class="muted"><?= t_html('art.dates_short', ['s1' => ltime($c['submit_start'], 'd.m'), 's2' => ltime($c['submit_end'], 'd.m H:i'), 'v1' => ltime($c['vote_start'], 'd.m'), 'v2' => ltime($c['vote_end'], 'd.m H:i')]) ?></span>
                     <span class="muted"><?= e(t('art.entries_n', ['n' => (int) $c['entries']])) ?></span>
                 </a>
             <?php endforeach; ?>

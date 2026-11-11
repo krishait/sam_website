@@ -11,14 +11,13 @@ use Sam\Core\Db;
  * Character progress snapshots (table char_snapshots, sql_activity.sql), recorded on every role import (RoleImport) from
  * the same list: power, level, achievement points, time played, unlocked mounts, guild id and last login.
  *
- * Per character: the 'latest' row (newest values) and baselines - the first values seen in each Kyiv day and ISO week.
+ * Per character: the 'latest' row (newest values) and baselines - the first values seen in each day (site time zone) and ISO week.
  * Growth over a period is "latest (or the next period's baseline, once the period is over) minus the period's baseline",
  * the base of the quests, the weekly growth contests and the guild goals. A character first seen in the middle of a period
  * starts there (its baseline is that first snapshot). Baselines older than KEEP_DAYS are removed.
  */
 final class Snapshots
 {
-    public const TZ = 'Europe/Kyiv';
     public const FIELDS = ['power', 'level', 'ap', 'playtime', 'mounts'];
     private const KEEP_DAYS = 60;
     private const BATCH = 300;
@@ -31,16 +30,16 @@ final class Snapshots
         ) !== null;
     }
 
-    /** Kyiv day key "2026-10-28" of a time (now by default). */
+    /** day (site time zone) key "2026-10-28" of a time (now by default). */
     public static function dayKey(?int $ts = null): string
     {
-        return self::kyiv($ts)->format('Y-m-d');
+        return self::local($ts)->format('Y-m-d');
     }
 
-    /** ISO week key "2026-W44" (Monday to Sunday, Kyiv). */
+    /** ISO week key "2026-W44" (Monday to Sunday, site time zone). */
     public static function weekKey(?int $ts = null): string
     {
-        return self::kyiv($ts)->format('o-\WW');
+        return self::local($ts)->format('o-\WW');
     }
 
     public static function key(string $kind, ?int $ts = null): string
@@ -48,10 +47,10 @@ final class Snapshots
         return $kind === 'week' ? self::weekKey($ts) : self::dayKey($ts);
     }
 
-    /** Start of a period as a timestamp: Kyiv midnight of the day / Monday 00:00 of the week. */
+    /** Start of a period as a timestamp: midnight (site time zone) of the day / Monday 00:00 of the week. */
     public static function start(string $kind, string $key): int
     {
-        $tz = new DateTimeZone(self::TZ);
+        $tz = app_tz();
         if ($kind === 'week' && preg_match('/^(\d{4})-W(\d{2})$/', $key, $m)) {
             return (new DateTimeImmutable('now', $tz))->setISODate((int) $m[1], (int) $m[2], 1)->setTime(0, 0)->getTimestamp();
         }
@@ -61,7 +60,7 @@ final class Snapshots
     /** Start of the next period (= end of this one). */
     public static function end(string $kind, string $key): int
     {
-        $start = (new DateTimeImmutable('@' . self::start($kind, $key)))->setTimezone(new DateTimeZone(self::TZ));
+        $start = (new DateTimeImmutable('@' . self::start($kind, $key)))->setTimezone(app_tz());
         return $start->modify($kind === 'week' ? '+1 week' : '+1 day')->getTimestamp();
     }
 
@@ -225,8 +224,8 @@ final class Snapshots
         return count($rows);
     }
 
-    private static function kyiv(?int $ts): DateTimeImmutable
+    private static function local(?int $ts): DateTimeImmutable
     {
-        return (new DateTimeImmutable('@' . ($ts ?? time())))->setTimezone(new DateTimeZone(self::TZ));
+        return (new DateTimeImmutable('@' . ($ts ?? time())))->setTimezone(app_tz());
     }
 }

@@ -13,7 +13,7 @@
                 <tbody>
                 <?php foreach ($guides as $g): ?>
                     <tr>
-                        <td class="nowrap"><?= e(date('d.m.Y H:i', strtotime((string) $g['created_at']))) ?></td>
+                        <td class="nowrap"><?= ltime(strtotime((string) $g['created_at']), 'd.m.Y H:i') ?></td>
                         <td><a href="/admin/guides/<?= (int) $g['id'] ?>"><?= e($g['title'] ?: t('news.untitled')) ?></a></td>
                         <td><?= e($g['username']) ?></td>
                         <td class="num nowrap">

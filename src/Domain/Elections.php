@@ -10,7 +10,7 @@ use Sam\Repo\UserRepo;
 
 /**
  * Moderator elections (/elections, Admin → Вибори модераторів). The admin sets the application and voting periods
- * (Kyiv, voting after the applications), the seats and the requirements. While applications are open an account (confirmed
+ * (site time zone, voting after the applications), the seats and the requirements. While applications are open an account (confirmed
  * e-mail, not banned, old enough, not staff already) applies once with one of its characters of the required level, and
  * can edit or withdraw it; the admin approves or rejects applications (rejected ones leave the ballot, the applicant is
  * notified). While voting is open every eligible account has one vote, never for itself, movable; counts are shown
@@ -348,7 +348,7 @@ final class Elections
         }
         $times = [];
         foreach (['apply_from', 'apply_until', 'vote_from', 'vote_until'] as $k) {
-            $d = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', trim((string) ($in[$k] ?? '')), new \DateTimeZone('Europe/Kyiv'));
+            $d = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', trim((string) ($in[$k] ?? '')), app_tz());
             $times[$k] = $d === false ? null : $d->getTimestamp();
         }
         if (in_array(null, $times, true) || $times['apply_until'] <= $times['apply_from'] || $times['vote_until'] <= $times['vote_from'] || $times['vote_from'] < $times['apply_until']) {

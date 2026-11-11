@@ -76,7 +76,7 @@ $rewardIcon = static function (array $r): string {
                 <h2 class="char-wallet__title">&#128176; <?= e(t('treasury.title')) ?></h2>
                 <?php if ($treasury): ?>
                     <p class="guild-gives">
-                        <?php foreach (array_slice($treasury, 0, 24) as $lot): ?><span class="vip-gift" title="<?= e(t('treasury.from', ['name' => $lot['donor_name'], 'date' => date('d.m.Y', strtotime((string) $lot['created_at']))])) ?>"><span class="pass__icon"><img src="<?= e(\Sam\Repo\ShopRepo::iconUrl((string) $lot['icon'])) ?>" alt="" width="28" height="28" loading="lazy"></span><span class="vip-gift__label"><?= e($lot['name']) ?> &times;<?= e(number((int) $lot['quantity'])) ?></span></span><?php endforeach; ?>
+                        <?php foreach (array_slice($treasury, 0, 24) as $lot): ?><span class="vip-gift" title="<?= t_html('treasury.from', ['name' => $lot['donor_name'], 'date' => ltime(strtotime((string) $lot['created_at']), 'd.m.Y')]) ?>"><span class="pass__icon"><img src="<?= e(\Sam\Repo\ShopRepo::iconUrl((string) $lot['icon'])) ?>" alt="" width="28" height="28" loading="lazy"></span><span class="vip-gift__label"><?= e($lot['name']) ?> &times;<?= e(number((int) $lot['quantity'])) ?></span></span><?php endforeach; ?>
                     </p>
                 <?php else: ?>
                     <p class="muted"><?= e(t('treasury.empty')) ?></p>
@@ -112,12 +112,12 @@ $rewardIcon = static function (array $r): string {
                         <span class="gm-cell" data-l="<?= e($cols['l']) ?>"><?= (int) $m['l'] ?></span>
                         <span class="gm-cell" data-l="<?= e($cols['f']) ?>"><?= e(number((int) $m['f'])) ?></span>
                         <span class="gm-cell" data-l="<?= e($cols['w']) ?>"><?= e(number((int) $m['w'])) ?> / <?= e(number((int) $m['t'])) ?></span>
-                        <span class="gm-cell" data-l="<?= e($cols['j']) ?>"><?= $m['j'] > 0 ? e(date('d.m.Y', (int) $m['j'])) : '—' ?></span>
+                        <span class="gm-cell" data-l="<?= e($cols['j']) ?>"><?= $m['j'] > 0 ? ltime((int) $m['j'], 'd.m.Y') : '—' ?></span>
                     </li>
                 <?php endforeach; ?>
             </ul>
             <?php endif; ?>
-            <?php if ($updated): ?><p class="field__hint"><?= e(t('guild.updated', ['t' => date('d.m.Y H:i', $updated)])) ?></p><?php endif; ?>
+            <?php if ($updated): ?><p class="field__hint"><?= t_html('guild.updated', ['t' => ltime($updated, 'd.m.Y H:i')]) ?></p><?php endif; ?>
         </section>
     </article>
     <p class="sheet-page__back"><a href="/rating?<?= e(http_build_query(['server' => $serverName, 'sort' => 'guilds'])) ?>">&larr; <?= e(t('guild.rating')) ?></a></p>

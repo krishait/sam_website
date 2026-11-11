@@ -3,6 +3,43 @@
     'use strict';
     document.documentElement.classList.add('js');
 
+    // Times in the visitor's own time zone and language (ltime() / tz_label() in helpers.php). The page carries
+    // <time datetime="ISO" data-local="d.m.Y H:i"> with the server time as text; here it is rewritten through Intl
+    // (only the parts the format has: d m Y, D = weekday, H:i), and [data-tz] gets the zone name ("GMT+2", "CET" ...).
+    // Without JS the server time and «за часом сервера» stay. Content loaded later (chat, notifications, tabs) too.
+    const pageLang = document.documentElement.lang || undefined;
+    const localOpts = (f) => {
+        const o = {};
+        if (f.includes('d')) o.day = '2-digit';
+        if (f.includes('m')) o.month = '2-digit';
+        if (f.includes('Y')) o.year = 'numeric';
+        if (f.includes('D')) o.weekday = 'short';
+        if (f.includes('H')) { o.hour = '2-digit'; o.minute = '2-digit'; o.hourCycle = 'h23'; }
+        return o;
+    };
+    const zoneName = (() => {
+        try {
+            return new Intl.DateTimeFormat(pageLang, { timeZoneName: 'short' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName')?.value || '';
+        } catch (e) { return ''; }
+    })();
+    const localTimes = (root) => {
+        root.querySelectorAll?.('time[data-local]:not([data-done])').forEach((el) => {
+            const d = new Date(el.getAttribute('datetime'));
+            el.dataset.done = '1';
+            if (Number.isNaN(d.getTime())) return;
+            try {
+                el.textContent = new Intl.DateTimeFormat(pageLang, localOpts(el.dataset.local)).format(d);
+                if (zoneName) el.title = zoneName;
+            } catch (e) { /* the server text stays */ }
+        });
+        if (zoneName) root.querySelectorAll?.('[data-tz]:not([data-done])').forEach((el) => { el.dataset.done = '1'; el.textContent = zoneName; });
+    };
+    localTimes(document);
+    if ('MutationObserver' in window) {
+        new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) localTimes(n.parentNode || n); })))
+            .observe(document.documentElement, { childList: true, subtree: true });
+    }
+
     // Page-to-page cross-fade (@view-transition in app.css): a skipped transition (fast clicks, resize) is normal,
     // so its rejected promises are not reported as errors.
     const quietTransition = (e) => {

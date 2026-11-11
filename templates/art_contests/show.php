@@ -26,7 +26,7 @@ $left = max(0, $nextAt - time());
     <header class="store__head">
         <div>
             <h1 class="page-title">&#127912; <?= e(ArtContests::title($c)) ?></h1>
-            <p class="page-sub"><?= e(t('art.dates_long', ['s1' => date('d.m H:i', $c['submit_start']), 's2' => date('d.m H:i', $c['submit_end']), 'v1' => date('d.m H:i', $c['vote_start']), 'v2' => date('d.m H:i', $c['vote_end'])])) ?></p>
+            <p class="page-sub"><?= t_html('art.dates_long', ['s1' => ltime($c['submit_start'], 'd.m H:i'), 's2' => ltime($c['submit_end'], 'd.m H:i'), 'v1' => ltime($c['vote_start'], 'd.m H:i'), 'v2' => ltime($c['vote_end'], 'd.m H:i')]) ?></p>
         </div>
         <a class="btn btn--ghost btn--sm" href="/art-contests">&larr; <?= e(t('art.title')) ?></a>
     </header>

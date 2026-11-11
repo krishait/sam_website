@@ -10,7 +10,7 @@ $prizeText = static fn (array $rewards): string => implode(', ', array_map([Batt
     <header class="store__head">
         <div>
             <h1 class="page-title">&#127942; <?= e(t('contest.title')) ?></h1>
-            <p class="page-sub"><?= e(t('contest.sub', ['n' => $minLevel])) ?></p>
+            <p class="page-sub"><?= t_html('contest.sub', ['n' => $minLevel, 'from' => ltime(\Sam\Domain\Snapshots::start('week', \Sam\Domain\Snapshots::weekKey()), 'D H:i'), 'to' => ltime(\Sam\Domain\Snapshots::end('week', \Sam\Domain\Snapshots::weekKey()) - 60, 'D H:i')]) ?></p>
         </div>
         <a class="btn btn--ghost btn--sm" href="/rating">&larr; <?= e(t('rating.title')) ?></a>
     </header>
@@ -23,7 +23,7 @@ $prizeText = static fn (array $rewards): string => implode(', ', array_map([Batt
                 <?php foreach ($servers as $s): ?><a class="tab <?= $s === $cluster ? 'is-active' : '' ?>" href="/contests?server=<?= (int) $s ?>"><?= e(Contests::serverName($s)) ?></a><?php endforeach; ?>
             </nav>
         <?php endif; ?>
-        <p class="contest__timer"><?= e(Contests::serverName($cluster)) ?> · <?= e(t('contest.ends', ['d' => intdiv($left, 86400), 'h' => intdiv($left % 86400, 3600), 't' => date('d.m H:i', $ends - 60)])) ?></p>
+        <p class="contest__timer"><?= e(Contests::serverName($cluster)) ?> · <?= t_html('contest.ends', ['d' => intdiv($left, 86400), 'h' => intdiv($left % 86400, 3600), 't' => ltime($ends - 60, 'd.m H:i')]) ?></p>
 
         <div class="contests">
             <?php foreach ($boards as $cat => $b): ?>

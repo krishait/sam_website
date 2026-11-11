@@ -13,7 +13,7 @@ use Sam\Repo\CharacterRepo;
  * Guild bonuses (cabinet → Guild bonuses): rewards for the members of guilds that hold a guild war territory, one row per
  * war map, plus a row "no territory" for members of guilds that hold none. Set by the admin (Admin → Guild bonuses,
  * storage/data/guild_rewards.json): per row up to MAX_REWARDS rewards like the VIP gifts (G-Coins, premium days, site
- * items), on/off; the period (weekly from Monday 00:00 Kyiv, or daily), and who may claim: a character in the guild for
+ * items), on/off; the period (weekly from Monday 00:00 (site time zone), or daily), and who may claim: a character in the guild for
  * at least min_days (league_join_time) with at least min_level.
  *
  * Guilds, ranks and territories come from the game exports (Guilds), up to an hour old. An account claims a row once per
@@ -25,7 +25,6 @@ final class GuildRewards
 {
     public const MAX_REWARDS = 3;
     public const NONE = 'none';
-    private const TZ = 'Europe/Kyiv';
 
     public static function ready(): bool
     {
@@ -110,10 +109,10 @@ final class GuildRewards
         return [];
     }
 
-    /** The current period: "2026-W44" (weekly, ISO week in Kyiv) or "2026-10-27" (daily). */
+    /** The current period: "2026-W44" (weekly, ISO week in the site time zone) or "2026-10-27" (daily). */
     public static function period(?DateTimeImmutable $now = null): string
     {
-        $now = ($now ?? new DateTimeImmutable('now'))->setTimezone(new DateTimeZone(self::TZ));
+        $now = ($now ?? new DateTimeImmutable('now'))->setTimezone(app_tz());
         return self::settings()['period'] === 'daily' ? $now->format('Y-m-d') : $now->format('o-\WW');
     }
 
@@ -135,10 +134,10 @@ final class GuildRewards
         return Purgatory::isPurgatory($rowKey) ? (Purgatory::nextBattle() ?? self::nextReset()) : self::nextReset();
     }
 
-    /** When the next period starts (Kyiv midnight / next Monday). */
+    /** When the next period starts (midnight (site time zone) / next Monday). */
     public static function nextReset(): DateTimeImmutable
     {
-        $now = new DateTimeImmutable('now', new DateTimeZone(self::TZ));
+        $now = new DateTimeImmutable('now', app_tz());
         return self::settings()['period'] === 'daily' ? $now->modify('tomorrow') : $now->modify('next monday')->setTime(0, 0);
     }
 

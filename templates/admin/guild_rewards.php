@@ -49,7 +49,7 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
                 <input class="input" type="time" name="time" value="<?= e($purg['time']) ?>" required></label>
             <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
         </div>
-        <?php if ($nb): ?><p><?= e(t('purg.next', ['t' => $nb->format('d.m.Y H:i')])) ?></p><?php endif; ?>
+        <?php if ($nb): ?><p><?= t_html('purg.next', ['t' => ltime($nb, 'd.m.Y H:i')]) ?></p><?php endif; ?>
     </form>
 
     <form method="post" action="/admin/guild-rewards" class="card admin-form form">

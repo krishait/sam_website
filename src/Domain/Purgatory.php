@@ -19,7 +19,6 @@ final class Purgatory
 {
     /** Purgatory Island stage 1 (40+) and stage 2 (60+). */
     public const KEYS = [9, 52];
-    private const TZ = 'Europe/Kyiv';
 
     private static ?array $settings = null;
 
@@ -83,7 +82,7 @@ final class Purgatory
         }
         $now ??= time();
         $cycles = (int) floor(($now - $ref->getTimestamp()) / (14 * 86400));
-        $b = $ref->modify(sprintf('%+d days', $cycles * 14)); // on the Kyiv calendar: a DST change keeps the hour
+        $b = $ref->modify(sprintf('%+d days', $cycles * 14)); // on the site calendar: a DST change keeps the hour
         while ($b->getTimestamp() > $now) {
             $b = $b->modify('-14 days');
         }
@@ -107,7 +106,7 @@ final class Purgatory
             return null;
         }
         [$h, $i] = array_map('intval', explode(':', self::settings()['time']));
-        $sunday = (new DateTimeImmutable('now', new DateTimeZone(self::TZ)))->setISODate((int) $m[1], (int) $m[2], 7)->setTime($h, $i);
+        $sunday = (new DateTimeImmutable('now', app_tz()))->setISODate((int) $m[1], (int) $m[2], 7)->setTime($h, $i);
         $days = (int) round(($sunday->setTime(12, 0)->getTimestamp() - $ref->setTime(12, 0)->getTimestamp()) / 86400);
         return $days % 14 === 0 ? $sunday : null;
     }
@@ -126,13 +125,13 @@ final class Purgatory
             return null;
         }
         [$h, $i] = array_map('intval', explode(':', $s['time']));
-        return (new DateTimeImmutable($s['ref'], new DateTimeZone(self::TZ)))->setTime($h, $i);
+        return (new DateTimeImmutable($s['ref'], app_tz()))->setTime($h, $i);
     }
 
     /** A real date that is a Sunday. */
     private static function validRef(string $ref): bool
     {
-        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $ref, new DateTimeZone(self::TZ));
+        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $ref, app_tz());
         return $d !== false && $d->format('Y-m-d') === $ref && $d->format('N') === '7';
     }
 

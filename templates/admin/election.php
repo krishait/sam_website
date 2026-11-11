@@ -12,7 +12,7 @@ $names = array_column($candidates, 'username', 'id');
     <header class="store__head">
         <div>
             <h1 class="page-title"><?= e(Elections::title($el)) ?></h1>
-            <p class="page-sub"><?= e(t('elect.dates_long', ['a1' => date('d.m H:i', $el['apply_start']), 'a2' => date('d.m H:i', $el['apply_end']), 'v1' => date('d.m H:i', $el['vote_start']), 'v2' => date('d.m H:i', $el['vote_end'])])) ?>
+            <p class="page-sub"><?= t_html('elect.dates_long', ['a1' => ltime($el['apply_start'], 'd.m H:i'), 'a2' => ltime($el['apply_end'], 'd.m H:i'), 'v1' => ltime($el['vote_start'], 'd.m H:i'), 'v2' => ltime($el['vote_end'], 'd.m H:i')]) ?>
                 · <?= e(t('elect.seats_n', ['n' => (int) $el['seats']])) ?> · <a href="/elections/<?= (int) $el['id'] ?>"><?= e(t('elect.public_page')) ?> &rarr;</a></p>
         </div>
         <a class="btn btn--ghost btn--sm" href="/admin/elections">&larr; <?= e(t('elect.admin_title')) ?></a>
@@ -20,7 +20,7 @@ $names = array_column($candidates, 'username', 'id');
     <?= \Sam\Core\View::partial('admin_nav') ?>
 
     <h2 class="page-title page-title--sub"><?= e($over ? t('elect.results') : t('elect.candidates')) ?> (<?= count($candidates) ?>)</h2>
-    <?php if (!$over): ?><p class="field__hint"><?= e(t('elect.appoint_after', ['t' => date('d.m.Y H:i', $el['vote_end'])])) ?></p><?php endif; ?>
+    <?php if (!$over): ?><p class="field__hint"><?= t_html('elect.appoint_after', ['t' => ltime($el['vote_end'], 'd.m.Y H:i')]) ?></p><?php endif; ?>
     <?php if (!$candidates): ?>
         <div class="empty card"><p><?= e(t('elect.no_candidates')) ?></p></div>
     <?php endif; ?>
@@ -40,7 +40,7 @@ $names = array_column($candidates, 'username', 'id');
                     </div>
                 </div>
                 <p class="elect-card__motivation"><?= nl2br(e((string) $c['motivation'])) ?></p>
-                <p class="muted elect-card__meta">&#128337; <?= e((string) $c['online_hours']) ?> · &#127760; <?= e((string) $c['languages']) ?> · <?= e(date('d.m H:i', strtotime((string) $c['created_at']))) ?></p>
+                <p class="muted elect-card__meta">&#128337; <?= e((string) $c['online_hours']) ?> · &#127760; <?= e((string) $c['languages']) ?> · <?= ltime(strtotime((string) $c['created_at']), 'd.m H:i') ?></p>
                 <div class="event-actions">
                     <?php if (!$over): ?>
                         <?php if ($c['status'] !== 'approved'): ?>
@@ -51,7 +51,7 @@ $names = array_column($candidates, 'username', 'id');
                                 <input class="input" type="text" name="reason" maxlength="300" placeholder="<?= e(t('elect.reason')) ?>" required><button type="submit" class="btn btn--ghost btn--sm"><?= e(t('elect.reject')) ?></button></form>
                         <?php endif; ?>
                     <?php elseif ($c['appointed_at'] !== null): ?>
-                        <span class="badge badge--ok"><?= e(t('elect.appointed_row', ['by' => $c['appointed_by'], 't' => date('d.m.Y H:i', strtotime((string) $c['appointed_at']))])) ?></span>
+                        <span class="badge badge--ok"><?= t_html('elect.appointed_row', ['by' => $c['appointed_by'], 't' => ltime(strtotime((string) $c['appointed_at']), 'd.m.Y H:i')]) ?></span>
                     <?php elseif ($c['status'] !== 'rejected' && (int) $c['usertype'] === UserRepo::ROLE_PLAYER): ?>
                         <form method="post" action="/admin/elections/<?= (int) $el['id'] ?>/appoint" data-confirm="<?= e(t('elect.appoint_confirm', ['user' => (string) ($c['realName'] ?: $c['username'])])) ?>"><?= csrf_field() ?><input type="hidden" name="candidate" value="<?= $cid ?>"><button type="submit" class="btn btn--primary btn--sm"><?= e(t('elect.appoint')) ?></button></form>
                     <?php elseif ((int) $c['usertype'] !== UserRepo::ROLE_PLAYER): ?>
@@ -70,7 +70,7 @@ $names = array_column($candidates, 'username', 'id');
             <tbody>
             <?php foreach ($votes as $vt): ?>
                 <tr class="<?= (int) $vt['voided'] ? 'is-muted' : '' ?>">
-                    <td><a href="/admin/users/<?= (int) $vt['user_id'] ?>"><?= e((string) $vt['username']) ?></a><br><small class="muted"><?= e(date('d.m H:i', strtotime((string) $vt['created_at']))) ?></small></td>
+                    <td><a href="/admin/users/<?= (int) $vt['user_id'] ?>"><?= e((string) $vt['username']) ?></a><br><small class="muted"><?= ltime(strtotime((string) $vt['created_at']), 'd.m H:i') ?></small></td>
                     <td><?= e((string) ($names[(int) $vt['candidate_id']] ?? '#' . $vt['candidate_id'])) ?></td>
                     <td><code><?= e((string) $vt['ip']) ?></code></td>
                     <td><?php foreach ($vt['flags'] as $fl): ?><span class="badge badge--warn"><?= e(t('elect.flag_' . $fl)) ?></span> <?php endforeach; ?><?= (int) $vt['voided'] ? '<span class="muted">' . e(t('elect.voided_by', ['by' => $vt['voided_by']])) . '</span>' : '' ?></td>

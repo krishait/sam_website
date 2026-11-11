@@ -13,7 +13,7 @@
                 <tbody>
                 <?php foreach ($posts as $p): ?>
                     <tr>
-                        <td class="nowrap"><?= e(date('d.m.Y H:i', strtotime((string) $p['created_at']))) ?></td>
+                        <td class="nowrap"><?= ltime(strtotime((string) $p['created_at']), 'd.m.Y H:i') ?></td>
                         <td><a href="/admin/news/<?= (int) $p['id'] ?>"><?= e($p['title'] ?: t('news.untitled')) ?></a></td>
                         <td><?= e($p['username']) ?></td>
                         <td class="num nowrap">

@@ -9,7 +9,7 @@ use Sam\Repo\CharacterRepo;
 
 /**
  * Weekly guild goals (cabinet → Guild bonuses, guild pages, Admin → Guild bonuses): the same goals for every guild, each
- * a type and a target the whole guild reaches together in an ISO week (Kyiv), from the character snapshots (Snapshots):
+ * a type and a target the whole guild reaches together in an ISO week (site time zone), from the character snapshots (Snapshots):
  * the guild = the characters whose newest snapshot has its league id.
  *   power      - the members' power growth added up        power_pct - that growth in % of their power at the week's start
  *   levels     - levels gained, added up                    active    - members in the game this week

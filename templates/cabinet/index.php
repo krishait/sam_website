@@ -43,7 +43,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
             <div class="profile__id">
                 <h1 class="profile__name"><?= e($user['realName'] ?: $user['username']) ?><?php if ((int) $user['verified'] === 1): ?><span class="profile__verified" title="<?= e(t('cabinet.verified')) ?>" role="img" aria-label="<?= e(t('cabinet.verified')) ?>">&#10003;</span><?php endif; ?></h1>
                 <p class="profile__meta">
-                    @<?= e($user['username']) ?> · <?= e(t('cabinet.since', ['date' => date('d.m.Y', strtotime((string) $user['trn_date']))])) ?>
+                    @<?= e($user['username']) ?> · <?= t_html('cabinet.since', ['date' => ltime(strtotime((string) $user['trn_date']), 'd.m.Y')]) ?>
                 </p>
                 <?php if ($vipLevel > 0): ?>
                     <p class="profile__vip-title"><span class="vip-title">&#9813; <?= e(\Sam\Domain\Vip::title($vipLevel)) ?></span></p>
@@ -52,7 +52,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
             <div class="badges">
                 <?php if ($premiumActive): ?>
                     <span class="badge badge--premium">
-                        <?= e(t('cabinet.premium')) ?><?php if ($user['premium_until']): ?> · <?= e(t('cabinet.until', ['date' => date('d.m.Y', strtotime((string) $user['premium_until']))])) ?><?php endif; ?>
+                        <?= e(t('cabinet.premium')) ?><?php if ($user['premium_until']): ?> · <?= t_html('cabinet.until', ['date' => ltime(strtotime((string) $user['premium_until']), 'd.m.Y')]) ?><?php endif; ?>
                     </span>
                 <?php endif; ?>
                 <?php if ((int) $user['verified'] !== 1): /* confirmed: a check mark after the name */ ?>
@@ -227,7 +227,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
             </div>
             <p><?= e(t('modr.text')) ?> <strong><?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $modReward['rewards']))) ?></strong></p>
             <?php if ($modReward['claimed']): ?>
-                <p class="muted">&#10004; <?= e(t('modr.claimed_today')) ?></p>
+                <p class="muted">&#10004; <?= t_html('modr.claimed_today', ['t' => ltime(new \DateTimeImmutable('tomorrow', app_tz()), 'd.m H:i')]) ?></p>
             <?php else: ?>
                 <form method="post" action="/cabinet/mod-reward"><?= csrf_field() ?><button type="submit" class="btn btn--primary btn--sm"><?= e(t('bp.claim')) ?></button></form>
             <?php endif; ?>
@@ -238,7 +238,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
         <section class="card streak comeback" id="comeback">
             <div class="streak__head">
                 <h2 class="treasury__title">&#127881; <?= e(t('comeback.title')) ?></h2>
-                <span class="muted"><?= e(t('comeback.until', ['t' => date('d.m.Y', $back['until'])])) ?></span>
+                <span class="muted"><?= t_html('comeback.until', ['t' => ltime($back['until'], 'd.m.Y')]) ?></span>
             </div>
             <p><?= e(t('comeback.text', ['n' => $back['gap_days']])) ?> <strong><?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $back['tier']['rewards']))) ?></strong></p>
             <form method="post" action="/cabinet/comeback"><?= csrf_field() ?><button type="submit" class="btn btn--primary btn--sm"><?= e(t('bp.claim')) ?></button></form>
@@ -259,7 +259,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
                     </li>
                 <?php endforeach; ?>
             </ol>
-            <p class="field__hint"><?= e($st['next'] ? t('streak.next', ['n' => $st['to_next'], 'day' => $st['next']['day']]) : '') ?> <?= e(t('streak.hint')) ?></p>
+            <p class="field__hint"><?= e($st['next'] ? t('streak.next', ['n' => $st['to_next'], 'day' => $st['next']['day']]) : '') ?> <?= t_html('streak.hint', ['t' => ltime(new \DateTimeImmutable('tomorrow', app_tz()), 'H:i')]) ?></p>
         </section>
     <?php endif; ?>
 
@@ -321,11 +321,11 @@ $gameCabinet = empty($gameBonus) && game_mode();
                         <?php endif; ?>
                         <?php if ($rewards): ?><p class="promo-card__rewards"><?= e(implode(' · ', $rewards)) ?></p><?php endif; ?>
                         <?php if ($used): ?>
-                            <p class="promo-card__meta"><?= e(t('promo.activated_at', ['date' => date('d.m.Y H:i', (int) strtotime((string) $p['used_at']))])) ?></p>
+                            <p class="promo-card__meta"><?= t_html('promo.activated_at', ['date' => ltime((int) strtotime((string) $p['used_at']), 'd.m.Y H:i')]) ?></p>
                         <?php else: ?>
                             <p class="promo-card__meta">
                                 <?= e(t('promo.left', ['n' => max(0, (int) $p['used_max'] - (int) $p['used_count'])])) ?>
-                                <?php if ((int) $p['time_expired'] !== 0): ?> · <?= e(t('promo.until', ['date' => date('d.m.Y H:i', (int) $p['time_expired'])])) ?><?php endif; ?>
+                                <?php if ((int) $p['time_expired'] !== 0): ?> · <?= t_html('promo.until', ['date' => ltime((int) $p['time_expired'], 'd.m.Y H:i')]) ?><?php endif; ?>
                             </p>
                             <a class="btn btn--primary btn--sm" href="/promo?code=<?= e(rawurlencode($p['card_num'])) ?>"><?= e(t('promo.redeem')) ?></a>
                         <?php endif; ?>
@@ -351,7 +351,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
                 <tbody>
                 <?php foreach ($logins as $l): ?>
                     <tr>
-                        <td><?= e(date('d.m.Y H:i', strtotime((string) $l['login_time']))) ?></td>
+                        <td><?= ltime(strtotime((string) $l['login_time']), 'd.m.Y H:i') ?></td>
                         <td><code><?= e($l['ip_address']) ?></code></td>
                         <td class="table__ua"><?= e($l['user_agent']) ?></td>
                     </tr>

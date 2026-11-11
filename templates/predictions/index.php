@@ -21,7 +21,7 @@ $rewardText = implode(', ', array_map([BattlePassController::class, 'rewardLabel
         <?php if (count($servers) > 1): ?>
             <nav class="tabs"><?php foreach ($servers as $s): ?><a class="tab <?= $s === $cluster ? 'is-active' : '' ?>" href="/predictions?server=<?= (int) $s ?>"><?= e(Contests::serverName($s)) ?></a><?php endforeach; ?></nav>
         <?php endif; ?>
-        <p class="contest__timer"><?= e($round['open'] ? t('pred.open_until', ['t' => date('d.m H:i', $round['close'])]) : ($round['resolved'] ? t('pred.resolved') : t('pred.closed', ['t' => date('d.m H:i', $round['resolve'])]))) ?></p>
+        <p class="contest__timer"><?= $round['open'] ? t_html('pred.open_until', ['t' => ltime($round['close'], 'd.m H:i')]) : ($round['resolved'] ? e(t('pred.resolved')) : t_html('pred.closed', ['t' => ltime($round['resolve'], 'd.m H:i')])) ?></p>
         <?php if (!$b['territories']): ?>
             <div class="empty card"><p><?= e(t('pred.no_territories')) ?></p></div>
         <?php endif; ?>
@@ -31,7 +31,7 @@ $rewardText = implode(', ', array_map([BattlePassController::class, 'rewardLabel
                     <h2 class="contest__title">&#9873; <?= e($tr['name']) ?></h2>
                     <p class="muted"><?= e(t('pred.holds', ['guild' => $tr['owner_name']])) ?></p>
                     <?php if (!empty($tr['purgatory'])): // battle every other Sunday ?>
-                        <p class="field__hint"><?= e($tr['battle'] ? t('purg.pred_battle', ['t' => $tr['battle']->format('d.m H:i')]) : t('purg.pred_no_battle', ['t' => $tr['next']?->format('d.m H:i') ?? '?'])) ?></p>
+                        <p class="field__hint"><?= $tr['battle'] ? t_html('purg.pred_battle', ['t' => ltime($tr['battle'], 'H:i')]) : t_html('purg.pred_no_battle', ['t' => ltime($tr['next'], 'd.m H:i')]) ?></p>
                     <?php endif; ?>
                     <?php if ($votes): ?>
                         <ol class="contest__list">

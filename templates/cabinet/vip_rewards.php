@@ -90,7 +90,7 @@ $icon = static function (array $r): string {
                     <span class="vip-lvl__state">
                         <?php if (!$l['rewards']): ?>
                         <?php elseif ($done): ?>
-                            <span class="badge badge--ok" title="<?= e(date('d.m.Y H:i', strtotime($claimed[$n]))) ?>">&#10004; <?= e(t('vip.claimed_badge')) ?></span>
+                            <span class="badge badge--ok" title="<?= ltime(strtotime($claimed[$n]), 'd.m.Y H:i') ?>">&#10004; <?= e(t('vip.claimed_badge')) ?></span>
                         <?php elseif ($reached && $ready): ?>
                             <button type="submit" name="level" value="<?= $n ?>" class="btn btn--primary btn--sm" data-busy-text="<?= e(t('inventory.sending')) ?>"><?= e(t('bp.claim')) ?></button>
                         <?php else: ?>

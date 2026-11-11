@@ -49,7 +49,7 @@ $claim = static fn (int $friend): string => '<form method="post" action="/cabine
                     <?php foreach ($r['friends'] as $f): ?>
                         <li class="treasury__lot">
                             <span class="treasury__item"><strong><?= e($f['realName'] ?: $f['username']) ?></strong>
-                                <small class="muted"><?= e(t('ref.progress', ['n' => $f['level'], 'need' => $settings['level']])) ?> · <?= e(date('d.m.Y', strtotime((string) $f['created_at']))) ?></small></span>
+                                <small class="muted"><?= e(t('ref.progress', ['n' => $f['level'], 'need' => $settings['level']])) ?> · <?= ltime(strtotime((string) $f['created_at']), 'd.m.Y') ?></small></span>
                             <?php if ($f['claimed'] !== null): ?><span class="badge badge--ok">&#10004; <?= e(t('vip.claimed_badge')) ?></span>
                             <?php elseif ((int) $f['suspicious'] === 1): ?><span class="muted"><?= e(t('ref.suspicious_short')) ?></span>
                             <?php elseif ($f['level'] >= $settings['level'] && $settings['referrer']): ?><?= $claim((int) $f['referred_id']) ?>

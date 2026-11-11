@@ -24,7 +24,7 @@ $earned = count(array_filter($badges, static fn ($b) => $b['earned'] !== null));
                         <strong><?= e(Badges::name($b['key'])) ?></strong>
                         <small class="muted"><?= e(Badges::describe($b['key'])) ?></small>
                         <?php if ($b['earned'] !== null): ?>
-                            <small class="badge-card__date">&#10004; <?= e(date('d.m.Y', strtotime($b['earned']))) ?></small>
+                            <small class="badge-card__date">&#10004; <?= ltime(strtotime($b['earned']), 'd.m.Y') ?></small>
                         <?php elseif ($b['top']): ?>
                             <small class="muted"><?= e($b['value'] > 0 ? t('badge.your_place', ['n' => number($b['value'])]) : t('badge.no_place')) ?></small>
                         <?php else: ?>

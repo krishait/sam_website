@@ -77,7 +77,7 @@ $statusBadge = ['pending' => 'badge', 'in_progress' => 'badge badge--premium', '
                     ?>
                         <tr>
                             <td><?= (int) $j['id'] ?></td>
-                            <td class="nowrap"><?= e(date('d.m H:i', strtotime((string) $j['created_at']))) ?></td>
+                            <td class="nowrap"><?= ltime(strtotime((string) $j['created_at']), 'd.m H:i') ?></td>
                             <td><?= e(Config::get('servers.' . $j['server_id'], '#' . $j['server_id'])) ?></td>
                             <td><?= e($j['payload_data']['title'] ?? '—') ?><?= isset($j['payload_data']['players']) ? ' <span class="tag">' . e(t('mass.retry_tag')) . '</span>' : '' ?></td>
                             <td class="nowrap">
@@ -111,7 +111,7 @@ $statusBadge = ['pending' => 'badge', 'in_progress' => 'badge badge--premium', '
                     <?php foreach ($uncertain as $u): ?>
                         <tr>
                             <td><?= (int) $u['job_id'] ?></td>
-                            <td class="nowrap"><?= e(date('d.m H:i', strtotime((string) $u['timestamp']))) ?></td>
+                            <td class="nowrap"><?= ltime(strtotime((string) $u['timestamp']), 'd.m H:i') ?></td>
                             <td><?= e($u['name'] !== '' ? $u['name'] : '#' . $u['player_id']) ?> <code><?= (int) $u['player_id'] ?></code> · <?= e(Config::get('servers.' . $u['server_id'], '#' . $u['server_id'])) ?></td>
                             <td><?= e($u['title']) ?></td>
                             <td class="nowrap">

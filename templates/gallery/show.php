@@ -4,7 +4,7 @@ use Sam\Repo\GalleryRepo;
 <div class="container narrow narrow--wide">
     <article class="card article media-view">
         <p class="article__meta">
-            <?= e(date('d.m.Y H:i', strtotime((string) $item['created_at']))) ?> · <?php $a = person((string) ($item['username'] ?: '?')); ?><?= profile_link($a['id'], $a['name']) ?>
+            <?= ltime(strtotime((string) $item['created_at']), 'd.m.Y H:i') ?> · <?php $a = person((string) ($item['username'] ?: '?')); ?><?= profile_link($a['id'], $a['name']) ?>
             · <a href="/gallery?tab=<?= e(rawurlencode((string) $item['tab'])) ?>"><?= e(t('gallery.tab_' . $item['tab'])) ?></a>
         </p>
         <h1 class="article__title"><?= e($item['title'] ?: t('news.untitled')) ?></h1>

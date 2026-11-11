@@ -10,7 +10,7 @@ use Sam\Core\Db;
 
 /**
  * Guild war predictions (/predictions, Admin → Прогнози): before the weekly guild war closes (close_day / close_hour,
- * Kyiv), a logged-in player picks for each held territory of a server the guild that will hold it after the war. From
+ * site time zone), a logged-in player picks for each held territory of a server the guild that will hold it after the war. From
  * resolve_after hours after the close the week is resolved once (the first page view or role import then): the owners of
  * the newest territory export (Guilds) are kept in prediction_results, every right pick wins the rewards (like the VIP
  * gifts, given at once with a notification), the others lose. Free to play: nothing is staked. Tables: sql_predictions.sql.
@@ -18,7 +18,6 @@ use Sam\Core\Db;
  */
 final class Predictions
 {
-    private const TZ = 'Europe/Kyiv';
     public const MAX_REWARDS = 2;
     public const GUILDS = 40;
 
@@ -100,8 +99,8 @@ final class Predictions
         $now ??= time();
         $s = self::settings();
         $week = Snapshots::weekKey($now);
-        // On the Kyiv calendar (a DST change inside the week moves plain "start + hours" by an hour).
-        $close = (new DateTimeImmutable('@' . Snapshots::start('week', $week)))->setTimezone(new DateTimeZone(self::TZ))
+        // On the site calendar (a DST change inside the week moves plain "start + hours" by an hour).
+        $close = (new DateTimeImmutable('@' . Snapshots::start('week', $week)))->setTimezone(app_tz())
             ->modify('+' . ($s['close_day'] - 1) . ' days')->setTime($s['close_hour'], 0)->getTimestamp();
         return ['week' => $week, 'close' => $close, 'resolve' => $close + $s['resolve_after'] * 3600, 'open' => $now < $close];
     }

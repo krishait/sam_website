@@ -17,7 +17,7 @@ use Sam\Repo\InventoryRepo;
  * (Guilds), like the guild bonuses.
  *
  * Who may take: an account with a character in the guild whose power is below threshold % of the guild's average power,
- * in the guild for at least min_days, at most daily_takes takes a day (Kyiv), never its own lots. Donors may withdraw what
+ * in the guild for at least min_days, at most daily_takes takes a day (site time zone), never its own lots. Donors may withdraw what
  * is left of their own lots. Settings in storage/data/guild_treasury.json (Admin → Guild bonuses).
  *
  * No coins can move through it: a taken item lands in the taker's 'free' stack (free items cannot be sold back), and
@@ -27,7 +27,6 @@ use Sam\Repo\InventoryRepo;
  */
 final class GuildTreasury
 {
-    private const TZ = 'Europe/Kyiv';
     private const MAX_QTY = 1_000_000_000;
 
     public static function ready(): bool
@@ -371,14 +370,14 @@ final class GuildTreasury
         return [null, $why];
     }
 
-    /** Takes the account has left today (Kyiv day). */
+    /** Takes the account has left today (day (site time zone)). */
     private static function takesLeft(int $userId): int
     {
         $limit = self::settings()['daily_takes'];
         if (!self::ready()) {
             return 0;
         }
-        $since = (new DateTimeImmutable('today', new DateTimeZone(self::TZ)))->setTimezone(new DateTimeZone(date_default_timezone_get()));
+        $since = (new DateTimeImmutable('today', app_tz()))->setTimezone(new DateTimeZone(date_default_timezone_get()));
         $n = (int) Db::get()->value("SELECT COUNT(*) FROM guild_treasury_log WHERE user_id = ? AND action = 'take' AND created_at >= ?",
             [$userId, $since->format('Y-m-d H:i:s')]);
         return max(0, $limit - $n);

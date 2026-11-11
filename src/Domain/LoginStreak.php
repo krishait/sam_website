@@ -10,14 +10,13 @@ use Sam\Core\Db;
 use Sam\Core\Session;
 
 /**
- * Daily site login streak (cabinet block, Admin → Серія входів): the first logged-in page view of a Kyiv day counts it
+ * Daily site login streak (cabinet block, Admin → Серія входів): the first logged-in page view of a day (site time zone) counts it
  * (touch(), once per session and day); a missed day starts again from 1. Milestone days (e.g. 3, 7, 14, 30) give their
  * rewards (like the VIP gifts) on the day they are reached; after the last one the cycle repeats (day 31 = day 1 of the
  * next round, so a 30-day cycle pays day 7 again on day 37). Tables: sql_streak.sql. Settings: storage/data/streak.json.
  */
 final class LoginStreak
 {
-    private const TZ = 'Europe/Kyiv';
     public const MAX_MILESTONES = 8;
     public const MAX_REWARDS = 2;
 
@@ -99,7 +98,7 @@ final class LoginStreak
         return [];
     }
 
-    /** Counts today's visit (once per session and Kyiv day) and gives a milestone's rewards. Never throws. */
+    /** Counts today's visit (once per session and day (site time zone)) and gives a milestone's rewards. Never throws. */
     public static function touch(array $user): void
     {
         $today = self::today();
@@ -177,7 +176,7 @@ final class LoginStreak
 
     private static function today(): string
     {
-        return (new DateTimeImmutable('now', new DateTimeZone(self::TZ)))->format('Y-m-d');
+        return (new DateTimeImmutable('now', app_tz()))->format('Y-m-d');
     }
 
     private static function file(): string

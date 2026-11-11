@@ -25,7 +25,7 @@ $milestones = static function (array $ms, string $side) use ($rewards, $form): s
                 'rejected' => '<span class="muted">' . e(t('mentor.st_rejected')) . '</span>',
                 default => '<span class="badge badge--ok">&#10004; ' . e(t('vip.claimed_badge')) . '</span>',
             }
-            : ($x['reached'] && $ms['status'] === 'active' ? ($early ? '<span class="muted">' . e(t('mentor.opens_at', ['t' => date('d.m H:i', $x['opens_at'])])) . '</span>'
+            : ($x['reached'] && $ms['status'] === 'active' ? ($early ? '<span class="muted">' . t_html('mentor.opens_at', ['t' => ltime($x['opens_at'], 'd.m H:i')]) . '</span>'
                 : $form('claim', ['id' => $ms['id'], 'milestone' => $x['key']], t('bp.claim'), 'btn--primary'))
             : '<span class="muted">' . e(implode(' · ', array_filter([ // progress to each requirement of the stage
                 $x['level'] > 0 ? t('mentor.level_now', ['n' => $ms['level'], 'need' => $x['level']]) : '',
@@ -57,7 +57,7 @@ $milestones = static function (array $ms, string $side) use ($rewards, $form): s
                 <article class="card treasury__guild">
                     <header class="treasury__head">
                         <div><strong><?= e($x['mentor_name']) ?></strong> <span class="muted">· <?= e($server((int) $x['server_id'])) ?> · <?= e(t('mentor.you_as', ['name' => $x['student_name'], 'n' => $x['level']])) ?></span></div>
-                        <span class="muted"><?= e(t('mentor.st_' . $x['status'])) ?><?= $x['ends_at'] ? ' · ' . e(t('mentor.until', ['t' => date('d.m.Y', (int) $x['ends_at'])])) : '' ?></span>
+                        <span class="muted"><?= e(t('mentor.st_' . $x['status'])) ?><?= $x['ends_at'] ? ' · ' . t_html('mentor.until', ['t' => ltime((int) $x['ends_at'], 'd.m.Y')]) : '' ?></span>
                     </header>
                     <?php if ($x['status'] === 'active'): ?><?= $milestones($x, 'student') ?><?php endif; ?>
                     <?php if (in_array($x['status'], ['pending', 'active'], true)): ?><?= $form('end', ['id' => $x['id']], t('mentor.end'), 'btn--ghost', t('mentor.end_confirm')) ?><?php endif; ?>
@@ -109,7 +109,7 @@ $milestones = static function (array $ms, string $side) use ($rewards, $form): s
                             <?php if ($x['status'] === 'pending'): ?>
                                 <span><?= $form('accept', ['id' => $x['id']], t('mentor.accept'), 'btn--primary') ?> <?= $form('decline', ['id' => $x['id']], t('mentor.decline')) ?></span>
                             <?php else: ?>
-                                <span class="muted"><?= $x['ends_at'] ? e(t('mentor.until', ['t' => date('d.m.Y', (int) $x['ends_at'])])) : '' ?></span>
+                                <span class="muted"><?= $x['ends_at'] ? t_html('mentor.until', ['t' => ltime((int) $x['ends_at'], 'd.m.Y')]) : '' ?></span>
                             <?php endif; ?>
                         </header>
                         <?php if ($x['status'] === 'active'): ?><?= $milestones($x, 'mentor') ?><?= $form('end', ['id' => $x['id']], t('mentor.end'), 'btn--ghost', t('mentor.end_confirm')) ?><?php endif; ?>

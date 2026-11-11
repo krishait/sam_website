@@ -38,8 +38,8 @@ $phase = static fn (array $el) => !(int) $el['enabled'] ? t('event.st_off')
                 <?php foreach ($elections as $el): ?>
                     <tr>
                         <td><a href="/admin/elections/<?= (int) $el['id'] ?>"><strong><?= e($el['title_uk']) ?></strong></a><br><small class="muted"><?= e(t('elect.seats_n', ['n' => (int) $el['seats']])) ?> · <?= e(t('elect.candidates_n', ['n' => (int) $el['candidates']])) ?><?= (int) $el['pending'] > 0 ? ' · ' . e(t('elect.pending_n', ['n' => (int) $el['pending']])) : '' ?> · <?= e(t('art.votes_n', ['n' => (int) $el['votes']])) ?></small></td>
-                        <td class="nowrap"><?= e(date('d.m.Y H:i', $el['apply_start'])) ?> &ndash;<br><?= e(date('d.m.Y H:i', $el['apply_end'])) ?></td>
-                        <td class="nowrap"><?= e(date('d.m.Y H:i', $el['vote_start'])) ?> &ndash;<br><?= e(date('d.m.Y H:i', $el['vote_end'])) ?></td>
+                        <td class="nowrap"><?= ltime($el['apply_start'], 'd.m.Y H:i') ?> &ndash;<br><?= ltime($el['apply_end'], 'd.m.Y H:i') ?></td>
+                        <td class="nowrap"><?= ltime($el['vote_start'], 'd.m.Y H:i') ?> &ndash;<br><?= ltime($el['vote_end'], 'd.m.Y H:i') ?></td>
                         <td><span class="badge <?= $el['enabled'] && $el['phase'] === 'open' ? 'badge--ok' : '' ?>"><?= e($phase($el)) ?></span></td>
                         <td class="nowrap">
                             <a class="btn btn--ghost btn--sm" href="/admin/elections/<?= (int) $el['id'] ?>"><?= e(t('elect.manage')) ?></a>

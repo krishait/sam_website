@@ -94,7 +94,7 @@ $prizeText = static fn (array $rewards): string => implode(', ', array_map([Batt
                         <button type="submit" class="btn btn--primary btn--sm"><?= e(t('contest.deliver')) ?></button>
                     </form>
                 <?php else: ?>
-                    <span class="badge badge--ok">&#10004; <?= e(t('contest.delivered_at', ['t' => date('d.m.Y H:i', strtotime((string) $w['delivered_at'])), 'by' => (string) $w['delivered_by']])) ?></span>
+                    <span class="badge badge--ok">&#10004; <?= t_html('contest.delivered_at', ['t' => ltime(strtotime((string) $w['delivered_at']), 'd.m.Y H:i'), 'by' => (string) $w['delivered_by']]) ?></span>
                 <?php endif; ?>
             </header>
             <div class="card table-card">

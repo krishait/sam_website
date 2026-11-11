@@ -26,7 +26,7 @@ $left = max(0, $nextAt - time());
     <header class="store__head">
         <div>
             <h1 class="page-title">&#128499; <?= e(Elections::title($el)) ?></h1>
-            <p class="page-sub"><?= e(t('elect.dates_long', ['a1' => date('d.m H:i', $el['apply_start']), 'a2' => date('d.m H:i', $el['apply_end']), 'v1' => date('d.m H:i', $el['vote_start']), 'v2' => date('d.m H:i', $el['vote_end'])])) ?></p>
+            <p class="page-sub"><?= t_html('elect.dates_long', ['a1' => ltime($el['apply_start'], 'd.m H:i'), 'a2' => ltime($el['apply_end'], 'd.m H:i'), 'v1' => ltime($el['vote_start'], 'd.m H:i'), 'v2' => ltime($el['vote_end'], 'd.m H:i')]) ?></p>
         </div>
         <a class="btn btn--ghost btn--sm" href="/elections">&larr; <?= e(t('elect.title')) ?></a>
     </header>

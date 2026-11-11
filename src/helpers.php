@@ -9,7 +9,63 @@ use Sam\Core\View;
 /** HTML-escape. The only way user data may reach a template. */
 function e(mixed $value): string
 {
+    if ($value instanceof \Sam\Core\Html) {
+        return (string) $value; // site-built markup (ltime, tz_label), already escaped
+    }
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/** The site's time zone (config app.timezone): days, weeks, resets, schedules are counted in it. */
+function app_tz(): \DateTimeZone
+{
+    static $tz = null;
+    return $tz ??= new \DateTimeZone(date_default_timezone_get());
+}
+
+/**
+ * A moment for the page: <time datetime="ISO" data-local="FORMAT">server-formatted text</time>. app.js shows it in the
+ * visitor's own time zone and language (Intl); without JS the server time stays. $v: unix time, a DB date string or
+ * a DateTimeInterface; FORMAT uses the PHP letters d m Y H i (D = weekday). Empty / invalid → "—".
+ */
+function ltime(int|string|\DateTimeInterface|null $v, string $format = 'd.m.Y H:i'): \Sam\Core\Html
+{
+    $ts = match (true) {
+        $v instanceof \DateTimeInterface => $v->getTimestamp(),
+        is_int($v) => $v,
+        is_string($v) && $v !== '' => ctype_digit($v) ? (int) $v : (strtotime($v) ?: 0),
+        default => 0,
+    };
+    if ($ts <= 0) {
+        return new \Sam\Core\Html('—');
+    }
+    $d = (new \DateTimeImmutable('@' . $ts))->setTimezone(app_tz());
+    return new \Sam\Core\Html('<time datetime="' . e($d->format(DATE_ATOM)) . '" data-local="' . e($format) . '">' . e($d->format($format)) . '</time>');
+}
+
+/** The visitor's time zone name (app.js, Intl), «за часом сервера» without JS. */
+function tz_label(): \Sam\Core\Html
+{
+    return new \Sam\Core\Html('<span class="tz" data-tz>' . e(t('time.server')) . '</span>');
+}
+
+/**
+ * t() for a line that carries markup params (ltime(), tz_label()): the text is escaped, the Html params are put in
+ * as they are. A ":tz" in the line without a tz param gets tz_label(). Returns HTML.
+ */
+function t_html(string $key, array $params = []): string
+{
+    if (!isset($params['tz']) && str_contains(Lang::get($key), ':tz')) {
+        $params['tz'] = tz_label();
+    }
+    $html = [];
+    foreach ($params as $name => $value) {
+        if ($value instanceof \Sam\Core\Html) {
+            $token = "\u{E000}" . count($html) . "\u{E001}";
+            $html[$token] = (string) $value;
+            $params[$name] = $token;
+        }
+    }
+    return strtr(e(t($key, $params)), $html);
 }
 
 function t(string $key, array $params = []): string

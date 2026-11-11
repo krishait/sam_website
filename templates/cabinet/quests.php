@@ -25,7 +25,7 @@ $icon = static function (array $r): string {
     <?php else: ?>
         <?php foreach (['daily' => $resetDaily, 'weekly' => $resetWeekly] as $period => $reset): if (!$quests[$period]) { continue; } ?>
             <section class="quests">
-                <h2 class="quests__title"><?= e(t('quest.' . $period)) ?> <small class="muted"><?= e(t('quest.resets', ['t' => date('d.m H:i', $reset)])) ?></small></h2>
+                <h2 class="quests__title"><?= e(t('quest.' . $period)) ?> <small class="muted"><?= t_html('quest.resets', ['t' => ltime($reset, 'd.m H:i')]) ?></small></h2>
                 <ul class="quests__list">
                     <?php foreach ($quests[$period] as $q): $pct = (int) min(100, floor($q['progress'] * 100 / max(1, $q['target']))); ?>
                         <li class="quest card <?= $q['claimed'] !== null ? 'is-claimed' : ($q['done'] ? 'is-done' : '') ?>">
@@ -56,6 +56,6 @@ $icon = static function (array $r): string {
                 </ul>
             </section>
         <?php endforeach; ?>
-        <p class="field__hint"><?= e(t('quest.hint')) ?></p>
+        <p class="field__hint"><?= t_html('quest.hint', ['t' => ltime(new \DateTimeImmutable('tomorrow', app_tz()), 'H:i')]) ?></p>
     <?php endif; ?>
 </div>

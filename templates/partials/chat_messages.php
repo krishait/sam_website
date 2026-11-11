@@ -23,7 +23,7 @@ foreach ($messages as $m):
                     <span class="msg__name"><?= e($name) ?></span>
                 <?php endif; ?>
                 <?php if ((int) ($m['usertype'] ?? 1) === 2): ?><span class="msg__role"><?= e(t('admin.role_2')) ?></span><?php elseif ((int) ($m['usertype'] ?? 1) === 4): ?><span class="msg__role"><?= e(t('admin.role_4')) ?></span><?php endif; ?>
-                <time class="msg__time" datetime="<?= e(date('c', $ts)) ?>"><?= e(date(date('Y-m-d', $ts) === date('Y-m-d') ? 'H:i' : 'd.m.Y H:i', $ts)) ?></time>
+                <span class="msg__time"><?= ltime($ts, date('Y-m-d', $ts) === date('Y-m-d') ? 'H:i' : 'd.m.Y H:i') ?></span>
                 <?php if ($mine || $staff): ?>
                     <form method="post" action="/chat/delete" class="inline-form msg__del" data-chat-delete>
                         <?= csrf_field() ?>

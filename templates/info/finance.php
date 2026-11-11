@@ -79,12 +79,12 @@ $coin = '<img class="coin" src="' . e(currency_icon('goldcoins')) . '" alt="G-Co
                 <?php else: ?>
                     <ul class="finance__recent">
                         <?php foreach ($f['recent'] as $r): ?>
-                            <li><span><span class="finance__name"><?= e($r['name']) ?></span><small class="muted"><?= e(date('d.m H:i', strtotime($r['at']))) ?></small></span><strong class="finance__plus">+<?= e(number($r['amount'])) ?> <?= $coin ?></strong></li>
+                            <li><span><span class="finance__name"><?= e($r['name']) ?></span><small class="muted"><?= ltime(strtotime($r['at']), 'd.m H:i') ?></small></span><strong class="finance__plus">+<?= e(number($r['amount'])) ?> <?= $coin ?></strong></li>
                         <?php endforeach; ?>
                     </ul>
                 <?php endif; ?>
             </section>
         <?php endif; ?>
     </div>
-    <p class="muted finance__updated"><?= e(t('finance.updated', ['t' => date('H:i', (int) $f['at'])])) ?></p>
+    <p class="muted finance__updated"><?= t_html('finance.updated', ['t' => ltime((int) $f['at'], 'H:i')]) ?></p>
 </div>

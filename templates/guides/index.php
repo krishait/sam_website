@@ -23,7 +23,7 @@ $staff = in_array((int) (Auth::user()['usertype'] ?? 0), [2, 4], true);
                         <strong class="guide-card__title"><?= e($g['title'] ?: t('news.untitled')) ?></strong>
                         <span class="guide-card__text"><?= e($g['excerpt']) ?></span>
                         <span class="guide-card__meta">
-                            <?= e(date('d.m.Y', strtotime((string) $g['created_at']))) ?> · <?= e(person((string) ($g['username'] ?: 'Admin'))['name']) ?>
+                            <?= ltime(strtotime((string) $g['created_at']), 'd.m.Y') ?> · <?= e(person((string) ($g['username'] ?: 'Admin'))['name']) ?>
                             · &#10084; <?= (int) ($likes[$id] ?? 0) ?> · &#128172; <?= (int) ($comments[$id] ?? 0) ?>
                         </span>
                     </span>

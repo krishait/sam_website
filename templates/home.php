@@ -214,7 +214,7 @@ $hero = \Sam\Repo\HeroSettings::settings();
     <div class="news-grid">
         <?php foreach ($news as $p): ?>
             <article class="card news-card">
-                <time class="news-card__date"><?= e(date('d.m.Y', strtotime((string) $p['created_at']))) ?></time>
+                <time class="news-card__date"><?= ltime(strtotime((string) $p['created_at']), 'd.m.Y') ?></time>
                 <h3 class="news-card__title"><a href="/news/<?= (int) $p['id'] ?>"><?= e($p['title'] ?: t('news.untitled')) ?></a></h3>
                 <p class="news-card__excerpt"><?= e($p['excerpt']) ?></p>
             </article>

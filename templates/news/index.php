@@ -8,7 +8,7 @@
         <div class="news-list">
             <?php foreach ($posts as $p): ?>
                 <article class="card news-card">
-                    <time class="news-card__date" datetime="<?= e(date('c', strtotime((string) $p['created_at']))) ?>"><?= e(date('d.m.Y', strtotime((string) $p['created_at']))) ?></time>
+                    <time class="news-card__date" datetime="<?= e(date('c', strtotime((string) $p['created_at']))) ?>"><?= ltime(strtotime((string) $p['created_at']), 'd.m.Y') ?></time>
                     <h2 class="news-card__title"><a href="/news/<?= (int) $p['id'] ?>"><?= e($p['title'] ?: t('news.untitled')) ?></a></h2>
                     <p class="news-card__excerpt"><?= e($p['excerpt']) ?></p>
                     <a class="news-card__more" href="/news/<?= (int) $p['id'] ?>"><?= e(t('news.read')) ?> &rarr;</a>

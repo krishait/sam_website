@@ -122,8 +122,8 @@ $rows = [...$settings['milestones'], ...array_fill(0, 2, null)];
                     <tr>
                         <td><a href="/admin/users/<?= (int) $uid ?>"><?= e($b['login'] ?: '#' . $uid) ?></a></td>
                         <td><?= e(implode(', ', array_filter([$b['mentor'] ? t('mentor.side_mentor') : '', $b['student'] ? t('mentor.side_student') : '']))) ?></td>
-                        <td class="nowrap"><?= e($b['until'] === null ? t('mentor.ban_forever') : date('d.m.Y H:i', $b['until'])) ?></td>
-                        <td><?= e($b['reason']) ?><br><small class="muted"><?= e($b['admin'] . ', ' . date('d.m.Y H:i', $b['at'])) ?></small></td>
+                        <td class="nowrap"><?= $b['until'] === null ? e(t('mentor.ban_forever')) : ltime($b['until'], 'd.m.Y H:i') ?></td>
+                        <td><?= e($b['reason']) ?><br><small class="muted"><?= e($b['admin']) ?>, <?= ltime($b['at'], 'd.m.Y H:i') ?></small></td>
                         <td><form method="post" action="/admin/mentor/action" class="inline-form" data-confirm="<?= e(t('mentor.unban_confirm')) ?>"><?= csrf_field() ?><input type="hidden" name="do" value="unban"><input type="hidden" name="id" value="<?= (int) $uid ?>"><button type="submit" class="btn btn--ghost btn--sm"><?= e(t('mentor.unban')) ?></button></form></td>
                     </tr>
                 <?php endforeach; ?>

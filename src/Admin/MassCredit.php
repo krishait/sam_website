@@ -42,7 +42,7 @@ final class MassCredit
     }
 
     /**
-     * Saves a job with its accounts. $f: currency, amount, reason, server (0 = any), since (Kyiv "Y-m-d" or ""), list.
+     * Saves a job with its accounts. $f: currency, amount, reason, server (0 = any), since (site time zone "Y-m-d" or ""), list.
      * @return array{id: int, total: int, unknown: list<string>}
      */
     public static function create(array $f, string $admin): array
@@ -197,7 +197,7 @@ final class MassCredit
             $filters['server'] = $server;
         }
         if ($since !== '') {
-            $d = DateTimeImmutable::createFromFormat('!Y-m-d', $since, new DateTimeZone('Europe/Kyiv'));
+            $d = DateTimeImmutable::createFromFormat('!Y-m-d', $since, app_tz());
             if (!$d) {
                 throw new AccountException('admin_mass_since');
             }

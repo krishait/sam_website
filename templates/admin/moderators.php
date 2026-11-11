@@ -52,10 +52,10 @@ foreach ($items as $it) {
             <?php foreach ($report as $m): ?>
                 <tr>
                     <td><a href="/admin/users/<?= (int) $m['id'] ?>"><?= e((string) ($m['realName'] ?: $m['username'])) ?></a> <small class="muted"><?= e(t((int) $m['usertype'] === UserRepo::ROLE_ADMIN ? 'modr.role_admin' : ((int) $m['usertype'] === UserRepo::ROLE_MODERATOR ? 'modr.role_moderator' : 'modr.role_former'))) ?></small></td>
-                    <td class="num"><?= (int) $m['days'] ?> / <?= ModRewards::REPORT_DAYS ?><?php if ($m['last_claim']): ?><br><small class="muted"><?= e(date('d.m', strtotime((string) $m['last_claim']))) ?></small><?php endif; ?></td>
+                    <td class="num"><?= (int) $m['days'] ?> / <?= ModRewards::REPORT_DAYS ?><?php if ($m['last_claim']): ?><br><small class="muted"><?= ltime(strtotime((string) $m['last_claim']), 'd.m') ?></small><?php endif; ?></td>
                     <td class="num"><?= (int) $m['actions'] ?></td>
                     <td><small><?= e(implode(', ', array_map(static fn ($a, $n) => $a . ' ×' . $n, array_keys(array_slice($m['by_action'], 0, 6, true)), array_slice($m['by_action'], 0, 6, true)))) ?: '—' ?></small></td>
-                    <td class="nowrap"><?= $m['last_seen'] ? e(date('d.m.Y H:i', strtotime((string) $m['last_seen']))) : '—' ?></td>
+                    <td class="nowrap"><?= $m['last_seen'] ? ltime(strtotime((string) $m['last_seen']), 'd.m.Y H:i') : '—' ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

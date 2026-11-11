@@ -32,7 +32,7 @@ foreach ($rows ?? [] as $r) {
 
     <?php if ($since && $server > 0 && $rows !== null): ?>
         <p class="muted"><?= e(t('resend.since_used', [
-            'kyiv' => $since->format('Y-m-d H:i'),
+            'server' => $since->format('Y-m-d H:i'),
             'db' => Resend::dbTime($since) . ' (' . date_default_timezone_get() . ')',
             'utc' => $since->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i'),
         ])) ?></p>

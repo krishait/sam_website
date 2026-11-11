@@ -7,7 +7,7 @@ use RuntimeException;
 use Sam\Core\Db;
 
 /**
- * Daily and weekly quests (cabinet → Quests, Admin → Quests). A quest: a period (daily = Kyiv day, weekly = Monday to
+ * Daily and weekly quests (cabinet → Quests, Admin → Quests). A quest: a period (daily = site time zone day, weekly = Monday to
  * Sunday), a type with a target, battle pass XP and up to MAX_REWARDS rewards like the VIP gifts (G-Coins, premium days,
  * site items into the inventory's free stack). Settings: storage/data/quests.json.
  *
