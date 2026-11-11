@@ -76,7 +76,7 @@ if ($me) {
 <header class="topbar">
     <div class="container topbar__inner">
         <a class="brand" href="/">
-            <img class="brand__logo" src="<?= e(asset('img/logo.webp')) ?>" alt="Sword &amp; Magic" width="112" height="56">
+            <img class="brand__logo" src="<?= e(\Sam\Repo\HeroSettings::headerLogoUrl()) ?>" alt="Sword &amp; Magic" width="112" height="56">
         </a>
 
         <?php if ($me): ?>

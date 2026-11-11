@@ -572,6 +572,11 @@ final class AdminController
                 'save' => $hero::save($_POST),
                 'logo_upload' => ['logo' => $hero::uploadLogo($_FILES['logo'] ?? [])],
                 'logo_reset' => (static function () use ($hero): array { $hero::resetLogo(); return ['logo' => 'default']; })(),
+                // Navbar logo: a file in the form = own upload (mode 'own'), otherwise just the chosen mode.
+                'header' => ($_FILES['header_logo']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE
+                    ? ['header' => 'own', 'header_logo' => $hero::uploadHeaderLogo($_FILES['header_logo'])]
+                    : (static function () use ($hero, $request): array { $hero::setHeaderMode((string) $request->input('header')); return ['header' => $hero::settings()['header']]; })(),
+                'header_reset' => (static function () use ($hero): array { $hero::resetHeader(); return ['header' => 'default']; })(),
                 default => null,
             };
             if ($details !== null) {
@@ -580,7 +585,8 @@ final class AdminController
             }
         } catch (\RuntimeException $e) {
             if (in_array($e->getMessage(), ['upload', 'size', 'type'], true)) {
-                Session::flash('error', t('bg.err_' . $e->getMessage(), ['n' => (int) floor(min(\Sam\Repo\HeroSettings::LOGO_MAX, \Sam\Repo\SiteBackground::phpUploadLimit() ?: PHP_INT_MAX) / 1048576)]));
+                $max = $do === 'header' ? \Sam\Repo\HeroSettings::HEADER_MAX : \Sam\Repo\HeroSettings::LOGO_MAX;
+                Session::flash('error', t('bg.err_' . $e->getMessage(), ['n' => (int) floor(min($max, \Sam\Repo\SiteBackground::phpUploadLimit() ?: PHP_INT_MAX) / 1048576)]));
             } else {
                 $this->failed($e);
             }

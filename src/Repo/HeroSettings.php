@@ -20,7 +20,11 @@ final class HeroSettings
     public const SIZES = ['s', 'm', 'l'];
     public const DEFAULT_LOGO = 'img/logo.webp';
     public const LOGO_MAX = 5 * 1024 * 1024;
-    private const DEFAULTS = ['logo' => '', 'logo_show' => true, 'logo_pos' => 'center', 'logo_size' => 'm', 'chars' => true, 'full' => true];
+    /** Header (navbar) logo: the default file, the home logo above, or an own upload (header_logo). */
+    public const HEADER_MODES = ['default', 'hero', 'own'];
+    public const HEADER_MAX = 2 * 1024 * 1024;
+    private const DEFAULTS = ['logo' => '', 'logo_show' => true, 'logo_pos' => 'center', 'logo_size' => 'm', 'chars' => true, 'full' => true,
+        'header' => 'default', 'header_logo' => ''];
 
     private static ?array $cache = null;
 
@@ -38,6 +42,8 @@ final class HeroSettings
                 'logo_size' => in_array($s['logo_size'], self::SIZES, true) ? (string) $s['logo_size'] : 'm',
                 'chars' => (bool) $s['chars'],
                 'full' => (bool) $s['full'],
+                'header' => in_array($s['header'], self::HEADER_MODES, true) ? (string) $s['header'] : 'default',
+                'header_logo' => preg_match('/^hlogo_[a-f0-9]{16}\.(webp|png)$/', (string) $s['header_logo']) && is_file(self::dir() . '/' . $s['header_logo']) ? (string) $s['header_logo'] : '',
             ];
         }
         return self::$cache;
@@ -47,6 +53,52 @@ final class HeroSettings
     {
         $logo = self::settings()['logo'];
         return $logo === '' ? asset(self::DEFAULT_LOGO) : SiteBackground::DIR . '/' . $logo;
+    }
+
+    /** Navbar logo (every page, site and admin): 'hero' = the home logo, 'own' = its own upload, else the default file. */
+    public static function headerLogoUrl(): string
+    {
+        $s = self::settings();
+        return match (true) {
+            $s['header'] === 'hero' => self::logoUrl(),
+            $s['header'] === 'own' && $s['header_logo'] !== '' => SiteBackground::DIR . '/' . $s['header_logo'],
+            default => asset(self::DEFAULT_LOGO),
+        };
+    }
+
+    public static function setHeaderMode(string $mode): void
+    {
+        self::write(['header' => in_array($mode, self::HEADER_MODES, true) ? $mode : 'default']);
+    }
+
+    /** Own navbar logo: PNG / WebP with transparency, re-encoded (new name each time); switches the mode to 'own'. */
+    public static function uploadHeaderLogo(array $file): string
+    {
+        $err = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+            throw new RuntimeException(ImageUpload::ERR_SIZE);
+        }
+        $info = $err === UPLOAD_ERR_OK ? @getimagesize((string) $file['tmp_name']) : false;
+        if ($info !== false && !in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+            throw new RuntimeException(ImageUpload::ERR_TYPE);
+        }
+        $name = ImageUpload::save($file, self::dir(), 'hlogo', self::HEADER_MAX, 800);
+        $old = self::settings()['header_logo'];
+        self::write(['header' => 'own', 'header_logo' => $name]);
+        if ($old !== '' && $old !== $name) {
+            @unlink(self::dir() . '/' . $old);
+        }
+        return $name;
+    }
+
+    /** Back to the default navbar logo; an own upload is removed. */
+    public static function resetHeader(): void
+    {
+        $old = self::settings()['header_logo'];
+        self::write(['header' => 'default', 'header_logo' => '']);
+        if ($old !== '') {
+            @unlink(self::dir() . '/' . $old);
+        }
     }
 
     /** Hero section classes for the chosen layout. */

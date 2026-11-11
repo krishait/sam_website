@@ -2265,4 +2265,10 @@ return [
     'fav.own' => 'own',
     'fav.upload' => 'Upload icon',
     'fav.hint' => 'PNG, WebP or ICO up to 1 MB, ideally a square of 180×180 or more with a transparent background (other shapes are centred). The site makes the 16, 32, 48 (favicon.ico) and 180 (iPhone / iPad) sizes. SVG is not accepted for security reasons. A browser may show the new icon only after a page reload.',
+    'hero.header_logo' => 'Header logo',
+    'hero.header_default' => 'Default (logo.webp)',
+    'hero.header_hero' => 'The same as on the home page',
+    'hero.header_own' => 'Own',
+    'hero.header_file' => 'Own header logo (PNG or WebP)',
+    'hero.header_hint' => 'Used on every site and admin page, phones too. PNG or WebP with a transparent background, up to :max; a horizontal one at least 100 px high works best. It is fitted into the header height, a wide one at most 200 px wide. A chosen file is uploaded and becomes «Own».',
 ];

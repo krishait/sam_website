@@ -2007,7 +2007,8 @@ body:has(.cookie-bar) .to-top { display: none; }
 /* Desktop header: the logo never shrinks (it used to squeeze when the menu labels were long, e.g. in Russian),
    tighter gaps between the menu buttons. */
 .brand, .brand__logo { flex: none; }
-.brand__logo { object-fit: contain; }
+.brand__logo { object-fit: contain; max-width: 200px; }
+@media (max-width: 560px) { .brand__logo { max-width: 150px; } }
 @media (min-width: 1181px) {
     /* The header may use more width than the page content (1160 px): long labels (ru) fit without squeezing. */
     .topbar__inner.container { max-width: 1360px; gap: clamp(8px, 0.9vw, 14px); }
@@ -2350,3 +2351,6 @@ tr.is-muted td { opacity: .5; }
 .bg-admin__current .fav-preview img:nth-child(1) { width: 64px; }
 .bg-admin__current .fav-preview img:nth-child(2) { width: 32px; }
 .bg-admin__current .fav-preview img:nth-child(3) { width: 16px; }
+/* Admin → Головна сторінка: the header logo preview at its real size on a header-like bar */
+.hdr-preview { display: inline-flex; align-items: center; min-height: 66px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--line); background: rgba(11, 13, 20, .82); }
+.bg-admin__current .hdr-preview img { width: auto; height: 50px; max-width: 200px; padding: 0; border: 0; border-radius: 0; background: none; object-fit: contain; }

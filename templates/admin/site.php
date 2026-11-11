@@ -73,6 +73,26 @@ $field = static fn (string $key, string $placeholder = '') =>
             <button type="submit" class="btn btn--primary btn--sm"><?= e(t('hero.logo_upload')) ?></button>
         </form>
         <p class="field__hint"><?= e(t('hero.logo_hint', ['max' => $mb($logoMax)])) ?></p>
+
+        <?php $hdrMax = min(\Sam\Repo\HeroSettings::HEADER_MAX, $bgLimit ?: PHP_INT_MAX); ?>
+        <h3 class="bg-admin__sub" id="header-logo"><?= e(t('hero.header_logo')) ?></h3>
+        <div class="bg-admin__current">
+            <span class="hdr-preview"><img class="brand__logo" src="<?= e(\Sam\Repo\HeroSettings::headerLogoUrl()) ?>" alt="<?= e(t('bg.current')) ?>" width="112" height="56"></span>
+            <?php if ($hero['header'] !== 'default'): ?>
+                <form method="post" action="/admin/site/hero"><?= csrf_field() ?><input type="hidden" name="do" value="header_reset">
+                    <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('bg.reset')) ?></button></form>
+            <?php endif; ?>
+        </div>
+        <form method="post" action="/admin/site/hero" enctype="multipart/form-data" class="form">
+            <?= csrf_field() ?><input type="hidden" name="do" value="header">
+            <?php foreach (\Sam\Repo\HeroSettings::HEADER_MODES as $m): ?>
+                <label class="check"><input type="radio" name="header" value="<?= $m ?>" <?= $hero['header'] === $m ? 'checked' : '' ?>> <span><?= e(t('hero.header_' . $m)) ?></span></label>
+            <?php endforeach; ?>
+            <label class="field"><span class="field__label"><?= e(t('hero.header_file')) ?></span>
+                <input class="input" type="file" name="header_logo" accept="image/png,image/webp" data-max-bytes="<?= $hdrMax ?>" data-too-big="<?= e(t('bg.err_size', ['n' => (int) floor($hdrMax / 1048576)])) ?>"></label>
+            <p class="field__hint"><?= e(t('hero.header_hint', ['max' => $mb($hdrMax)])) ?></p>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+        </form>
     </section>
 
     <?php $iconId = \Sam\Repo\SiteIcon::id(); ?>
