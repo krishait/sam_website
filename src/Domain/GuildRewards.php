@@ -43,7 +43,7 @@ final class GuildRewards
 
     public static function rowName(string $key): string
     {
-        return $key === self::NONE ? t('gbonus.row_none') : (Guilds::TERRITORIES[(int) $key] ?? '#' . $key);
+        return $key === self::NONE ? t('gbonus.row_none') : Guilds::territoryName((int) $key);
     }
 
     /** @var array<string, mixed>|null */
@@ -115,6 +115,24 @@ final class GuildRewards
     {
         $now = ($now ?? new DateTimeImmutable('now'))->setTimezone(new DateTimeZone(self::TZ));
         return self::settings()['period'] === 'daily' ? $now->format('Y-m-d') : $now->format('o-\WW');
+    }
+
+    /**
+     * The period of a row: Purgatory Island (Purgatory::KEYS) by its two-week battle cycle ("C20261108" = the battle
+     * that opened it) when the schedule is set, every other row by period(). Old claims keep their old period strings.
+     */
+    public static function periodFor(string $rowKey, ?DateTimeImmutable $now = null): string
+    {
+        if (Purgatory::isPurgatory($rowKey) && ($c = Purgatory::cycleKey($now?->getTimestamp())) !== null) {
+            return $c;
+        }
+        return self::period($now);
+    }
+
+    /** When a row can be claimed again: the next Purgatory battle for its rows, else nextReset(). */
+    public static function nextResetFor(string $rowKey): DateTimeImmutable
+    {
+        return Purgatory::isPurgatory($rowKey) ? (Purgatory::nextBattle() ?? self::nextReset()) : self::nextReset();
     }
 
     /** When the next period starts (Kyiv midnight / next Monday). */
@@ -202,7 +220,7 @@ final class GuildRewards
             try {
                 $db->exec(
                     'INSERT INTO guild_reward_claims (user_id, server_id, row_key, period, character_id, league_id) VALUES (?, ?, ?, ?, ?, ?)',
-                    [$userId, $server, $rowKey, self::period(), (string) $char['CharacterId'], $m['guild']['id']]
+                    [$userId, $server, $rowKey, self::periodFor($rowKey), (string) $char['CharacterId'], $m['guild']['id']]
                 );
             } catch (\mysqli_sql_exception $e) {
                 if ($e->getCode() === 1062) { // duplicate key: this period's row is taken
@@ -237,8 +255,13 @@ final class GuildRewards
             return [];
         }
         $out = [];
-        foreach (Db::get()->all('SELECT server_id, row_key, claimed_at FROM guild_reward_claims WHERE user_id = ? AND period = ?', [$userId, self::period()]) as $r) {
-            $out[$r['server_id'] . ':' . $r['row_key']] = (string) $r['claimed_at'];
+        // Each row by its own period: the Purgatory rows by their two-week battle cycle, the rest by the weekly / daily one.
+        $periods = array_values(array_unique([self::period(), Purgatory::cycleKey() ?? self::period()]));
+        $in = implode(',', array_fill(0, count($periods), '?'));
+        foreach (Db::get()->all("SELECT server_id, row_key, period, claimed_at FROM guild_reward_claims WHERE user_id = ? AND period IN ($in)", [$userId, ...$periods]) as $r) {
+            if ((string) $r['period'] === self::periodFor((string) $r['row_key'])) {
+                $out[$r['server_id'] . ':' . $r['row_key']] = (string) $r['claimed_at'];
+            }
         }
         return $out;
     }

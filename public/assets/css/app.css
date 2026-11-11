@@ -2358,7 +2358,10 @@ tr.is-muted td { opacity: .5; }
 .class-video { display: grid; gap: 12px; margin-top: 22px; }
 /* With a video the panel grows: the art column follows the taller text column, the image stays on the bottom edge */
 .class-panel--video { align-items: end; }
-.class-panel--video .class-panel__art img { max-height: 640px; }
+/* Every class image gets the same height (the files go from 560x407 to 504x707): a 560 px tall box on the bottom edge,
+   the image centred in it; a wide one (mage, assassin, archer) loses a little of its sides inside its own column. */
+.class-panel--video .class-panel__art { height: 560px; display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
+.class-panel--video .class-panel__art img { height: 100%; width: auto; max-width: none; max-height: none; flex: none; }
 .class-panel--video .class-panel__body { padding: 30px 0 28px; }
 .class-video__frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-sm, 10px); overflow: hidden; border: 1px solid var(--line); background: #05060a; box-shadow: 0 12px 40px rgba(0, 0, 0, .45); }
 .class-video__player { display: block; width: 100%; height: 100%; object-fit: cover; background: #05060a; }
@@ -2370,7 +2373,7 @@ tr.is-muted td { opacity: .5; }
 .class-video__controls .is-active { color: var(--gold-2); border-color: var(--gold); background: rgba(226, 181, 90, .12); }
 .class-video__sound { min-width: 42px; }
 @media (max-width: 1000px) {
-    .class-panel--video .class-panel__art img { max-height: 300px; }
+    .class-panel--video .class-panel__art { height: 300px; }
     .class-panel--video .class-video__controls { justify-content: center; }
     .class-panel--video .class-panel__body { padding: 8px 0 22px; }
 }

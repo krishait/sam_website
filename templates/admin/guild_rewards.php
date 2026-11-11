@@ -34,6 +34,24 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
         <div class="alert alert--warn"><span><?= e(t('gbonus.not_ready')) ?></span></div>
     <?php endif; ?>
 
+    <?php $purg = \Sam\Domain\Purgatory::settings(); $nb = \Sam\Domain\Purgatory::nextBattle(); ?>
+    <?php if (!\Sam\Domain\Purgatory::isSet()): ?>
+        <div class="alert alert--warn" id="purgatory-warn"><span><?= e(t('purg.not_set')) ?></span></div>
+    <?php endif; ?>
+    <form method="post" action="/admin/purgatory" class="card admin-form form" id="purgatory">
+        <?= csrf_field() ?>
+        <h2 class="admin-box__title"><?= e(t('purg.title')) ?></h2>
+        <p class="muted"><?= e(t('purg.hint')) ?></p>
+        <div class="form--inline">
+            <label class="field"><span class="field__label"><?= e(t('purg.ref')) ?></span>
+                <input class="input" type="date" name="ref" value="<?= e($purg['ref']) ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('purg.time')) ?></span>
+                <input class="input" type="time" name="time" value="<?= e($purg['time']) ?>" required></label>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+        </div>
+        <?php if ($nb): ?><p><?= e(t('purg.next', ['t' => $nb->format('d.m.Y H:i')])) ?></p><?php endif; ?>
+    </form>
+
     <form method="post" action="/admin/guild-rewards" class="card admin-form form">
         <?= csrf_field() ?>
         <div class="form--inline">

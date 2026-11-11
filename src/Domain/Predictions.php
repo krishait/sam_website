@@ -126,10 +126,32 @@ final class Predictions
         $last = $lastWeek === '' ? [] : $db->all('SELECT terr_key, league_id FROM prediction_results WHERE server_id = ? AND week = ?', [$cluster, $lastWeek]);
         $lastMine = $userId === null || $lastWeek === '' ? [] : array_column($db->all('SELECT terr_key, status FROM predictions WHERE user_id = ? AND server_id = ? AND week = ?',
             [$userId, $cluster, $lastWeek]), 'status', 'terr_key');
-        $round['resolved'] = $lastWeek === $round['week'];
+        $resolvedKeys = array_map('intval', array_column($db->all('SELECT terr_key FROM prediction_results WHERE server_id = ? AND week = ?', [$cluster, $round['week']]), 'terr_key'));
+        $round['resolved'] = $resolvedKeys !== [] && array_diff(array_map(static fn ($t) => (int) $t['key'], $terr), $resolvedKeys) === [];
+        // Per territory: open for picks, and for Purgatory Island (battle every other Sunday) its battle of this week.
+        foreach ($terr as &$t) {
+            $t += self::territoryRound((int) $t['key'], $round, $resolvedKeys);
+        }
+        unset($t);
         $round['open'] = $round['open'] && !$round['resolved']; // resolved already (the close moved later): no more picks
         return ['round' => $round, 'territories' => $terr, 'guilds' => $guilds, 'mine' => $mine, 'votes' => $votes,
             'last' => ['week' => $lastWeek, 'owners' => $last, 'mine' => $lastMine]];
+    }
+
+    /**
+     * A territory in this week's round: open (picks allowed), close (when picks end), purgatory (battle every other
+     * Sunday), battle (its battle of this week, null in a week without one), next (the next battle).
+     * Without a Purgatory schedule (Admin → Бонуси гільдій) Purgatory Island follows the weekly round like the rest.
+     */
+    public static function territoryRound(int $key, array $round, array $resolvedKeys = []): array
+    {
+        $resolved = in_array($key, $resolvedKeys, true);
+        if (!Purgatory::isPurgatory($key) || !Purgatory::isSet()) {
+            return ['open' => $round['open'] && !$resolved, 'close' => $round['close'], 'purgatory' => false, 'battle' => null, 'next' => null];
+        }
+        $battle = Purgatory::battleInWeek($round['week']);
+        return ['open' => $battle !== null && time() < $battle->getTimestamp() && !$resolved, 'close' => $battle?->getTimestamp(),
+            'purgatory' => true, 'battle' => $battle, 'next' => Purgatory::nextBattle()];
     }
 
     /** Saves the account's pick for a territory (before the close; can be changed until then). Throws PredictionException. */
@@ -139,7 +161,8 @@ final class Predictions
             throw new PredictionException('off');
         }
         $round = self::round();
-        if (!$round['open'] || Db::get()->value('SELECT 1 FROM prediction_results WHERE server_id = ? AND week = ? LIMIT 1', [$cluster, $round['week']]) !== null) {
+        $resolved = Db::get()->value('SELECT 1 FROM prediction_results WHERE server_id = ? AND week = ? AND terr_key = ?', [$cluster, $round['week'], $terrKey]) !== null;
+        if (!self::territoryRound($terrKey, $round, $resolved ? [$terrKey] : [])['open']) {
             throw new PredictionException('closed');
         }
         $held = array_column(array_filter(Guilds::territories($cluster)['list'], static fn ($t) => (string) ($t['owner'] ?? '') !== ''), 'key');
@@ -161,13 +184,25 @@ final class Predictions
             return;
         }
         try {
+            // Purgatory Island has its own battle (every other Sunday) when its schedule is set: judged after it, apart.
+            $purg = Purgatory::isSet() ? Purgatory::KEYS : [];
             foreach ([7, 0] as $daysAgo) {
                 $round = self::round(time() - $daysAgo * 86400);
                 if ($round['resolve'] > time()) {
                     continue;
                 }
                 foreach (self::settings()['servers'] as $cluster) {
-                    self::resolve($cluster, $round['week'], $round['close']);
+                    self::resolve($cluster, $round['week'], $round['close'], null, $purg);
+                }
+            }
+            if ($purg !== [] && ($b = Purgatory::lastBattle()) !== null) {
+                foreach ([$b, $b->modify('-14 days')] as $battle) {
+                    if ($battle->getTimestamp() + self::settings()['resolve_after'] * 3600 > time()) {
+                        continue;
+                    }
+                    foreach (self::settings()['servers'] as $cluster) {
+                        self::resolve($cluster, $battle->format('o-\WW'), $battle->getTimestamp(), $purg, null);
+                    }
                 }
             }
         } catch (\Throwable $e) {
@@ -181,29 +216,38 @@ final class Predictions
      * so a second run, or a pick still open, is judged by the same owners and nobody is rewarded twice. A picked territory
      * without an owner after the war is kept with no guild: every pick on it loses. @return int right picks
      */
-    public static function resolve(int $cluster, string $week, int $close): int
+    public static function resolve(int $cluster, string $week, int $close, ?array $only = null, ?array $except = null): int
     {
         $db = Db::get();
-        if ($db->value("SELECT 1 FROM predictions WHERE server_id = ? AND week = ? AND status = 'open' LIMIT 1", [$cluster, $week]) === null) {
+        // Only some territories ($only: Purgatory Island after its battle) or all but some ($except: the weekly war).
+        $cond = '';
+        $keys = [];
+        if ($only !== null || ($except !== null && $except !== [])) {
+            $keys = array_map('intval', $only ?? $except);
+            $cond = ' AND terr_key ' . ($only !== null ? 'IN' : 'NOT IN') . ' (' . implode(',', array_fill(0, count($keys), '?')) . ')';
+        }
+        $keep = static fn (int $k): bool => $only !== null ? in_array($k, $keys, true) : !in_array($k, $keys, true);
+        if ($db->value("SELECT 1 FROM predictions WHERE server_id = ? AND week = ? AND status = 'open'$cond LIMIT 1", [$cluster, $week, ...$keys]) === null) {
             return 0;
         }
-        $owners = array_column($db->all('SELECT terr_key, league_id FROM prediction_results WHERE server_id = ? AND week = ?', [$cluster, $week]), 'league_id', 'terr_key');
+        $owners = array_column($db->all("SELECT terr_key, league_id FROM prediction_results WHERE server_id = ? AND week = ?$cond", [$cluster, $week, ...$keys]), 'league_id', 'terr_key');
         if ($owners === []) {
             $file = GameExports::path($cluster, 'listterritory');
             if (!is_file($file) || (int) filemtime($file) < $close || ($owners = Guilds::territoryOwners($cluster)) === []) {
                 return 0; // no territory export since the close yet: try again later
             }
-            foreach ($db->all('SELECT DISTINCT terr_key FROM predictions WHERE server_id = ? AND week = ?', [$cluster, $week]) as $t) {
+            $owners = array_filter($owners, static fn ($k) => $keep((int) $k), ARRAY_FILTER_USE_KEY);
+            foreach ($db->all("SELECT DISTINCT terr_key FROM predictions WHERE server_id = ? AND week = ?$cond", [$cluster, $week, ...$keys]) as $t) {
                 $owners[(int) $t['terr_key']] ??= '';
             }
         }
         $rewards = self::settings()['rewards'];
         $winners = [];
-        $db->transaction(static function (Db $db) use ($cluster, $week, $owners, $rewards, &$winners): void {
+        $db->transaction(static function (Db $db) use ($cluster, $week, $owners, $rewards, $cond, $keys, &$winners): void {
             foreach ($owners as $key => $league) {
                 $db->exec('INSERT IGNORE INTO prediction_results (server_id, week, terr_key, league_id) VALUES (?, ?, ?, ?)', [$cluster, $week, (int) $key, (string) $league]);
             }
-            foreach ($db->all("SELECT * FROM predictions WHERE server_id = ? AND week = ? AND status = 'open' FOR UPDATE", [$cluster, $week]) as $p) {
+            foreach ($db->all("SELECT * FROM predictions WHERE server_id = ? AND week = ? AND status = 'open'$cond FOR UPDATE", [$cluster, $week, ...$keys]) as $p) {
                 $owner = (string) ($owners[(int) $p['terr_key']] ?? '');
                 $won = $owner !== '' && $owner === (string) $p['league_id'];
                 $db->exec('UPDATE predictions SET status = ?, rewards = ? WHERE user_id = ? AND server_id = ? AND week = ? AND terr_key = ?',
@@ -215,7 +259,7 @@ final class Predictions
             }
         });
         foreach ($winners as $p) {
-            Notifications::notify((int) $p['user_id'], 'success', 'pred.notify_won', ['map' => Guilds::TERRITORIES[(int) $p['terr_key']] ?? '#' . $p['terr_key'],
+            Notifications::notify((int) $p['user_id'], 'success', 'pred.notify_won', ['map' => Guilds::territoryName((int) $p['terr_key']),
                 'reward' => implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $rewards))], '/predictions?server=' . $cluster);
         }
         return count($winners);

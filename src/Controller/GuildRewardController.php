@@ -179,6 +179,25 @@ final class GuildRewardController
         redirect('/admin/guild-rewards');
     }
 
+    /** Admin → Бонуси гільдій → Purgatory Island schedule (one battle Sunday + time; every 14 days). */
+    public function adminPurgatorySave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Domain\Purgatory::save((string) $request->input('ref'), (string) $request->input('time'));
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', $bad)]));
+            } else {
+                $s = \Sam\Domain\Purgatory::settings();
+                Audit::log('purgatory_schedule', null, $s + ['next' => \Sam\Domain\Purgatory::nextBattle()?->format('Y-m-d H:i')]);
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/guild-rewards#purgatory');
+    }
+
     public function adminTreasurySave(Request $request): void
     {
         try {

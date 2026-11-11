@@ -30,6 +30,9 @@ $rewardText = implode(', ', array_map([BattlePassController::class, 'rewardLabel
                 <section class="card contest">
                     <h2 class="contest__title">&#9873; <?= e($tr['name']) ?></h2>
                     <p class="muted"><?= e(t('pred.holds', ['guild' => $tr['owner_name']])) ?></p>
+                    <?php if (!empty($tr['purgatory'])): // battle every other Sunday ?>
+                        <p class="field__hint"><?= e($tr['battle'] ? t('purg.pred_battle', ['t' => $tr['battle']->format('d.m H:i')]) : t('purg.pred_no_battle', ['t' => $tr['next']?->format('d.m H:i') ?? '?'])) ?></p>
+                    <?php endif; ?>
                     <?php if ($votes): ?>
                         <ol class="contest__list">
                             <?php foreach (array_slice($votes, 0, 5, true) as $gid => $n): ?>
@@ -39,7 +42,7 @@ $rewardText = implode(', ', array_map([BattlePassController::class, 'rewardLabel
                     <?php endif; ?>
                     <?php if (!Auth::check()): ?>
                         <p class="field__hint"><a href="/login"><?= e(t('pred.login')) ?></a></p>
-                    <?php elseif ($round['open']): ?>
+                    <?php elseif ($tr['open'] ?? $round['open']): ?>
                         <form method="post" action="/predictions" class="treasury__donate">
                             <?= csrf_field() ?>
                             <input type="hidden" name="server" value="<?= (int) $cluster ?>"><input type="hidden" name="territory" value="<?= $key ?>">
@@ -60,7 +63,7 @@ $rewardText = implode(', ', array_map([BattlePassController::class, 'rewardLabel
                 <h2 class="quests__title"><?= e(t('pred.last', ['w' => $b['last']['week']])) ?></h2>
                 <ul class="contest__prizes">
                     <?php foreach ($b['last']['owners'] as $o): $st = $b['last']['mine'][(int) $o['terr_key']] ?? null; ?>
-                        <li><span class="contest__range"><?= e(Guilds::TERRITORIES[(int) $o['terr_key']] ?? '#' . $o['terr_key']) ?>:</span> <?= e($o['league_id'] === '' ? t('pred.no_owner') : ($names[$o['league_id']] ?? (($g = Guilds::find($cluster, (string) $o['league_id'])) ? Guilds::label($g) : '#' . $o['league_id']))) ?>
+                        <li><span class="contest__range"><?= e(Guilds::territoryName((int) $o['terr_key'])) ?>:</span> <?= e($o['league_id'] === '' ? t('pred.no_owner') : ($names[$o['league_id']] ?? (($g = Guilds::find($cluster, (string) $o['league_id'])) ? Guilds::label($g) : '#' . $o['league_id']))) ?>
                             <?php if ($st === 'won'): ?> <span class="badge badge--ok">&#10004; <?= e(t('pred.won')) ?></span><?php elseif ($st === 'lost'): ?> <span class="muted">&middot; &#10007; <?= e(t('pred.lost')) ?></span><?php endif; ?></li>
                     <?php endforeach; ?>
                 </ul>

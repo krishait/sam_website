@@ -36,6 +36,9 @@ $icon = static function (array $r): string {
                     <span class="vip-lvl__meta">
                         <strong><?= e($r['name']) ?></strong>
                         <span class="muted"><?= e($server) ?></span>
+                        <?php if (\Sam\Domain\Purgatory::isPurgatory($r['key']) && ($nb = \Sam\Domain\Purgatory::nextBattle())): ?>
+                            <small class="muted"><?= e(t('purg.cycle_hint', ['t' => $nb->format('d.m H:i')])) ?></small>
+                        <?php endif; ?>
                     </span>
                     <span class="vip-lvl__gifts">
                         <?php foreach ($r['rewards'] as $rw): ?>

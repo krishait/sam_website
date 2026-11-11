@@ -203,7 +203,20 @@ final class Guilds
     public static function territories(int $cluster): array
     {
         $d = self::read(self::file($cluster));
-        return ['list' => (array) ($d['territories'] ?? []), 'at' => (int) ($d['territories_at'] ?? 0)];
+        // The stored name was English at export time: shown in the visitor's language instead.
+        $list = array_map(static fn ($t) => is_array($t) ? ['name' => self::territoryName((int) ($t['key'] ?? 0))] + $t : $t, (array) ($d['territories'] ?? []));
+        return ['list' => $list, 'at' => (int) ($d['territories_at'] ?? 0)];
+    }
+
+    /**
+     * Territory name in the visitor's language: lang key terr.<map id> (names from the game client's INST_NAME_<id>
+     * in <lang>_xmlconf_text.txt plus the level range), else the English name of TERRITORIES.
+     */
+    public static function territoryName(int $key): string
+    {
+        $k = 'terr.' . $key;
+        $name = t($k);
+        return $name !== $k ? $name : (self::TERRITORIES[$key] ?? '#' . $key);
     }
 
     /** Guilds of a server by total power. @return list<array> */
@@ -319,6 +332,10 @@ final class Guilds
             foreach ($guilds as $gid => $g) {
                 foreach (array_keys($g['members'] ?? []) as $rid) {
                     $roles[(string) $rid] = (string) $gid;
+                }
+                // Territory names in the visitor's language (the export stores the map ids; old files only names).
+                if (!empty($g['terr'])) {
+                    $guilds[$gid]['terr'] = array_map([self::class, 'territoryName'], self::terrKeys($g)) ?: $g['terr'];
                 }
             }
             self::$cache[$cluster] = ['at' => (int) ($d['at'] ?? 0), 'guilds' => $guilds, 'roles' => $roles];
