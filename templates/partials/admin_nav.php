@@ -1,42 +1,43 @@
 <?php
+/**
+ * Admin navigation: a grouped sidebar (sticky on the left on wide screens, a drawer behind «Меню» on narrow ones) with
+ * a quick filter. Admins see everything; moderators the shared pages plus the sections Admin → Права модераторів gives
+ * them (ModPerms), empty groups are hidden. Collapsed groups are remembered in the browser (app.js). URLs unchanged.
+ */
+use Sam\Admin\ModPerms;
 use Sam\Auth\Auth;
 use Sam\Core\Request;
 
 $p = Request::current()?->path ?? '';
 $isAdmin = (int) (Auth::user()['usertype'] ?? 0) === 2;
-$links = [['/admin', t('admin.dashboard'), true], ['/admin/users', t('admin.users'), true], ['/admin/guides', t('nav.guides'), true], ['/admin/gallery', t('nav.gallery'), true], ['/admin/avatars', t('avatars.admin_title'), true]];
-if ($isAdmin) {
-    array_push($links,
-        ['/admin/news', t('admin.news'), true],
-        ['/admin/shop', t('admin.shop'), true],
-        ['/admin/deliveries', t('admin.deliveries'), true],
-        ['/admin/mail', t('admin.mail'), true],
-        ['/admin/mass-mail', t('mass.title'), true],
-        ['/admin/promos', t('promo.admin_title'), true],
-        ['/admin/site', t('admin.site'), true],
-        ['/admin/payments', t('pay.admin_title'), true],
-        ['/admin/battlepass', t('bp.admin_title'), true],
-        ['/admin/vip', t('vip.admin_title'), true],
-        ['/admin/guild-rewards', t('gbonus.admin_title'), true],
-        ['/admin/quests', t('quest.admin_title'), true],
-        ['/admin/contests', t('contest.admin_title'), true],
-        ['/admin/badges', t('badge.admin_title'), true],
-        ['/admin/mentor', t('mentor.admin_title'), true],
-        ['/admin/referrals', t('ref.admin_title'), true],
-        ['/admin/predictions', t('pred.admin_title'), true],
-        ['/admin/events', t('event.admin_title'), true],
-        ['/admin/art-contests', t('art.admin_title'), true],
-        ['/admin/elections', t('elect.admin_title'), true],
-        ['/admin/moderators', t('modr.admin_title'), true],
-        ['/admin/mod-perms', t('modperm.title'), true],
-        ['/admin/pages', t('info.admin_title'), true],
-        ['/admin/game', t('game.admin_title'), true],
-        ['/admin/resend', t('resend.title'), true],
-        ['/admin/audit', t('admin.audit'), true],
-    );
-} else {
-    // Moderators: the sections Admin → Права модераторів turns on for them.
-    array_push($links, ...\Sam\Admin\ModPerms::links());
+// [href, label, who]: 'all' = admins and moderators, 'admin' = admins only, a ModPerms section = admins + moderators with it
+$groups = [
+    'overview' => [['/admin', t('admin.dashboard'), 'all'], ['/admin/users', t('admin.users'), 'all']],
+    'economy' => [['/admin/payments', t('pay.admin_title'), 'admin'], ['/admin/shop', t('admin.shop'), 'admin'],
+        ['/admin/vip', t('vip.admin_title'), 'vip'], ['/admin/battlepass', t('bp.admin_title'), 'battlepass']],
+    'delivery' => [['/admin/deliveries', t('admin.deliveries'), 'admin'], ['/admin/resend', t('resend.title'), 'admin'],
+        ['/admin/mail', t('admin.mail'), 'admin'], ['/admin/mass-mail', t('mass.title'), 'admin'], ['/admin/promos', t('promo.admin_title'), 'admin']],
+    'activities' => [['/admin/events', t('event.admin_title'), 'events'], ['/admin/quests', t('quest.admin_title'), 'quests'],
+        ['/admin/contests', t('contest.admin_title'), 'contests'], ['/admin/art-contests', t('art.admin_title'), 'art'],
+        ['/admin/predictions', t('pred.admin_title'), 'predictions'], ['/admin/badges', t('badge.admin_title'), 'badges'],
+        ['/admin/mentor', t('mentor.admin_title'), 'mentor'], ['/admin/referrals', t('ref.admin_title'), 'referrals'],
+        ['/admin/guild-rewards', t('gbonus.admin_title'), 'guild']],
+    'community' => [['/admin/elections', t('elect.admin_title'), 'admin'], ['/admin/moderators', t('modr.admin_title'), 'admin'],
+        ['/admin/mod-perms', t('modperm.title'), 'admin']],
+    'site' => [['/admin/site', t('admin.site'), 'admin'], ['/admin/pages', t('info.admin_title'), 'admin'], ['/admin/news', t('admin.news'), 'admin'],
+        ['/admin/guides', t('nav.guides'), 'all'], ['/admin/gallery', t('nav.gallery'), 'all'], ['/admin/avatars', t('avatars.admin_title'), 'all']],
+    'game' => [['/admin/game', t('game.admin_title'), 'admin']],
+    'log' => [['/admin/audit', t('admin.audit'), 'admin']],
+];
+$visible = static fn (string $who): bool => $isAdmin || $who === 'all' || ($who !== 'admin' && ModPerms::allowed($who));
+// The current item: the longest matching href ("/admin" only for the dashboard itself)
+$current = '';
+foreach ($groups as $items) {
+    foreach ($items as [$href]) {
+        if (($href === '/admin' ? $p === '/admin' : ($p === $href || str_starts_with($p, $href . '/'))) && strlen($href) > strlen($current)) {
+            $current = $href;
+        }
+    }
 }
 ?>
 <?php // Fresh disk / backup alerts from the game hosts (tools/server/*.sh → /api/server/alert).
@@ -45,8 +46,22 @@ foreach (\Sam\Admin\ServerAlerts::active() as $al): ?>
         <span><strong><?= e($al['host']) ?></strong> · <?= ltime((int) $al['at'], 'd.m H:i') ?> · <?= e($al['text']) ?></span>
     </div>
 <?php endforeach; ?>
-<nav class="tabs admin-tabs" aria-label="<?= e(t('admin.title')) ?>">
-    <?php foreach ($links as [$href, $label]): ?>
-        <a class="tab <?= ($href === '/admin' ? $p === '/admin' : str_starts_with($p, $href)) ? 'is-active' : '' ?>" href="<?= e($href) ?>"><?= e($label) ?></a>
-    <?php endforeach; ?>
-</nav>
+<button type="button" class="btn btn--ghost btn--sm admin-side__open" data-admin-menu aria-controls="admin-side" aria-expanded="false">&#9776; <?= e(t('anav.menu')) ?></button>
+<div class="admin-side__backdrop" data-admin-close hidden></div>
+<aside class="admin-side" id="admin-side" data-admin-side aria-label="<?= e(t('admin.title')) ?>">
+    <div class="admin-side__head">
+        <input class="input admin-side__filter" type="search" placeholder="<?= e(t('anav.filter')) ?>" aria-label="<?= e(t('anav.filter')) ?>" data-admin-filter autocomplete="off">
+        <button type="button" class="admin-side__close" data-admin-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+    </div>
+    <nav>
+        <?php foreach ($groups as $key => $items): $items = array_values(array_filter($items, static fn ($i) => $visible($i[2]))); if (!$items) { continue; } ?>
+            <details class="admin-side__group" data-group="<?= e($key) ?>" open>
+                <summary><?= e(t('anav.' . $key)) ?></summary>
+                <?php foreach ($items as [$href, $label]): $on = $href === $current; ?>
+                    <a class="admin-side__link<?= $on ? ' is-active' : '' ?>" href="<?= e($href) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+                <?php endforeach; ?>
+            </details>
+        <?php endforeach; ?>
+        <p class="muted admin-side__none" data-admin-none hidden><?= e(t('anav.none')) ?></p>
+    </nav>
+</aside>

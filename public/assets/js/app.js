@@ -1437,6 +1437,59 @@
         if ('ResizeObserver' in window) new ResizeObserver(setTopbar).observe(topbar);
     }
 
+    // Admin sidebar (partials/admin_nav.php): collapsed groups remembered in this browser, the current item scrolled
+    // into view inside the sidebar, a quick filter, and on narrow screens a drawer behind «Меню».
+    const adminSide = document.querySelector('[data-admin-side]');
+    if (adminSide) {
+        const KEY = 'sam.adminNav.closed';
+        let closed = [];
+        try { closed = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { closed = []; }
+        const groups = [...adminSide.querySelectorAll('details[data-group]')];
+        groups.forEach((g) => {
+            if (closed.includes(g.dataset.group) && !g.querySelector('.is-active')) g.open = false;
+            g.addEventListener('toggle', () => {
+                if (adminSide.dataset.filtering) return;
+                const now = groups.filter((x) => !x.open).map((x) => x.dataset.group);
+                try { localStorage.setItem(KEY, JSON.stringify(now)); } catch (e) { /* private mode */ }
+            });
+        });
+        const active = adminSide.querySelector('.is-active');
+        if (active) adminSide.scrollTop = Math.max(0, active.offsetTop - adminSide.clientHeight / 2);
+        const filter = adminSide.querySelector('[data-admin-filter]');
+        filter?.addEventListener('input', () => {
+            const q = filter.value.trim().toLowerCase();
+            adminSide.dataset.filtering = q ? '1' : '';
+            let any = false;
+            groups.forEach((g) => {
+                let shown = 0;
+                g.querySelectorAll('.admin-side__link').forEach((a) => {
+                    const hit = !q || a.textContent.toLowerCase().includes(q) || g.querySelector('summary').textContent.toLowerCase().includes(q);
+                    a.hidden = !hit;
+                    shown += hit ? 1 : 0;
+                });
+                g.hidden = shown === 0;
+                if (q && shown) g.open = true;
+                any = any || shown > 0;
+            });
+            if (!q) groups.forEach((g) => { g.open = !closed.includes(g.dataset.group) || !!g.querySelector('.is-active'); });
+            adminSide.querySelector('[data-admin-none]').hidden = any;
+        });
+        filter?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { const first = adminSide.querySelector('.admin-side__link:not([hidden])'); if (first) window.location.href = first.href; }
+        });
+        const backdrop = document.querySelector('.admin-side__backdrop');
+        const openBtn = document.querySelector('[data-admin-menu]');
+        const setOpen = (on) => {
+            adminSide.classList.toggle('is-open', on);
+            if (backdrop) backdrop.hidden = !on;
+            openBtn?.setAttribute('aria-expanded', String(on));
+            if (on) { if (active) adminSide.scrollTop = Math.max(0, active.offsetTop - adminSide.clientHeight / 2); filter?.focus(); }
+        };
+        openBtn?.addEventListener('click', () => setOpen(true));
+        document.querySelectorAll('[data-admin-close]').forEach((b) => b.addEventListener('click', () => setOpen(false)));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && adminSide.classList.contains('is-open')) setOpen(false); });
+    }
+
     // Home «Класи героїв»: per class a looped "look" video and two attack videos (Admin → Відео класів).
     // Nothing loads until the section is near the screen, and then only the selected class. Phones (narrow or touch)
     // and reduced motion show the poster with a play button: a video starts only on a tap there. An attack plays once,
