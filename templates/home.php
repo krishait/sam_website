@@ -135,10 +135,20 @@ $hero = \Sam\Repo\HeroSettings::settings();
     </div>
     <div class="classes__panels">
         <?php foreach ($classes as $n => $key): ?>
-            <article class="class-panel class-panel--<?= $n ?>">
-                <?php if ($cv = \Sam\Repo\ClassVideos::forClass($n)): // videos: src set by app.js (lazy, selected class only) ?>
+            <?php $cv = \Sam\Repo\ClassVideos::forClass($n); ?>
+            <article class="class-panel class-panel--<?= $n ?><?= $cv ? ' class-panel--video' : '' ?>">
+                <div class="class-panel__art"><img src="<?= e(asset('img/class/' . $n . '.webp')) ?>" alt="<?= e(t('class.' . $key)) ?>" loading="lazy"></div>
+                <div class="class-panel__body">
+                    <h3 class="class-panel__name"><?= e(t('class.' . $key)) ?></h3>
+                    <p class="class-panel__tagline"><?= e(t('class.' . $key . '_tagline')) ?></p>
+                    <p class="class-panel__text"><?= e(t('class.' . $key . '_text')) ?></p>
+                    <p class="class-panel__diff">
+                        <?= e(t('class.difficulty')) ?>:
+                        <span class="stars" aria-label="<?= $difficulty[$n] ?>/5"><?= str_repeat('★', $difficulty[$n]) ?><span class="stars__off"><?= str_repeat('★', 5 - $difficulty[$n]) ?></span></span>
+                    </p>
+                <?php if ($cv): // videos under the text: src set by app.js (lazy, selected class only) ?>
                     <?php $poster = $cv['main']['poster'] !== '' ? $cv['main']['poster'] : asset('img/class/' . $n . '.webp'); ?>
-                    <div class="class-panel__art class-video" data-class-video="<?= $n ?>" data-videos="<?= e(json_encode($cv, JSON_UNESCAPED_SLASHES)) ?>" data-fallback-poster="<?= e($poster) ?>">
+                    <div class="class-video" data-class-video="<?= $n ?>" data-videos="<?= e(json_encode($cv, JSON_UNESCAPED_SLASHES)) ?>" data-fallback-poster="<?= e($poster) ?>">
                         <div class="class-video__frame">
                             <video class="class-video__player" muted playsinline preload="none" poster="<?= e($poster) ?>" aria-label="<?= e(t('class.' . $key)) ?>"></video>
                             <button type="button" class="class-video__play" data-cv-play hidden aria-label="<?= e(t('cv.play')) ?>">&#9654;</button>
@@ -151,17 +161,7 @@ $hero = \Sam\Repo\HeroSettings::settings();
                             <button type="button" class="btn btn--ghost btn--sm class-video__sound" data-cv-sound aria-pressed="false" title="<?= e(t('cv.sound')) ?>">&#128263;</button>
                         </div>
                     </div>
-                <?php else: ?>
-                    <div class="class-panel__art"><img src="<?= e(asset('img/class/' . $n . '.webp')) ?>" alt="<?= e(t('class.' . $key)) ?>" loading="lazy"></div>
                 <?php endif; ?>
-                <div class="class-panel__body">
-                    <h3 class="class-panel__name"><?= e(t('class.' . $key)) ?></h3>
-                    <p class="class-panel__tagline"><?= e(t('class.' . $key . '_tagline')) ?></p>
-                    <p class="class-panel__text"><?= e(t('class.' . $key . '_text')) ?></p>
-                    <p class="class-panel__diff">
-                        <?= e(t('class.difficulty')) ?>:
-                        <span class="stars" aria-label="<?= $difficulty[$n] ?>/5"><?= str_repeat('★', $difficulty[$n]) ?><span class="stars__off"><?= str_repeat('★', 5 - $difficulty[$n]) ?></span></span>
-                    </p>
                 </div>
             </article>
         <?php endforeach; ?>

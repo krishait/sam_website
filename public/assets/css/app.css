@@ -2355,17 +2355,25 @@ tr.is-muted td { opacity: .5; }
 .hdr-preview { display: inline-flex; align-items: center; min-height: 66px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--line); background: rgba(11, 13, 20, .82); }
 .bg-admin__current .hdr-preview img { width: auto; height: 50px; max-width: 200px; padding: 0; border: 0; border-radius: 0; background: none; object-fit: contain; }
 /* Home «Класи героїв»: class videos (ClassVideos, app.js) in place of the static art */
-.class-panel__art.class-video { align-self: center; line-height: normal; padding: 22px 0; display: grid; gap: 12px; }
+.class-video { display: grid; gap: 12px; margin-top: 22px; }
+/* With a video the panel grows: the art column follows the taller text column, the image stays on the bottom edge */
+.class-panel--video { align-items: end; }
+.class-panel--video .class-panel__art img { max-height: 640px; }
+.class-panel--video .class-panel__body { padding: 30px 0 28px; }
 .class-video__frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-sm, 10px); overflow: hidden; border: 1px solid var(--line); background: #05060a; box-shadow: 0 12px 40px rgba(0, 0, 0, .45); }
 .class-video__player { display: block; width: 100%; height: 100%; object-fit: cover; background: #05060a; }
 .class-video__play { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; border: 2px solid var(--gold); background: rgba(11, 13, 20, .7); color: var(--gold-2); font-size: 28px; line-height: 1; cursor: pointer; box-shadow: 0 0 24px rgba(226, 181, 90, .35); transition: transform .2s, background .2s; }
 .class-video__play:hover { transform: scale(1.06); background: rgba(226, 181, 90, .18); }
 .class-video__play[hidden] { display: none; }
-.class-video__controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.class-video__controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
 .class-video__controls[hidden] { display: none; }
 .class-video__controls .is-active { color: var(--gold-2); border-color: var(--gold); background: rgba(226, 181, 90, .12); }
 .class-video__sound { min-width: 42px; }
-@media (max-width: 960px) { .class-panel__art.class-video { padding: 16px 0 0; } }
+@media (max-width: 1000px) {
+    .class-panel--video .class-panel__art img { max-height: 300px; }
+    .class-panel--video .class-video__controls { justify-content: center; }
+    .class-panel--video .class-panel__body { padding: 8px 0 22px; }
+}
 /* Admin → Головна сторінка → Відео класів */
 .cv-admin__class { border-top: 1px solid var(--line); padding: 14px 0; display: grid; gap: 10px; }
 .cv-admin__slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
