@@ -17,6 +17,7 @@ final class HomeController
         // Trailer poster from YouTube's image host; the player itself loads only after a click.
         // The hero video may be a direct https URL (Admin → Налаштування сайту → Фон).
         csp_header(['img-src' => "'self' data: https://i.ytimg.com", 'frame-src' => 'https://www.youtube-nocookie.com', 'media-src' => "'self' https:"]);
+        \Sam\Domain\ServerLaunch::notifyDue(30); // launch notices in case cron/launch.php does not run
         render('home', ['title' => Config::get('app.name'), 'news' => \Sam\Repo\NewsRepo::page(1, 3)]);
     }
 

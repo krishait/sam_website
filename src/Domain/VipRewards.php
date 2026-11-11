@@ -101,9 +101,10 @@ final class VipRewards
 
     /**
      * Puts rewards (G-Coins, B-Coins of a server, premium days, site items into the 'free' stack) on the account.
-     * Inside the claim's transaction. Every reward on the site goes through here.
+     * Inside the claim's transaction. Every reward on the site goes through here. $stack: the inventory stack of the
+     * items ('free', or a server-bound one: InventoryRepo::boundStack()).
      */
-    public static function grant(Db $db, int $userId, array $rewards): void
+    public static function grant(Db $db, int $userId, array $rewards, string $stack = 'free'): void
     {
         foreach ($rewards as $r) {
             $amount = (int) $r['amount'];
@@ -117,7 +118,7 @@ final class VipRewards
                     'UPDATE user SET premium = 1, premium_until = GREATEST(COALESCE(premium_until, NOW()), NOW()) + INTERVAL ? DAY WHERE id = ?',
                     [$amount, $userId]
                 ),
-                'item' => InventoryRepo::add($db, $userId, (int) $r['item'], $amount, 0.0, 'free'),
+                'item' => InventoryRepo::add($db, $userId, (int) $r['item'], $amount, 0.0, $stack),
                 default => null,
             };
         }

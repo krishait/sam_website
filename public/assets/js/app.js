@@ -985,6 +985,27 @@
         setInterval(tick, 1000);
     });
 
+    // New server launch banner: days / hours / minutes / seconds left (data-launch-left: seconds by the server clock,
+    // turned into a moment of this device, so a wrong device clock or a sleeping tab does not matter); at the launch the
+    // page reloads once and the banner says the server is open.
+    document.querySelectorAll('[data-launch-left]').forEach((el) => {
+        const at = Date.now() + Number(el.dataset.launchLeft) * 1000;
+        const parts = { d: el.querySelector('[data-launch-d]'), h: el.querySelector('[data-launch-h]'), m: el.querySelector('[data-launch-m]'), s: el.querySelector('[data-launch-s]') };
+        let timer = 0;
+        const tick = () => {
+            const left = Math.max(0, Math.floor((at - Date.now()) / 1000));
+            const v = { d: Math.floor(left / 86400), h: Math.floor(left % 86400 / 3600), m: Math.floor(left % 3600 / 60), s: left % 60 };
+            Object.keys(parts).forEach((k) => { if (parts[k]) parts[k].textContent = String(v[k]).padStart(2, '0'); });
+            if (left === 0) {
+                clearInterval(timer);
+                // A short random delay: not every open tab asks the server in the same second.
+                if (Number(el.dataset.launchLeft) > 0) setTimeout(() => location.reload(), 1500 + Math.random() * 3000);
+            }
+        };
+        tick();
+        timer = setInterval(tick, 1000);
+    });
+
     // Admin item editor: icon picker (the text field still works without JS) and live rarity preview
     const picker = document.querySelector('[data-icon-picker]');
     const iconInput = document.querySelector('[data-icon-input]');

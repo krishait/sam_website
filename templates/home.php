@@ -52,6 +52,8 @@ $hero = \Sam\Repo\HeroSettings::settings();
     </div>
 </section>
 
+<?php if ($launch = \Sam\Core\View::partial('launch_banner')): ?><div class="container launch-wrap"><?= $launch ?></div><?php endif; ?>
+
 <section class="container section" id="download">
     <h2 class="section__title section__title--ornate"><?= e(t('home.download_title')) ?></h2>
     <div class="downloads">

@@ -94,6 +94,7 @@ If the site is behind Cloudflare or another proxy, set `app.trusted_proxy` to it
 0 4 * * *    php /www/wwwroot/sam_v3/cron/promo_cleanup.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
 */30 * * * * php /www/wwwroot/sam_v3/cron/sync_characters.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
 */5 * * * *  php /www/wwwroot/sam_v3/cron/online.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
+*/5 * * * *  php /www/wwwroot/sam_v3/cron/launch.php >> /www/wwwroot/sam_v3/storage/logs/cron.log 2>&1
 ```
 
 `cron/online.php` feeds the "players online" line on the home page: every 5 minutes it asks each server in
@@ -816,3 +817,25 @@ the static class art with buttons «Вигляд», «Атака: <стихія>
   Nightblade 6; elements huo fire, shui water, feng wind, bing ice, guang light, an dark, tu earth, lei thunder, du poison).
 - nginx: mp4 is served as a static file with ranges by default; `client_max_body_size` must allow the upload size
   for uploads through the admin page (or use the import script).
+
+## New server launch (Admin → Новий сервер, admins only)
+
+**SQL (run once):** `sql_server_launch.sql` (tables `launch_campaigns`, `launch_preregs`). Without it the admin page
+says so and nothing is shown.
+
+A campaign = server name, launch time (site time), optional end of the bonus, the server the bonus items are bound to
+(or «ще не додано»), title / text in uk / en / ru, up to 5 rewards (shared reward picker), optional banner image
+(`public/uploads/launch/`, re-encoded to WebP, not in git), «show count», «email at launch». Campaigns are kept as
+history; ticking «Показувати банер» on one turns the others off. Every save / image / CSV export goes to the admin log.
+- Before the launch: banner under the home hero (compact in the cabinet) with a countdown (seconds from the server
+  clock, launch time in the visitor's time zone), the bonus preview and «Передреєструватися». An account must be logged
+  in, have a confirmed email and not be banned; once per campaign. Guests go to /launch/login → login or register →
+  back to the banner. Several accounts from one IP are only flagged (red row, «IP ×N») in the admin list and the CSV.
+- At the launch the page reloads itself; the banner says «Сервер відкрито». A pre-registered account takes the bonus
+  once («Забрати бонус», home or cabinet): coins / premium as everywhere, items into an inventory stack bound to the
+  target server (`user_inventory.currency_type = 'free@<cluster>'`: free, not sellable, not for the guild treasury,
+  shown as «лише для <server>», only that server's characters in the send form; Delivery refuses another server
+  before asking the game). With items and no target server the claim waits («скоро буде доступний»).
+- The banner disappears after «бонус можна забрати до» or when the campaign is turned off.
+- Launch notices: `cron/launch.php` (every 5 minutes) sends the site notification to every pre-registered account and,
+  if the campaign has «email» ticked, a letter; without cron the home page sends site notifications in batches of 30.

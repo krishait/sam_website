@@ -32,6 +32,7 @@
                     <span class="item__tags">
                         <?php if ((int) $s['can_be_sent_to_char'] === 1): ?><span class="tag tag--magic"><?= e(t('inventory.tag_send')) ?></span><?php endif; ?>
                         <?php if ((float) $s['buy_price'] <= 0): ?><span class="tag"><?= e(t('inventory.tag_free')) ?></span><?php endif; ?>
+                        <?php if (($bound = \Sam\Repo\InventoryRepo::boundServer((string) $s['currency_type'])) !== null): ?><span class="tag tag--bound"><?= e(t('inventory.only_for', ['server' => \Sam\Domain\ServerLaunch::serverName($bound)])) ?></span><?php endif; ?>
                     </span>
                 </a>
             <?php endforeach; ?>

@@ -157,7 +157,7 @@ function redirect(string $path): never
         $path = '/';
     }
     // In the game the bonus blocks live on /game/bonuses: claim/open actions come back there.
-    if (game_mode() && preg_match('~^/cabinet(#(?:cases|pass|mod-reward|comeback))$~', $path, $m)) {
+    if (game_mode() && preg_match('~^/cabinet(#(?:cases|pass|mod-reward|comeback|launch))$~', $path, $m)) {
         $path = '/game/bonuses' . $m[1];
     }
     header('Location: ' . $path, true, 303);

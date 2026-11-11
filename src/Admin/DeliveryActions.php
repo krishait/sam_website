@@ -84,7 +84,7 @@ final class DeliveryActions
             $currency = (string) $row['currency_used'];
             $u !== null && in_array($currency, [...\Sam\Repo\BalanceRepo::CURRENCIES, 'free'], true)
                 ? InventoryRepo::add($db, (int) $row['user_id'], (int) $row['item_id'], $qty, $u['price'], $currency)
-                : InventoryRepo::add($db, (int) $row['user_id'], (int) $row['item_id'], $qty, 0, 'free');
+                : InventoryRepo::add($db, (int) $row['user_id'], (int) $row['item_id'], $qty, 0, InventoryRepo::returnStack($currency));
             $db->exec("UPDATE delivery_actions SET status = 'returned', response = ?, updated_at = NOW() WHERE rkey = ?", ['returned ' . $qty, $rkey]);
             return ['qty' => $qty];
         });

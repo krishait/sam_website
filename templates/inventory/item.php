@@ -10,6 +10,11 @@ $canSend = (int) $slot['can_be_sent_to_char'] === 1 && preg_match('/^\d+$/', (st
 $price = (float) $slot['buy_price'];
 $canSell = (int) $slot['can_sell'] !== 0 && $price >= 1e-12 && $slot['currency_type'] !== 'free';
 $desc = Lang::item((string) $slot['description_key']);
+// A new server bonus stack goes only to characters on its server.
+$bound = \Sam\Repo\InventoryRepo::boundServer((string) $slot['currency_type']);
+if ($bound !== null) {
+    $characters = array_values(array_filter($characters, static fn ($c) => (int) $c['ServerClusterId'] === $bound));
+}
 ?>
 <?php if (!$partial): ?><div class="container narrow"><div class="card sheet-page"><?php endif; ?>
 
@@ -21,6 +26,9 @@ $desc = Lang::item((string) $slot['description_key']);
             <p class="product__meta"><span class="rarity-tag"><?= e(t('rarity.' . $slot['rarity'])) ?></span> · <?= e(t('inventory.have', ['n' => number($qty)])) ?></p>
         </div>
     </div>
+    <?php if ($bound !== null): ?>
+        <p class="product__bound"><span class="tag tag--bound"><?= e(t('inventory.only_for', ['server' => \Sam\Domain\ServerLaunch::serverName($bound)])) ?></span></p>
+    <?php endif; ?>
     <?php if ($desc !== (string) $slot['description_key']): ?>
         <p class="product__desc"><?= e($desc) ?></p>
     <?php endif; ?>
@@ -33,7 +41,7 @@ $desc = Lang::item((string) $slot['description_key']);
         <section class="action-box">
             <h3 class="action-box__title"><?= e(t('inventory.send_title')) ?></h3>
             <?php if (!$characters): ?>
-                <p class="muted"><?= e(t('inventory.no_chars')) ?></p>
+                <p class="muted"><?= e($bound !== null ? t('inventory.no_chars_on', ['server' => \Sam\Domain\ServerLaunch::serverName($bound)]) : t('inventory.no_chars')) ?></p>
             <?php else: ?>
                 <form method="post" action="/inventory/send" class="form" data-send-form>
                     <?= csrf_field() ?>

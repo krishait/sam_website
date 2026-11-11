@@ -175,7 +175,7 @@ final class ShopAdmin
                 $currency = (string) $row['currency_used'];
                 $u !== null && in_array($currency, [...BalanceRepo::CURRENCIES, 'free'], true)
                     ? InventoryRepo::add($db, (int) $row['user_id'], (int) $row['item_id'], (int) $row['quantity'], $u['price'], $currency)
-                    : InventoryRepo::add($db, (int) $row['user_id'], (int) $row['item_id'], (int) $row['quantity'], 0, 'free');
+                    : InventoryRepo::add($db, (int) $row['user_id'], (int) $row['item_id'], (int) $row['quantity'], 0, InventoryRepo::returnStack($currency));
                 $db->exec("UPDATE transaction_logs SET server_response = 'returned by admin', quantity = 0 WHERE id = ?", [$logId]);
             } else {
                 $db->exec("UPDATE transaction_logs SET server_response = 'ok (confirmed by admin)' WHERE id = ?", [$logId]);

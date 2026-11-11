@@ -51,6 +51,27 @@ final class InventoryRepo
         );
     }
 
+    /**
+     * Stack bound to one game server (a new server launch bonus): its currency_type is "free@<cluster>". Free (not
+     * sellable), sent only to characters on that server, kept apart from the account's other stacks of the item.
+     */
+    public static function boundStack(int $server): string
+    {
+        return 'free@' . $server;
+    }
+
+    /** The server a stack is bound to, or null. */
+    public static function boundServer(string $currency): ?int
+    {
+        return preg_match('/^free@(\d{1,9})$/', $currency, $m) ? (int) $m[1] : null;
+    }
+
+    /** Stack for items an admin returns from a send: a bound stack stays bound, anything else not known goes to 'free'. */
+    public static function returnStack(string $currency): string
+    {
+        return self::boundServer($currency) !== null ? $currency : 'free';
+    }
+
     /** Takes items from a locked stack, deleting it when it becomes empty. */
     public static function take(Db $db, int $slotId, int $qty, int $have): void
     {

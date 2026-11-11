@@ -41,6 +41,11 @@ final class Delivery
         $db = Db::get();
         $characterId = (string) $char['CharacterId'];
         $cluster = (int) $char['ServerClusterId'];
+        // A new server bonus stack goes only to its server: checked before anything asks the game.
+        $bound = InventoryRepo::boundServer((string) (InventoryRepo::slot($userId, $slotId)['currency_type'] ?? ''));
+        if ($bound !== null && $bound !== $cluster) {
+            throw new ShopException('wrong_server', ['server' => \Sam\Domain\ServerLaunch::serverName($bound)]);
+        }
         if (Iweb::server($cluster) === null) {
             throw new ShopException('server_unavailable');
         }

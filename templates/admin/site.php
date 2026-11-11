@@ -5,6 +5,7 @@ $field = static fn (string $key, string $placeholder = '') =>
 <div class="container store admin">
     <header class="store__head"><h1 class="page-title"><?= e(t('admin.site')) ?></h1></header>
     <?= \Sam\Core\View::partial('admin_nav') ?>
+    <p class="card admin-box"><span>&#128640; <?= e(t('launch.site_link')) ?> <a href="/admin/launch"><?= e(t('launch.admin_title')) ?> &rarr;</a></span></p>
     <form method="post" action="/admin/site" class="card admin-form form">
         <?= csrf_field() ?>
         <p class="muted"><?= e(t('admin.site_hint')) ?></p>

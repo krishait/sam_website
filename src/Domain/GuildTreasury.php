@@ -389,6 +389,9 @@ final class GuildTreasury
         if ((int) $slot['can_be_sent_to_char'] !== 1 || $slot['category'] === 'test' || (string) $slot['itemid'] === \Sam\Repo\CaseRepo::MYSTERY_ITEM_ID) {
             return 'item';
         }
+        if (\Sam\Repo\InventoryRepo::boundServer((string) $slot['currency_type']) !== null) {
+            return 'item'; // a new server bonus stays with its owner
+        }
         $free = (float) $slot['buy_price'] < 1e-12 || !in_array((string) $slot['currency_type'], \Sam\Repo\BalanceRepo::CURRENCIES, true);
         return $free && !$allowFree ? 'free' : null;
     }

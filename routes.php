@@ -59,6 +59,9 @@ return static function (Router $r): void {
     $r->get('/art-contests', [ArtContestController::class, 'index']);
     $r->get('/elections', [ElectionController::class, 'index']);
     $r->get('/elections/{id}', [ElectionController::class, 'show']);
+    $r->get('/launch/login', [\Sam\Controller\ServerLaunchController::class, 'guest']);
+    $r->post('/launch/register', [\Sam\Controller\ServerLaunchController::class, 'register'], ['auth']);
+    $r->post('/launch/claim', [\Sam\Controller\ServerLaunchController::class, 'claim'], ['auth']);
     $r->post('/elections/{id}/apply', [ElectionController::class, 'apply'], ['auth']);
     $r->post('/elections/{id}/withdraw', [ElectionController::class, 'withdraw'], ['auth']);
     $r->post('/elections/{id}/vote', [ElectionController::class, 'vote'], ['auth']);
@@ -237,6 +240,10 @@ return static function (Router $r): void {
     $r->post('/admin/site/favicon', [AdminController::class, 'faviconSave'], ['admin']);
     $r->post('/admin/site/class-videos', [AdminController::class, 'classVideoSave'], ['admin']);
     $r->post('/admin/mail-test', [AdminController::class, 'mailTest'], ['admin']);
+    $r->get('/admin/launch', [\Sam\Controller\ServerLaunchController::class, 'admin'], ['admin']);
+    $r->post('/admin/launch', [\Sam\Controller\ServerLaunchController::class, 'adminSave'], ['admin']);
+    $r->post('/admin/launch/image', [\Sam\Controller\ServerLaunchController::class, 'adminImage'], ['admin']);
+    $r->get('/admin/launch/{id}/csv', [\Sam\Controller\ServerLaunchController::class, 'adminCsv'], ['admin']);
     $r->get('/admin/payments', [AdminController::class, 'payments'], ['admin']);
     $r->get('/admin/battlepass', [BattlePassController::class, 'admin'], ['perm:battlepass']);
     $r->post('/admin/battlepass', [BattlePassController::class, 'adminSave'], ['perm:battlepass']);
