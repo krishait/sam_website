@@ -2513,3 +2513,38 @@ tr.is-muted td { opacity: .5; }
 .badge--danger { color: #ffc4c4; border-color: rgba(239, 107, 107, .5); background: rgba(239, 107, 107, .1); }
 .table tr.is-flagged td { background: rgba(239, 107, 107, .06); }
 .table tr.is-current td { background: rgba(226, 181, 90, .07); }
+
+/* ---------- Home: five screen-high blocks (templates/home.php) ---------- */
+/* Each block is at least one screen under the sticky top bar (taller content just makes it taller, nothing is cut);
+   the content is centred in it, the same previous / next links sit at the bottom. scroll-margin cancels the extra air
+   of html scroll-padding, so a block jumped to fills the screen exactly. */
+.home-block { position: relative; display: flex; flex-direction: column; min-height: calc(100vh - var(--topbar-h, 67px)); min-height: calc(100svh - var(--topbar-h, 67px));
+    padding: 48px 0 16px; scroll-margin-top: -14px; }
+.home-block + .home-block { border-top: 1px solid rgba(226, 181, 90, .12); }
+.home-block__inner { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; width: 100%; }
+.home-block__end { margin-top: 32px; }
+.home-block .launch-wrap { margin: 0 0 22px; }
+.home-block .showcase:last-of-type { margin-bottom: 0; }
+.home-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 32px; padding: 26px 16px 0; }
+.home-nav__link, .hero__download { color: #cfd3e0; font-size: 14px; text-shadow: 0 1px 6px #000; }
+.home-nav__link:hover { color: var(--gold-2); }
+@media (max-width: 760px) {
+    .home-block { padding: 34px 0 12px; }
+    .home-block__end { margin-top: 24px; }
+}
+/* Block map (wide screens): a line with a dot per block and its name under it; app.js marks the current block and
+   shows the map from the second block on. */
+.home-map { display: none; }
+@media (min-width: 1380px) {
+    .home-map { display: block; position: fixed; right: 14px; top: 50%; z-index: 30; transform: translateY(-50%); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+    .home-map.is-visible { opacity: 1; visibility: visible; }
+}
+.home-map__list { position: relative; display: flex; flex-direction: column; gap: 22px; margin: 0; padding: 0; list-style: none; }
+.home-map__list::before { content: ""; position: absolute; left: 50%; top: 6px; bottom: 22px; width: 1px; background: linear-gradient(rgba(226, 181, 90, .15), rgba(226, 181, 90, .55), rgba(226, 181, 90, .15)); }
+.home-map__dot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; text-decoration: none; }
+.home-map__dot::before { content: ""; width: 11px; height: 11px; border: 1px solid var(--gold); border-radius: 50%; background: var(--bg); transition: transform .2s, background .2s; }
+.home-map__dot:hover { color: var(--text); }
+.home-map__dot.is-active { color: var(--gold-2); }
+.home-map__dot.is-active::before { background: var(--gold-2); box-shadow: 0 0 10px var(--gold); transform: scale(1.25); }
+.home-map__label { max-width: 86px; padding: 1px 6px; border-radius: 6px; background: rgba(11, 13, 20, .85); text-align: center; line-height: 1.25; }
+@media (prefers-reduced-motion: reduce) { .home-map, .home-map__dot::before { transition: none; } }

@@ -985,6 +985,31 @@
         setInterval(tick, 1000);
     });
 
+    // Home block map: the block whose top passed the middle of the screen is the current one; the map shows from the
+    // second block on (CSS shows it only on wide screens).
+    const homeMap = document.querySelector('[data-home-map]');
+    if (homeMap) {
+        const blocks = [...document.querySelectorAll('[data-home-block]')];
+        const dots = [...homeMap.querySelectorAll('[data-home-map-dot]')];
+        let queued = false;
+        const update = () => {
+            queued = false;
+            const mid = window.innerHeight / 2;
+            let cur = blocks[0];
+            blocks.forEach((b) => { if (b.getBoundingClientRect().top <= mid) cur = b; });
+            dots.forEach((d) => {
+                const on = d.dataset.homeMapDot === cur.id;
+                d.classList.toggle('is-active', on);
+                if (on) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+            });
+            homeMap.classList.toggle('is-visible', cur !== blocks[0]);
+        };
+        const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+        window.addEventListener('scroll', queue, { passive: true });
+        window.addEventListener('resize', queue);
+        update();
+    }
+
     // New server launch banner: days / hours / minutes / seconds left (data-launch-left: seconds by the server clock,
     // turned into a moment of this device, so a wrong device clock or a sleeping tab does not matter); at the launch the
     // page reloads once and the banner says the server is open.

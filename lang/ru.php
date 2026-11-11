@@ -2426,4 +2426,10 @@ return [
     'hero.v_center' => 'По центру',
     'hero.v_bottom' => 'Внизу',
     'hero.v_split' => 'Логотип вверху, текст внизу',
+    'home.b_top' => 'Главная',
+    'home.b_download' => 'Скачать игру',
+    'home.b_classes' => 'Классы героев',
+    'home.b_world' => 'Мир игры',
+    'home.b_screens' => 'Скриншоты',
+    'home.blocks_nav' => 'Разделы главной страницы',
 ];

@@ -2426,4 +2426,10 @@ return [
     'hero.v_center' => 'Centre',
     'hero.v_bottom' => 'Bottom',
     'hero.v_split' => 'Logo at the top, text at the bottom',
+    'home.b_top' => 'Home',
+    'home.b_download' => 'Download',
+    'home.b_classes' => 'Hero classes',
+    'home.b_world' => 'Game world',
+    'home.b_screens' => 'Screenshots',
+    'home.blocks_nav' => 'Home page sections',
 ];

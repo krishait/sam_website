@@ -2426,4 +2426,10 @@ return [
     'hero.v_center' => 'По центру',
     'hero.v_bottom' => 'Унизу',
     'hero.v_split' => 'Логотип угорі, текст унизу',
+    'home.b_top' => 'Головна',
+    'home.b_download' => 'Завантажити гру',
+    'home.b_classes' => 'Класи героїв',
+    'home.b_world' => 'Світ гри',
+    'home.b_screens' => 'Скриншоти',
+    'home.blocks_nav' => 'Розділи головної сторінки',
 ];

@@ -7,7 +7,7 @@ $difficulty = [1 => 2, 2 => 5, 3 => 3, 4 => 1, 5 => 3, 6 => 5];
 $site = \Sam\Repo\SiteSettings::all();
 $hero = \Sam\Repo\HeroSettings::settings();
 ?>
-<section class="<?= e(\Sam\Repo\HeroSettings::classes()) ?>">
+<section class="<?= e(\Sam\Repo\HeroSettings::classes()) ?>" id="home-top" data-home-block>
     <?php if (($heroVideo = \Sam\Repo\SiteBackground::videoUrl()) !== ''): // src is set by app.js (not on phones / reduced motion) ?>
         <video class="hero__video" data-hero-video data-src="<?= e($heroVideo) ?>" data-mobile="<?= \Sam\Repo\SiteBackground::settings()['video_mobile'] ? '1' : '0' ?>"
                poster="<?= e(\Sam\Repo\SiteBackground::imageUrl()) ?>" muted autoplay loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
@@ -57,77 +57,97 @@ $hero = \Sam\Repo\HeroSettings::settings();
     </div>
 </section>
 
-<?php if ($launch = \Sam\Core\View::partial('launch_banner')): ?><div class="container launch-wrap"><?= $launch ?></div><?php endif; ?>
+<?php
+/*
+ * The home page is five screen-high blocks (.home-block): 1 the hero (logo, video), 2 download (+ the full launch
+ * banner, + «how to start»), 3 hero classes, 4 the game world (+ wings / mounts, + cases and rewards), 5 screenshots
+ * (+ latest news). Each block ends with the same previous / next links; on wide screens a block map on the right
+ * (a line with dots, app.js marks the current block) appears from the second block on.
+ */
+$blocks = ['home-top' => t('home.b_top'), 'download' => t('home.b_download'), 'classes' => t('home.b_classes'), 'world' => t('home.b_world'), 'screens' => t('home.b_screens')];
+$ids = array_keys($blocks);
+$blockNav = static function (string $id) use ($blocks, $ids): string {
+    $i = array_search($id, $ids, true);
+    $html = '<nav class="home-nav" aria-label="' . e(t('home.blocks_nav')) . '">';
+    if ($i > 0) {
+        $html .= '<a class="home-nav__link" href="#' . $ids[$i - 1] . '">&uarr; ' . e($blocks[$ids[$i - 1]]) . '</a>';
+    }
+    if ($i < count($ids) - 1) {
+        $html .= '<a class="home-nav__link home-nav__link--next" href="#' . $ids[$i + 1] . '">' . e($blocks[$ids[$i + 1]]) . ' &darr;</a>';
+    }
+    return $html . '</nav>';
+};
+?>
 
-<section class="container section" id="download">
-    <h2 class="section__title section__title--ornate"><?= e(t('home.download_title')) ?></h2>
-    <div class="downloads">
-        <?php if ($site['trailer'] !== ''): ?>
-            <div class="trailer" data-trailer="<?= e($site['trailer']) ?>">
-                <a class="trailer__poster" href="https://www.youtube.com/watch?v=<?= e($site['trailer']) ?>" target="_blank" rel="noopener" data-trailer-play>
-                    <img src="https://i.ytimg.com/vi/<?= e($site['trailer']) ?>/hqdefault.jpg" alt="<?= e(t('home.trailer')) ?>" loading="lazy" width="480" height="360">
-                    <span class="trailer__play" aria-hidden="true">&#9654;</span>
-                    <span class="trailer__label"><?= e(t('home.trailer')) ?></span>
-                </a>
+<nav class="home-map" data-home-map aria-label="<?= e(t('home.blocks_nav')) ?>">
+    <ol class="home-map__list">
+        <?php foreach ($blocks as $id => $label): ?>
+            <li><a class="home-map__dot" href="#<?= $id ?>" data-home-map-dot="<?= $id ?>"><span class="home-map__label"><?= e($label) ?></span></a></li>
+        <?php endforeach; ?>
+    </ol>
+</nav>
+
+<section class="home-block home-block--download" id="download" data-home-block aria-labelledby="download-title">
+    <div class="container home-block__inner">
+        <h2 class="section__title section__title--ornate" id="download-title"><?= e(t('home.download_title')) ?></h2>
+        <?php if ($launch = \Sam\Core\View::partial('launch_banner')): ?><div class="launch-wrap"><?= $launch ?></div><?php endif; ?>
+        <div class="downloads">
+            <?php if ($site['trailer'] !== ''): ?>
+                <div class="trailer" data-trailer="<?= e($site['trailer']) ?>">
+                    <a class="trailer__poster" href="https://www.youtube.com/watch?v=<?= e($site['trailer']) ?>" target="_blank" rel="noopener" data-trailer-play>
+                        <img src="https://i.ytimg.com/vi/<?= e($site['trailer']) ?>/hqdefault.jpg" alt="<?= e(t('home.trailer')) ?>" loading="lazy" width="480" height="360">
+                        <span class="trailer__play" aria-hidden="true">&#9654;</span>
+                        <span class="trailer__label"><?= e(t('home.trailer')) ?></span>
+                    </a>
+                </div>
+            <?php endif; ?>
+            <div class="dl-cards">
+                <article class="dl-card">
+                    <span class="dl-card__icon" aria-hidden="true">&#129302;</span>
+                    <div class="dl-card__body">
+                        <h3 class="dl-card__title">Android</h3>
+                        <p class="dl-card__ver"><?= $site['android_version'] !== '' ? e(t('home.version', ['v' => $site['android_version']])) : '&nbsp;' ?></p>
+                        <div class="dl-card__btns">
+                            <?php if ($site['android_play'] !== ''): ?>
+                                <a class="btn btn--primary btn--sm" href="<?= e($site['android_play']) ?>" target="_blank" rel="noopener">&#9654; Google Play</a>
+                            <?php endif; ?>
+                            <?php if ($site['android_apk'] !== ''): ?>
+                                <a class="btn btn--ghost btn--sm" href="<?= e($site['android_apk']) ?>" rel="noopener">&#11015; APK</a>
+                            <?php endif; ?>
+                            <?php if ($site['android_play'] === '' && $site['android_apk'] === ''): ?><span class="badge badge--warn"><?= e(t('home.soon')) ?></span><?php endif; ?>
+                        </div>
+                    </div>
+                </article>
+                <article class="dl-card">
+                    <span class="dl-card__icon" aria-hidden="true">&#128187;</span>
+                    <div class="dl-card__body">
+                        <h3 class="dl-card__title">Windows</h3>
+                        <p class="dl-card__ver"><?= $site['windows_version'] !== '' ? e(t('home.version', ['v' => $site['windows_version']])) : '&nbsp;' ?></p>
+                        <div class="dl-card__btns">
+                            <?php if ($site['windows_url'] !== ''): ?>
+                                <a class="btn btn--primary btn--sm" href="<?= e($site['windows_url']) ?>" rel="noopener">&#11015; <?= e(t('home.download')) ?></a>
+                            <?php else: ?>
+                                <span class="badge badge--warn"><?= e(t('home.soon')) ?></span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                </article>
             </div>
-        <?php endif; ?>
-        <div class="dl-cards">
-            <article class="dl-card">
-                <span class="dl-card__icon" aria-hidden="true">&#129302;</span>
-                <div class="dl-card__body">
-                    <h3 class="dl-card__title">Android</h3>
-                    <p class="dl-card__ver"><?= $site['android_version'] !== '' ? e(t('home.version', ['v' => $site['android_version']])) : '&nbsp;' ?></p>
-                    <div class="dl-card__btns">
-                        <?php if ($site['android_play'] !== ''): ?>
-                            <a class="btn btn--primary btn--sm" href="<?= e($site['android_play']) ?>" target="_blank" rel="noopener">&#9654; Google Play</a>
-                        <?php endif; ?>
-                        <?php if ($site['android_apk'] !== ''): ?>
-                            <a class="btn btn--ghost btn--sm" href="<?= e($site['android_apk']) ?>" rel="noopener">&#11015; APK</a>
-                        <?php endif; ?>
-                        <?php if ($site['android_play'] === '' && $site['android_apk'] === ''): ?><span class="badge badge--warn"><?= e(t('home.soon')) ?></span><?php endif; ?>
-                    </div>
-                </div>
-            </article>
-            <article class="dl-card">
-                <span class="dl-card__icon" aria-hidden="true">&#128187;</span>
-                <div class="dl-card__body">
-                    <h3 class="dl-card__title">Windows</h3>
-                    <p class="dl-card__ver"><?= $site['windows_version'] !== '' ? e(t('home.version', ['v' => $site['windows_version']])) : '&nbsp;' ?></p>
-                    <div class="dl-card__btns">
-                        <?php if ($site['windows_url'] !== ''): ?>
-                            <a class="btn btn--primary btn--sm" href="<?= e($site['windows_url']) ?>" rel="noopener">&#11015; <?= e(t('home.download')) ?></a>
-                        <?php else: ?>
-                            <span class="badge badge--warn"><?= e(t('home.soon')) ?></span>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </article>
+        </div>
+        <div class="steps home-block__end">
+            <h2 class="section__title"><?= e(t('home.steps_title')) ?></h2>
+            <ol class="steps__list">
+                <li><strong><?= e(t('home.s1_title')) ?></strong><span><?= e(t('home.s1_text')) ?></span></li>
+                <li><strong><?= e(t('home.s2_title')) ?></strong><span><?= e(t('home.s2_text')) ?></span></li>
+                <li><strong><?= e(t('home.s3_title')) ?></strong><span><?= e(t('home.s3_text')) ?></span></li>
+            </ol>
         </div>
     </div>
-    <a class="section-next" href="#classes">&darr; <?= e(t('home.to_classes')) ?></a>
+    <?= $blockNav('download') ?>
 </section>
 
-<section class="container section">
-    <div class="feature-grid">
-        <article class="feature">
-            <img class="feature__img" src="<?= e(asset('img/ui/chest-daily.webp')) ?>" alt="" width="220" height="192" loading="lazy">
-            <h2><?= e(t('home.f2_title')) ?></h2>
-            <p><?= e(t('home.f2_text')) ?></p>
-        </article>
-        <article class="feature">
-            <img class="feature__img" src="<?= e(asset('img/ui/premium.webp')) ?>" alt="" width="512" height="512" loading="lazy">
-            <h2><?= e(t('home.f3_title')) ?></h2>
-            <p><?= e(t('home.f3_text')) ?></p>
-        </article>
-        <article class="feature">
-            <img class="feature__img" src="<?= e(asset('img/ui/chest-mystery.webp')) ?>" alt="" width="220" height="205" loading="lazy">
-            <h2><?= e(t('home.f1_title')) ?></h2>
-            <p><?= e(t('home.f1_text')) ?></p>
-        </article>
-    </div>
-</section>
-
-<section class="container section classes" id="classes" aria-labelledby="classes-title">
+<section class="home-block classes" id="classes" data-home-block aria-labelledby="classes-title">
+    <div class="container home-block__inner">
     <h2 class="section__title section__title--ornate" id="classes-title"><?= e(t('home.classes_title')) ?></h2>
     <?php foreach ($classes as $n => $key): ?>
         <input class="classes__radio" type="radio" name="cls" id="cls-<?= $n ?>" <?= $n === 1 ? 'checked' : '' ?>>
@@ -173,70 +193,83 @@ $hero = \Sam\Repo\HeroSettings::settings();
             </article>
         <?php endforeach; ?>
     </div>
+    </div>
+    <?= $blockNav('classes') ?>
 </section>
 
-<section class="container section">
-    <div class="showcase">
-        <img class="showcase__img" src="<?= e(asset('img/ui/feature-2.webp')) ?>" alt="" width="640" height="259" loading="lazy">
-        <div class="showcase__body">
-            <h2 class="section__title"><?= e(t('home.world_title')) ?></h2>
-            <p class="muted"><?= e(t('home.world_text')) ?></p>
+<section class="home-block" id="world" data-home-block aria-labelledby="world-title">
+    <div class="container home-block__inner">
+        <div class="showcase">
+            <img class="showcase__img" src="<?= e(asset('img/ui/feature-2.webp')) ?>" alt="" width="640" height="259" loading="lazy">
+            <div class="showcase__body">
+                <h2 class="section__title" id="world-title"><?= e(t('home.world_title')) ?></h2>
+                <p class="muted"><?= e(t('home.world_text')) ?></p>
+            </div>
         </div>
-    </div>
-    <div class="showcase showcase--reverse">
-        <img class="showcase__img" src="<?= e(asset('img/ui/feature-3.webp')) ?>" alt="" width="640" height="259" loading="lazy">
-        <div class="showcase__body">
-            <h2 class="section__title"><?= e(t('home.pets_title')) ?></h2>
-            <p class="muted"><?= e(t('home.pets_text')) ?></p>
+        <div class="showcase showcase--reverse">
+            <img class="showcase__img" src="<?= e(asset('img/ui/feature-3.webp')) ?>" alt="" width="640" height="259" loading="lazy">
+            <div class="showcase__body">
+                <h2 class="section__title"><?= e(t('home.pets_title')) ?></h2>
+                <p class="muted"><?= e(t('home.pets_text')) ?></p>
+            </div>
         </div>
-    </div>
-</section>
-
-<section class="container section">
-    <h2 class="section__title section__title--ornate"><?= e(t('home.gallery_title')) ?></h2>
-    <div class="gallery" data-lightbox-group>
-        <?php /* Thumbnails: 12 on wide screens, 4 on phones (CSS); the lightbox still pages through all of them. */
-        $shown = 0;
-        for ($n = 0; $n <= 16; $n++): if (!is_file(BASE_PATH . '/public/assets/img/shots/full/' . $n . '.webp')) continue; $shown++; ?>
-            <a class="gallery__item <?= $shown > 4 ? 'gallery__item--wide' : '' ?>" href="<?= e(asset('img/shots/full/' . $n . '.webp')) ?>" target="_blank" rel="noopener" data-lightbox <?= $shown > 12 ? 'hidden' : '' ?>>
-                <img src="<?= e(asset('img/shots/' . $n . '.webp')) ?>" alt="<?= e(t('home.screenshot', ['n' => $n + 1])) ?>" loading="lazy" width="960" height="540">
-            </a>
-        <?php endfor; ?>
-    </div>
-    <dialog class="lightbox" data-lightbox-dialog aria-label="<?= e(t('home.gallery_title')) ?>">
-        <button type="button" class="lightbox__close" data-lb-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
-        <button type="button" class="lightbox__nav lightbox__nav--prev" data-lb-prev aria-label="&larr;">&#10094;</button>
-        <img class="lightbox__img" alt="" data-lb-img>
-        <button type="button" class="lightbox__nav lightbox__nav--next" data-lb-next aria-label="&rarr;">&#10095;</button>
-        <p class="lightbox__count" data-lb-count></p>
-    </dialog>
-</section>
-
-<?php if (!empty($news)): ?>
-<section class="container section">
-    <div class="section__head">
-        <h2 class="section__title"><?= e(t('news.latest')) ?></h2>
-        <a href="/news"><?= e(t('news.all')) ?> &rarr;</a>
-    </div>
-    <div class="news-grid">
-        <?php foreach ($news as $p): ?>
-            <article class="card news-card">
-                <time class="news-card__date"><?= ltime(strtotime((string) $p['created_at']), 'd.m.Y') ?></time>
-                <h3 class="news-card__title"><a href="/news/<?= (int) $p['id'] ?>"><?= e($p['title'] ?: t('news.untitled')) ?></a></h3>
-                <p class="news-card__excerpt"><?= e($p['excerpt']) ?></p>
+        <div class="feature-grid home-block__end">
+            <article class="feature">
+                <img class="feature__img" src="<?= e(asset('img/ui/chest-daily.webp')) ?>" alt="" width="220" height="192" loading="lazy">
+                <h2><?= e(t('home.f2_title')) ?></h2>
+                <p><?= e(t('home.f2_text')) ?></p>
             </article>
-        <?php endforeach; ?>
+            <article class="feature">
+                <img class="feature__img" src="<?= e(asset('img/ui/premium.webp')) ?>" alt="" width="512" height="512" loading="lazy">
+                <h2><?= e(t('home.f3_title')) ?></h2>
+                <p><?= e(t('home.f3_text')) ?></p>
+            </article>
+            <article class="feature">
+                <img class="feature__img" src="<?= e(asset('img/ui/chest-mystery.webp')) ?>" alt="" width="220" height="205" loading="lazy">
+                <h2><?= e(t('home.f1_title')) ?></h2>
+                <p><?= e(t('home.f1_text')) ?></p>
+            </article>
+        </div>
     </div>
+    <?= $blockNav('world') ?>
 </section>
-<?php endif; ?>
 
-<section class="container section">
-    <div class="steps">
-        <h2 class="section__title"><?= e(t('home.steps_title')) ?></h2>
-        <ol class="steps__list">
-            <li><strong><?= e(t('home.s1_title')) ?></strong><span><?= e(t('home.s1_text')) ?></span></li>
-            <li><strong><?= e(t('home.s2_title')) ?></strong><span><?= e(t('home.s2_text')) ?></span></li>
-            <li><strong><?= e(t('home.s3_title')) ?></strong><span><?= e(t('home.s3_text')) ?></span></li>
-        </ol>
+<section class="home-block" id="screens" data-home-block aria-labelledby="screens-title">
+    <div class="container home-block__inner">
+        <h2 class="section__title section__title--ornate" id="screens-title"><?= e(t('home.gallery_title')) ?></h2>
+        <div class="gallery" data-lightbox-group>
+            <?php /* Thumbnails: 12 on wide screens, 4 on phones (CSS); the lightbox still pages through all of them. */
+            $shown = 0;
+            for ($n = 0; $n <= 16; $n++): if (!is_file(BASE_PATH . '/public/assets/img/shots/full/' . $n . '.webp')) continue; $shown++; ?>
+                <a class="gallery__item <?= $shown > 4 ? 'gallery__item--wide' : '' ?>" href="<?= e(asset('img/shots/full/' . $n . '.webp')) ?>" target="_blank" rel="noopener" data-lightbox <?= $shown > 12 ? 'hidden' : '' ?>>
+                    <img src="<?= e(asset('img/shots/' . $n . '.webp')) ?>" alt="<?= e(t('home.screenshot', ['n' => $n + 1])) ?>" loading="lazy" width="960" height="540">
+                </a>
+            <?php endfor; ?>
+        </div>
+        <dialog class="lightbox" data-lightbox-dialog aria-label="<?= e(t('home.gallery_title')) ?>">
+            <button type="button" class="lightbox__close" data-lb-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+            <button type="button" class="lightbox__nav lightbox__nav--prev" data-lb-prev aria-label="&larr;">&#10094;</button>
+            <img class="lightbox__img" alt="" data-lb-img>
+            <button type="button" class="lightbox__nav lightbox__nav--next" data-lb-next aria-label="&rarr;">&#10095;</button>
+            <p class="lightbox__count" data-lb-count></p>
+        </dialog>
+        <?php if (!empty($news)): ?>
+            <div class="home-block__end home-news">
+                <div class="section__head">
+                    <h2 class="section__title"><?= e(t('news.latest')) ?></h2>
+                    <a href="/news"><?= e(t('news.all')) ?> &rarr;</a>
+                </div>
+                <div class="news-grid">
+                    <?php foreach ($news as $p): ?>
+                        <article class="card news-card">
+                            <time class="news-card__date"><?= ltime(strtotime((string) $p['created_at']), 'd.m.Y') ?></time>
+                            <h3 class="news-card__title"><a href="/news/<?= (int) $p['id'] ?>"><?= e($p['title'] ?: t('news.untitled')) ?></a></h3>
+                            <p class="news-card__excerpt"><?= e($p['excerpt']) ?></p>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        <?php endif; ?>
     </div>
+    <?= $blockNav('screens') ?>
 </section>
