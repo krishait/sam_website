@@ -2446,12 +2446,29 @@ tr.is-muted td { opacity: .5; }
 .launch__hint--warn { color: var(--warn); }
 .launch__done { font-weight: 600; color: var(--ok); }
 .launch__count { font-size: 13px; color: var(--muted); }
-.launch--compact { margin-bottom: 18px; box-shadow: 0 0 14px rgba(226, 181, 90, .2); }
-.launch--compact .launch__body { padding: 14px 16px; gap: 8px; }
-.launch--compact .launch__title { font-size: 20px; }
-.launch--compact .launch__unit { min-width: 50px; padding: 6px 4px 4px; }
-.launch--compact .launch__unit b { font-size: 20px; }
-.launch--compact .btn--lg { padding: 8px 16px; font-size: 14px; }
+/* The launch strip inside the home hero (partials/launch_strip.php): seen without scrolling, in the flow under the
+   buttons (so it never covers the logo, the characters or the header), dark glass so it stays readable on video. */
+.launch-strip { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; width: fit-content; max-width: min(440px, 100%);
+    margin: 20px auto 0; padding: 12px 18px; border: 1px solid rgba(226, 181, 90, .55); border-radius: 18px; text-align: left;
+    background: linear-gradient(90deg, rgba(226, 181, 90, .14), rgba(11, 13, 20, .8) 45%), rgba(11, 13, 20, .78); backdrop-filter: blur(6px);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .45), 0 0 18px rgba(226, 181, 90, .16); }
+.hero--logo-left .launch-strip { margin-left: 0; }
+.hero--logo-right .launch-strip { margin-right: 0; }
+.launch-strip__info { display: grid; line-height: 1.2; }
+.launch-strip__eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--magic); }
+.launch-strip.is-open .launch-strip__eyebrow { color: var(--ok); }
+.launch-strip__name { font-family: var(--font-display); font-size: 18px; color: var(--gold-2); }
+.launch-strip__timer { display: flex; gap: 4px; font-variant-numeric: tabular-nums; }
+.launch-strip__timer .launch__unit { min-width: 42px; padding: 4px 3px 3px; background: rgba(0, 0, 0, .35); }
+.launch-strip__timer .launch__unit b { font-size: 18px; }
+.launch-strip__timer .launch__unit small { margin-top: 2px; font-size: 9px; }
+.launch-strip__act { display: flex; align-items: center; gap: 12px; }
+.launch-strip__act form { margin: 0; }
+.launch-strip__act .btn { white-space: nowrap; }
+.launch-strip__state { font-size: 13px; font-weight: 600; color: var(--ok); white-space: nowrap; }
+.launch-strip__state--warn { color: var(--warn); }
+.launch-strip__more { font-size: 12px; color: #cfd3e0; white-space: nowrap; }
+.launch-strip__more:hover { color: var(--gold-2); }
 @media (max-width: 760px) {
     .launch-wrap { margin-top: 20px; }
     .launch__body { padding: 18px 16px; }
@@ -2460,6 +2477,10 @@ tr.is-muted td { opacity: .5; }
     .launch__unit b { font-size: 24px; }
     .launch__actions .btn--lg { width: 100%; }
     .launch__actions form { width: 100%; }
+    .hero--logo-left .launch-strip, .hero--logo-right .launch-strip { margin-left: auto; margin-right: auto; }
+    .launch-strip { margin-top: 16px; border-radius: var(--radius); padding: 10px 12px; gap: 8px 12px; }
+    .launch-strip__info { text-align: center; width: 100%; }
+    .launch-strip__act { width: 100%; justify-content: center; flex-wrap: wrap; }
 }
 .tag--bound { color: var(--gold-2); border-color: rgba(226, 181, 90, .45); }
 .product__bound { margin: 0 0 10px; }

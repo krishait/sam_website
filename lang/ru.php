@@ -2409,4 +2409,11 @@ return [
     'inventory.only_for' => 'только для :server',
     'inventory.no_chars_on' => 'Нет персонажей на сервере :server. Создай персонажа там, и он появится здесь.',
     'shop.err_wrong_server' => 'Этот предмет можно отправить только персонажу на сервере :server.',
+    'launch.more_info' => 'Подробнее',
+    'launch.strip_soon' => 'Скоро новый сервер',
+    'launch.strip_open' => 'Новый сервер открыт',
+    'launch.strip_registered' => 'Ты в списке',
+    'launch.strip_claimed' => 'Бонус получен',
+    'launch.strip_wait' => 'Бонус скоро будет',
+    'launch.strip_verify' => 'Подтверди email',
 ];

@@ -1,8 +1,8 @@
 <?php
 /**
- * New server launch banner (ServerLaunch::view()) on the home page, under the hero. $compact (a smaller card without
- * image and text) is not used now. The countdown is filled by app.js ([data-launch-left]) and the page
- * reloads at the launch, so the banner switches to «Сервер відкрито».
+ * New server launch banner (ServerLaunch::view()) on the home page, under the hero (#launch: image, text, bonus list,
+ * the button). The short strip inside the hero is partials/launch_strip.php. The countdown is filled by app.js
+ * ([data-launch-left]) and the page reloads at the launch, so the banner switches to «Сервер відкрито».
  */
 use Sam\Auth\Auth;
 use Sam\Controller\BattlePassController;
@@ -14,15 +14,14 @@ if ($v === null) {
     return;
 }
 $c = $v['c'];
-$compact = !empty($compact);
-$back = $compact ? 'cabinet' : 'home';
-$image = $compact ? '' : ServerLaunch::imageUrl($c);
-$text = $compact ? '' : ServerLaunch::text($c, 'text');
+$back = 'home';
+$image = ServerLaunch::imageUrl($c);
+$text = ServerLaunch::text($c, 'text');
 $open = $v['phase'] === 'open';
 $left = $v['left'];
 $unit = static fn (string $k, int $n): string => '<span class="launch__unit"><b data-launch-' . $k . '>' . str_pad((string) $n, 2, '0', STR_PAD_LEFT) . '</b><small>' . e(t('launch.u_' . $k)) . '</small></span>';
 ?>
-<section class="launch<?= $compact ? ' launch--compact card' : '' ?><?= $open ? ' is-open' : '' ?><?= $image !== '' ? ' launch--image' : '' ?>" id="launch" aria-labelledby="launch-title">
+<section class="launch<?= $open ? ' is-open' : '' ?><?= $image !== '' ? ' launch--image' : '' ?>" id="launch" aria-labelledby="launch-title">
     <?php if ($image !== ''): ?>
         <img class="launch__bg" src="<?= e($image) ?>" alt="" loading="lazy" width="1600" height="600">
     <?php endif; ?>
@@ -88,7 +87,7 @@ $unit = static fn (string $k, int $n): string => '<span class="launch__unit"><b 
                     <?php break;
                 default: ?>
                     <span class="launch__hint"><?= e(t('launch.closed')) ?></span>
-                    <?php if (!$compact): ?><a class="btn btn--ghost" href="#download"><?= e(t('home.download_game')) ?></a><?php endif; ?>
+                    <a class="btn btn--ghost" href="#download"><?= e(t('home.download_game')) ?></a>
             <?php endswitch; ?>
             <?php if ($c['show_count'] && $v['count'] > 0): ?>
                 <span class="launch__count"><?= e(t('launch.count', ['n' => number($v['count'])])) ?></span>

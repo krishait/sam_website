@@ -47,6 +47,7 @@ $hero = \Sam\Repo\HeroSettings::settings();
                 <a class="online__link" href="/status"><?= e(t('status.link')) ?> &rarr;</a>
             </div>
         <?php endif; ?>
+        <?= \Sam\Core\View::partial('launch_strip') ?>
         <?php if ($hero['full']): ?><div class="hero__spacer" aria-hidden="true"></div><?php endif; ?>
         <a class="hero__download" href="#download"><?= e(t('home.download_game')) ?> &darr;</a>
     </div>

@@ -2409,4 +2409,11 @@ return [
     'inventory.only_for' => 'only for :server',
     'inventory.no_chars_on' => 'No characters on :server. Create one there and it will appear here.',
     'shop.err_wrong_server' => 'This item can be sent only to a character on :server.',
+    'launch.more_info' => 'Details',
+    'launch.strip_soon' => 'New server soon',
+    'launch.strip_open' => 'New server is open',
+    'launch.strip_registered' => 'You are on the list',
+    'launch.strip_claimed' => 'Bonus received',
+    'launch.strip_wait' => 'Bonus coming soon',
+    'launch.strip_verify' => 'Confirm your email',
 ];
