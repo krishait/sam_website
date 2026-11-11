@@ -53,6 +53,20 @@ $field = static fn (string $key, string $placeholder = '') =>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 
+    <section class="card admin-box" id="community">
+        <h2 class="admin-box__title"><?= e(t('community.admin_title')) ?></h2>
+        <p class="muted"><?= e(t('community.admin_hint')) ?></p>
+        <form method="post" action="/admin/site/community" class="form">
+            <?= csrf_field() ?>
+            <div class="check-grid">
+                <?php foreach (\Sam\Repo\CommunityPages::PAGES as $ck => [$cpath, $clabel]): ?>
+                    <label class="check"><input type="checkbox" name="shown[]" value="<?= $ck ?>" <?= \Sam\Repo\CommunityPages::shown($ck) ? 'checked' : '' ?>> <span><?= e(t($clabel)) ?> <small class="muted"><?= e($cpath) ?></small></span></label>
+                <?php endforeach; ?>
+            </div>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+        </form>
+    </section>
+
     <?php
     $bg = \Sam\Repo\SiteBackground::settings();
     $bgLimit = \Sam\Repo\SiteBackground::phpUploadLimit();

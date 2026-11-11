@@ -92,9 +92,10 @@ if ($me) {
 
         <nav class="nav" id="main-nav" data-nav>
             <?php
-            $community = ['/news' => t('nav.news'), '/guides' => t('nav.guides'), '/gallery' => t('nav.gallery'), '/art-contests' => t('art.title'), '/elections' => t('elect.title'), '/rating' => t('nav.rating'), '/finance' => t('finance.title')];
+            $community = \Sam\Repo\CommunityPages::menu(); // without the pages the admin hid
             $inCommunity = (bool) array_filter(array_keys($community), static fn ($p) => str_starts_with($current, $p));
             ?>
+            <?php if ($community !== []): ?>
             <details class="nav__drop <?= $inCommunity ? 'is-active' : '' ?>" data-nav-drop>
                 <summary class="nav__link"><?= e(t('nav.community')) ?> <span aria-hidden="true">&#9662;</span></summary>
                 <div class="nav__menu">
@@ -103,6 +104,7 @@ if ($me) {
                     <?php endforeach; ?>
                 </div>
             </details>
+            <?php endif; ?>
             <?php if ($me): ?>
                 <?php
                 // The same indicators as the phone tab bar below (one source for both): unread chat, bonus cases ready, new shop items.
@@ -183,7 +185,7 @@ if ($me) {
             <?php foreach (\Sam\Repo\InfoPages::PAGES as $page): ?>
                 <li><a href="/info/<?= e($page) ?>" data-info><?= e(t('info.' . $page)) ?></a></li>
             <?php endforeach; ?>
-            <li><a href="/finance"><?= e(t('finance.title')) ?></a></li>
+            <?php if (\Sam\Repo\CommunityPages::shown('finance')): ?><li><a href="/finance"><?= e(t('finance.title')) ?></a></li><?php endif; ?>
         </ul>
         <p class="footer__copy">&copy; <?= date('Y') ?> Sword &amp; Magic. <?= e(t('footer.rights')) ?></p>
     </div>

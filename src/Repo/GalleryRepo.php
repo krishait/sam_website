@@ -12,19 +12,34 @@ final class GalleryRepo
     public const TABS = ['screenshots', 'arts', 'creativity', 'Halloween2024', 'videos'];
     public const UPLOAD_DIR = '/public/uploads/gallery';
 
-    /** @return list<array<string, mixed>> */
-    public static function list(string $tab, int $limit = 200): array
+    /** A page of a catalog ('' = all shown catalogs), newest first. @return list<array<string, mixed>> */
+    public static function list(string $tab, int $limit = 200, int $offset = 0): array
     {
-        $rows = in_array($tab, self::TABS, true)
-            ? Db::get()->all('SELECT * FROM gallery WHERE tab = ? ORDER BY created_at DESC, id DESC LIMIT ' . $limit, [$tab])
-            : Db::get()->all('SELECT * FROM gallery ORDER BY created_at DESC, id DESC LIMIT ' . $limit);
+        [$where, $params] = self::where($tab);
+        $rows = Db::get()->all('SELECT * FROM gallery' . $where . ' ORDER BY created_at DESC, id DESC LIMIT ' . max(1, $limit) . ' OFFSET ' . max(0, $offset), $params);
         return array_map([self::class, 'prepare'], $rows);
     }
 
-    /** @return array<string, int> tab => items */
+    public static function count(string $tab): int
+    {
+        [$where, $params] = self::where($tab);
+        return (int) Db::get()->value('SELECT COUNT(*) FROM gallery' . $where, $params);
+    }
+
+    /** @return array{0: string, 1: list<string>} */
+    private static function where(string $tab): array
+    {
+        if (in_array($tab, self::TABS, true)) {
+            return [' WHERE tab = ?', [$tab]];
+        }
+        $shown = GalleryCatalogs::visible();
+        return $shown === [] ? [' WHERE 0', []] : [' WHERE tab IN (' . implode(',', array_fill(0, count($shown), '?')) . ')', $shown];
+    }
+
+    /** @return array<string, int> shown tab => items, in the admin's order */
     public static function tabCounts(): array
     {
-        $out = array_fill_keys(self::TABS, 0);
+        $out = array_fill_keys(GalleryCatalogs::visible(), 0);
         foreach (Db::get()->all('SELECT tab, COUNT(*) n FROM gallery GROUP BY tab') as $r) {
             if (isset($out[(string) $r['tab']])) {
                 $out[(string) $r['tab']] = (int) $r['n'];
@@ -95,7 +110,8 @@ final class GalleryRepo
         } elseif ($path !== '') {
             $local = BASE_PATH . '/public/' . ltrim($path, '/');
             $row['src'] = preg_match('#^uploads/gallery/g3_#', $path) && is_file($local) ? '/' . ltrim($path, '/') : LegacyMedia::url($path);
-            $row['thumb'] = $type === 'image' ? (str_starts_with($row['src'], '/legacy-file?') ? $row['src'] . '&w=480' : $row['src']) : null;
+            // Grid previews: a cached 480 px WebP made by /legacy-file (GD), for old and new uploads alike.
+            $row['thumb'] = $type === 'image' ? LegacyMedia::url($path) . '&w=480' : null;
         }
         return $row;
     }

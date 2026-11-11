@@ -257,7 +257,7 @@ $blockNav = static function (string $id) use ($blocks, $ids): string {
             <button type="button" class="lightbox__nav lightbox__nav--next" data-lb-next aria-label="&rarr;">&#10095;</button>
             <p class="lightbox__count" data-lb-count></p>
         </dialog>
-        <?php if (!empty($news)): ?>
+        <?php if (!empty($news) && \Sam\Repo\CommunityPages::shown('news')): ?>
             <div class="home-block__end home-news">
                 <div class="section__head">
                     <h2 class="section__title"><?= e(t('news.latest')) ?></h2>

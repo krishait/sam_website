@@ -2561,3 +2561,18 @@ tr.is-muted td { opacity: .5; }
 .install-dialog__steps { display: grid; gap: 10px; margin: 0; padding-left: 22px; }
 .install-dialog__steps li { line-height: 1.5; }
 .install-dialog__steps li::marker { color: var(--gold-2); font-weight: 700; }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px; }
+.input--xs { width: 64px; }
+.gcat td { vertical-align: middle; }
+.gcat .input { min-width: 110px; }
+/* Bigger reading pages: news, guides, gallery items; a photo gets nearly the whole screen */
+.narrow--wide { max-width: 1040px; }
+.narrow--media .media-view__frame img { max-height: 86vh; }
+.news-list { grid-template-columns: repeat(auto-fill, minmax(min(460px, 100%), 1fr)); gap: 18px; }
+.news-list .news-card { padding: 26px 28px; }
+.news-list .news-card__title { font-size: 21px; }
+.news-list .news-card__excerpt { font-size: 15px; }
+.guide-grid { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)) !important; gap: 18px; }
+.guide-card { grid-template-rows: 210px auto; }
+.guide-card__title { font-size: 20px; }
+.guide-card__text { font-size: 15px; -webkit-line-clamp: 4; }

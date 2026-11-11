@@ -200,6 +200,7 @@ return static function (Router $r): void {
     $r->post('/admin/guides/delete', [GuideController::class, 'delete'], ['staff']);
     $r->get('/admin/guides/{id}', [GuideController::class, 'edit'], ['staff']);
     $r->get('/admin/gallery', [GalleryController::class, 'admin'], ['staff']);
+    $r->post('/admin/gallery/catalogs', [GalleryController::class, 'adminCatalogs'], ['admin']);
     $r->get('/settings', [SettingsController::class, 'index'], ['auth']);
     $r->post('/settings/profile', [SettingsController::class, 'profile'], ['auth']);
     $r->post('/settings/password', [SettingsController::class, 'password'], ['auth']);
@@ -238,6 +239,7 @@ return static function (Router $r): void {
     $r->post('/admin/site/background', [AdminController::class, 'backgroundSave'], ['admin']);
     $r->post('/admin/site/hero', [AdminController::class, 'heroSave'], ['admin']);
     $r->post('/admin/site/favicon', [AdminController::class, 'faviconSave'], ['admin']);
+    $r->post('/admin/site/community', [AdminController::class, 'communitySave'], ['admin']);
     $r->post('/admin/site/class-videos', [AdminController::class, 'classVideoSave'], ['admin']);
     $r->post('/admin/mail-test', [AdminController::class, 'mailTest'], ['admin']);
     $r->get('/admin/launch', [\Sam\Controller\ServerLaunchController::class, 'admin'], ['admin']);

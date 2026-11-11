@@ -11,6 +11,7 @@ use Sam\Core\Request;
 use Sam\Core\Session;
 use Sam\Domain\Chat;
 use Sam\Domain\Comments;
+use Sam\Repo\GalleryCatalogs;
 use Sam\Repo\GalleryRepo;
 use Sam\Security\ImageUpload;
 use Sam\Security\RateLimiter;
@@ -20,10 +21,14 @@ final class GalleryController
     private const CSP_LIST = ['img-src' => "'self' data: https://i.ytimg.com"];
     private const CSP_ITEM = ['img-src' => "'self' data: https://i.ytimg.com", 'frame-src' => 'https://www.youtube-nocookie.com'];
 
+    private const PER_PAGE = 24;
+
     public function index(Request $request): void
     {
-        $tab = in_array($request->query('tab'), GalleryRepo::TABS, true) ? $request->query('tab') : '';
-        $items = GalleryRepo::list($tab);
+        $tab = in_array($request->query('tab'), GalleryCatalogs::visible(), true) ? $request->query('tab') : '';
+        $pages = max(1, (int) ceil(GalleryRepo::count($tab) / self::PER_PAGE));
+        $page = min($pages, max(1, (int) $request->query('page', '1')));
+        $items = GalleryRepo::list($tab, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
         $ids = array_column($items, 'id');
         csp_header(self::CSP_LIST);
         render('gallery/index', [
@@ -31,6 +36,8 @@ final class GalleryController
             'tab' => $tab,
             'tabs' => GalleryRepo::tabCounts(),
             'items' => $items,
+            'page' => $page,
+            'pages' => $pages,
             'likes' => Comments::likes('gallery', $ids),
             'comments' => Comments::counts('gallery', $ids),
         ]);
@@ -72,7 +79,7 @@ final class GalleryController
             if (Chat::chatBanned($me)) {
                 throw new RuntimeException('banned');
             }
-            if (!in_array($tab, GalleryRepo::TABS, true) || $title === '') {
+            if (!in_array($tab, GalleryCatalogs::visible(), true) || $title === '') {
                 throw new RuntimeException('fields');
             }
             $limiter = new RateLimiter(5, 60);
@@ -107,7 +114,7 @@ final class GalleryController
     public function update(Request $request, string $id): void
     {
         $item = $this->managed($id);
-        $tab = in_array($request->input('tab'), GalleryRepo::TABS, true) ? $request->input('tab') : (string) $item['tab'];
+        $tab = in_array($request->input('tab'), GalleryCatalogs::visible(), true) ? $request->input('tab') : (string) $item['tab'];
         $title = mb_substr(trim(preg_replace('/\p{C}/u', '', $request->input('title')) ?? ''), 0, 100);
         $desc = mb_substr(trim(preg_replace('/[^\P{C}\n]/u', '', $request->raw('description')) ?? ''), 0, 1000);
         if ($title === '') {
@@ -134,7 +141,38 @@ final class GalleryController
     public function admin(Request $request): void
     {
         csp_header(self::CSP_LIST);
-        render('admin/gallery', ['title' => t('gallery.title'), 'items' => GalleryRepo::list('', 500)]);
+        render('admin/gallery', ['title' => t('gallery.title'), 'items' => GalleryRepo::list('', 500), 'counts' => array_merge(array_fill_keys(GalleryRepo::TABS, 0), self::allCounts())]);
+    }
+
+    /** @return array<string, int> every catalog (hidden ones too) => items */
+    private static function allCounts(): array
+    {
+        return array_map('intval', array_column(\Sam\Core\Db::get()->all('SELECT tab, COUNT(*) n FROM gallery GROUP BY tab'), 'n', 'tab'));
+    }
+
+    /** POST /admin/gallery/catalogs: names and order; do=remove (move the items, hide) / restore. Admins only. */
+    public function adminCatalogs(Request $request): void
+    {
+        $do = $request->input('do');
+        $tab = $request->input('tab');
+        try {
+            if ($do === 'remove') {
+                $moved = GalleryCatalogs::remove($tab, $request->input('move_to'));
+                Audit::log('gallery_catalog_remove', null, ['tab' => $tab, 'moved_to' => $request->input('move_to'), 'items' => $moved]);
+                Session::flash('success', t('gcat.removed', ['n' => $moved]));
+            } elseif ($do === 'restore' && in_array($tab, GalleryRepo::TABS, true)) {
+                GalleryCatalogs::restore($tab);
+                Audit::log('gallery_catalog_restore', null, ['tab' => $tab]);
+                Session::flash('success', t('admin.done'));
+            } else {
+                GalleryCatalogs::save((array) ($_POST['labels'] ?? []), (array) ($_POST['pos'] ?? []));
+                Audit::log('gallery_catalogs', null, ['order' => GalleryCatalogs::all()]);
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (RuntimeException $e) {
+            Session::flash('error', t('gcat.err_' . $e->getMessage()));
+        }
+        redirect('/admin/gallery#catalogs');
     }
 
     private function managed(string $id): array

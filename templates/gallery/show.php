@@ -1,11 +1,11 @@
 <?php
 use Sam\Repo\GalleryRepo;
 ?>
-<div class="container narrow narrow--wide">
+<div class="container narrow narrow--wide narrow--media">
     <article class="card article media-view">
         <p class="article__meta">
             <?= ltime(strtotime((string) $item['created_at']), 'd.m.Y H:i') ?> · <?php $a = person((string) ($item['username'] ?: '?')); ?><?= profile_link($a['id'], $a['name']) ?>
-            · <a href="/gallery?tab=<?= e(rawurlencode((string) $item['tab'])) ?>"><?= e(t('gallery.tab_' . $item['tab'])) ?></a>
+            · <a href="/gallery?tab=<?= e(rawurlencode((string) $item['tab'])) ?>"><?= e(\Sam\Repo\GalleryCatalogs::label((string) $item['tab'])) ?></a>
         </p>
         <h1 class="article__title"><?= e($item['title'] ?: t('news.untitled')) ?></h1>
         <div class="media-view__frame">
@@ -30,7 +30,7 @@ use Sam\Repo\GalleryRepo;
                     <label class="field"><span class="field__label"><?= e(t('admin.news_title')) ?></span><input class="input" name="title" value="<?= e($item['title']) ?>" maxlength="100" required></label>
                     <label class="field"><span class="field__label"><?= e(t('gallery.description')) ?></span><textarea class="input" name="description" rows="3" maxlength="1000"><?= e($item['description']) ?></textarea></label>
                     <label class="field"><span class="field__label"><?= e(t('gallery.tab')) ?></span>
-                        <select class="input input--select input--full" name="tab"><?php foreach (GalleryRepo::TABS as $k): ?><option value="<?= e($k) ?>" <?= $k === $item['tab'] ? 'selected' : '' ?>><?= e(t('gallery.tab_' . $k)) ?></option><?php endforeach; ?></select></label>
+                        <select class="input input--select input--full" name="tab"><?php foreach (\Sam\Repo\GalleryCatalogs::visible() as $k): ?><option value="<?= e($k) ?>" <?= $k === $item['tab'] ? 'selected' : '' ?>><?= e(\Sam\Repo\GalleryCatalogs::label($k)) ?></option><?php endforeach; ?></select></label>
                     <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('settings.save')) ?></button>
                 </form>
                 <form method="post" action="/gallery/<?= (int) $item['id'] ?>/delete" class="inline-form" data-confirm="<?= e(t('admin.sure')) ?>">

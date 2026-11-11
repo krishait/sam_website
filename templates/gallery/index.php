@@ -15,7 +15,7 @@ people(array_column($items ?? [], 'username')); // display names of all authors 
     <nav class="tabs" aria-label="<?= e(t('gallery.title')) ?>">
         <a class="tab <?= $tab === '' ? 'is-active' : '' ?>" href="/gallery"><?= e(t('inventory.all')) ?></a>
         <?php foreach ($tabs as $k => $n): ?>
-            <a class="tab <?= $tab === $k ? 'is-active' : '' ?>" href="/gallery?tab=<?= e(rawurlencode($k)) ?>"><?= e(t('gallery.tab_' . $k)) ?> <small class="muted"><?= (int) $n ?></small></a>
+            <a class="tab <?= $tab === $k ? 'is-active' : '' ?>" href="/gallery?tab=<?= e(rawurlencode($k)) ?>"><?= e(\Sam\Repo\GalleryCatalogs::label($k)) ?> <small class="muted"><?= (int) $n ?></small></a>
         <?php endforeach; ?>
     </nav>
 
@@ -27,7 +27,7 @@ people(array_column($items ?? [], 'username')); // display names of all authors 
                 <a class="media-card" href="/gallery/<?= $id ?>">
                     <span class="media-card__thumb">
                         <?php if ($it['thumb']): ?>
-                            <img src="<?= e($it['thumb']) ?>" alt="<?= e($it['title']) ?>" loading="lazy">
+                            <img src="<?= e($it['thumb']) ?>" alt="<?= e($it['title']) ?>" loading="lazy" width="480" height="270">
                         <?php else: ?>
                             <span class="media-card__icon" aria-hidden="true">&#9654;</span>
                         <?php endif; ?>
@@ -40,5 +40,6 @@ people(array_column($items ?? [], 'username')); // display names of all authors 
                 </a>
             <?php endforeach; ?>
         </div>
+        <?= pager($page, $pages, static fn (int $p) => '/gallery?' . http_build_query(array_filter(['tab' => $tab !== '' ? $tab : null, 'page' => $p > 1 ? $p : null]))) ?>
     <?php endif; ?>
 </div>

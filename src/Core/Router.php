@@ -22,6 +22,10 @@ final class Router
 
     public function dispatch(Request $request): void
     {
+        // Community pages the admin hid (Admin → Головна сторінка): 404 for everyone but admins.
+        if (\Sam\Repo\CommunityPages::blocked($request->path) && (int) (\Sam\Auth\Auth::user()['usertype'] ?? 0) !== 2) {
+            throw new HttpException(404);
+        }
         $allowed = [];
         foreach ($this->routes as [$method, $path, $handler, $guards]) {
             $params = $this->match($path, $request->path);

@@ -594,6 +594,21 @@ final class AdminController
         redirect('/admin/site#hero');
     }
 
+    /** POST /admin/site/community: which «Спільнота» pages are hidden (menus + 404, CommunityPages). */
+    public function communitySave(Request $request): void
+    {
+        try {
+            $shown = array_map('strval', (array) ($_POST['shown'] ?? []));
+            $hidden = array_values(array_diff(array_keys(\Sam\Repo\CommunityPages::PAGES), $shown));
+            \Sam\Repo\CommunityPages::save($hidden);
+            Audit::log('community_pages', null, ['hidden' => $hidden]);
+            Session::flash('success', t('admin.done'));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/site#community');
+    }
+
     /** POST /admin/site/favicon: upload (PNG / WebP / ICO → 16, 32, 48, 180 PNG + .ico) or reset to /favicon.svg. */
     public function faviconSave(Request $request): void
     {
