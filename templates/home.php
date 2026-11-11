@@ -136,7 +136,24 @@ $hero = \Sam\Repo\HeroSettings::settings();
     <div class="classes__panels">
         <?php foreach ($classes as $n => $key): ?>
             <article class="class-panel class-panel--<?= $n ?>">
-                <div class="class-panel__art"><img src="<?= e(asset('img/class/' . $n . '.webp')) ?>" alt="<?= e(t('class.' . $key)) ?>" loading="lazy"></div>
+                <?php if ($cv = \Sam\Repo\ClassVideos::forClass($n)): // videos: src set by app.js (lazy, selected class only) ?>
+                    <?php $poster = $cv['main']['poster'] !== '' ? $cv['main']['poster'] : asset('img/class/' . $n . '.webp'); ?>
+                    <div class="class-panel__art class-video" data-class-video="<?= $n ?>" data-videos="<?= e(json_encode($cv, JSON_UNESCAPED_SLASHES)) ?>" data-fallback-poster="<?= e($poster) ?>">
+                        <div class="class-video__frame">
+                            <video class="class-video__player" muted playsinline preload="none" poster="<?= e($poster) ?>" aria-label="<?= e(t('class.' . $key)) ?>"></video>
+                            <button type="button" class="class-video__play" data-cv-play hidden aria-label="<?= e(t('cv.play')) ?>">&#9654;</button>
+                        </div>
+                        <div class="class-video__controls" data-cv-controls hidden>
+                            <button type="button" class="btn btn--ghost btn--sm is-active" data-cv-slot="main"><?= e(t('cv.look')) ?></button>
+                            <?php foreach (['a1', 'a2'] as $slot): if (!isset($cv[$slot])) { continue; } ?>
+                                <button type="button" class="btn btn--ghost btn--sm" data-cv-slot="<?= $slot ?>"><?= e($cv[$slot]['element'] === 'none' ? t('cv.attack_n', ['n' => substr($slot, 1)]) : t('cv.attack', ['el' => t('el.' . $cv[$slot]['element'])])) ?></button>
+                            <?php endforeach; ?>
+                            <button type="button" class="btn btn--ghost btn--sm class-video__sound" data-cv-sound aria-pressed="false" title="<?= e(t('cv.sound')) ?>">&#128263;</button>
+                        </div>
+                    </div>
+                <?php else: ?>
+                    <div class="class-panel__art"><img src="<?= e(asset('img/class/' . $n . '.webp')) ?>" alt="<?= e(t('class.' . $key)) ?>" loading="lazy"></div>
+                <?php endif; ?>
                 <div class="class-panel__body">
                     <h3 class="class-panel__name"><?= e(t('class.' . $key)) ?></h3>
                     <p class="class-panel__tagline"><?= e(t('class.' . $key . '_tagline')) ?></p>

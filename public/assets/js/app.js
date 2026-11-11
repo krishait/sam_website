@@ -1400,6 +1400,151 @@
         if ('ResizeObserver' in window) new ResizeObserver(setTopbar).observe(topbar);
     }
 
+    // Home «Класи героїв»: per class a looped "look" video and two attack videos (Admin → Відео класів).
+    // Nothing loads until the section is near the screen, and then only the selected class. Phones (narrow or touch)
+    // and reduced motion show the poster with a play button: a video starts only on a tap there. An attack plays once,
+    // then the look video comes back. Videos are muted; the speaker button turns the sound on.
+    const classBoxes = [...document.querySelectorAll('[data-class-video]')];
+    if (classBoxes.length) {
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const handheld = window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+        const section = document.getElementById('classes') || classBoxes[0];
+        let near = false;
+        let sound = false;
+        const boxOf = (n) => classBoxes.find((b) => b.dataset.classVideo === String(n));
+        const selected = () => boxOf((document.querySelector('.classes__radio:checked')?.id || 'cls-1').replace('cls-', ''));
+        const play = (box, slot) => {
+            const data = JSON.parse(box.dataset.videos);
+            const v = box.querySelector('video');
+            const d = data[slot] || data.main;
+            if (!d) return;
+            box.dataset.slot = data[slot] ? slot : 'main';
+            v.loop = box.dataset.slot === 'main';
+            v.muted = !sound;
+            v.poster = d.poster || box.dataset.fallbackPoster;
+            if (v.getAttribute('src') !== d.src) {
+                v.preload = 'auto';
+                v.src = d.src;
+            }
+            v.currentTime = 0;
+            v.play()?.catch(() => box.querySelector('[data-cv-play]').hidden = false);
+            box.querySelector('[data-cv-play]').hidden = true;
+            box.querySelectorAll('[data-cv-slot]').forEach((b) => b.classList.toggle('is-active', b.dataset.cvSlot === box.dataset.slot));
+            box.dataset.started = '1';
+        };
+        const activate = () => {
+            const cur = selected();
+            classBoxes.forEach((b) => { if (b !== cur) b.querySelector('video').pause(); });
+            if (!cur || !near) return;
+            if (cur.dataset.started) {
+                cur.querySelector('video').play()?.catch(() => {});
+            } else if (reduce || handheld) {
+                cur.querySelector('[data-cv-play]').hidden = false; // poster first, a tap starts it
+            } else {
+                play(cur, 'main');
+            }
+        };
+        classBoxes.forEach((box) => {
+            const v = box.querySelector('video');
+            box.querySelector('[data-cv-controls]').hidden = false;
+            v.addEventListener('ended', () => { if (box.dataset.slot !== 'main') play(box, 'main'); });
+            v.addEventListener('error', () => { box.querySelector('[data-cv-play]').hidden = false; });
+            box.querySelector('[data-cv-play]').addEventListener('click', () => play(box, box.dataset.slot || 'main'));
+            box.querySelectorAll('[data-cv-slot]').forEach((b) => b.addEventListener('click', () => play(box, b.dataset.cvSlot)));
+            box.querySelector('[data-cv-sound]').addEventListener('click', () => {
+                sound = !sound;
+                classBoxes.forEach((x) => {
+                    x.querySelector('video').muted = !sound;
+                    const s = x.querySelector('[data-cv-sound]');
+                    s.setAttribute('aria-pressed', String(sound));
+                    s.innerHTML = sound ? '&#128266;' : '&#128263;';
+                });
+            });
+        });
+        document.querySelectorAll('.classes__radio').forEach((r) => r.addEventListener('change', activate));
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver((entries) => {
+                near = entries.some((e) => e.isIntersecting);
+                if (near) activate();
+                else classBoxes.forEach((b) => b.querySelector('video').pause());
+            }, { rootMargin: '300px 0px' }).observe(section);
+        } else {
+            near = true;
+            activate();
+        }
+    }
+
+    // Admin → Відео класів → «Створити постери»: a frame (about 1 s in) of every video without a poster, grabbed here
+    // in the browser (the server has no video tools) and sent as a WebP; the page reloads at the end.
+    // Frames are tried at 35 %, 50 %, 20 %, 70 % and 10 % of the clip: the first one that is not too dark wins
+    // (attack clips often start from black).
+    // A server without range requests cannot seek: then the clip is played (muted) and frames are taken on the way.
+    const grabFrame = (src) => new Promise((resolve, reject) => {
+        const v = document.createElement('video');
+        const c = document.createElement('canvas');
+        const tries = [0.35, 0.5, 0.2, 0.7, 0.1];
+        let i = 0;
+        let best = null;
+        let playing = false;
+        const light = () => {
+            c.width = v.videoWidth;
+            c.height = v.videoHeight;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(v, 0, 0);
+            const px = ctx.getImageData(0, 0, c.width, c.height).data;
+            let sum = 0;
+            for (let p = 0; p < px.length; p += 400) sum += px[p] * 0.299 + px[p + 1] * 0.587 + px[p + 2] * 0.114;
+            return sum / (px.length / 400);
+        };
+        const done = () => { v.pause(); c.toBlob((b) => (b ? resolve(b) : reject(new Error('canvas'))), 'image/webp', 0.85); };
+        v.muted = true;
+        v.preload = 'auto';
+        v.addEventListener('error', () => reject(new Error('video')));
+        v.addEventListener('loadedmetadata', () => { v.currentTime = (v.duration || 2) * tries[0]; });
+        v.addEventListener('seeked', () => {
+            if (playing) return;
+            if (v.currentTime < 0.05 && tries[i] * (v.duration || 2) > 0.5) { // the seek did not happen: play instead
+                playing = true;
+                v.play().catch(() => reject(new Error('play')));
+                return;
+            }
+            const l = light();
+            if (!best || l > best.l) best = { l, t: v.currentTime };
+            if (l < 40 && ++i < tries.length) { v.currentTime = (v.duration || 2) * tries[i]; return; }
+            if (l < 40 && best.t !== v.currentTime) { i = tries.length; v.currentTime = best.t; return; }
+            done();
+        });
+        v.addEventListener('timeupdate', () => {
+            if (!playing || v.currentTime < (v.duration || 2) * 0.2) return;
+            if (light() >= 40 || v.currentTime > (v.duration || 2) * 0.7) done();
+        });
+        v.src = src;
+    });
+    document.querySelectorAll('[data-cv-posters]').forEach((posterBtn) => {
+        posterBtn.addEventListener('click', async () => {
+            document.querySelectorAll('[data-cv-posters]').forEach((b) => { b.disabled = true; });
+            const status = document.querySelector('[data-cv-posters-status]');
+            const slots = [...document.querySelectorAll(posterBtn.dataset.cvPosters === 'all' ? '[data-cv-video]' : '[data-cv-need-poster]')];
+            let done = 0;
+            for (const s of slots) {
+                status.textContent = `${done} / ${slots.length}`;
+                try {
+                    const blob = await grabFrame(s.dataset.src);
+                    const fd = new FormData();
+                    fd.append('_csrf', posterBtn.dataset.csrf);
+                    fd.append('do', 'poster');
+                    fd.append('class', s.dataset.class);
+                    fd.append('slot', s.dataset.slot);
+                    fd.append('poster', blob, 'poster.webp');
+                    const r = await fetch(posterBtn.dataset.url, { method: 'POST', body: fd, credentials: 'same-origin' });
+                    if (r.ok) done++;
+                } catch (e) { /* the slot stays without a poster; the class art is used meanwhile */ }
+            }
+            status.textContent = `${done} / ${slots.length}`;
+            window.location.reload();
+        });
+    });
+
     const heroVideo = document.querySelector('[data-hero-video]');
     if (heroVideo) {
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

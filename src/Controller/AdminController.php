@@ -617,6 +617,60 @@ final class AdminController
         redirect('/admin/site#favicon');
     }
 
+    /**
+     * POST /admin/site/class-videos: a class video (upload / remove), the attack elements, or a poster frame (sent by
+     * the «Створити постери» button from the admin's browser; answers JSON then).
+     */
+    public function classVideoSave(Request $request): void
+    {
+        $cv = \Sam\Repo\ClassVideos::class;
+        $do = (string) $request->input('do');
+        $class = (int) $request->input('class');
+        $slot = (string) $request->input('slot');
+        try {
+            $details = match ($do) {
+                'upload' => ['file' => (static function () use ($cv, $class, $slot): string {
+                    $f = $_FILES['video'] ?? [];
+                    $err = (int) ($f['error'] ?? UPLOAD_ERR_NO_FILE);
+                    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+                        throw new \RuntimeException('size');
+                    }
+                    if ($err !== UPLOAD_ERR_OK || !is_uploaded_file((string) $f['tmp_name'])) {
+                        throw new \RuntimeException('upload');
+                    }
+                    return $cv::setVideo($class, $slot, (string) $f['tmp_name']);
+                })()],
+                'poster' => ['poster' => $cv::setPoster($class, $slot, $_FILES['poster'] ?? [])],
+                'elements' => (static function () use ($cv, $class, $request): array {
+                    $cv::setElement($class, 'a1', (string) $request->input('a1'));
+                    $cv::setElement($class, 'a2', (string) $request->input('a2'));
+                    return ['a1' => $request->input('a1'), 'a2' => $request->input('a2')];
+                })(),
+                'remove' => (static function () use ($cv, $class, $slot): array { $cv::remove($class, $slot); return []; })(),
+                default => null,
+            };
+            if ($details !== null) {
+                Audit::log('class_video', null, ['do' => $do, 'class' => $class, 'slot' => $slot] + $details);
+                if ($do === 'poster') {
+                    json_response(['ok' => true]);
+                    return;
+                }
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\RuntimeException $e) {
+            if ($do === 'poster') {
+                json_response(['ok' => false, 'error' => $e->getMessage()], 422);
+                return;
+            }
+            if (in_array($e->getMessage(), ['upload', 'size', 'type'], true)) {
+                Session::flash('error', t('bg.err_' . $e->getMessage(), ['n' => (int) floor(min(\Sam\Repo\ClassVideos::VIDEO_MAX, \Sam\Repo\SiteBackground::phpUploadLimit() ?: PHP_INT_MAX) / 1048576)]));
+            } else {
+                $this->failed($e);
+            }
+        }
+        redirect('/admin/site#class-videos');
+    }
+
     /** POST: a test letter through the mail transports; the flash says which one worked or every error. */
     public function mailTest(Request $request): void
     {

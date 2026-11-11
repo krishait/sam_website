@@ -798,3 +798,21 @@ is not changed). Full screen: the hero is `100svh` minus the sticky top bar (mea
 content centred, "download" hint at the bottom, characters on the bottom edge sized by the height. On screens up to
 760 px every position is centred. A hidden logo keeps the h1 for screen readers. Changes go to the admin log
 (`site_hero`).
+
+## Hero class videos (home «Класи героїв», Admin → Головна сторінка → Відео класів)
+
+Per class 3 videos: «Вигляд» (looped) and two element attacks (played once, then back to the look), shown in place of
+the static class art with buttons «Вигляд», «Атака: <стихія>» and a sound toggle (muted by default). Settings:
+`storage/data/class_videos.json`, files: `public/uploads/classes/` (not in git, not in sam_v3_update.zip: they come as
+`sam_v3_class_videos.zip`, unzip in the site root; the folder must be writable by PHP). No SQL.
+- Loading: nothing until the section is near the screen, then only the selected class (preload none for the rest).
+  Phones / touch screens and prefers-reduced-motion show the poster with ▶, a video starts only on a tap.
+- MP4 uploads are rewritten with the index in front ("faststart", lossless, src/Repo/Mp4Faststart.php). There is no
+  ffmpeg on the server or the dev PC, so the videos are not re-encoded (1280×720 H.264, 7-10 Mbit/s, 6-22 MB each).
+- Posters: «Створити постери» / «Оновити всі постери» grab a frame in the admin's browser (needs HTTP range requests:
+  nginx has them; the dev server got them in public/router.php).
+- Import a folder (names <Class>.mp4 / <Class>_<element>.mp4, e.g. Warrior_feng.mp4):
+  `php bin/import_class_videos.php <folder>` (classes Warrior 1, Assassin 2, Magician 3, Dancer 4, Archer 5,
+  Nightblade 6; elements huo fire, shui water, feng wind, bing ice, guang light, an dark, tu earth, lei thunder, du poison).
+- nginx: mp4 is served as a static file with ranges by default; `client_max_body_size` must allow the upload size
+  for uploads through the admin page (or use the import script).

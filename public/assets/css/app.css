@@ -2354,3 +2354,22 @@ tr.is-muted td { opacity: .5; }
 /* Admin → Головна сторінка: the header logo preview at its real size on a header-like bar */
 .hdr-preview { display: inline-flex; align-items: center; min-height: 66px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--line); background: rgba(11, 13, 20, .82); }
 .bg-admin__current .hdr-preview img { width: auto; height: 50px; max-width: 200px; padding: 0; border: 0; border-radius: 0; background: none; object-fit: contain; }
+/* Home «Класи героїв»: class videos (ClassVideos, app.js) in place of the static art */
+.class-panel__art.class-video { align-self: center; line-height: normal; padding: 22px 0; display: grid; gap: 12px; }
+.class-video__frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-sm, 10px); overflow: hidden; border: 1px solid var(--line); background: #05060a; box-shadow: 0 12px 40px rgba(0, 0, 0, .45); }
+.class-video__player { display: block; width: 100%; height: 100%; object-fit: cover; background: #05060a; }
+.class-video__play { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px 0 0 -36px; border-radius: 50%; border: 2px solid var(--gold); background: rgba(11, 13, 20, .7); color: var(--gold-2); font-size: 28px; line-height: 1; cursor: pointer; box-shadow: 0 0 24px rgba(226, 181, 90, .35); transition: transform .2s, background .2s; }
+.class-video__play:hover { transform: scale(1.06); background: rgba(226, 181, 90, .18); }
+.class-video__play[hidden] { display: none; }
+.class-video__controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.class-video__controls[hidden] { display: none; }
+.class-video__controls .is-active { color: var(--gold-2); border-color: var(--gold); background: rgba(226, 181, 90, .12); }
+.class-video__sound { min-width: 42px; }
+@media (max-width: 960px) { .class-panel__art.class-video { padding: 16px 0 0; } }
+/* Admin → Головна сторінка → Відео класів */
+.cv-admin__class { border-top: 1px solid var(--line); padding: 14px 0; display: grid; gap: 10px; }
+.cv-admin__slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cv-admin__slot { display: grid; gap: 6px; align-content: start; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, .15); font-size: 13px; }
+.cv-admin__slot img, .cv-admin__slot .cv-admin__noposter { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #05060a; display: grid; place-items: center; color: var(--muted); }
+.cv-admin__slot form { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cv-admin__slot .input { flex: 1 1 160px; }

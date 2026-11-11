@@ -95,6 +95,61 @@ $field = static fn (string $key, string $placeholder = '') =>
         </form>
     </section>
 
+    <?php
+    $cvAll = \Sam\Repo\ClassVideos::all();
+    $cvMax = min(\Sam\Repo\ClassVideos::VIDEO_MAX, $bgLimit ?: PHP_INT_MAX);
+    $cvNames = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'archer', 6 => 'blade'];
+    $cvNeed = 0;
+    ?>
+    <section class="card admin-box bg-admin cv-admin" id="class-videos">
+        <h2 class="admin-box__title"><?= e(t('cv.title')) ?></h2>
+        <p class="muted"><?= e(t('cv.hint', ['max' => $mb($cvMax)])) ?></p>
+        <?php foreach (\Sam\Repo\ClassVideos::CLASSES as $c): $set = $cvAll[$c]; ?>
+            <div class="cv-admin__class">
+                <strong><?= e(t('class.' . $cvNames[$c])) ?></strong>
+                <div class="cv-admin__slots">
+                    <?php foreach (\Sam\Repo\ClassVideos::SLOTS as $slot): $v = $set[$slot]; $need = $v['file'] !== '' && $v['poster'] === ''; $cvNeed += $need ? 1 : 0; ?>
+                        <div class="cv-admin__slot" <?php if ($v['file'] !== ''): ?>data-cv-video <?= $need ? 'data-cv-need-poster' : '' ?> data-class="<?= $c ?>" data-slot="<?= $slot ?>" data-src="<?= e(\Sam\Repo\ClassVideos::url($v['file'])) ?>"<?php endif; ?>>
+                            <span class="field__label"><?= e(t('cv.slot_' . $slot)) ?><?= $slot !== 'main' && $v['file'] !== '' ? ' · ' . e(t('el.' . $v['element'])) : '' ?></span>
+                            <?php if ($v['poster'] !== ''): ?>
+                                <img src="<?= e(\Sam\Repo\ClassVideos::url($v['poster'])) ?>" alt="" width="260" height="146" loading="lazy">
+                            <?php else: ?>
+                                <span class="cv-admin__noposter"><?= e($v['file'] === '' ? t('cv.no_video') : t('cv.no_poster')) ?></span>
+                            <?php endif; ?>
+                            <?php if ($v['file'] !== ''): ?>
+                                <small class="muted"><?= e($v['file']) ?> · <?= e(sprintf('%.1f', (int) @filesize(BASE_PATH . '/public' . \Sam\Repo\ClassVideos::url($v['file'])) / 1048576)) ?> MB</small>
+                            <?php endif; ?>
+                            <form method="post" action="/admin/site/class-videos" enctype="multipart/form-data">
+                                <?= csrf_field() ?><input type="hidden" name="do" value="upload"><input type="hidden" name="class" value="<?= $c ?>"><input type="hidden" name="slot" value="<?= $slot ?>">
+                                <input class="input" type="file" name="video" accept="video/mp4,video/webm" required data-max-bytes="<?= $cvMax ?>" data-too-big="<?= e(t('bg.err_size', ['n' => (int) floor($cvMax / 1048576)])) ?>" aria-label="<?= e(t('cv.upload')) ?>">
+                                <button type="submit" class="btn btn--primary btn--sm"><?= e(t('cv.upload')) ?></button>
+                            </form>
+                            <?php if ($v['file'] !== ''): ?>
+                                <form method="post" action="/admin/site/class-videos" data-confirm="<?= e(t('cv.remove_confirm')) ?>"><?= csrf_field() ?><input type="hidden" name="do" value="remove"><input type="hidden" name="class" value="<?= $c ?>"><input type="hidden" name="slot" value="<?= $slot ?>">
+                                    <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('cv.remove')) ?></button></form>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <form method="post" action="/admin/site/class-videos" class="inline-form">
+                    <?= csrf_field() ?><input type="hidden" name="do" value="elements"><input type="hidden" name="class" value="<?= $c ?>">
+                    <?php foreach (['a1', 'a2'] as $slot): ?>
+                        <label><?= e(t('cv.slot_' . $slot)) ?>:
+                            <select class="input input--select" name="<?= $slot ?>"><?php foreach (\Sam\Repo\ClassVideos::ELEMENTS as $el): ?><option value="<?= $el ?>" <?= $set[$slot]['element'] === $el ? 'selected' : '' ?>><?= e(t('el.' . $el)) ?></option><?php endforeach; ?></select></label>
+                    <?php endforeach; ?>
+                    <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('settings.save')) ?></button>
+                </form>
+            </div>
+        <?php endforeach; ?>
+        <p>
+            <?php if ($cvNeed > 0): ?>
+                <button type="button" class="btn btn--primary btn--sm" data-cv-posters="missing" data-url="/admin/site/class-videos" data-csrf="<?= e(csrf_token()) ?>"><?= e(t('cv.make_posters', ['n' => $cvNeed])) ?></button>
+            <?php endif; ?>
+            <button type="button" class="btn btn--ghost btn--sm" data-cv-posters="all" data-url="/admin/site/class-videos" data-csrf="<?= e(csrf_token()) ?>"><?= e(t('cv.redo_posters')) ?></button>
+            <span class="muted" data-cv-posters-status></span>
+        </p>
+    </section>
+
     <?php $iconId = \Sam\Repo\SiteIcon::id(); ?>
     <section class="card admin-box bg-admin" id="favicon">
         <h2 class="admin-box__title"><?= e(t('fav.title')) ?></h2>
