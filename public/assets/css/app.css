@@ -29,6 +29,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: #0b0d14; }
+/* In-page anchors (#download, #classes, #cases ...) stop below the sticky top bar: its real height comes from app.js
+   (--topbar-h, follows resizes and a wrapping menu), plus a little air. Works for links, scrollIntoView and smooth scroll. */
+html { scroll-padding-top: calc(var(--topbar-h, 67px) + 14px); }
 /* Page to page navigation as one smooth cross-fade (Chrome/Edge/Safari): the background does not blink. */
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
@@ -1538,7 +1541,6 @@ details.rules-card[open] .rules-card__list { margin-bottom: 0; }
    Bottom tab bar for signed-in players on phones/tablets
    ========================================================================== */
 .tabbar { display: none; }
-#cases { scroll-margin-top: 80px; }
 @media (max-width: 820px) {
     .tabbar {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; display: grid; grid-template-columns: repeat(5, 1fr);
@@ -1935,7 +1937,7 @@ body:has(.cookie-bar) .to-top { display: none; }
 .vip-page__state p { margin: 0; }
 .vip-rewards__char { max-width: 420px; margin-bottom: 14px; }
 .vip-levels { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.vip-lvl { display: grid; grid-template-columns: 76px 150px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); scroll-margin-top: 90px; }
+.vip-lvl { display: grid; grid-template-columns: 76px 150px 1fr auto; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
 .vip-lvl:not(.is-reached) { opacity: .62; }
 .vip-lvl.is-current { border-color: var(--gold); box-shadow: 0 0 12px rgba(226, 181, 90, .3); }
 .vip-lvl__badge .vip-badge--inline { margin: 0; font-size: 11px; }
@@ -2145,11 +2147,11 @@ body:has(.cookie-bar) .to-top { display: none; }
 .contest__value { font-size: 12px; }
 .contest-edit { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px 12px; margin: 0; }
 .contest-edit__row { grid-template-columns: 90px repeat(3, minmax(230px, 1fr)); min-width: 820px; }
-.contest-week { padding: 14px 16px; display: grid; gap: 10px; margin-bottom: 14px; scroll-margin-top: 90px; }
+.contest-week { padding: 14px 16px; display: grid; gap: 10px; margin-bottom: 14px; }
 
 /* Guild treasury (cabinet → Guild bonuses, admin) */
 .page-title--sub { font-size: 22px; margin: 28px 0 10px; }
-.treasury { margin-top: 32px; scroll-margin-top: 90px; display: grid; gap: 14px; }
+.treasury { margin-top: 32px; display: grid; gap: 14px; }
 .treasury__title { margin: 0; font: 700 24px/1.2 var(--font-display); color: var(--gold-2); }
 .treasury .page-sub { margin: 0; }
 .treasury__guild { display: grid; gap: 12px; padding: 14px 16px; }
@@ -2336,3 +2338,6 @@ tr.is-muted td { opacity: .5; }
     .art-about, .art-prizes, .art-mine, .art-card, .elect-card { padding: 14px; }
 }
 .bg-admin__current img.bg-admin__logo { object-fit: contain; background: #0b0d14; padding: 8px; }
+/* "Next section" link under a home block, like the hero's download hint */
+.section-next { display: table; margin: 26px auto 0; color: #cfd3e0; font-size: 14px; text-shadow: 0 1px 6px #000; }
+.section-next:hover { color: var(--gold-2); }

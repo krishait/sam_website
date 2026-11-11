@@ -2259,4 +2259,5 @@ return [
     'hero.logo_default' => 'стандартный (logo.webp)',
     'hero.logo_upload' => 'Загрузить логотип',
     'hero.logo_hint' => 'PNG или WebP с прозрачным фоном, до :max (до 1600 px по длинной стороне). Логотип в шапке сайта не меняется.',
+    'home.to_classes' => 'К классам героев',
 ];

@@ -2259,4 +2259,5 @@ return [
     'hero.logo_default' => 'default (logo.webp)',
     'hero.logo_upload' => 'Upload logo',
     'hero.logo_hint' => 'PNG or WebP with a transparent background, up to :max (up to 1600 px on the long side). The logo in the site header does not change.',
+    'home.to_classes' => 'To the hero classes',
 ];

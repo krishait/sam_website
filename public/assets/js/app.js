@@ -1388,11 +1388,14 @@
     });
     // Home hero video (Admin → Налаштування сайту → Фон): loaded only on wide screens (or phones too when the admin
     // allows it) and without reduced motion; shown once it really plays, removed on an error - the image stays.
-    // Full-screen hero: its height is the window minus the sticky top bar (CSS var, set through the CSSOM - the CSP
-    // allows no inline style attributes), kept in step with resizes (wrapping menu, rotation).
-    const topbar = document.querySelector('.topbar');
-    if (topbar && document.querySelector('.hero--full')) {
-        const setTopbar = () => document.documentElement.style.setProperty('--topbar-h', `${topbar.offsetHeight}px`);
+    // Height of the sticky top bar as --topbar-h (set through the CSSOM - the CSP allows no inline style attributes),
+    // kept in step with resizes (wrapping menu, rotation): the full-screen hero and the anchor offset (scroll-padding-top) use it.
+    // (an open phone menu makes the bar taller for a moment: that height is not kept)
+    const topbar = document.querySelector('.topbar, .gamebar');
+    if (topbar) {
+        const setTopbar = () => {
+            if (!topbar.querySelector('.nav.is-open')) document.documentElement.style.setProperty('--topbar-h', `${topbar.offsetHeight}px`);
+        };
         setTopbar();
         if ('ResizeObserver' in window) new ResizeObserver(setTopbar).observe(topbar);
     }

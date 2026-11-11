@@ -97,6 +97,7 @@ $hero = \Sam\Repo\HeroSettings::settings();
             </article>
         </div>
     </div>
+    <a class="section-next" href="#classes">&darr; <?= e(t('home.to_classes')) ?></a>
 </section>
 
 <section class="container section">
@@ -119,7 +120,7 @@ $hero = \Sam\Repo\HeroSettings::settings();
     </div>
 </section>
 
-<section class="container section classes" aria-labelledby="classes-title">
+<section class="container section classes" id="classes" aria-labelledby="classes-title">
     <h2 class="section__title section__title--ornate" id="classes-title"><?= e(t('home.classes_title')) ?></h2>
     <?php foreach ($classes as $n => $key): ?>
         <input class="classes__radio" type="radio" name="cls" id="cls-<?= $n ?>" <?= $n === 1 ? 'checked' : '' ?>>
