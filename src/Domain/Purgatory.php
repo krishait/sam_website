@@ -19,6 +19,9 @@ final class Purgatory
 {
     /** Purgatory Island stage 1 (40+) and stage 2 (60+). */
     public const KEYS = [9, 52];
+    /** The schedule until the admin saves one (a battle given by the game team: Sunday 22.11.2026 at 20:05 server time). */
+    private const DEFAULT_REF = '2026-11-22';
+    private const DEFAULT_TIME = '20:05';
 
     private static ?array $settings = null;
 
@@ -27,11 +30,12 @@ final class Purgatory
     {
         if (self::$settings === null) {
             $s = json_decode((string) @file_get_contents(self::file()), true);
-            $ref = (string) ($s['ref'] ?? '');
-            $time = (string) ($s['time'] ?? '20:00');
+            $saved = is_array($s);
+            $ref = (string) ($saved ? ($s['ref'] ?? '') : self::DEFAULT_REF);
+            $time = (string) ($saved ? ($s['time'] ?? self::DEFAULT_TIME) : self::DEFAULT_TIME);
             self::$settings = [
                 'ref' => self::validRef($ref) ? $ref : '',
-                'time' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) ? $time : '20:00',
+                'time' => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) ? $time : self::DEFAULT_TIME,
             ];
         }
         return self::$settings;
