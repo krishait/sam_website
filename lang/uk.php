@@ -2432,4 +2432,35 @@ return [
     'home.b_world' => 'Світ гри',
     'home.b_screens' => 'Скриншоти',
     'home.blocks_nav' => 'Розділи головної сторінки',
+    'admin.site_ios_version' => 'Версія для iPhone',
+    'admin.site_ios_store' => 'Посилання на App Store',
+    'admin.site_ios_ipa' => 'Файл для самостійного встановлення (IPA)',
+    'admin.site_ios_hint' => 'Кожна кнопка показується, лише якщо посилання заповнене; поки обидва порожні — «Скоро».',
+    'admin.site_help' => 'Інструкції встановлення (кнопка ⓘ на картках)',
+    'admin.site_help_hint' => 'Один крок на рядок. Порожнє поле — стандартний текст (показано сірим для поточної мови).',
+    'home.ios_store' => 'App Store',
+    'home.ios_ipa' => 'Файл IPA',
+    'home.install_how' => 'Як встановити',
+    'home.install_title' => 'Як встановити: :p',
+    'home.help_android' => 'Натисни «Google Play» і встанови гру як звичайний застосунок.
+Або натисни «APK» і завантаж файл гри.
+Відкрий завантажений APK. Якщо телефон попросить, дозволь встановлення з цього джерела (Налаштування → Безпека → Невідомі джерела).
+Запусти гру, увійди або створи акаунт.',
+    'home.help_windows' => 'Натисни «Завантажити» і збережи інсталятор.
+Запусти завантажений файл. Якщо Windows SmartScreen покаже попередження, натисни «Докладніше» → «Виконати однаково».
+Пройди кроки інсталятора і запусти гру з ярлика на робочому столі.
+Увійди або створи акаунт.',
+    'home.help_ios' => 'App Store: натисни «App Store» і встанови гру як звичайний застосунок.
+Файл IPA: завантаж файл і встанови його через AltStore, Sideloadly або інший засіб підпису.
+Після встановлення файлу відкрий Параметри → Загальні → VPN і керування пристроєм та довір розробнику.
+Запусти гру, увійди або створи акаунт.',
+    'admin.site_help_android_uk' => 'Android · UA',
+    'admin.site_help_android_en' => 'Android · EN',
+    'admin.site_help_android_ru' => 'Android · RU',
+    'admin.site_help_windows_uk' => 'Windows · UA',
+    'admin.site_help_windows_en' => 'Windows · EN',
+    'admin.site_help_windows_ru' => 'Windows · RU',
+    'admin.site_help_ios_uk' => 'iPhone · UA',
+    'admin.site_help_ios_en' => 'iPhone · EN',
+    'admin.site_help_ios_ru' => 'iPhone · RU',
 ];

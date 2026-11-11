@@ -985,6 +985,19 @@
         setInterval(tick, 1000);
     });
 
+    // Simple modals: a button [data-dialog-open="<dialog id>"] opens it; [data-dialog-close] or a click on the backdrop closes.
+    document.addEventListener('click', (e) => {
+        const opener = e.target.closest('[data-dialog-open]');
+        if (opener) {
+            const dlg = document.getElementById(opener.dataset.dialogOpen);
+            if (dlg && typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
+            return;
+        }
+        const closer = e.target.closest('[data-dialog-close]');
+        if (closer) { closer.closest('dialog')?.close(); return; }
+        if (e.target instanceof HTMLDialogElement && e.target.matches('.install-dialog')) e.target.close();
+    });
+
     // Home block map: the block whose top passed the middle of the screen is the current one; the map shows from the
     // second block on (CSS shows it only on wide screens).
     const homeMap = document.querySelector('[data-home-map]');

@@ -101,37 +101,41 @@ $blockNav = static function (string $id) use ($blocks, $ids): string {
                     </a>
                 </div>
             <?php endif; ?>
+            <?php
+            // Platform cards: buttons only for filled links (none = «Скоро»), ⓘ opens the install steps (SiteSettings::help).
+            $platforms = [
+                'android' => ['Android', 'android.svg', $site['android_version'], [
+                    [$site['android_play'], '&#9654; Google Play', true, true], [$site['android_apk'], '&#11015; APK', false, false]]],
+                'windows' => ['Windows', 'windows.svg', $site['windows_version'], [
+                    [$site['windows_url'], '&#11015; ' . e(t('home.download')), true, false]]],
+                'ios' => ['iPhone / iPad', 'apple.svg', $site['ios_version'], [
+                    [$site['ios_store'], e(t('home.ios_store')), true, true], [$site['ios_ipa'], '&#11015; ' . e(t('home.ios_ipa')), false, false]]],
+            ];
+            ?>
             <div class="dl-cards">
-                <article class="dl-card">
-                    <span class="dl-card__icon" aria-hidden="true">&#129302;</span>
-                    <div class="dl-card__body">
-                        <h3 class="dl-card__title">Android</h3>
-                        <p class="dl-card__ver"><?= $site['android_version'] !== '' ? e(t('home.version', ['v' => $site['android_version']])) : '&nbsp;' ?></p>
-                        <div class="dl-card__btns">
-                            <?php if ($site['android_play'] !== ''): ?>
-                                <a class="btn btn--primary btn--sm" href="<?= e($site['android_play']) ?>" target="_blank" rel="noopener">&#9654; Google Play</a>
-                            <?php endif; ?>
-                            <?php if ($site['android_apk'] !== ''): ?>
-                                <a class="btn btn--ghost btn--sm" href="<?= e($site['android_apk']) ?>" rel="noopener">&#11015; APK</a>
-                            <?php endif; ?>
-                            <?php if ($site['android_play'] === '' && $site['android_apk'] === ''): ?><span class="badge badge--warn"><?= e(t('home.soon')) ?></span><?php endif; ?>
+                <?php foreach ($platforms as $pf => [$pfTitle, $pfIcon, $pfVer, $pfButtons]): $pfButtons = array_filter($pfButtons, static fn ($b) => $b[0] !== ''); ?>
+                    <article class="dl-card">
+                        <span class="dl-card__icon" aria-hidden="true"><img src="<?= e(asset('img/platform/' . $pfIcon)) ?>" alt="" width="34" height="34"></span>
+                        <div class="dl-card__body">
+                            <h3 class="dl-card__title"><?= e($pfTitle) ?></h3>
+                            <p class="dl-card__ver"><?= $pfVer !== '' ? e(t('home.version', ['v' => $pfVer])) : '&nbsp;' ?></p>
+                            <div class="dl-card__btns">
+                                <?php foreach ($pfButtons as [$url, $label, $primary, $external]): ?>
+                                    <a class="btn <?= $primary ? 'btn--primary' : 'btn--ghost' ?> btn--sm" href="<?= e($url) ?>"<?= $external ? ' target="_blank"' : '' ?> rel="noopener"><?= $label ?></a>
+                                <?php endforeach; ?>
+                                <?php if ($pfButtons === []): ?><span class="badge badge--warn"><?= e(t('home.soon')) ?></span><?php endif; ?>
+                            </div>
                         </div>
-                    </div>
-                </article>
-                <article class="dl-card">
-                    <span class="dl-card__icon" aria-hidden="true">&#128187;</span>
-                    <div class="dl-card__body">
-                        <h3 class="dl-card__title">Windows</h3>
-                        <p class="dl-card__ver"><?= $site['windows_version'] !== '' ? e(t('home.version', ['v' => $site['windows_version']])) : '&nbsp;' ?></p>
-                        <div class="dl-card__btns">
-                            <?php if ($site['windows_url'] !== ''): ?>
-                                <a class="btn btn--primary btn--sm" href="<?= e($site['windows_url']) ?>" rel="noopener">&#11015; <?= e(t('home.download')) ?></a>
-                            <?php else: ?>
-                                <span class="badge badge--warn"><?= e(t('home.soon')) ?></span>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </article>
+                        <button type="button" class="dl-card__info" data-dialog-open="install-<?= $pf ?>" aria-label="<?= e(t('home.install_title', ['p' => $pfTitle])) ?>" title="<?= e(t('home.install_how')) ?>">i</button>
+                        <dialog class="sheet install-dialog" id="install-<?= $pf ?>" aria-labelledby="install-<?= $pf ?>-title">
+                            <button type="button" class="sheet__close" data-dialog-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+                            <h3 class="install-dialog__title" id="install-<?= $pf ?>-title"><img src="<?= e(asset('img/platform/' . $pfIcon)) ?>" alt="" width="28" height="28"> <?= e(t('home.install_title', ['p' => $pfTitle])) ?></h3>
+                            <ol class="install-dialog__steps">
+                                <?php foreach (\Sam\Repo\SiteSettings::help($pf) as $step): ?><li><?= e($step) ?></li><?php endforeach; ?>
+                            </ol>
+                        </dialog>
+                    </article>
+                <?php endforeach; ?>
             </div>
         </div>
         <div class="steps home-block__end">

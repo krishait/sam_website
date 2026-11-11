@@ -2432,4 +2432,35 @@ return [
     'home.b_world' => 'Game world',
     'home.b_screens' => 'Screenshots',
     'home.blocks_nav' => 'Home page sections',
+    'admin.site_ios_version' => 'iPhone version',
+    'admin.site_ios_store' => 'App Store link',
+    'admin.site_ios_ipa' => 'File for self-install (IPA)',
+    'admin.site_ios_hint' => 'Each button shows only when its link is filled in; while both are empty the card says «Soon».',
+    'admin.site_help' => 'Install instructions (the ⓘ button on the cards)',
+    'admin.site_help_hint' => 'One step per line. Empty = the default text (shown in grey for the current language).',
+    'home.ios_store' => 'App Store',
+    'home.ios_ipa' => 'IPA file',
+    'home.install_how' => 'How to install',
+    'home.install_title' => 'How to install: :p',
+    'home.help_android' => 'Tap «Google Play» and install the game like any app.
+Or tap «APK» and download the game file.
+Open the downloaded APK. If the phone asks, allow installs from this source (Settings → Security → Unknown sources).
+Start the game, log in or create an account.',
+    'home.help_windows' => 'Click «Download» and save the installer.
+Run the downloaded file. If Windows SmartScreen shows a warning, click «More info» → «Run anyway».
+Follow the installer and start the game from the desktop shortcut.
+Log in or create an account.',
+    'home.help_ios' => 'App Store: tap «App Store» and install the game like any app.
+IPA file: download it and install it with AltStore, Sideloadly or another signing tool.
+After installing the file open Settings → General → VPN & Device Management and trust the developer.
+Start the game, log in or create an account.',
+    'admin.site_help_android_uk' => 'Android · UA',
+    'admin.site_help_android_en' => 'Android · EN',
+    'admin.site_help_android_ru' => 'Android · RU',
+    'admin.site_help_windows_uk' => 'Windows · UA',
+    'admin.site_help_windows_en' => 'Windows · EN',
+    'admin.site_help_windows_ru' => 'Windows · RU',
+    'admin.site_help_ios_uk' => 'iPhone · UA',
+    'admin.site_help_ios_en' => 'iPhone · EN',
+    'admin.site_help_ios_ru' => 'iPhone · RU',
 ];

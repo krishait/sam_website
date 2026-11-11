@@ -2548,3 +2548,16 @@ tr.is-muted td { opacity: .5; }
 .home-map__dot.is-active::before { background: var(--gold-2); box-shadow: 0 0 10px var(--gold); transform: scale(1.25); }
 .home-map__label { max-width: 86px; padding: 1px 6px; border-radius: 6px; background: rgba(11, 13, 20, .85); text-align: center; line-height: 1.25; }
 @media (prefers-reduced-motion: reduce) { .home-map, .home-map__dot::before { transition: none; } }
+
+/* Download cards: platform icons (assets/img/platform/*.svg) and the ⓘ install steps */
+.dl-card { position: relative; padding-right: 52px; }
+.dl-card__icon img { width: 34px; height: 34px; object-fit: contain; }
+.dl-card__info { position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(226, 181, 90, .45); border-radius: 50%;
+    background: rgba(11, 13, 20, .6); color: var(--gold-2); font: italic 700 15px/1 Georgia, serif; cursor: pointer; }
+.dl-card__info:hover, .dl-card__info:focus-visible { background: rgba(226, 181, 90, .16); }
+.install-dialog { max-width: 520px; }
+.install-dialog__title { display: flex; align-items: center; gap: 10px; margin: 0 36px 14px 0; font: 700 20px/1.2 var(--font-display); color: var(--gold-2); }
+.install-dialog__title img { width: 28px; height: 28px; }
+.install-dialog__steps { display: grid; gap: 10px; margin: 0; padding-left: 22px; }
+.install-dialog__steps li { line-height: 1.5; }
+.install-dialog__steps li::marker { color: var(--gold-2); font-weight: 700; }

@@ -29,6 +29,27 @@ $field = static fn (string $key, string $placeholder = '') =>
             </div>
             <p class="field__hint"><?= e(t('admin.site_windows_hint')) ?></p>
         </fieldset>
+        <fieldset class="send-block">
+            <legend class="field__label">iPhone / iPad</legend>
+            <div class="form-grid">
+                <?= $field('ios_version') ?>
+                <?= $field('ios_store', 'https://apps.apple.com/…') ?>
+                <?= $field('ios_ipa', 'https://snmo.fun/download/ios/….ipa') ?>
+            </div>
+            <p class="field__hint"><?= e(t('admin.site_ios_hint')) ?></p>
+        </fieldset>
+        <fieldset class="send-block">
+            <legend class="field__label"><?= e(t('admin.site_help')) ?></legend>
+            <p class="field__hint"><?= e(t('admin.site_help_hint')) ?></p>
+            <?php foreach (\Sam\Repo\SiteSettings::PLATFORMS as $pf): ?>
+                <div class="form-grid">
+                    <?php foreach (\Sam\Repo\SiteSettings::HELP_LANGS as $hl): $hk = 'help_' . $pf . '_' . $hl; ?>
+                        <label class="field"><span class="field__label"><?= e(t('admin.site_' . $hk)) ?></span>
+                            <textarea class="input" name="<?= $hk ?>" rows="5" maxlength="2000" placeholder="<?= e(\Sam\Core\Lang::locale() === $hl ? t('home.help_' . $pf) : '') ?>"><?= e($s[$hk] ?? '') ?></textarea></label>
+                    <?php endforeach; ?>
+                </div>
+            <?php endforeach; ?>
+        </fieldset>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 
