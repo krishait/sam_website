@@ -2576,3 +2576,19 @@ tr.is-muted td { opacity: .5; }
 .guide-card { grid-template-rows: 210px auto; }
 .guide-card__title { font-size: 20px; }
 .guide-card__text { font-size: 15px; -webkit-line-clamp: 4; }
+
+/* Top-up page: the admin's text and the x2 event banner (Admin → Оплата) */
+.topup-intro { padding: 14px 18px; margin-bottom: 16px; box-shadow: none; }
+.topup-intro p { margin: 0; }
+.x2-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; padding: 16px 20px; margin-bottom: 18px; border-color: rgba(111, 220, 207, .45);
+    background: radial-gradient(120% 160% at 0% 0%, rgba(111, 220, 207, .14), transparent 60%), var(--surface); box-shadow: none; }
+.x2-banner.is-on { border-color: var(--gold); background: radial-gradient(120% 160% at 0% 0%, rgba(226, 181, 90, .22), transparent 60%), var(--surface); box-shadow: 0 0 22px rgba(226, 181, 90, .25); }
+.x2-banner__badge { display: grid; place-items: center; width: 64px; height: 64px; flex: none; border-radius: 16px; font: 800 28px/1 var(--font-display); color: #1b1407;
+    background: linear-gradient(135deg, var(--gold-2), var(--gold-3)); }
+.x2-banner__body { flex: 1 1 260px; display: grid; gap: 4px; }
+.x2-banner__title { margin: 0; font: 700 20px/1.2 var(--font-display); color: var(--gold-2); }
+.x2-banner__text, .x2-banner__when { margin: 0; font-size: 14px; color: var(--muted); }
+.x2-banner__timer { display: grid; justify-items: end; gap: 2px; }
+.x2-banner__timer small { font-size: 12px; color: var(--muted); }
+.x2-banner__timer strong { font: 700 22px/1.1 var(--font-display); color: var(--gold-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .x2-banner__timer { justify-items: start; } }

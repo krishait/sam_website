@@ -2,7 +2,11 @@
 use Sam\Core\Config;
 use Sam\Core\Session;
 
-$labels = ['funpay_claim' => 'FunPay', 'paypal_topup' => 'PayPal', 'monobank_jar' => 'Monobank', 'add' => t('topup.src_admin'), 'admin_add' => t('topup.src_admin')];
+$labels = ['funpay_claim' => 'FunPay', 'paypal_topup' => 'PayPal', 'monobank_jar' => 'Monobank', 'add' => t('topup.src_admin'), 'admin_add' => t('topup.src_admin'), \Sam\Domain\TopUp::X2_ACTION => t('topup.src_x2')];
+// Page settings (Admin → Оплата → Сторінка поповнення); missing = shown, as before these settings.
+$showFinance = (bool) Config::get('topup.page.show_finance', true);
+$showHistory = (bool) Config::get('topup.page.show_history', true);
+$intro = trim((string) Config::get('topup.page.intro', ''));
 $price = (float) Config::get('topup.paypal.price_per_coin', 0.05);
 $min = (int) Config::get('topup.paypal.min', 100);
 $max = (int) Config::get('topup.paypal.max', 50000);
@@ -19,6 +23,23 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
             <p class="page-sub"><?= e(t('topup.subtitle')) ?><?php if ($bonusMin > 0): ?> <?= e(t('topup.bonus_hint', ['n' => $bonusMin, 'd' => $bonusDays])) ?><?php endif; ?></p>
         </div>
     </header>
+
+    <?php if ($intro !== ''): ?>
+        <div class="card topup-intro"><p><?= nl2br(e($intro), false) ?></p></div>
+    <?php endif; ?>
+
+    <?php if (!empty($x2) && time() < $x2['end']): $x2on = time() >= $x2['start']; $x2left = $x2on ? $x2['end'] - time() : $x2['start'] - time(); ?>
+        <section class="card x2-banner<?= $x2on ? ' is-on' : '' ?>" id="x2">
+            <span class="x2-banner__badge" aria-hidden="true">x2</span>
+            <div class="x2-banner__body">
+                <h2 class="x2-banner__title"><?= e(t($x2on ? 'topup.x2_on' : 'topup.x2_soon')) ?></h2>
+                <p class="x2-banner__text"><?= e(t('topup.x2_text')) ?></p>
+                <p class="x2-banner__when"><?= t_html($x2on ? 'topup.x2_until' : 'topup.x2_from', ['t' => ltime($x2on ? $x2['end'] : $x2['start'])]) ?></p>
+            </div>
+            <div class="x2-banner__timer"><small><?= e(t($x2on ? 'topup.x2_ends_in' : 'topup.x2_starts_in')) ?></small>
+                <strong data-countdown="<?= $x2left ?>"><?= e(t('gw.time', ['d' => intdiv($x2left, 86400), 'h' => intdiv($x2left % 86400, 3600), 'm' => intdiv($x2left % 3600, 60)])) ?></strong></div>
+        </section>
+    <?php endif; ?>
 
     <?php ob_start(); ?>
         <ul class="rules-card__list">
@@ -141,7 +162,7 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
         <?php endif; ?>
     </div>
 
-    <?php $fin = \Sam\Domain\Finance::stats(); ?>
+    <?php if ($showFinance): $fin = \Sam\Domain\Finance::stats(); ?>
     <a class="card finance-mini" href="/finance">
         <span class="finance-mini__main">
             <span class="finance__label"><?= e(t('finance.goal')) ?></span>
@@ -155,9 +176,13 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
         </span>
         <span class="finance-mini__more"><?= e(t('finance.more')) ?> &rarr;</span>
     </a>
+    <?php endif; ?>
 
-    <?= \Sam\Core\View::partial('giveaway', ['giveaway' => $giveaway, 'gw' => $gw, 'lastWinners' => $lastWinners]) ?>
+    <?php if (\Sam\Domain\Giveaway::enabled()): ?>
+        <?= \Sam\Core\View::partial('giveaway', ['giveaway' => $giveaway, 'gw' => $gw, 'lastWinners' => $lastWinners]) ?>
+    <?php endif; ?>
 
+    <?php if ($showHistory): ?>
     <section class="section">
         <h2 class="section__title"><?= e(t('topup.history')) ?></h2>
         <?php if (!$history): ?>
@@ -180,4 +205,5 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
             </div>
         <?php endif; ?>
     </section>
+    <?php endif; ?>
 </div>

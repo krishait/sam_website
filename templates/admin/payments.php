@@ -62,6 +62,49 @@ $secret = static fn (string $key) => (string) Config::get($key, '') !== '';
                 <?= $input('premium_bonus', 'days', 'number', 'min="0"') ?>
             </div>
         </fieldset>
+        <fieldset class="send-block" id="topup-page">
+            <legend class="field__label"><?= e(t('pay.page')) ?></legend>
+            <label class="check"><input type="checkbox" name="page[show_finance]" value="1" <?= $v['page']['show_finance'] ? 'checked' : '' ?>> <span><?= e(t('pay.f_show_finance')) ?></span></label>
+            <label class="check"><input type="checkbox" name="page[show_history]" value="1" <?= $v['page']['show_history'] ? 'checked' : '' ?>> <span><?= e(t('pay.f_show_history')) ?></span></label>
+            <label class="field"><span class="field__label"><?= e(t('pay.f_intro')) ?></span><textarea class="input input--area" name="page[intro]" rows="3" maxlength="1000"><?= e((string) $v['page']['intro']) ?></textarea></label>
+        </fieldset>
+
+        <fieldset class="send-block" id="x2">
+            <legend class="field__label"><?= e(t('pay.x2')) ?></legend>
+            <label class="check"><input type="checkbox" name="x2[enabled]" value="1" <?= $v['x2']['enabled'] ? 'checked' : '' ?>> <span><?= e(t('pay.f_x2_enabled')) ?></span></label>
+            <div class="form-grid">
+                <label class="field"><span class="field__label"><?= e(t('pay.f_start')) ?> (<?= e(t('time.server')) ?>)</span><input class="input" type="datetime-local" name="x2[start]" value="<?= e((string) $v['x2']['start']) ?>"></label>
+                <label class="field"><span class="field__label"><?= e(t('pay.f_end')) ?> (<?= e(t('time.server')) ?>)</span><input class="input" type="datetime-local" name="x2[end]" value="<?= e((string) $v['x2']['end']) ?>"></label>
+            </div>
+            <p class="field__hint"><?= e(t('pay.x2_hint')) ?> <?= \Sam\Domain\TopUp::x2Active() ? '&#10004; ' . e(t('pay.x2_running')) : '' ?></p>
+        </fieldset>
+
+        <fieldset class="send-block" id="giveaway">
+            <legend class="field__label"><?= e(t('gw.title')) ?></legend>
+            <label class="check"><input type="checkbox" name="giveaway[enabled]" value="1" <?= $v['giveaway']['enabled'] ? 'checked' : '' ?>> <span><?= e(t('pay.f_gw_enabled')) ?></span></label>
+            <div class="form-grid">
+                <?php foreach (['days' => 'min="1" max="60"', 'pool_percent' => 'min="0" max="1000"', 'min_pool' => 'min="0"', 'coins_per_winner' => 'min="1"', 'min_winners' => 'min="1" max="500"', 'max_winners' => 'min="1" max="500"'] as $gf => $gx): ?>
+                    <label class="field"><span class="field__label"><?= e(t($gf === 'days' ? 'pay.f_gw_days' : 'pay.f_' . $gf)) ?></span>
+                        <input class="input" type="number" name="giveaway[<?= $gf ?>]" value="<?= e((string) $v['giveaway'][$gf]) ?>" <?= $gx ?>></label>
+                <?php endforeach; ?>
+            </div>
+            <p class="field__hint"><?= e(t('pay.gw_hint')) ?></p>
+        </fieldset>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
+
+    <?php if (($gwNow = \Sam\Domain\Giveaway::active()) !== null): ?>
+        <form method="post" action="/admin/payments/giveaway" class="card admin-form form" id="giveaway-now">
+            <?= csrf_field() ?>
+            <h2 class="admin-box__title"><?= e(t('pay.gw_now', ['n' => (int) $gwNow['id']])) ?></h2>
+            <p class="muted"><?= t_html('pay.gw_now_hint', ['t' => ltime((string) $gwNow['start_time'])]) ?></p>
+            <div class="form-grid">
+                <label class="field"><span class="field__label"><?= e(t('pay.f_end')) ?> (<?= e(t('time.server')) ?>)</span>
+                    <input class="input" type="datetime-local" name="end" required value="<?= e(date('Y-m-d\TH:i', strtotime((string) $gwNow['end_time']))) ?>"></label>
+                <label class="field"><span class="field__label"><?= e(t('gw.pool')) ?></span><input class="input" type="number" name="pool" min="1" required value="<?= (int) $gwNow['prize_pool'] ?>"></label>
+                <label class="field"><span class="field__label"><?= e(t('gw.places')) ?></span><input class="input" type="number" name="places" min="1" max="500" required value="<?= (int) $gwNow['winners_count'] ?>"></label>
+            </div>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+        </form>
+    <?php endif; ?>
 </div>

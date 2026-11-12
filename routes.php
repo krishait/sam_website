@@ -293,6 +293,7 @@ return static function (Router $r): void {
     $r->get('/admin/vip', [VipController::class, 'admin'], ['perm:vip']);
     $r->post('/admin/vip', [VipController::class, 'adminSave'], ['perm:vip']);
     $r->post('/admin/payments', [AdminController::class, 'paymentsSave'], ['admin']);
+    $r->post('/admin/payments/giveaway', [AdminController::class, 'giveawaySave'], ['admin']);
     $r->get('/admin/mail', [AdminController::class, 'mail'], ['admin']);
     $r->post('/admin/mail', [AdminController::class, 'mailSend'], ['admin']);
     $r->get('/admin/game-items', [AdminController::class, 'gameItems'], ['admin']);

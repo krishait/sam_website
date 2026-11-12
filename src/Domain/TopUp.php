@@ -11,7 +11,11 @@ use Sam\Repo\BalanceRepo;
  * Crediting G-Coins for real payments. Shared rules for every payment method:
  *  - one payment id can be credited only once (named DB lock + check inside the lock);
  *  - coins + premium bonus + payments row are written in one transaction;
- *  - premium bonus extends premium, never shortens it (the old FunPay code did).
+ *  - premium bonus extends premium, never shortens it (the old FunPay code did);
+ *  - x2 event (Admin → Оплата): while it runs every top-up gets the same amount again as a bonus, written as its own
+ *    payments row (action topup_x2_bonus, order id <payment>:x2) in the same transaction, so it is audited separately,
+ *    does not count as money paid (VIP, ratings, giveaway, finances) and can never be added twice: the payment id
+ *    itself is credited only once.
  */
 final class TopUp
 {
@@ -24,6 +28,30 @@ final class TopUp
     /** Counted as donated (VIP level, top-up history): real top-ups plus manual credits (old site "add", admin "admin_add"). */
     public const DONATED_ACTIONS = [...self::ACTIONS, 'add', 'admin_add'];
 
+    /** The x2 event's bonus row in payments. */
+    public const X2_ACTION = 'topup_x2_bonus';
+
+    /** The player's top-up history: what was paid plus the x2 bonuses. */
+    public const HISTORY_ACTIONS = [...self::DONATED_ACTIONS, self::X2_ACTION];
+
+    /** The x2 event as set in the admin (null = off or not set): unix start / end. @return array{start: int, end: int}|null */
+    public static function x2(): ?array
+    {
+        if (!Config::get('topup.x2.enabled', false)) {
+            return null;
+        }
+        $start = \Sam\Repo\PaymentSettings::time((string) Config::get('topup.x2.start', ''));
+        $end = \Sam\Repo\PaymentSettings::time((string) Config::get('topup.x2.end', ''));
+        return $start !== null && $end !== null && $end > $start ? ['start' => $start, 'end' => $end] : null;
+    }
+
+    public static function x2Active(?int $now = null): bool
+    {
+        $x = self::x2();
+        $now ??= time();
+        return $x !== null && $now >= $x['start'] && $now < $x['end'];
+    }
+
     /** "?, ?, ?" for an IN (...) of $actions. */
     public static function in(array $actions = self::ACTIONS): string
     {
@@ -32,7 +60,7 @@ final class TopUp
 
     /**
      * @param ?callable(Db): void $alsoInTx more writes that must succeed or fail with the credit (Monobank's bonus code)
-     * @return array{coins: int, premium: bool}
+     * @return array{coins: int, premium: bool, bonus: int} bonus: the x2 event's extra coins (0 when it does not run)
      */
     public static function credit(array $user, int $coins, string $action, string $paymentId, ?callable $alsoInTx = null): array
     {
@@ -61,10 +89,19 @@ final class TopUp
                 'INSERT INTO payments (user_id, username, amount, action, order_id, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
                 [$userId, (string) $user['username'], $coins, $action, $paymentId]
             );
+            $bonus = 0;
+            if ($coins > 0 && self::x2Active()) {
+                $bonus = $coins;
+                BalanceRepo::change($db, $userId, 'goldcoins', $bonus);
+                $db->exec(
+                    'INSERT INTO payments (user_id, username, amount, action, order_id, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
+                    [$userId, (string) $user['username'], $bonus, self::X2_ACTION, mb_substr($paymentId, 0, 96) . ':x2']
+                );
+            }
             if ($alsoInTx !== null) {
                 $alsoInTx($db);
             }
-            return ['coins' => $coins, 'premium' => $premium];
+            return ['coins' => $coins, 'premium' => $premium, 'bonus' => $bonus];
         });
         // A new VIP level (and its gifts) goes to the notification center: the player may not be on the site (Monobank cron).
         $vipAfter = Vip::info(Vip::totalDonated((string) $user['username']))['level'];
@@ -94,9 +131,9 @@ final class TopUp
     {
         return Db::get()->all(
             'SELECT amount, action, order_id, created_at FROM payments
-              WHERE username = ? AND action IN (' . self::in(self::DONATED_ACTIONS) . ')
+              WHERE username = ? AND action IN (' . self::in(self::HISTORY_ACTIONS) . ')
               ORDER BY created_at DESC LIMIT ?',
-            [$username, ...self::DONATED_ACTIONS, $limit]
+            [$username, ...self::HISTORY_ACTIONS, $limit]
         );
     }
 }

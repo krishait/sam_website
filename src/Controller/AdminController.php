@@ -724,6 +724,21 @@ final class AdminController
         redirect('/admin/payments');
     }
 
+    /** POST /admin/payments/giveaway: the running giveaway's end, prize pool and places. */
+    public function giveawaySave(Request $request): void
+    {
+        try {
+            $before = \Sam\Domain\Giveaway::active();
+            \Sam\Domain\Giveaway::updateActive((string) $request->input('end'), (int) $request->input('pool'), (int) $request->input('places'));
+            Audit::log('giveaway_edit', null, ['id' => (int) ($before['id'] ?? 0), 'end' => $request->input('end'), 'pool' => (int) $request->input('pool'), 'places' => (int) $request->input('places'),
+                'was' => [$before['end_time'] ?? null, $before['prize_pool'] ?? null, $before['winners_count'] ?? null]]);
+            Session::flash('success', t('admin.done'));
+        } catch (\RuntimeException $e) {
+            Session::flash('error', t('pay.gw_err_' . $e->getMessage()));
+        }
+        redirect('/admin/payments#giveaway-now');
+    }
+
     /** One line about the game side of a ban: how many characters got it, which servers did not answer. */
     private function flashGameBans(array $game): void
     {

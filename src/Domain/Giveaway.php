@@ -23,6 +23,28 @@ final class Giveaway
     private const ELIGIBLE = "u.usertype = 1 AND u.ban = 0
         AND u.id IN (SELECT DISTINCT user_id FROM login_history WHERE login_time >= NOW() - INTERVAL 7 DAY)";
 
+    /** Admin → Оплата → Розіграш: off = hidden and not drawn (a giveaway that ends meanwhile is drawn once it is on again). */
+    public static function enabled(): bool
+    {
+        return (bool) \Sam\Repo\PaymentSettings::giveaway()['enabled'];
+    }
+
+    /**
+     * Admin: the running giveaway's end (site time "YYYY-MM-DDTHH:MM"), prize pool and places.
+     * Throws RuntimeException: none, fields.
+     */
+    public static function updateActive(string $end, int $pool, int $places): void
+    {
+        $g = self::active() ?? throw new \RuntimeException('none');
+        $ts = \Sam\Repo\PaymentSettings::time($end);
+        if ($ts === null || $ts <= time() || $pool < 1 || $pool > 100_000_000 || $places < 1 || $places > 500) {
+            throw new \RuntimeException('fields');
+        }
+        // payments / giveaways use the DB server's NOW(); the site time zone is the same (config app.timezone).
+        Db::get()->exec("UPDATE giveaways SET end_time = ?, prize_pool = ?, winners_count = ? WHERE id = ? AND status = 'active'",
+            [date('Y-m-d H:i:s', $ts), $pool, $places, (int) $g['id']]);
+    }
+
     public static function active(): ?array
     {
         return Db::get()->one(
@@ -94,6 +116,9 @@ final class Giveaway
     /** Finishes an expired giveaway and starts the next one. Safe to call from every page view and from cron. */
     public static function processDue(): ?string
     {
+        if (!self::enabled()) {
+            return null;
+        }
         $db = Db::get();
         $g = $db->one("SELECT * FROM giveaways WHERE status = 'active' AND end_time <= NOW() ORDER BY id LIMIT 1");
         if ($g === null) {
@@ -132,16 +157,16 @@ final class Giveaway
                 $db->exec("UPDATE giveaways SET status = 'completed' WHERE id = ?", [(int) $g['id']]);
 
                 $bought = (int) $db->value('SELECT COALESCE(SUM(amount), 0) FROM payments WHERE created_at >= ? AND action IN (' . TopUp::in() . ')', [$since, ...TopUp::ACTIONS]);
-                $cfg = Config::get('giveaway', []);
-                $pool = max((int) floor($bought * (($cfg['pool_percent'] ?? 110) / 100)), (int) ($cfg['min_pool'] ?? 500));
-                $next = max(3, min(100, intdiv($pool, max(1, (int) ($cfg['coins_per_winner'] ?? 500)))));
+                $cfg = \Sam\Repo\PaymentSettings::giveaway(); // Admin → Оплата (defaults: config.php 'giveaway')
+                $pool = max((int) floor($bought * ((int) $cfg['pool_percent'] / 100)), (int) $cfg['min_pool']);
+                $next = max((int) $cfg['min_winners'], min((int) $cfg['max_winners'], intdiv($pool, max(1, (int) $cfg['coins_per_winner']))));
                 if (!$cands) {
-                    $pool = (int) ($cfg['min_pool'] ?? 500);
-                    $next = 3;
+                    $pool = (int) $cfg['min_pool'];
+                    $next = (int) $cfg['min_winners'];
                 }
                 $db->exec(
                     "INSERT INTO giveaways (start_time, end_time, prize_pool, winners_count, status) VALUES (NOW(), DATE_ADD(NOW(), INTERVAL ? DAY), ?, ?, 'active')",
-                    [(int) ($cfg['days'] ?? 7), $pool, $next]
+                    [(int) $cfg['days'], $pool, $next]
                 );
                 return sprintf('giveaway %d: %d winner(s); next pool %d, %d places', $g['id'], count($winners), $pool, $next);
             });
