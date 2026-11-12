@@ -14,7 +14,7 @@
                 <div class="gw__stat"><small><?= e(t('gw.places')) ?></small><strong><?= (int) $giveaway['winners_count'] ?></strong></div>
                 <div class="gw__stat"><small><?= e(t('gw.participants')) ?></small><strong><?= (int) $gw['participants'] ?></strong></div>
                 <div class="gw__stat"><small><?= e(t('gw.ends_in')) ?></small>
-                    <strong data-countdown="<?= $left ?>"><?= e(t('gw.time', ['d' => intdiv($left, 86400), 'h' => intdiv($left % 86400, 3600), 'm' => intdiv($left % 3600, 60)])) ?></strong>
+                    <?= countdown($left) ?>
                 </div>
             </div>
 

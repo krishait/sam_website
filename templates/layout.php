@@ -21,7 +21,7 @@ if ($me) {
 }
 ?>
 <!doctype html>
-<html lang="<?= e(Lang::locale()) ?>">
+<html lang="<?= e(Lang::locale()) ?>" data-days-fmt="<?= e(t('time.days_fmt')) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">

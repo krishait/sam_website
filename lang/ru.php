@@ -2520,4 +2520,5 @@ return [
     'cases.with_premium' => 'с премиумом :a–:b',
     'cases.premium_boost' => 'Премиум-бонус',
     'cases.premium_boost_hint' => 'Действует премиум: этот кейс даёт больше G-Coins.',
+    'time.days_fmt' => ':n дн',
 ];

@@ -22,7 +22,7 @@ $now = time();
                 <strong class="event-banner__title"><?= e(Events::title($ev)) ?></strong>
                 <span class="event-banner__text"><?= e($text) ?></span>
             </div>
-            <span class="event-banner__time"><?= e(t($live ? 'event.ends_in' : 'event.starts_in')) ?> <strong data-countdown="<?= $left ?>"><?= e(t('gw.time', ['d' => intdiv($left, 86400), 'h' => intdiv($left % 86400, 3600), 'm' => intdiv($left % 3600, 60)])) ?></strong></span>
+            <span class="event-banner__time"><?= e(t($live ? 'event.ends_in' : 'event.starts_in')) ?> <?= countdown($left) ?></span>
             <?php if ($live): ?><a class="btn btn--primary btn--sm event-banner__go" href="<?= e($href) ?>"><?= e(t('event.go')) ?></a><?php endif; ?>
             <button type="button" class="alert__close event-banner__close" data-event-hide aria-label="<?= e(t('common.close')) ?>">&times;</button>
         </div>

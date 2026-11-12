@@ -2520,4 +2520,5 @@ Start the game, log in or create an account.',
     'cases.with_premium' => 'with premium :a–:b',
     'cases.premium_boost' => 'Premium bonus',
     'cases.premium_boost_hint' => 'Premium is active: this case gives more G-Coins.',
+    'time.days_fmt' => ':nd',
 ];

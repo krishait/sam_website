@@ -433,3 +433,23 @@ function item_tip(array $it): string
     }
     return implode("\n", $lines);
 }
+
+/**
+ * Time left for every timer on the site: "6 дн 13:15:49" / "6d 13:15:49" / "13:15:49" (days in the page language,
+ * time.days_fmt). countdown() wraps it for app.js, which keeps counting down in the same format (the format comes
+ * from <html data-days-fmt>).
+ */
+function duration_text(int $seconds): string
+{
+    $s = max(0, $seconds);
+    $hms = sprintf('%02d:%02d:%02d', intdiv($s % 86400, 3600), intdiv($s % 3600, 60), $s % 60);
+    $d = intdiv($s, 86400);
+    return $d > 0 ? t('time.days_fmt', ['n' => $d]) . ' ' . $hms : $hms;
+}
+
+/** A live countdown: <strong data-countdown="seconds">6 дн 13:15:49</strong>. */
+function countdown(int $seconds, string $class = ''): \Sam\Core\Html
+{
+    $seconds = max(0, $seconds);
+    return new \Sam\Core\Html('<strong' . ($class !== '' ? ' class="' . e($class) . '"' : '') . ' data-countdown="' . $seconds . '">' . e(duration_text($seconds)) . '</strong>');
+}

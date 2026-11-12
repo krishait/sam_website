@@ -37,7 +37,7 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
                 <p class="x2-banner__when"><?= t_html($x2on ? 'topup.x2_until' : 'topup.x2_from', ['t' => ltime($x2on ? $x2['end'] : $x2['start'])]) ?></p>
             </div>
             <div class="x2-banner__timer"><small><?= e(t($x2on ? 'topup.x2_ends_in' : 'topup.x2_starts_in')) ?></small>
-                <strong data-countdown="<?= $x2left ?>"><?= e(t('gw.time', ['d' => intdiv($x2left, 86400), 'h' => intdiv($x2left % 86400, 3600), 'm' => intdiv($x2left % 3600, 60)])) ?></strong></div>
+                <?= countdown($x2left) ?></div>
         </section>
     <?php endif; ?>
 

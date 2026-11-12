@@ -979,7 +979,9 @@
             if (left <= 0) return;
             left -= 1;
             const d = Math.floor(left / 86400), h = Math.floor(left % 86400 / 3600), mi = Math.floor(left % 3600 / 60), s = left % 60;
-            el.textContent = `${d > 0 ? d + 'd ' : ''}${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            // Same format as duration_text() in PHP: days in the page language (<html data-days-fmt=":n дн">).
+            const days = d > 0 ? (document.documentElement.dataset.daysFmt || ':nd').replace(':n', String(d)) + ' ' : '';
+            el.textContent = `${days}${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         };
         tick();
         setInterval(tick, 1000);

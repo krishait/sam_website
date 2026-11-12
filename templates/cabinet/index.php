@@ -211,7 +211,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
                     <img class="case__chest" src="<?= e(asset('img/ui/chest-mystery.webp')) ?>" alt="" width="220" height="200">
                     <h3 class="case__name"><?= e(\Sam\Domain\Events::title($eventCase)) ?></h3>
                     <p class="case__count"><strong data-case-count><?= $ecLeft ?></strong> / <?= (int) $eventCase['params']['limit'] ?></p>
-                    <p class="case__refill"><?= e(t('event.ends_in')) ?> <strong data-countdown="<?= $ecEnds ?>"><?= e(t('gw.time', ['d' => intdiv($ecEnds, 86400), 'h' => intdiv($ecEnds % 86400, 3600), 'm' => intdiv($ecEnds % 3600, 60)])) ?></strong>
+                    <p class="case__refill"><?= e(t('event.ends_in')) ?> <?= countdown($ecEnds) ?>
                         · <span class="case__price"><?= e($ecPrice > 0 ? number($ecPrice) . ' G-Coins' : t('shop.free')) ?></span></p>
                     <ul class="case__chances"><?php foreach (\Sam\Domain\Events::chances($eventCase) as $c): ?><li><?= e(\Sam\Controller\BattlePassController::rewardLabel($c['prize'])) ?> — <?= e((string) $c['chance']) ?>%</li><?php endforeach; ?></ul>
                     <form method="post" action="/cabinet/cases/event" data-case-form>
@@ -227,7 +227,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
         <section class="card streak comeback" id="mod-reward">
             <div class="streak__head">
                 <h2 class="treasury__title">&#128737; <?= e(t('modr.title')) ?></h2>
-                <?php if ($modReward['claimed']): ?><span class="muted"><?= e(t('modr.next_in')) ?> <strong data-countdown="<?= (int) $modReward['next_in'] ?>"><?= e(t('gw.time', ['d' => 0, 'h' => intdiv($modReward['next_in'], 3600), 'm' => intdiv($modReward['next_in'] % 3600, 60)])) ?></strong></span><?php endif; ?>
+                <?php if ($modReward['claimed']): ?><span class="muted"><?= e(t('modr.next_in')) ?> <?= countdown((int) $modReward['next_in']) ?></span><?php endif; ?>
             </div>
             <p><?= e(t('modr.text')) ?> <strong><?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $modReward['rewards']))) ?></strong></p>
             <?php if ($modReward['claimed']): ?>

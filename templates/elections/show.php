@@ -34,7 +34,7 @@ $left = max(0, $nextAt - time());
     <div class="art-top">
         <section class="card art-about">
             <?php if (Elections::text($el) !== ''): ?><div class="art-about__text"><?= nl2br(e(Elections::text($el))) ?></div><?php endif; ?>
-            <p class="contest__timer"><?= $nextLabel !== null ? e(t($nextLabel)) . ' <strong data-countdown="' . $left . '">' . e(t('gw.time', ['d' => intdiv($left, 86400), 'h' => intdiv($left % 86400, 3600), 'm' => intdiv($left % 3600, 60)])) . '</strong>' : e(t('elect.finished')) ?></p>
+            <p class="contest__timer"><?= $nextLabel !== null ? e(t($nextLabel)) . ' ' . countdown($left) : e(t('elect.finished')) ?></p>
         </section>
         <section class="card art-prizes">
             <h2 class="quests__title"><?= e(t('elect.rules')) ?></h2>
