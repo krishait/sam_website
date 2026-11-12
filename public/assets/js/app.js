@@ -991,14 +991,20 @@
     document.addEventListener('click', (e) => {
         const opener = e.target.closest('[data-dialog-open]');
         if (opener) {
+            e.preventDefault();
             const dlg = document.getElementById(opener.dataset.dialogOpen);
             if (dlg && typeof dlg.showModal === 'function' && !dlg.open) dlg.showModal();
             return;
         }
         const closer = e.target.closest('[data-dialog-close]');
         if (closer) { closer.closest('dialog')?.close(); return; }
-        if (e.target instanceof HTMLDialogElement && e.target.matches('.install-dialog')) e.target.close();
+        if (e.target instanceof HTMLDialogElement && e.target.matches('.install-dialog, .launch-dialog')) e.target.close();
     });
+    // /#launch (the launch notification, the way back after logging in) opens the pre-registration modal.
+    const launchModal = document.getElementById('launch-modal');
+    if (launchModal && typeof launchModal.showModal === 'function' && location.hash === '#launch') {
+        launchModal.showModal();
+    }
 
     // Home block map: the block whose top passed the middle of the screen is the current one; the map shows from the
     // second block on (CSS shows it only on wide screens).

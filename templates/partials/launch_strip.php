@@ -1,8 +1,8 @@
 <?php
 /**
  * New server launch strip inside the home hero (seen without scrolling): server name, countdown and one button
- * (pre-register / take the bonus; a done state after that). «Детальніше» scrolls to the full banner under the hero
- * (partials/launch_banner.php, #launch). Only while a campaign is active (ServerLaunch::view()).
+ * (pre-register, or after the launch a link to the cabinet where the bonus is taken; a done state after that).
+ * «Детальніше» opens the full banner in a modal (partials/launch_banner.php, #launch-modal). Only while a campaign is active (ServerLaunch::view()).
  */
 use Sam\Auth\Auth;
 use Sam\Domain\ServerLaunch;
@@ -37,8 +37,7 @@ $unit = static fn (string $k, int $n): string => '<span class="launch__unit"><b 
                     <button type="submit" class="btn btn--primary btn--sm"><?= e(t('launch.prereg')) ?></button></form>
                 <?php break;
             case 'claim': ?>
-                <form method="post" action="/launch/claim"><?= csrf_field() ?><input type="hidden" name="back" value="home">
-                    <button type="submit" class="btn btn--primary btn--sm"><?= e(t('launch.claim')) ?></button></form>
+                <a class="btn btn--primary btn--sm" href="/cabinet#launch-rewards"><?= e(t('launch.to_cabinet')) ?></a>
                 <?php break;
             case 'registered': ?>
                 <span class="launch-strip__state">&#10004; <?= e(t('launch.strip_registered')) ?></span>
@@ -53,6 +52,6 @@ $unit = static fn (string $k, int $n): string => '<span class="launch__unit"><b 
                 <a class="launch-strip__state launch-strip__state--warn" href="/settings"><?= e(t('launch.strip_verify')) ?></a>
                 <?php break;
         endswitch; ?>
-        <a class="launch-strip__more" href="#launch"><?= e(t('launch.more_info')) ?> &darr;</a>
+        <a class="launch-strip__more" href="#launch" data-dialog-open="launch-modal"><?= e(t('launch.more_info')) ?></a>
     </div>
 </div>

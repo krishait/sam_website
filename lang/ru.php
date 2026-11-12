@@ -2387,7 +2387,7 @@ return [
     'launch.guest_register' => 'Зарегистрироваться',
     'launch.need_verified' => 'Чтобы предрегистрироваться, подтверди email.',
     'launch.to_settings' => 'К настройкам',
-    'launch.you_registered' => 'Ты предрегистрирован. Бонус можно будет забрать здесь после открытия.',
+    'launch.you_registered' => 'Ты предрегистрирован. Бонус можно будет забрать в кабинете после открытия.',
     'launch.claim' => 'Забрать бонус',
     'launch.you_claimed' => 'Бонус получен.',
     'launch.closed' => 'Предрегистрация завершена.',
@@ -2521,4 +2521,8 @@ return [
     'cases.premium_boost' => 'Премиум-бонус',
     'cases.premium_boost_hint' => 'Действует премиум: этот кейс даёт больше G-Coins.',
     'time.days_fmt' => ':n дн',
+    'launch.to_cabinet' => 'Забрать в кабинете',
+    'launch.rw_title' => 'Награды за предрегистрацию · :server',
+    'launch.rw_soon' => 'Награды станут доступны после открытия сервера.',
+    'launch.rw_in' => 'До открытия',
 ];

@@ -1,7 +1,8 @@
 <?php
 /**
- * New server launch banner (ServerLaunch::view()) on the home page, under the hero (#launch: image, text, bonus list,
- * the button). The short strip inside the hero is partials/launch_strip.php. The countdown is filled by app.js
+ * New server launch banner (ServerLaunch::view()): the home page modal (#launch-modal, opened by the strip's
+ * «Детальніше» and by /#launch): image, text, countdown, bonus list, the pre-register button. The bonus itself is taken
+ * in the cabinet (partials/launch_rewards.php). The short strip inside the hero is partials/launch_strip.php. The countdown is filled by app.js
  * ([data-launch-left]) and the page reloads at the launch, so the banner switches to «Сервер відкрито».
  */
 use Sam\Auth\Auth;
@@ -75,19 +76,16 @@ $unit = static fn (string $k, int $n): string => '<span class="launch__unit"><b 
                 case 'registered': ?>
                     <span class="launch__done">&#10004; <?= e(t('launch.you_registered')) ?></span>
                     <?php break;
-                case 'claim': ?>
-                    <form method="post" action="/launch/claim"><?= csrf_field() ?><input type="hidden" name="back" value="<?= $back ?>">
-                        <button type="submit" class="btn btn--primary btn--lg"><?= e(t('launch.claim')) ?></button></form>
-                    <?php break;
+                case 'claim':
                 case 'wait': ?>
-                    <span class="launch__hint"><?= e(t('launch.err_wait')) ?></span>
+                    <a class="btn btn--primary btn--lg" href="/cabinet#launch-rewards"><?= e(t('launch.to_cabinet')) ?></a>
                     <?php break;
                 case 'claimed': ?>
                     <span class="launch__done">&#10004; <?= e(t('launch.you_claimed')) ?> <a href="/inventory"><?= e(t('nav.inventory')) ?> &rarr;</a></span>
                     <?php break;
                 default: ?>
                     <span class="launch__hint"><?= e(t('launch.closed')) ?></span>
-                    <a class="btn btn--ghost" href="#download"><?= e(t('home.download_game')) ?></a>
+                    <a class="btn btn--ghost" href="#download" data-dialog-close><?= e(t('home.download_game')) ?></a>
             <?php endswitch; ?>
             <?php if ($c['show_count'] && $v['count'] > 0): ?>
                 <span class="launch__count"><?= e(t('launch.count', ['n' => number($v['count'])])) ?></span>

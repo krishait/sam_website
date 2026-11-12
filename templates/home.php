@@ -59,8 +59,8 @@ $hero = \Sam\Repo\HeroSettings::settings();
 
 <?php
 /*
- * The home page is five screen-high blocks (.home-block): 1 the hero (logo, video), 2 download (+ the full launch
- * banner, + «how to start»), 3 hero classes, 4 the game world (+ wings / mounts, + cases and rewards), 5 screenshots
+ * The home page is five screen-high blocks (.home-block): 1 the hero (logo, video, launch strip), 2 download
+ * (+ «how to start»), 3 hero classes, 4 the game world (+ wings / mounts, + cases and rewards), 5 screenshots
  * (+ latest news). Each block ends with the same previous / next links; on wide screens a block map on the right
  * (a line with dots, app.js marks the current block) appears from the second block on.
  */
@@ -79,6 +79,13 @@ $blockNav = static function (string $id) use ($blocks, $ids): string {
 };
 ?>
 
+<?php if ($launch = \Sam\Core\View::partial('launch_banner')): // the full pre-registration banner: a modal (strip «Детальніше», /#launch) ?>
+    <dialog class="sheet launch-dialog" id="launch-modal" aria-labelledby="launch-title">
+        <button type="button" class="sheet__close" data-dialog-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+        <?= $launch ?>
+    </dialog>
+<?php endif; ?>
+
 <nav class="home-map" data-home-map aria-label="<?= e(t('home.blocks_nav')) ?>">
     <ol class="home-map__list">
         <?php foreach ($blocks as $id => $label): ?>
@@ -90,7 +97,6 @@ $blockNav = static function (string $id) use ($blocks, $ids): string {
 <section class="home-block home-block--download" id="download" data-home-block aria-labelledby="download-title">
     <div class="container home-block__inner">
         <h2 class="section__title section__title--ornate" id="download-title"><?= e(t('home.download_title')) ?></h2>
-        <?php if ($launch = \Sam\Core\View::partial('launch_banner')): ?><div class="launch-wrap"><?= $launch ?></div><?php endif; ?>
         <div class="downloads">
             <?php if ($site['trailer'] !== ''): ?>
                 <div class="trailer" data-trailer="<?= e($site['trailer']) ?>">
