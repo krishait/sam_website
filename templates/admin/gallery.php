@@ -4,6 +4,9 @@
         <a class="btn btn--primary btn--sm" href="/gallery/new">+ <?= e(t('gallery.add')) ?></a>
     </header>
     <?= \Sam\Core\View::partial('admin_nav') ?>
+    <?php if ((int) (\Sam\Auth\Auth::user()['usertype'] ?? 0) === 2): ?>
+        <?= \Sam\Core\View::partial('gallery_catalogs', ['counts' => $counts ?? []]) ?>
+    <?php endif; ?>
     <?php if (!$items): ?>
         <div class="empty card"><p><?= e(t('gallery.empty')) ?></p></div>
     <?php else: ?>
@@ -16,7 +19,7 @@
                         <td><?php if ($it['thumb']): ?><img src="<?= e($it['thumb']) ?>" alt="" width="64" height="40" class="admin-thumb" loading="lazy"><?php else: ?>&#9654;<?php endif; ?></td>
                         <td class="nowrap"><?= ltime(strtotime((string) $it['created_at']), 'd.m.Y') ?></td>
                         <td><a href="/gallery/<?= (int) $it['id'] ?>"><?= e($it['title'] ?: t('news.untitled')) ?></a></td>
-                        <td><?= e(t('gallery.tab_' . $it['tab'])) ?></td>
+                        <td><?= e(\Sam\Repo\GalleryCatalogs::label((string) $it['tab'])) ?></td>
                         <td>@<?= e($it['username']) ?></td>
                         <td class="num nowrap">
                             <form method="post" action="/gallery/<?= (int) $it['id'] ?>/delete" class="inline-form" data-confirm="<?= e(t('admin.sure')) ?>">

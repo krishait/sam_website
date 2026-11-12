@@ -15,12 +15,18 @@ final class GuideController
 {
     public function index(Request $request): void
     {
-        $guides = GuideRepo::all();
+        // 12 per page (the list itself is at most 500 guides).
+        $all = GuideRepo::all();
+        $pages = max(1, (int) ceil(count($all) / 12));
+        $page = min($pages, max(1, (int) $request->query('page', '1')));
+        $guides = array_slice($all, ($page - 1) * 12, 12);
         $ids = array_column($guides, 'id');
         csp_header(['img-src' => "'self' data: https:"]);
         render('guides/index', [
             'title' => t('guides.title'),
             'guides' => $guides,
+            'page' => $page,
+            'pages' => $pages,
             'comments' => Comments::counts('guid', $ids),
             'likes' => Comments::likes('guid', $ids),
         ]);

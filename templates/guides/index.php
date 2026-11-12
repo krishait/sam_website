@@ -30,5 +30,6 @@ $staff = in_array((int) (Auth::user()['usertype'] ?? 0), [2, 4], true);
                 </a>
             <?php endforeach; ?>
         </div>
+        <?= pager($page ?? 1, $pages ?? 1, static fn (int $p) => '/guides' . ($p > 1 ? '?page=' . $p : '')) ?>
     <?php endif; ?>
 </div>
