@@ -2592,3 +2592,13 @@ tr.is-muted td { opacity: .5; }
 .x2-banner__timer small { font-size: 12px; color: var(--muted); }
 .x2-banner__timer strong { font: 700 22px/1.1 var(--font-display); color: var(--gold-2); font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .x2-banner__timer { justify-items: start; } }
+
+/* Cases: the coins a case gives, and the premium bonus on it (Admin → Бонусні кейси) */
+.case { position: relative; }
+.case__reward { margin: 0; font-size: 13px; color: var(--gold-2); display: grid; gap: 2px; }
+.case__with-premium { font-size: 11px; color: var(--violet); }
+.case--boosted { border-color: rgba(167, 139, 250, .6); box-shadow: 0 0 16px rgba(167, 139, 250, .25); }
+.case__boost { position: absolute; top: 8px; right: 8px; z-index: 1; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #efe8ff;
+    background: linear-gradient(135deg, rgba(167, 139, 250, .85), rgba(111, 157, 255, .75)); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.casecfg__range { display: inline-flex; align-items: center; gap: 6px; }
+.casecfg__range .input { width: 110px; }

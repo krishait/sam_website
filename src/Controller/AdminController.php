@@ -724,6 +724,28 @@ final class AdminController
         redirect('/admin/payments');
     }
 
+    /** Admin → Бонусні кейси: coins of the daily / weekly / premium case without and with premium. */
+    public function cases(Request $request): void
+    {
+        render('admin/cases', ['title' => t('casecfg.title')]);
+    }
+
+    public function casesSave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Repo\CaseSettings::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', $bad)]));
+            } else {
+                Audit::log('case_settings', null, \Sam\Repo\CaseSettings::all());
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/cases');
+    }
+
     /** POST /admin/payments/giveaway: the running giveaway's end, prize pool and places. */
     public function giveawaySave(Request $request): void
     {

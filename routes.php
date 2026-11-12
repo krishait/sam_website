@@ -247,6 +247,8 @@ return static function (Router $r): void {
     $r->post('/admin/launch/image', [\Sam\Controller\ServerLaunchController::class, 'adminImage'], ['admin']);
     $r->get('/admin/launch/{id}/csv', [\Sam\Controller\ServerLaunchController::class, 'adminCsv'], ['admin']);
     $r->get('/admin/payments', [AdminController::class, 'payments'], ['admin']);
+    $r->get('/admin/cases', [AdminController::class, 'cases'], ['admin']);
+    $r->post('/admin/cases', [AdminController::class, 'casesSave'], ['admin']);
     $r->get('/admin/battlepass', [BattlePassController::class, 'admin'], ['perm:battlepass']);
     $r->post('/admin/battlepass', [BattlePassController::class, 'adminSave'], ['perm:battlepass']);
     $r->get('/admin/guild-rewards', [GuildRewardController::class, 'admin'], ['perm:guild']);

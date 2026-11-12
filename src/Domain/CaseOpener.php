@@ -65,10 +65,10 @@ final class CaseOpener
             throw new CaseException('none_left');
         }
 
-        $rewards = Config::get('cases.rewards.' . $type, self::DEFAULT_REWARDS[$type]);
-        [$min, $max] = $rewards[(int) $user['premium'] === 1 ? 1 : 0];
-        // Best of two rolls, like the old site: average rewards stay the same for players.
-        $amount = max(random_int($min, $max), random_int($min, $max));
+        // Admin → Бонусні кейси (defaults: config.php cases.rewards, the old site's numbers).
+        [$min, $max] = \Sam\Repo\CaseSettings::range($type, self::premiumActive($user));
+        // Best of two rolls, like the old site (can be turned off in the admin).
+        $amount = \Sam\Repo\CaseSettings::all()['best_of_two'] ? max(random_int($min, $max), random_int($min, $max)) : random_int($min, $max);
 
         $db->exec(
             'UPDATE user_case_status SET available_count = available_count - 1, last_opened_at = NOW() WHERE user_id = ? AND case_type = ?',
@@ -78,6 +78,12 @@ final class CaseOpener
         self::logGift($db, (string) $user['username'], self::GIFT_TYPE[$type], $amount);
 
         return ['type' => $type, 'kind' => 'coins', 'amount' => $amount, 'currency' => $currency, 'balance' => $balance, 'remaining' => (int) $count - 1];
+    }
+
+    /** Premium as before: the premium flag (it is switched off outside the site when premium_until passes). */
+    public static function premiumActive(array $user): bool
+    {
+        return (int) ($user['premium'] ?? 0) === 1;
     }
 
     private static function openVip(Db $db, array $user): array

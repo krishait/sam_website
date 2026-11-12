@@ -55,7 +55,7 @@ $secret = static fn (string $key) => (string) Config::get($key, '') !== '';
             <?= $note('monobank') ?>
         </fieldset>
 
-        <fieldset class="send-block">
+        <fieldset class="send-block" id="premium">
             <legend class="field__label"><?= e(t('pay.premium_bonus')) ?></legend>
             <div class="form-grid">
                 <?= $input('premium_bonus', 'min_coins', 'number', 'min="0"') ?>

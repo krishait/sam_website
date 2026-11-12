@@ -14,7 +14,7 @@ $isAdmin = (int) (Auth::user()['usertype'] ?? 0) === 2;
 $groups = [
     'overview' => [['/admin', t('admin.dashboard'), 'all'], ['/admin/users', t('admin.users'), 'all']],
     'economy' => [['/admin/payments', t('pay.admin_title'), 'admin'], ['/admin/shop', t('admin.shop'), 'admin'],
-        ['/admin/vip', t('vip.admin_title'), 'vip'], ['/admin/battlepass', t('bp.admin_title'), 'battlepass']],
+        ['/admin/cases', t('casecfg.title'), 'admin'], ['/admin/vip', t('vip.admin_title'), 'vip'], ['/admin/battlepass', t('bp.admin_title'), 'battlepass']],
     'delivery' => [['/admin/deliveries', t('admin.deliveries'), 'admin'], ['/admin/resend', t('resend.title'), 'admin'],
         ['/admin/mail', t('admin.mail'), 'admin'], ['/admin/mass-mail', t('mass.title'), 'admin'], ['/admin/promos', t('promo.admin_title'), 'admin']],
     'activities' => [['/admin/events', t('event.admin_title'), 'events'], ['/admin/quests', t('quest.admin_title'), 'quests'],

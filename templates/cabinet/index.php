@@ -11,7 +11,7 @@ $coinLabel = static function (string $currency) use ($serverName): string {
     $n = $currency === 'coins' ? 1 : (int) substr($currency, 5);
     return 'B-Coins · ' . $serverName($n);
 };
-$premiumActive = (int) $user['premium'] === 1;
+$premiumActive = \Sam\Domain\CaseOpener::premiumActive($user);
 $caseCaps = ['daily' => 3, 'weekly' => 4, 'premium' => 12];
 $serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
 // /cabinet opened in the game: the bonus blocks are on the "Bonuses" tab (/game/bonuses), not here.
@@ -157,9 +157,13 @@ $gameCabinet = empty($gameBonus) && game_mode();
             <?php foreach ($caseCaps as $type => $cap):
                 $can = $serverChosen && $cases[$type] > 0;
             ?>
-                <article class="case case--<?= e($type) ?> <?= $can ? 'is-ready' : '' ?>" data-case="<?= e($type) ?>">
+                <?php [$cMin, $cMax] = \Sam\Repo\CaseSettings::range($type, $premiumActive); [$pMin, $pMax] = \Sam\Repo\CaseSettings::range($type, true); ?>
+                <article class="case case--<?= e($type) ?> <?= $can ? 'is-ready' : '' ?><?= $premiumActive ? ' case--boosted' : '' ?>" data-case="<?= e($type) ?>">
+                    <?php if ($premiumActive): ?><span class="case__boost" title="<?= e(t('cases.premium_boost_hint')) ?>">&#9813; <?= e(t('cases.premium_boost')) ?></span><?php endif; ?>
                     <img class="case__chest" src="<?= e(asset('img/ui/chest-' . $type . '.webp')) ?>" alt="" width="220" height="200">
                     <h3 class="case__name"><?= e(t('cases.' . $type)) ?></h3>
+                    <p class="case__reward"><?= e(t('cases.reward_range', ['a' => number($cMin), 'b' => number($cMax)])) ?>
+                        <?php if (!$premiumActive && ($pMin > $cMin || $pMax > $cMax)): ?><small class="case__with-premium"><?= e(t('cases.with_premium', ['a' => number($pMin), 'b' => number($pMax)])) ?></small><?php endif; ?></p>
                     <p class="case__count"><strong data-case-count><?= (int) $cases[$type] ?></strong> / <?= $cap ?></p>
                     <p class="case__refill"><?= e(t('cases.' . $type . '_refill')) ?></p>
                     <form method="post" action="/cabinet/cases/<?= e($type) ?>" data-case-form>
