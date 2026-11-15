@@ -1200,6 +1200,27 @@
         launchModal.showModal();
     }
 
+    // Cabinet pages: after a form that reloads the page (claim a reward, check in…) the page comes back at the same
+    // place instead of the top or the #anchor of the redirect. Only for a page reload right after such a form on the
+    // same page; opening the cabinet any other way (the bottom bar, a link) starts at the top.
+    const keepKey = 'sam.keepScroll';
+    if (/^\/(cabinet|game\/bonuses)(\/|$)/.test(location.pathname)) {
+        document.addEventListener('submit', (e) => {
+            const f = e.target;
+            if (e.defaultPrevented || !(f instanceof HTMLFormElement) || (f.method || '').toLowerCase() !== 'post') return;
+            try { sessionStorage.setItem(keepKey, JSON.stringify({ path: location.pathname, y: Math.round(window.scrollY), at: Date.now() })); } catch (err) { /* no storage */ }
+        });
+        let keep = null;
+        try { keep = JSON.parse(sessionStorage.getItem(keepKey) || 'null'); sessionStorage.removeItem(keepKey); } catch (err) { keep = null; }
+        if (keep && keep.path === location.pathname && Date.now() - keep.at < 30000) {
+            if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+            if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+            const go = () => window.scrollTo(0, keep.y);
+            go();
+            window.addEventListener('load', go, { once: true }); // after images, and after a #anchor jump
+        }
+    }
+
     // Scrolling tab strips (shop / inventory categories and others on phones): the active tab in view, centred when it
     // can be. Only the strip scrolls, never the page.
     document.querySelectorAll('.tabs').forEach((strip) => {
