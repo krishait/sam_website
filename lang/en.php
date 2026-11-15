@@ -1208,6 +1208,7 @@ return [
     'admin.item_new' => 'New item',
     'admin.item_search' => 'Name, key or itemid',
     'admin.shop_per_page' => 'Items per page on PC (shop and inventory, :min–:max)',
+    'admin.shop_per_page_rows' => 'The number is adjusted to the screen so the last row of a full page is filled (e.g. 48 on 5 columns = 45).',
     'admin.shop_per_page_pc' => 'On a computer',
     'admin.shop_per_page_phone' => 'On a phone (from :min)',
     'admin.flags' => 'Flags',

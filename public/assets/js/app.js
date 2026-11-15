@@ -1227,13 +1227,23 @@
     const vwKind = () => (window.innerWidth < 768 ? 'p' : 'd');
     const setVw = () => { document.cookie = `sam_vw=${vwKind()}; path=/; max-age=31536000; SameSite=Lax`; };
     setVw();
+    // The grid's columns go to the sam_cols cookie too: the server rounds the count to full rows (ShopSettings::fitRows).
+    // Only when there is more than one page does a wrong count show (a part-empty last row on a full page).
     const perGrid = document.querySelector('[data-per-device]');
+    const gridCols = () => (perGrid ? getComputedStyle(perGrid).gridTemplateColumns.split(' ').filter(Boolean).length : 0);
     const recount = () => {
-        if (!perGrid || perGrid.dataset.perDevice === vwKind()) return;
-        const mark = 'sam.vwReload:' + location.pathname + location.search + ':' + vwKind();
+        if (!perGrid) return;
+        const cols = gridCols();
+        if (cols > 0) document.cookie = `sam_cols=${cols}; path=/; max-age=31536000; SameSite=Lax`;
+        const kindOk = perGrid.dataset.perDevice === vwKind();
+        const colsOk = Number(perGrid.dataset.perCols) === cols || Number(perGrid.dataset.perPages || 1) <= 1;
+        if (kindOk && colsOk) return;
+        // Once per page, screen kind and column change (what the server counted for → what is shown): never a loop.
+        const mark = 'sam.vwReload:' + location.pathname + location.search + ':' + perGrid.dataset.perDevice + perGrid.dataset.perCols + '>' + vwKind() + cols;
         try { if (sessionStorage.getItem(mark)) return; sessionStorage.setItem(mark, '1'); } catch (err) { return; }
         location.reload();
     };
+    window.samRecount = recount; // the view switch calls it after changing the grid
     recount();
     let vwTimer = null;
     window.addEventListener('resize', () => {
@@ -1262,12 +1272,16 @@
         };
         let saved = null;
         try { saved = localStorage.getItem(key); } catch (err) { saved = null; }
-        if (saved && saved !== sw.dataset.default) apply(saved);
+        if (saved && saved !== sw.dataset.default) {
+            apply(saved);
+            window.samRecount?.(); // the saved view has other columns than the page was counted for
+        }
         sw.addEventListener('click', (e) => {
             const b = e.target.closest('[data-view-set]');
             if (!b) return;
             apply(b.dataset.viewSet);
             try { localStorage.setItem(key, b.dataset.viewSet); } catch (err) { /* no storage */ }
+            window.samRecount?.(); // other columns: the page is counted again (full rows)
         });
     });
 

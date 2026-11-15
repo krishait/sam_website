@@ -36,7 +36,28 @@ final class ShopSettings
     /** Items per page for this visitor: the phone number on a phone, else the computer one. */
     public static function perPageNow(): int
     {
-        return self::isPhone() ? self::perPageMobile() : self::perPage();
+        $phone = self::isPhone();
+        return self::fitRows($phone ? self::perPageMobile() : self::perPage(), self::columns(), $phone ? self::PER_PAGE_MOBILE_MIN : self::PER_PAGE_MIN);
+    }
+
+    /**
+     * The admin's number turned into full rows of the grid the visitor sees: rounded down to a multiple of the columns,
+     * or up when that would go below the minimum (and never less than one row). 48 on 5 columns = 45, on 7 = 42.
+     */
+    public static function fitRows(int $n, int $cols, int $min): int
+    {
+        if ($cols <= 1) {
+            return $n;
+        }
+        $down = intdiv($n, $cols) * $cols;
+        return $down >= max($min, $cols) ? $down : (int) (ceil(max($n, $min) / $cols) * $cols);
+    }
+
+    /** Columns of the item grid in the visitor's browser (sam_cols cookie set by the page script; 0 = not known yet). */
+    public static function columns(): int
+    {
+        $c = (int) ($_COOKIE['sam_cols'] ?? 0);
+        return $c >= 1 && $c <= 16 ? $c : 0;
     }
 
     /**

@@ -1208,6 +1208,7 @@ return [
     'admin.item_new' => 'Новый предмет',
     'admin.item_search' => 'Название, ключ или itemid',
     'admin.shop_per_page' => 'Предметов на странице на ПК (магазин и инвентарь, :min–:max)',
+    'admin.shop_per_page_rows' => 'Число подстраивается под ширину экрана, чтобы на полных страницах последний ряд был заполнен (напр. 48 на 5 колонках = 45).',
     'admin.shop_per_page_pc' => 'На компьютере',
     'admin.shop_per_page_phone' => 'На телефоне (от :min)',
     'admin.flags' => 'Отметки',

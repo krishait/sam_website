@@ -25,6 +25,7 @@
             <input class="input" type="number" name="per_page_mobile" value="<?= \Sam\Repo\ShopSettings::perPageMobile() ?>" min="<?= \Sam\Repo\ShopSettings::PER_PAGE_MOBILE_MIN ?>" max="<?= \Sam\Repo\ShopSettings::PER_PAGE_MAX ?>" required inputmode="numeric" style="max-width: 100px" aria-label="<?= e(t('admin.shop_per_page_phone', ['min' => \Sam\Repo\ShopSettings::PER_PAGE_MOBILE_MIN])) ?>">
             <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('settings.save')) ?></button>
         </label>
+        <p class="field__hint"><?= e(t('admin.shop_per_page_rows')) ?></p>
         <?php $sv = \Sam\Repo\ShopSettings::views(); ?>
         <fieldset class="field shop-views-admin"><legend class="field__label"><?= e(t('shopview.admin')) ?></legend>
             <label class="field"><span class="field__label"><?= e(t('shopview.admin_default')) ?></span>
