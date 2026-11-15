@@ -1200,6 +1200,16 @@
         launchModal.showModal();
     }
 
+    // Scrolling tab strips (shop / inventory categories and others on phones): the active tab in view, centred when it
+    // can be. Only the strip scrolls, never the page.
+    document.querySelectorAll('.tabs').forEach((strip) => {
+        const tab = strip.querySelector('.is-active');
+        if (!tab || strip.scrollWidth <= strip.clientWidth) return;
+        const s = strip.getBoundingClientRect();
+        const t = tab.getBoundingClientRect();
+        strip.scrollLeft = Math.max(0, strip.scrollLeft + (t.left - s.left) - (s.width - t.width) / 2);
+    });
+
     // Battle pass: open on the marked column (the last claimed level, else the first reward to take) as the first in view.
     document.querySelectorAll('[data-pass-scroll]').forEach((row) => {
         const col = row.querySelector('[data-pass-focus]');
