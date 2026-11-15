@@ -643,7 +643,7 @@
         void many.offsetWidth;
         many.showModal();
         many.classList.add('is-revealed');
-        many.querySelector('button[data-prize-close]:not(.sheet__close)')?.focus();
+        many.querySelector('button[data-prize-close]:not(.sheet__close)')?.focus({ preventScroll: true });
     }
     if (many) {
         many.querySelectorAll('[data-prize-close]').forEach((b) => b.addEventListener('click', () => many.close()));
@@ -681,7 +681,7 @@
         void dialog.offsetWidth;
         dialog.showModal();
         dialog.classList.add('is-revealed');
-        dialog.querySelector('button[data-prize-close]:not(.sheet__close)')?.focus();
+        dialog.querySelector('button[data-prize-close]:not(.sheet__close)')?.focus({ preventScroll: true });
     }
     if (dialog) {
         dialog.querySelectorAll('[data-prize-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));

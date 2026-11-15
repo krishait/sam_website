@@ -2840,3 +2840,7 @@ tr.is-muted td { opacity: .5; }
     .x2-banner__timer { grid-column: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; justify-items: start; }
     .x2-banner__timer strong { font-size: 16px; }
 }
+
+/* The prize windows are modals: fixed to the screen like every <dialog> (".prize { position: relative }" above made
+   them sit in the page, so opening one and focusing its button scrolled the page to the top). */
+.prize:modal { position: fixed; }
