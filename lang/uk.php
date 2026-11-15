@@ -251,6 +251,7 @@ return [
     'pbtn.contests' => 'Змагання',
     'pbtn.predictions' => 'Прогнози',
     'sessions.not_ready' => 'Активні сесії з\'являться після того, як один раз виконати sql_sessions.sql у базі сайту (це повідомлення бачить лише адміністратор).',
+    'topup.info' => 'Як зараховуються G-Coins',
     'shop.sort_new' => 'Новинки',
     'shop.categories' => 'Категорії',
     'shop.found' => 'Знайдено :n за запитом «:q»',

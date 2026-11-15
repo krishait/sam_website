@@ -1,19 +1,13 @@
 <?php use Sam\Repo\ShopRepo; ?>
 <div class="container store">
-    <header class="store__head">
-        <div>
-            <h1 class="sr-only"><?= e(t('inventory.title')) ?></h1>
-            <p class="page-sub"><?= e(t('inventory.subtitle', ['n' => number($count)])) ?></p>
-        </div>
-        <a class="btn btn--ghost btn--sm" href="/shop"><?= e(t('inventory.to_shop')) ?></a>
-    </header>
+    <h1 class="sr-only"><?= e(t('inventory.title')) ?></h1>
 
     <div class="shop-layout <?= $categories ? 'shop-layout--side' : '' ?>">
     <?php if ($categories): ?>
         <nav class="tabs shop-cats" aria-label="<?= e(t('shop.categories')) ?>">
-            <a class="tab <?= $cat === 'all' ? 'is-active' : '' ?>" href="/inventory"><?= e(t('inventory.all')) ?></a>
+            <a class="tab <?= $cat === 'all' ? 'is-active' : '' ?>" href="/inventory"><?= e(t('inventory.all')) ?> <span class="tab__count"><?= e(number_short((int) ($catCounts[''] ?? 0))) ?></span></a>
             <?php foreach ($categories as $c): ?>
-                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="/inventory?cat=<?= e(rawurlencode($c)) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?></a>
+                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="/inventory?cat=<?= e(rawurlencode($c)) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?> <span class="tab__count" title="<?= e(number((int) ($catCounts[$c] ?? 0))) ?>"><?= e(number_short((int) ($catCounts[$c] ?? 0))) ?></span></a>
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>

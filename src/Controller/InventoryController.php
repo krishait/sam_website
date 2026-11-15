@@ -45,6 +45,12 @@ final class InventoryController
             'title' => t('inventory.title'),
             'slots' => array_slice($shown, ($page - 1) * $perPage, $perPage),
             'categories' => $categories,
+            // Items per category (quantities), shown next to the category names; '' = all.
+            'catCounts' => array_reduce($slots, static function (array $c, array $s): array {
+                $c[$s['category']] = ($c[$s['category']] ?? 0) + (int) $s['quantity'];
+                $c[''] = ($c[''] ?? 0) + (int) $s['quantity'];
+                return $c;
+            }, []),
             'cat' => $cat,
             'q' => $q,
             'found' => count($shown),

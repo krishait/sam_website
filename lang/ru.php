@@ -251,6 +251,7 @@ return [
     'pbtn.contests' => 'Соревнования',
     'pbtn.predictions' => 'Прогнозы',
     'sessions.not_ready' => 'Активные сессии появятся после того, как один раз выполнить sql_sessions.sql в базе сайта (это сообщение видит только администратор).',
+    'topup.info' => 'Как зачисляются G-Coins',
     'shop.sort_new' => 'Новинки',
     'shop.categories' => 'Категории',
     'shop.found' => 'Найдено :n по запросу «:q»',

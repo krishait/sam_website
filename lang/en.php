@@ -251,6 +251,7 @@ return [
     'pbtn.contests' => 'Contests',
     'pbtn.predictions' => 'Predictions',
     'sessions.not_ready' => 'Active sessions appear after sql_sessions.sql is run once on the site database (only the admin sees this note).',
+    'topup.info' => 'How G-Coins are credited',
     'shop.sort_new' => 'Newest',
     'shop.categories' => 'Categories',
     'shop.found' => ':n found for ":q"',
