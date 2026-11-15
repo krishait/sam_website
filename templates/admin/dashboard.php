@@ -108,6 +108,8 @@
         </section>
     <?php endif; ?>
 
+    <?php if (!empty($watch)): ?><?= \Sam\Core\View::partial('admin_activity', ['report' => $watch]) ?><?php endif; ?>
+
     <section class="section">
         <h2 class="section__title"><?= e(t('admin.recent_actions')) ?></h2>
         <?= \Sam\Core\View::partial('admin_audit', ['rows' => $audit]) ?>

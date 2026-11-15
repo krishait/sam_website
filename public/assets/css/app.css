@@ -2731,3 +2731,12 @@ tr.is-muted td { opacity: .5; }
 .pred-rating__top li.is-top { background: rgba(226, 181, 90, .1); }
 .pred-rating__place { text-align: right; color: var(--gold-2); font-weight: 700; }
 .pred-rating__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+
+/* Admin → Огляд: activity of the last 24 hours (partials/admin_activity.php) */
+.watch__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }
+.watch__at { font-size: 13px; }
+.watch__table { min-width: 640px; }
+.watch__why { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.watch__rules { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.watch__rules summary { cursor: pointer; color: var(--gold-2); }
+.watch__rules ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }

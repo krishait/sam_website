@@ -46,6 +46,8 @@ final class AdminController
             'mcReady' => $mcReady = MassCredit::ready(),
             'mcJobs' => $mcReady ? MassCredit::jobs() : [],
             'servers' => Config::get('servers', []),
+            // Top accounts and abnormal activity of the last 24 hours (admins only; counted at most every 5 minutes)
+            'watch' => $this->isAdmin() ? \Sam\Admin\ActivityWatch::report($request->query('watch') === 'fresh') : null,
         ]);
     }
 
