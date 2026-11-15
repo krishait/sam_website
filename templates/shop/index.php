@@ -22,7 +22,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>
-    <div class="shop-main">
+    <div class="shop-main" id="items">
     <?php if ($q !== ''): ?>
         <p class="page-sub"><?= e(t('shop.found', ['n' => $total, 'q' => $q])) ?> · <a href="<?= e($qs(['q' => null, 'page' => null])) ?>"><?= e(t('shop.clear_search')) ?></a></p>
     <?php endif; ?>
@@ -100,7 +100,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
             <?php endforeach; ?>
         </div>
 
-        <?= pager($page, $pages, static fn (int $p) => $qs(['page' => $p])) ?>
+        <?= pager_dock($page, $pages, static fn (int $p) => $qs(['page' => $p > 1 ? $p : null])) ?>
     <?php endif; ?>
     </div>
     </div>

@@ -509,3 +509,26 @@ function price_html(int $amount, string $currency): string
     return '<span class="price-tag">' . e(number($amount)) . coin_img($currency) . '<small class="cur-tag cur-tag--' . (currency_short($currency) === 'GC' ? 'g' : 'b') . '">'
         . currency_short($currency) . '</small></span>';
 }
+/**
+ * Shop / inventory pages fixed on the screen: on computers the usual pager as a column on the right edge, on phones a
+ * bar above the bottom tabs with ‹  [3 / 12 ▾]  › (the list picks any page). Links go to the top of the items (#items).
+ */
+function pager_dock(int $page, int $pages, callable $url): string
+{
+    if ($pages <= 1) {
+        return '';
+    }
+    $page = max(1, min($pages, $page));
+    $to = static fn (int $p): string => $url($p) . '#items';
+    $opts = '';
+    for ($p = 1; $p <= $pages; $p++) {
+        $opts .= '<option value="' . e($to($p)) . '"' . ($p === $page ? ' selected' : '') . '>' . $p . ' / ' . $pages . '</option>';
+    }
+    $arrow = static fn (int $p, string $label, string $aria, bool $on) => $on
+        ? '<a class="page-dock__arrow" href="' . e($to($p)) . '" aria-label="' . e($aria) . '">' . $label . '</a>'
+        : '<span class="page-dock__arrow is-off" aria-hidden="true">' . $label . '</span>';
+    return '<div class="page-dock">' . pager($page, $pages, $to)
+        . '<nav class="page-dock__m" aria-label="' . e(t('shop.pages')) . '">' . $arrow($page - 1, '&lsaquo;', t('pager.prev'), $page > 1)
+        . '<label class="page-dock__pick"><span class="sr-only">' . e(t('shop.pages')) . '</span><select class="input input--select" data-nav-select>' . $opts . '</select></label>'
+        . $arrow($page + 1, '&rsaquo;', t('pager.next'), $page < $pages) . '</nav></div>';
+}

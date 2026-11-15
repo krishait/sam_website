@@ -18,7 +18,7 @@
         </nav>
     <?php endif; ?>
 
-    <div class="shop-main">
+    <div class="shop-main" id="items">
     <?php $invUrl = static fn (array $p): string => '/inventory' . (($p = array_filter($p, static fn ($v) => $v !== null && $v !== '')) ? '?' . http_build_query($p) : ''); ?>
     <div class="shop-tools">
         <?= \Sam\Core\View::partial('item_views', ['scope' => 'inventory']) ?>
@@ -69,7 +69,7 @@
                 </a>
             <?php endforeach; ?>
         </div>
-        <?= pager($page, $pages, static fn (int $p) => '/inventory?' . http_build_query(array_filter(['cat' => $cat === 'all' ? null : $cat, 'q' => $q !== '' ? $q : null, 'page' => $p > 1 ? $p : null]))) ?>
+        <?= pager_dock($page, $pages, static fn (int $p) => '/inventory?' . http_build_query(array_filter(['cat' => $cat === 'all' ? null : $cat, 'q' => $q !== '' ? $q : null, 'page' => $p > 1 ? $p : null]))) ?>
     <?php endif; ?>
     </div>
     </div>
