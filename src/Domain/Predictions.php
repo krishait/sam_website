@@ -13,13 +13,35 @@ use Sam\Core\Db;
  * site time zone), a logged-in player picks for each held territory of a server the guild that will hold it after the war. From
  * resolve_after hours after the close the week is resolved once (the first page view or role import then): the owners of
  * the newest territory export (Guilds) are kept in prediction_results, every right pick wins the rewards (like the VIP
- * gifts, given at once with a notification), the others lose. Free to play: nothing is staked. Tables: sql_predictions.sql.
- * Settings: storage/data/predictions.json.
+ * gifts, given at once with a notification), the others lose. Tables: sql_predictions.sql. Settings: storage/data/predictions.json.
+ *
+ * Mode 'stakes' (the default now, sql_predictions_stakes.sql): a pick is a stake of stake_min..stake_max B-Coins of that
+ * server, taken at once, one per territory and week (no change after); a right pick pays stake × multiplier, a wrong one
+ * loses the stake, a territory without an owner after the war (no result) gives the stake back. Mode 'free': picks cost
+ * nothing and a right one wins the rewards (the old way). Old free picks (stake 0) are always judged the old way.
  */
 final class Predictions
 {
     public const MAX_REWARDS = 2;
     public const GUILDS = 40;
+
+    /** The stake columns exist (sql_predictions_stakes.sql). */
+    public static function stakesReady(): bool
+    {
+        static $ready = null;
+        return $ready ??= Db::get()->value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'predictions' AND COLUMN_NAME = 'stake'") !== null;
+    }
+
+    public static function stakes(): bool
+    {
+        return self::settings()['mode'] === 'stakes' && self::stakesReady();
+    }
+
+    /** Balance column of a server's B-Coins (stakes are only on servers 1-5, the B-Coin servers). */
+    public static function currency(int $cluster): ?string
+    {
+        return $cluster >= 1 && $cluster <= 5 ? \Sam\Repo\BalanceRepo::coinColumnForServer($cluster) : null;
+    }
 
     public static function ready(): bool
     {
@@ -32,7 +54,7 @@ final class Predictions
     public static function enabled(): bool
     {
         $s = self::settings();
-        return self::ready() && $s['on'] && $s['servers'] !== [] && $s['rewards'] !== [];
+        return self::ready() && $s['on'] && $s['servers'] !== [] && ($s['mode'] === 'stakes' ? self::stakesReady() : $s['rewards'] !== []);
     }
 
     /** @var array<string, mixed>|null */
@@ -51,6 +73,10 @@ final class Predictions
                 'close_hour' => min(23, max(0, (int) ($s['close_hour'] ?? 20))),
                 'resolve_after' => min(72, max(1, (int) ($s['resolve_after'] ?? 6))),
                 'rewards' => array_values(array_filter((array) ($s['rewards'] ?? []), 'is_array')),
+                'mode' => ($s['mode'] ?? 'stakes') === 'free' ? 'free' : 'stakes',
+                'stake_min' => max(1, (int) ($s['stake_min'] ?? 1)),
+                'stake_max' => max(1, (int) ($s['stake_max'] ?? 250)),
+                'multiplier' => max(1.0, min(10.0, (float) ($s['multiplier'] ?? 2))),
             ];
         }
         return self::$settings;
@@ -72,7 +98,13 @@ final class Predictions
             'servers' => array_values(array_unique(array_filter(array_map('intval', (array) ($in['servers'] ?? [])), static fn ($n) => $n > 0))),
             'close_day' => (int) ($in['close_day'] ?? 6), 'close_hour' => (int) ($in['close_hour'] ?? 20), 'resolve_after' => (int) ($in['resolve_after'] ?? 6),
             'rewards' => $rewards,
+            'mode' => ($in['mode'] ?? '') === 'free' ? 'free' : 'stakes',
+            'stake_min' => (int) ($in['stake_min'] ?? 1), 'stake_max' => (int) ($in['stake_max'] ?? 250),
+            'multiplier' => round((float) ($in['multiplier'] ?? 2), 2),
         ];
+        if ($data['stake_min'] < 1 || $data['stake_max'] < $data['stake_min'] || $data['stake_max'] > 1_000_000 || $data['multiplier'] < 1 || $data['multiplier'] > 10) {
+            $bad[] = t('pred.stakes');
+        }
         if ($data['close_day'] < 1 || $data['close_day'] > 7 || $data['close_hour'] < 0 || $data['close_hour'] > 23) {
             $bad[] = t('pred.close');
         }
@@ -113,9 +145,9 @@ final class Predictions
     {
         $round = self::round();
         $terr = array_values(array_filter(Guilds::territories($cluster)['list'], static fn ($t) => (string) ($t['owner'] ?? '') !== ''));
-        $guilds = array_map(static fn ($g) => ['id' => (string) $g['id'], 'name' => Guilds::label($g)], Guilds::top($cluster, self::GUILDS));
+        $guilds = array_map(static fn ($g) => ['id' => (string) $g['id'], 'name' => Guilds::label($g), 'power' => (int) ($g['power'] ?? 0), 'count' => (int) ($g['count'] ?? 0)], Guilds::top($cluster, self::GUILDS));
         $db = Db::get();
-        $mine = $userId === null ? [] : array_column($db->all('SELECT terr_key, league_id, status FROM predictions WHERE user_id = ? AND server_id = ? AND week = ?',
+        $mine = $userId === null ? [] : array_column($db->all('SELECT terr_key, league_id, status' . (self::stakesReady() ? ', stake, payout' : ', 0 AS stake, 0 AS payout') . ' FROM predictions WHERE user_id = ? AND server_id = ? AND week = ?',
             [$userId, $cluster, $round['week']]), null, 'terr_key');
         $votes = [];
         foreach ($db->all('SELECT terr_key, league_id, COUNT(*) AS n FROM predictions WHERE server_id = ? AND week = ? GROUP BY terr_key, league_id', [$cluster, $round['week']]) as $v) {
@@ -123,8 +155,8 @@ final class Predictions
         }
         $lastWeek = (string) ($db->value('SELECT MAX(week) FROM prediction_results WHERE server_id = ?', [$cluster]) ?? '');
         $last = $lastWeek === '' ? [] : $db->all('SELECT terr_key, league_id FROM prediction_results WHERE server_id = ? AND week = ?', [$cluster, $lastWeek]);
-        $lastMine = $userId === null || $lastWeek === '' ? [] : array_column($db->all('SELECT terr_key, status FROM predictions WHERE user_id = ? AND server_id = ? AND week = ?',
-            [$userId, $cluster, $lastWeek]), 'status', 'terr_key');
+        $lastMine = $userId === null || $lastWeek === '' ? [] : array_column($db->all('SELECT terr_key, status' . (self::stakesReady() ? ', stake, payout' : ', 0 AS stake, 0 AS payout') . ' FROM predictions WHERE user_id = ? AND server_id = ? AND week = ?',
+            [$userId, $cluster, $lastWeek]), null, 'terr_key');
         $resolvedKeys = array_map('intval', array_column($db->all('SELECT terr_key FROM prediction_results WHERE server_id = ? AND week = ?', [$cluster, $round['week']]), 'terr_key'));
         $round['resolved'] = $resolvedKeys !== [] && array_diff(array_map(static fn ($t) => (int) $t['key'], $terr), $resolvedKeys) === [];
         // Per territory: open for picks, and for Purgatory Island (battle every other Sunday) its battle of this week.
@@ -154,7 +186,7 @@ final class Predictions
     }
 
     /** Saves the account's pick for a territory (before the close; can be changed until then). Throws PredictionException. */
-    public static function pick(array $user, int $cluster, int $terrKey, string $leagueId): void
+    public static function pick(array $user, int $cluster, int $terrKey, string $leagueId, int $stake = 0): void
     {
         if (!self::enabled() || !in_array($cluster, self::settings()['servers'], true)) {
             throw new PredictionException('off');
@@ -170,6 +202,31 @@ final class Predictions
         }
         if (Guilds::find($cluster, $leagueId) === null) {
             throw new PredictionException('guild');
+        }
+        if (self::stakes()) {
+            // A stake of the server's B-Coins, taken now; one per territory and week (no change after).
+            $s = self::settings();
+            $currency = self::currency($cluster) ?? throw new PredictionException('currency');
+            if ($stake < $s['stake_min'] || $stake > $s['stake_max']) {
+                throw new PredictionException('stake');
+            }
+            try {
+                Db::get()->transaction(static function (Db $db) use ($user, $cluster, $round, $terrKey, $leagueId, $stake, $currency): void {
+                    try {
+                        $db->exec('INSERT INTO predictions (user_id, server_id, week, terr_key, league_id, stake) VALUES (?, ?, ?, ?, ?, ?)',
+                            [(int) $user['id'], $cluster, $round['week'], $terrKey, $leagueId, $stake]);
+                    } catch (\mysqli_sql_exception $e) {
+                        if ($e->getCode() === 1062) {
+                            throw new PredictionException('staked');
+                        }
+                        throw $e;
+                    }
+                    \Sam\Repo\BalanceRepo::change($db, (int) $user['id'], $currency, -$stake);
+                });
+            } catch (\Sam\Repo\BalanceException $e) {
+                throw new PredictionException($e->getMessage() === 'not_enough_funds' ? 'no_funds' : 'balance');
+            }
+            return;
         }
         Db::get()->exec('INSERT INTO predictions (user_id, server_id, week, terr_key, league_id) VALUES (?, ?, ?, ?, ?)
                          ON DUPLICATE KEY UPDATE league_id = VALUES(league_id), created_at = NOW()',
@@ -194,6 +251,7 @@ final class Predictions
                     self::resolve($cluster, $round['week'], $round['close'], null, $purg);
                 }
             }
+            self::refundStale();
             if ($purg !== [] && ($b = Purgatory::lastBattle()) !== null) {
                 foreach ([$b, $b->modify('-14 days')] as $battle) {
                     if ($battle->getTimestamp() + self::settings()['resolve_after'] * 3600 > time()) {
@@ -206,6 +264,34 @@ final class Predictions
             }
         } catch (\Throwable $e) {
             \Sam\Core\ErrorHandler::log($e);
+        }
+    }
+
+    /**
+     * Stakes still open 10 days after they were placed: the war never got a result (no territory export after it, or the
+     * server was taken off the predictions): the stake goes back, once (the row is marked refunded in the same transaction).
+     */
+    public static function refundStale(): void
+    {
+        if (!self::stakesReady()) {
+            return;
+        }
+        $db = Db::get();
+        $back = [];
+        $db->transaction(static function (Db $db) use (&$back): void {
+            foreach ($db->all("SELECT * FROM predictions WHERE status = 'open' AND stake > 0 AND created_at < NOW() - INTERVAL 10 DAY FOR UPDATE") as $p) {
+                $currency = self::currency((int) $p['server_id']);
+                if ($currency === null) {
+                    continue;
+                }
+                $db->exec("UPDATE predictions SET status = 'refunded', payout = stake WHERE user_id = ? AND server_id = ? AND week = ? AND terr_key = ?",
+                    [(int) $p['user_id'], (int) $p['server_id'], $p['week'], (int) $p['terr_key']]);
+                \Sam\Repo\BalanceRepo::change($db, (int) $p['user_id'], $currency, (int) $p['stake']);
+                $back[] = $p;
+            }
+        });
+        foreach ($back as $p) {
+            Notifications::notify((int) $p['user_id'], 'info', 'pred.notify_refund', ['map' => Guilds::territoryName((int) $p['terr_key']), 'n' => number((int) $p['stake'])], '/predictions?server=' . (int) $p['server_id']);
         }
     }
 
@@ -241,14 +327,35 @@ final class Predictions
             }
         }
         $rewards = self::settings()['rewards'];
+        $mult = self::settings()['multiplier'];
+        $staked = self::stakesReady();
+        $currency = self::currency($cluster);
         $winners = [];
-        $db->transaction(static function (Db $db) use ($cluster, $week, $owners, $rewards, $cond, $keys, &$winners): void {
+        $refunds = [];
+        $db->transaction(static function (Db $db) use ($cluster, $week, $owners, $rewards, $cond, $keys, $mult, $staked, $currency, &$winners, &$refunds): void {
             foreach ($owners as $key => $league) {
                 $db->exec('INSERT IGNORE INTO prediction_results (server_id, week, terr_key, league_id) VALUES (?, ?, ?, ?)', [$cluster, $week, (int) $key, (string) $league]);
             }
             foreach ($db->all("SELECT * FROM predictions WHERE server_id = ? AND week = ? AND status = 'open'$cond FOR UPDATE", [$cluster, $week, ...$keys]) as $p) {
                 $owner = (string) ($owners[(int) $p['terr_key']] ?? '');
                 $won = $owner !== '' && $owner === (string) $p['league_id'];
+                $stake = $staked ? (int) ($p['stake'] ?? 0) : 0;
+                if ($stake > 0 && $currency !== null) {
+                    // A stake: win = stake × multiplier, no owner after the war = no result = the stake back, else lost.
+                    $status = $owner === '' ? 'refunded' : ($won ? 'won' : 'lost');
+                    $payout = $status === 'refunded' ? $stake : ($won ? (int) floor($stake * $mult) : 0);
+                    $db->exec('UPDATE predictions SET status = ?, payout = ? WHERE user_id = ? AND server_id = ? AND week = ? AND terr_key = ?',
+                        [$status, $payout, (int) $p['user_id'], $cluster, $week, (int) $p['terr_key']]);
+                    if ($payout > 0) {
+                        \Sam\Repo\BalanceRepo::change($db, (int) $p['user_id'], $currency, $payout);
+                    }
+                    if ($status === 'won') {
+                        $winners[] = $p + ['payout' => $payout];
+                    } elseif ($status === 'refunded') {
+                        $refunds[] = $p;
+                    }
+                    continue;
+                }
                 $db->exec('UPDATE predictions SET status = ?, rewards = ? WHERE user_id = ? AND server_id = ? AND week = ? AND terr_key = ?',
                     [$won ? 'won' : 'lost', $won ? json_encode($rewards) : '', (int) $p['user_id'], $cluster, $week, (int) $p['terr_key']]);
                 if ($won) {
@@ -257,7 +364,14 @@ final class Predictions
                 }
             }
         });
+        foreach ($refunds as $p) {
+            Notifications::notify((int) $p['user_id'], 'info', 'pred.notify_refund', ['map' => Guilds::territoryName((int) $p['terr_key']), 'n' => number((int) $p['stake'])], '/predictions?server=' . $cluster);
+        }
         foreach ($winners as $p) {
+            if (isset($p['payout'])) {
+                Notifications::notify((int) $p['user_id'], 'success', 'pred.notify_won_stake', ['map' => Guilds::territoryName((int) $p['terr_key']), 'n' => number((int) $p['payout'])], '/predictions?server=' . $cluster);
+                continue;
+            }
             Notifications::notify((int) $p['user_id'], 'success', 'pred.notify_won', ['map' => Guilds::territoryName((int) $p['terr_key']),
                 'reward' => implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $rewards))], '/predictions?server=' . $cluster);
         }

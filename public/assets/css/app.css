@@ -2702,3 +2702,32 @@ tr.is-muted td { opacity: .5; }
 .ref-share { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(226, 181, 90, .4); background: rgba(226, 181, 90, .06); }
 .ref-share__pct { font: 700 26px/1 var(--font-display); color: var(--gold-2); }
 .ref-total { color: var(--gold-2); font-size: .8em; }
+
+/* Guild war predictions: server cards, stake form, guild rating dialog */
+.pred-servers { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); margin-bottom: 16px; }
+.pred-server { display: grid; gap: 6px; padding: 18px; text-decoration: none; color: inherit; border: 1px solid var(--line-2);
+    background: linear-gradient(160deg, rgba(226, 181, 90, .10), rgba(255, 255, 255, .02)); transition: transform .15s, border-color .15s; }
+.pred-server:hover { transform: translateY(-2px); border-color: var(--gold-3); }
+.pred-server__icon { font-size: 28px; line-height: 1; }
+.pred-server__name { font: 700 20px/1.2 var(--font-display); color: var(--gold-2); }
+.pred-server__meta, .pred-server__bal { font-size: 13px; color: var(--muted); }
+.pred-server__state { justify-self: start; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: rgba(255, 255, 255, .06); color: var(--muted); }
+.pred-server__state.is-open { background: rgba(95, 208, 141, .14); color: #bff0d2; }
+.pred-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.pred-bar .contest__timer { margin: 0; }
+.pred-rating-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--gold-3);
+    background: linear-gradient(135deg, rgba(226, 181, 90, .22), rgba(226, 181, 90, .06)); color: var(--gold-2); font: 700 14px/1.2 var(--font); cursor: pointer; }
+.pred-rating-btn:hover { background: rgba(226, 181, 90, .3); }
+.pred-balance { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+.pred-terr.has-pick { border-color: rgba(226, 181, 90, .45); }
+.pred-form { display: grid; grid-template-columns: minmax(0, 1fr) 92px auto; gap: 8px; align-items: center; }
+.pred-form > .input { min-width: 0; }
+@media (max-width: 420px) { .pred-form { grid-template-columns: minmax(0, 1fr) 80px; } .pred-form > .btn { grid-column: 1 / -1; } }
+.pred-rating__sub { margin: 14px 0 6px; font-size: 14px; color: var(--gold-2); }
+.pred-rating__terr, .pred-rating__top { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pred-rating__terr li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .03); font-size: 14px; }
+.pred-rating__top li { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 8px; padding: 6px 10px; border-radius: 8px; font-size: 14px; }
+.pred-rating__top li > .muted { grid-column: 2; font-size: 12px; }
+.pred-rating__top li.is-top { background: rgba(226, 181, 90, .1); }
+.pred-rating__place { text-align: right; color: var(--gold-2); font-weight: 700; }
+.pred-rating__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }

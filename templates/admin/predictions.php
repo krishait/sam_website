@@ -32,6 +32,18 @@ $days = [1 => t('pred.d1'), 2 => t('pred.d2'), 3 => t('pred.d3'), 4 => t('pred.d
             <label class="field"><span class="field__label"><?= e(t('pred.close_hour')) ?></span><input class="input" type="number" min="0" max="23" name="close_hour" value="<?= (int) $settings['close_hour'] ?>"></label>
             <label class="field"><span class="field__label"><?= e(t('pred.resolve_after')) ?></span><input class="input" type="number" min="1" max="72" name="resolve_after" value="<?= (int) $settings['resolve_after'] ?>"></label>
         </div>
+        <?php if (!$stakesReady): ?><div class="alert alert--warn"><span><?= e(t('pred.stakes_not_ready')) ?></span></div><?php endif; ?>
+        <div class="form--inline">
+            <label class="field"><span class="field__label"><?= e(t('pred.mode')) ?></span>
+                <select class="input input--select" name="mode">
+                    <option value="stakes" <?= $settings['mode'] === 'stakes' ? 'selected' : '' ?>><?= e(t('pred.mode_stakes')) ?></option>
+                    <option value="free" <?= $settings['mode'] === 'free' ? 'selected' : '' ?>><?= e(t('pred.mode_free')) ?></option>
+                </select></label>
+            <label class="field"><span class="field__label"><?= e(t('pred.stake_min')) ?></span><input class="input" type="number" min="1" name="stake_min" value="<?= (int) $settings['stake_min'] ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('pred.stake_max')) ?></span><input class="input" type="number" min="1" name="stake_max" value="<?= (int) $settings['stake_max'] ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('pred.multiplier')) ?></span><input class="input" type="number" min="1" max="10" step="0.1" name="multiplier" value="<?= e((string) $settings['multiplier']) ?>"></label>
+        </div>
+        <p class="field__hint"><?= e(t('pred.mode_hint')) ?></p>
         <div class="bp-edit" role="table">
             <div class="bp-edit__row ref-edit__row" role="row">
                 <strong><?= e(t('pred.reward')) ?></strong>
@@ -51,8 +63,8 @@ $days = [1 => t('pred.d1'), 2 => t('pred.d2'), 3 => t('pred.d3'), 4 => t('pred.d
     <?php if ($stats): ?>
         <h2 class="page-title page-title--sub"><?= e(t('pred.stats')) ?></h2>
         <div class="card table-card"><table class="table table--compact">
-            <thead><tr><th><?= e(t('contest.servers')) ?></th><th><?= e(t('pred.week')) ?></th><th><?= e(t('admin.delivery_state')) ?></th><th class="num">#</th></tr></thead>
-            <tbody><?php foreach ($stats as $s): ?><tr><td><?= e(\Sam\Domain\Contests::serverName((int) $s['server_id'])) ?></td><td><?= e($s['week']) ?></td><td><?= e(t('pred.st_' . $s['status'])) ?></td><td class="num"><?= (int) $s['n'] ?></td></tr><?php endforeach; ?></tbody>
+            <thead><tr><th><?= e(t('contest.servers')) ?></th><th><?= e(t('pred.week')) ?></th><th><?= e(t('admin.delivery_state')) ?></th><th class="num">#</th><th class="num"><?= e(t('pred.staked')) ?></th><th class="num"><?= e(t('pred.paid')) ?></th></tr></thead>
+            <tbody><?php foreach ($stats as $s): ?><tr><td><?= e(\Sam\Domain\Contests::serverName((int) $s['server_id'])) ?></td><td><?= e($s['week']) ?></td><td><?= e(t('pred.st_' . $s['status'])) ?></td><td class="num"><?= (int) $s['n'] ?></td><td class="num"><?= number((int) $s['staked']) ?></td><td class="num"><?= number((int) $s['paid']) ?></td></tr><?php endforeach; ?></tbody>
         </table></div>
     <?php endif; ?>
 </div>
