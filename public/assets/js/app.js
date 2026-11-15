@@ -1221,6 +1221,26 @@
         }
     }
 
+    // Items per page differ on phones and computers (Admin → Магазин): the server reads the screen kind from the sam_vw
+    // cookie. Kept up to date here; when the shop / inventory page was counted for the other kind (first visit, phone
+    // turned or window resized across 768 px) it is loaded once more, at most once per address and kind.
+    const vwKind = () => (window.innerWidth < 768 ? 'p' : 'd');
+    const setVw = () => { document.cookie = `sam_vw=${vwKind()}; path=/; max-age=31536000; SameSite=Lax`; };
+    setVw();
+    const perGrid = document.querySelector('[data-per-device]');
+    const recount = () => {
+        if (!perGrid || perGrid.dataset.perDevice === vwKind()) return;
+        const mark = 'sam.vwReload:' + location.pathname + location.search + ':' + vwKind();
+        try { if (sessionStorage.getItem(mark)) return; sessionStorage.setItem(mark, '1'); } catch (err) { return; }
+        location.reload();
+    };
+    recount();
+    let vwTimer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(vwTimer);
+        vwTimer = setTimeout(() => { setVw(); recount(); }, 400);
+    });
+
     // Shop / inventory: grid, list or compact items (partials/item_views.php). The player's choice is kept in this
     // browser; without storage the admin's default stays.
     document.querySelectorAll('[data-item-views]').forEach((sw) => {

@@ -61,7 +61,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
     <?php if (!$items): ?>
         <div class="empty card"><p><?= e(t('shop.empty')) ?></p></div>
     <?php else: ?>
-        <div class="item-grid item-grid--<?= e($views['default']) ?>" data-view-grid="shop">
+        <div class="item-grid item-grid--<?= e($views['default']) ?>" data-view-grid="shop" data-per-device="<?= \Sam\Repo\ShopSettings::isPhone() ? 'p' : 'd' ?>">
             <?php foreach ($items as $it):
                 $tileCur = in_array('goldcoins', ShopRepo::currencies($it), true) ? 'goldcoins' : (ShopRepo::currencies($it)[0] ?? null);
                 $price = ShopRepo::priceFor($it, $discount, $tileCur);

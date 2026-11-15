@@ -8,7 +8,8 @@ use Sam\Core\Config;
 
 /**
  * Shop settings from admin → Shop, saved in storage/data/shop.json (default: config.php shop.per_page).
- * per_page = item slots on one page of the shop and of the inventory.
+ * per_page = item slots on one page of the shop and of the inventory on computers; per_page_mobile the same on phones
+ * (told by the browser's user agent; not set = the same as per_page).
  * view / views = how the items are shown (grid: cards, list: one row per item, compact: small cards): the view a new
  * visitor gets and the ones players may switch to (only one allowed = no switch, everybody sees that one).
  */
@@ -16,6 +17,7 @@ final class ShopSettings
 {
     public const PER_PAGE_MIN = 12;
     public const PER_PAGE_MAX = 120;
+    public const PER_PAGE_MOBILE_MIN = 6;
     public const VIEWS = ['grid', 'list', 'compact'];
 
     private static ?array $data = null;
@@ -23,6 +25,39 @@ final class ShopSettings
     public static function perPage(): int
     {
         return self::clamp((int) (self::data()['per_page'] ?? Config::get('shop.per_page', 48)));
+    }
+
+    public static function perPageMobile(): int
+    {
+        $n = self::data()['per_page_mobile'] ?? null;
+        return $n === null ? self::perPage() : max(self::PER_PAGE_MOBILE_MIN, min(self::PER_PAGE_MAX, (int) $n));
+    }
+
+    /** Items per page for this visitor: the phone number on a phone, else the computer one. */
+    public static function perPageNow(): int
+    {
+        return self::isPhone() ? self::perPageMobile() : self::perPage();
+    }
+
+    /**
+     * A phone: the screen width the page script keeps in the sam_vw cookie (p = narrower than 768 px, d = wider); on a
+     * first visit without it, the user agent (tablets count as computers).
+     */
+    public static function isPhone(): bool
+    {
+        $vw = (string) ($_COOKIE['sam_vw'] ?? '');
+        if ($vw === 'p' || $vw === 'd') {
+            return $vw === 'p';
+        }
+        $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+        return (bool) preg_match('/iPhone|iPod|Windows Phone|Android.*Mobile|Mobile.*Firefox|Opera Mini|IEMobile|BlackBerry/i', $ua);
+    }
+
+    public static function savePerPageMobile(int $n): int
+    {
+        $n = max(self::PER_PAGE_MOBILE_MIN, min(self::PER_PAGE_MAX, $n));
+        self::write(['per_page_mobile' => $n] + self::data());
+        return $n;
     }
 
     /** @return array{default: string, allowed: list<string>} */

@@ -62,7 +62,7 @@ final class ShopController
             return $dir === 'desc' ? -$r : $r;
         });
 
-        $perPage = \Sam\Repo\ShopSettings::perPage();
+        $perPage = \Sam\Repo\ShopSettings::perPageNow(); // phones and computers can differ (Admin → Магазин)
         $pages = max(1, (int) ceil(count($items) / $perPage));
         $page = min($pages, max(1, (int) $request->query('page', '1')));
 

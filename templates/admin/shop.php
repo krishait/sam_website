@@ -20,7 +20,9 @@
         <?= csrf_field() ?>
         <label class="search">
             <span class="field__label"><?= e(t('admin.shop_per_page', ['min' => \Sam\Repo\ShopSettings::PER_PAGE_MIN, 'max' => \Sam\Repo\ShopSettings::PER_PAGE_MAX])) ?></span>
-            <input class="input" type="number" name="per_page" value="<?= (int) $perPage ?>" min="<?= \Sam\Repo\ShopSettings::PER_PAGE_MIN ?>" max="<?= \Sam\Repo\ShopSettings::PER_PAGE_MAX ?>" required inputmode="numeric" style="max-width: 100px">
+            <input class="input" type="number" name="per_page" value="<?= (int) $perPage ?>" min="<?= \Sam\Repo\ShopSettings::PER_PAGE_MIN ?>" max="<?= \Sam\Repo\ShopSettings::PER_PAGE_MAX ?>" required inputmode="numeric" style="max-width: 100px" title="<?= e(t('admin.shop_per_page_pc')) ?>" aria-label="<?= e(t('admin.shop_per_page_pc')) ?>">
+            <span class="field__label">&#128241; <?= e(t('admin.shop_per_page_phone', ['min' => \Sam\Repo\ShopSettings::PER_PAGE_MOBILE_MIN])) ?></span>
+            <input class="input" type="number" name="per_page_mobile" value="<?= \Sam\Repo\ShopSettings::perPageMobile() ?>" min="<?= \Sam\Repo\ShopSettings::PER_PAGE_MOBILE_MIN ?>" max="<?= \Sam\Repo\ShopSettings::PER_PAGE_MAX ?>" required inputmode="numeric" style="max-width: 100px" aria-label="<?= e(t('admin.shop_per_page_phone', ['min' => \Sam\Repo\ShopSettings::PER_PAGE_MOBILE_MIN])) ?>">
             <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('settings.save')) ?></button>
         </label>
         <?php $sv = \Sam\Repo\ShopSettings::views(); ?>

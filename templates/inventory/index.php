@@ -25,7 +25,7 @@
             <p><a class="btn btn--primary btn--sm" href="/shop"><?= e(t('inventory.to_shop')) ?></a></p>
         </div>
     <?php else: ?>
-        <div class="item-grid item-grid--<?= e(\Sam\Repo\ShopSettings::views()['default']) ?>" data-view-grid="inventory">
+        <div class="item-grid item-grid--<?= e(\Sam\Repo\ShopSettings::views()['default']) ?>" data-view-grid="inventory" data-per-device="<?= \Sam\Repo\ShopSettings::isPhone() ? 'p' : 'd' ?>">
             <?php foreach ($slots as $s): ?>
                 <a class="item rarity--<?= e($s['rarity']) ?>" href="/inventory/item/<?= (int) $s['slot_id'] ?>" data-modal>
                     <span class="item__icon"><img src="<?= e(ShopRepo::iconUrl($s['icon'])) ?>" alt="" loading="lazy" width="64" height="64"></span>

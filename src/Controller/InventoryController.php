@@ -31,7 +31,7 @@ final class InventoryController
 
         // A page at a time (smart pager): big inventories no longer render every slot at once.
         $shown = $cat === 'all' ? $slots : array_values(array_filter($slots, static fn ($s) => $s['category'] === $cat));
-        $perPage = \Sam\Repo\ShopSettings::perPage();
+        $perPage = \Sam\Repo\ShopSettings::perPageNow();
         $pages = max(1, (int) ceil(count($shown) / $perPage));
         $page = min($pages, max(1, (int) $request->query('page', '1')));
 
