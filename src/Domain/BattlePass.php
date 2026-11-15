@@ -31,8 +31,15 @@ final class BattlePass
         'xp_case' => 10,
         'xp_shop' => 15,
         'paid_threshold' => 300,
+        // How the paid track opens: 'topup' = real top-ups this month ≥ paid_threshold (as before), 'buy' = bought for
+        // paid_price G-Coins for the month (bp_paid, sql_battlepass_paid.sql).
+        'paid_mode' => 'topup',
+        'paid_price' => 500,
+        // The «how to get XP» text per language; empty = the language file's bp.how.
+        'how' => ['uk' => '', 'en' => '', 'ru' => ''],
         'levels' => [],
     ];
+    public const MAX_LEVELS = 50;
 
     public static function season(): string
     {
@@ -80,12 +87,15 @@ final class BattlePass
             $claimed[$c['track'] . ':' . $c['level']] = true;
         }
         $toppedUp = self::toppedUp((int) $user['id']);
+        $paidOpen = self::paidOpen((int) $user['id']);
         return [
             'season' => $season,
             'days_left' => (int) date('t') - (int) date('j') + 1,
             'xp' => (int) ($row['xp'] ?? 0),
             'checked_in' => ($row['last_checkin'] ?? null) === date('Y-m-d'),
-            'paid_open' => $toppedUp >= (int) $s['paid_threshold'],
+            'paid_open' => $paidOpen,
+            'paid_mode' => $s['paid_mode'],
+            'paid_price' => (int) $s['paid_price'],
             'topped_up' => $toppedUp,
             'threshold' => (int) $s['paid_threshold'],
             'levels' => $s['levels'],
@@ -162,7 +172,7 @@ final class BattlePass
             if ($xp < (int) $def['xp']) {
                 throw new BattlePassException('locked');
             }
-            if ($track === 'paid' && self::toppedUp($userId) < (int) self::settings()['paid_threshold']) {
+            if ($track === 'paid' && !self::paidOpen($userId)) {
                 throw new BattlePassException('paid_locked');
             }
             if ($db->value('SELECT 1 FROM bp_claims WHERE user_id = ? AND season = ? AND level = ? AND track = ?', [$userId, $season, $level, $track]) !== null) {
@@ -174,6 +184,62 @@ final class BattlePass
             VipRewards::grant($db, $userId, [$reward]);
             return $reward;
         });
+    }
+
+    /** Is the paid track open this month: by top-ups (paid_mode topup) or bought for G-Coins (paid_mode buy). */
+    public static function paidOpen(int $userId): bool
+    {
+        $s = self::settings();
+        if ($s['paid_mode'] === 'buy') {
+            return self::paidReady() && Db::get()->value('SELECT 1 FROM bp_paid WHERE user_id = ? AND season = ?', [$userId, self::season()]) !== null;
+        }
+        return self::toppedUp($userId) >= (int) $s['paid_threshold'];
+    }
+
+    public static function paidReady(): bool
+    {
+        static $ready = null;
+        return $ready ??= Db::get()->value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bp_paid'") !== null;
+    }
+
+    /** Buys the paid track for this month. Throws BattlePassException: off, mode, already, no_funds. */
+    public static function buyPaid(array $user): int
+    {
+        $s = self::settings();
+        if (!self::enabled()) {
+            throw new BattlePassException('off');
+        }
+        if ($s['paid_mode'] !== 'buy' || !self::paidReady()) {
+            throw new BattlePassException('mode');
+        }
+        $userId = (int) $user['id'];
+        $price = (int) $s['paid_price'];
+        try {
+            Db::get()->transaction(static function (Db $db) use ($userId, $price): void {
+                try {
+                    $db->exec('INSERT INTO bp_paid (user_id, season, price) VALUES (?, ?, ?)', [$userId, self::season(), $price]);
+                } catch (\mysqli_sql_exception $e) {
+                    if ($e->getCode() === 1062) {
+                        throw new BattlePassException('already');
+                    }
+                    throw $e;
+                }
+                if ($price > 0) {
+                    \Sam\Repo\BalanceRepo::change($db, $userId, 'goldcoins', -$price);
+                }
+            });
+        } catch (\Sam\Repo\BalanceException $e) {
+            throw new BattlePassException($e->getMessage() === 'not_enough_funds' ? 'no_funds' : 'balance');
+        }
+        return $price;
+    }
+
+    /** The «how to get XP» line in the page language (the admin's, else bp.how with the XP numbers). */
+    public static function howText(): string
+    {
+        $s = self::settings();
+        $own = trim((string) ($s['how'][\Sam\Core\Lang::locale()] ?? ''));
+        return $own !== '' ? $own : t('bp.how', ['c' => $s['xp_checkin'], 'k' => $s['xp_case'], 's' => $s['xp_shop']]);
     }
 
     /** G-Coins bought this month (real top-ups only), for the paid track. */
@@ -196,6 +262,9 @@ final class BattlePass
             'xp_case' => max(0, min(100000, (int) ($in['xp_case'] ?? 0))),
             'xp_shop' => max(0, min(100000, (int) ($in['xp_shop'] ?? 0))),
             'paid_threshold' => max(0, min(10_000_000, (int) ($in['paid_threshold'] ?? 0))),
+            'paid_mode' => ($in['paid_mode'] ?? '') === 'buy' ? 'buy' : 'topup',
+            'paid_price' => max(0, min(10_000_000, (int) ($in['paid_price'] ?? 0))),
+            'how' => array_map(static fn ($v) => mb_substr(trim(str_replace("\r", '', (string) $v)), 0, 500), array_intersect_key(array_merge(['uk' => '', 'en' => '', 'ru' => ''], (array) ($in['how'] ?? [])), ['uk' => 1, 'en' => 1, 'ru' => 1])),
             'levels' => [],
         ];
         // Forgiving on purpose: fully empty rows are skipped, an empty track means "no reward there", an empty XP
@@ -231,8 +300,8 @@ final class BattlePass
             }
             $out['levels'][] = $level;
         }
-        if (count($out['levels']) > 100) {
-            $bad[] = 'levels (max 100)';
+        if (count($out['levels']) > self::MAX_LEVELS) {
+            $bad[] = 'levels (max ' . self::MAX_LEVELS . ')';
         }
         if ($bad) {
             return $bad;

@@ -1127,6 +1127,12 @@
         launchModal.showModal();
     }
 
+    // Battle pass: open on the first level with a reward to take (the column marked data-pass-focus).
+    document.querySelectorAll('[data-pass-scroll]').forEach((row) => {
+        const col = row.querySelector('[data-pass-focus]');
+        if (col) row.scrollLeft = Math.max(0, col.offsetLeft - row.offsetLeft - 8);
+    });
+
     // Home block map: the block whose top passed the middle of the screen is the current one; the map shows from the
     // second block on (CSS shows it only on wide screens).
     const homeMap = document.querySelector('[data-home-map]');

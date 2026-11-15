@@ -2,7 +2,7 @@
 use Sam\Core\Lang;
 
 $levels = $s['levels'];
-$rows = max(count($levels) + 3, 20); // at least 20 slots; empty rows are ignored on save
+$rows = \Sam\Domain\BattlePass::MAX_LEVELS; // up to 50 levels per track; empty rows are ignored on save
 // "123 · Назва / Name / Название": the list is searchable by ID or by the name in any language (the save reads the ID).
 $itemLabel = [];
 foreach ($items as $it) {
@@ -35,11 +35,26 @@ $rewardFields = static function (int $i, string $track, ?array $r) use ($itemLab
         <p class="muted"><?= e(t('bp.admin_hint')) ?></p>
         <label class="check"><input type="checkbox" name="enabled" value="1" <?= $s['enabled'] ? 'checked' : '' ?>> <span><?= e(t('bp.enabled')) ?></span></label>
         <div class="form-grid">
-            <?php foreach (['xp_checkin', 'xp_case', 'xp_shop', 'paid_threshold'] as $k): ?>
+            <?php foreach (['xp_checkin', 'xp_case', 'xp_shop'] as $k): ?>
                 <label class="field"><span class="field__label"><?= e(t('bp.f_' . $k)) ?></span>
                     <input class="input" type="number" min="0" name="<?= $k ?>" value="<?= (int) $s[$k] ?>"></label>
             <?php endforeach; ?>
         </div>
+        <fieldset class="send-block">
+            <legend class="field__label"><?= e(t('bp.paid_mode')) ?></legend>
+            <label class="check"><input type="radio" name="paid_mode" value="topup" <?= $s['paid_mode'] !== 'buy' ? 'checked' : '' ?>> <span><?= e(t('bp.mode_topup')) ?></span></label>
+            <label class="field"><span class="field__label"><?= e(t('bp.f_paid_threshold')) ?></span><input class="input" type="number" min="0" name="paid_threshold" value="<?= (int) $s['paid_threshold'] ?>"></label>
+            <label class="check"><input type="radio" name="paid_mode" value="buy" <?= $s['paid_mode'] === 'buy' ? 'checked' : '' ?>> <span><?= e(t('bp.mode_buy')) ?></span></label>
+            <label class="field"><span class="field__label"><?= e(t('bp.f_paid_price')) ?></span><input class="input" type="number" min="0" name="paid_price" value="<?= (int) $s['paid_price'] ?>"></label>
+            <?php if (!\Sam\Domain\BattlePass::paidReady()): ?><p class="field__hint">&#9888; <?= e(t('bp.paid_need_sql')) ?></p><?php endif; ?>
+        </fieldset>
+        <fieldset class="send-block">
+            <legend class="field__label"><?= e(t('bp.how_title')) ?></legend>
+            <?php foreach (['uk' => 'UA', 'en' => 'EN', 'ru' => 'RU'] as $hl => $hn): ?>
+                <label class="field"><span class="field__label"><?= $hn ?></span><textarea class="input" name="how[<?= $hl ?>]" rows="2" maxlength="500" placeholder="<?= e(Lang::locale() === $hl ? t('bp.how', ['c' => $s['xp_checkin'], 'k' => $s['xp_case'], 's' => $s['xp_shop']]) : '') ?>"><?= e((string) ($s['how'][$hl] ?? '')) ?></textarea></label>
+            <?php endforeach; ?>
+            <p class="field__hint"><?= e(t('bp.how_hint')) ?></p>
+        </fieldset>
 
         <div class="bp-edit" role="table">
             <div class="bp-edit__row bp-edit__row--head" role="row">

@@ -60,6 +60,18 @@ final class BattlePassController
         return array_key_exists($id, $rows) ? $rows[$id] : ($rows[$id] = \Sam\Core\Db::get()->one('SELECT id, name_key, icon, rarity FROM shop_items WHERE id = ?', [$id]));
     }
 
+    /** POST /cabinet/pass/buy: the paid track for this month for G-Coins (paid_mode buy). */
+    public function buy(Request $request): void
+    {
+        try {
+            $price = BattlePass::buyPaid(Auth::user());
+            Session::flash('success', t('bp.paid_bought', ['n' => number($price)]));
+        } catch (\Sam\Domain\BattlePassException $e) {
+            Session::flash('error', t('bp.err_' . $e->getMessage(), ['n' => number((int) BattlePass::settings()['paid_price'])]));
+        }
+        redirect('/cabinet#pass');
+    }
+
     // ---- admin ----
 
     public function admin(Request $request): void

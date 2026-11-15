@@ -123,6 +123,7 @@ return static function (Router $r): void {
     $r->post('/cabinet/bonus-server', [CaseController::class, 'selectServer'], ['auth']);
     $r->post('/cabinet/pass/checkin', [BattlePassController::class, 'checkIn'], ['auth']);
     $r->post('/cabinet/pass/claim', [BattlePassController::class, 'claim'], ['auth']);
+    $r->post('/cabinet/pass/buy', [BattlePassController::class, 'buy'], ['auth']);
     $r->get('/notifications', [NotificationController::class, 'index'], ['auth']);
     $r->get('/notifications/poll', [NotificationController::class, 'poll'], ['auth']);
     $r->post('/notifications/read', [NotificationController::class, 'read'], ['auth']);
