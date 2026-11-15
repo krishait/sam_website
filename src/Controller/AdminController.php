@@ -281,7 +281,7 @@ final class AdminController
 
     public function shop(Request $request): void
     {
-        $cat = in_array($request->query('cat'), ShopRepo::CATEGORIES, true) ? $request->query('cat') : '';
+        $cat = in_array($request->query('cat'), \Sam\Repo\ShopCategories::keys(), true) ? $request->query('cat') : '';
         $q = mb_substr($request->query('q'), 0, 50);
         render('admin/shop', ['title' => t('admin.shop'), 'items' => ShopAdmin::items($q, $cat), 'cat' => $cat, 'q' => $q, 'perPage' => \Sam\Repo\ShopSettings::perPage()]);
     }
@@ -305,6 +305,46 @@ final class AdminController
             throw new HttpException(404);
         }
         render('admin/shop_edit', ['title' => t('admin.shop'), 'item' => $item, 'icons' => ShopRepo::allIcons()]);
+    }
+
+    /** POST /admin/shop/bulk: one change for every ticked item (ShopAdmin::bulk). */
+    public function shopBulk(Request $request): void
+    {
+        $back = preg_match('#^/admin/shop(\?[\w=&%.\-+]*)?$#', $request->input('back')) ? $request->input('back') : '/admin/shop';
+        try {
+            $action = $request->input('action');
+            $value = $action === 'category' ? $request->input('category') : $request->input('discount');
+            $r = \Sam\Admin\ShopAdmin::bulk((array) ($_POST['ids'] ?? []), $action, (string) $value);
+            Session::flash($r['skipped'] > 0 ? 'warn' : 'success', t('shopx.done', ['n' => $r['done']]) . ($r['skipped'] > 0 ? ' ' . t('shopx.skipped_held', ['n' => $r['skipped']]) : ''));
+        } catch (AccountException $e) {
+            Session::flash('error', t('account.err_' . $e->getMessage()));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect($back);
+    }
+
+    public function shopCategories(Request $request): void
+    {
+        render('admin/shop_categories', ['title' => t('shopcat.title')]);
+    }
+
+    /** POST /admin/shop/categories: do=save (names, order, VIP / premium rule), add, remove. */
+    public function shopCategoriesSave(Request $request): void
+    {
+        $c = \Sam\Repo\ShopCategories::class;
+        try {
+            match ($request->input('do')) {
+                'add' => $c::add(trim($request->input('key')), (array) ($_POST['labels'] ?? [])),
+                'remove' => $c::remove($request->input('key')),
+                default => $c::save((array) ($_POST['labels'] ?? []), (array) ($_POST['pos'] ?? []), (array) ($_POST['vip'] ?? []), (array) ($_POST['premium'] ?? [])),
+            };
+            Audit::log('shop_categories', null, ['do' => $request->input('do'), 'key' => $request->input('key'), 'order' => $c::keys()]);
+            Session::flash('success', t('admin.done'));
+        } catch (\RuntimeException $e) {
+            Session::flash('error', t('shopcat.err_' . $e->getMessage()));
+        }
+        redirect('/admin/shop/categories');
     }
 
     public function shopSave(Request $request): void
@@ -476,7 +516,7 @@ final class AdminController
         }
         $where = ["1 = 1"];
         $params = [];
-        if (in_array($cat, \Sam\Repo\ShopRepo::CATEGORIES, true)) {
+        if (in_array($cat, \Sam\Repo\ShopCategories::keys(), true)) {
             $where[] = 'category = ?';
             $params[] = $cat;
         }
@@ -507,7 +547,7 @@ final class AdminController
             $names = array_values(array_unique(array_filter(\Sam\Repo\ItemNames::get((string) $r['name_key'])))) ?: [(string) $r['name_key']];
             $items[] = ['id' => (int) $r['id'], 'value' => (int) $r['id'] . ' · ' . implode(' / ', $names), 'name' => \Sam\Core\Lang::item((string) $r['name_key']),
                 'alt' => 'itemid ' . $r['itemid'] . ((int) $r['is_visible_in_inventory'] === 1 ? '' : ' · ' . t('bp.hidden_in_inventory')),
-                'icon' => \Sam\Repo\ShopRepo::iconUrl((string) $r['icon']), 'rarity' => (string) $r['rarity'], 'cat' => t('category.' . $r['category'])];
+                'icon' => \Sam\Repo\ShopRepo::iconUrl((string) $r['icon']), 'rarity' => (string) $r['rarity'], 'cat' => \Sam\Repo\ShopCategories::label((string) $r['category'])];
         }
         json_response(['total' => count($rows), 'per' => $per, 'items' => $items]);
     }

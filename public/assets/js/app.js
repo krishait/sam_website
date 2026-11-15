@@ -870,7 +870,7 @@
 
         // Live totals in the buy form
         root.querySelectorAll('[data-buy-form]').forEach((form) => {
-            const price = Number(form.dataset.price);
+            let price = Number(form.dataset.price);
             const perPack = Number(form.dataset.perPack);
             const packs = form.querySelector('[name="packs"]');
             const items = form.querySelector('[data-total-items]');
@@ -887,6 +887,9 @@
             }
             const update = () => {
                 const n = Math.max(1, Number(packs.value) || 1);
+                // An item may have its own B-Coin price: each currency option carries its price.
+                const opt = currency?.selectedOptions[0];
+                if (opt?.dataset.price) { price = Number(opt.dataset.price); form.dataset.price = String(price); }
                 items.textContent = fmt.format(n * perPack).replace(/ /g, ' ');
                 if (total) total.textContent = fmt.format(n * price).replace(/ /g, ' ');
                 const cur = currency?.selectedOptions[0];
@@ -986,6 +989,29 @@
         tick();
         setInterval(tick, 1000);
     });
+
+    // Admin → Магазин: bulk actions on the ticked items
+    const bulk = document.querySelector('[data-bulk]');
+    if (bulk) {
+        const items = [...document.querySelectorAll('[data-bulk-item]')];
+        const all = document.querySelector('[data-bulk-all]');
+        const count = bulk.querySelector('[data-bulk-count]');
+        const submit = bulk.querySelector('[data-bulk-submit]');
+        const action = bulk.querySelector('[data-bulk-action]');
+        const sync = () => {
+            const n = items.filter((i) => i.checked).length;
+            count.textContent = String(n);
+            submit.disabled = n === 0;
+            bulk.querySelectorAll('[data-bulk-for]').forEach((el) => { el.hidden = el.dataset.bulkFor !== action.value; });
+        };
+        items.forEach((i) => i.addEventListener('change', sync));
+        all?.addEventListener('change', () => { items.forEach((i) => { i.checked = all.checked; }); sync(); });
+        action.addEventListener('change', sync);
+        bulk.addEventListener('submit', (e) => {
+            if (action.value === 'delete' && !window.confirm(submit.dataset.confirmDelete)) e.preventDefault();
+        });
+        sync();
+    }
 
     // Admin item picker (partials/item_picker.php): a ☰ button next to reward item fields (shop items: the value is
     // «ID · name») and in-game itemid fields (data-item-pick: the value is the id, and the form gets 'item-picked').

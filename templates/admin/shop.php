@@ -2,7 +2,8 @@
 <div class="container store admin">
     <header class="store__head">
         <h1 class="page-title"><?= e(t('admin.shop')) ?> <small class="muted">(<?= count($items) ?>)</small></h1>
-        <a class="btn btn--primary btn--sm" href="/admin/shop/new">+ <?= e(t('admin.item_new')) ?></a>
+        <span class="store__actions"><a class="btn btn--ghost btn--sm" href="/admin/shop/categories">&#128193; <?= e(t('shopcat.title')) ?></a>
+        <a class="btn btn--primary btn--sm" href="/admin/shop/new">+ <?= e(t('admin.item_new')) ?></a></span>
     </header>
     <?= \Sam\Core\View::partial('admin_nav') ?>
     <form class="toolbar" method="get" action="/admin/shop">
@@ -10,7 +11,7 @@
             <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('admin.item_search')) ?>">
             <select class="input input--select" name="cat">
                 <option value=""><?= e(t('inventory.all')) ?></option>
-                <?php foreach (ShopRepo::CATEGORIES as $c): ?><option value="<?= e($c) ?>" <?= $c === $cat ? 'selected' : '' ?>><?= e(t('category.' . $c)) ?></option><?php endforeach; ?>
+                <?php foreach (\Sam\Repo\ShopCategories::keys() as $c): ?><option value="<?= e($c) ?>" <?= $c === $cat ? 'selected' : '' ?>><?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?>
             </select>
             <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
         </div>
@@ -23,17 +24,34 @@
             <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('settings.save')) ?></button>
         </label>
     </form>
+    <form method="post" action="/admin/shop/bulk" class="card bulk-bar" id="bulk-form" data-bulk>
+        <?= csrf_field() ?>
+        <input type="hidden" name="back" value="<?= e($_SERVER['REQUEST_URI'] ?? '/admin/shop') ?>">
+        <span class="bulk-bar__count"><?= e(t('shopx.selected')) ?>: <strong data-bulk-count>0</strong></span>
+        <select class="input input--select" name="action" data-bulk-action aria-label="<?= e(t('shopx.action')) ?>">
+            <option value="show"><?= e(t('shopx.a_show')) ?></option>
+            <option value="hide"><?= e(t('shopx.a_hide')) ?></option>
+            <option value="category"><?= e(t('shopx.a_category')) ?></option>
+            <?php if (ShopRepo::hasDiscounts()): ?><option value="discount"><?= e(t('shopx.a_discount')) ?></option><option value="vip_on"><?= e(t('shopx.a_vip_on')) ?></option><option value="vip_off"><?= e(t('shopx.a_vip_off')) ?></option><?php endif; ?>
+            <option value="delete"><?= e(t('shopx.a_delete')) ?></option>
+        </select>
+        <select class="input input--select" name="category" data-bulk-for="category" hidden aria-label="<?= e(t('shop.categories')) ?>"><?php foreach (\Sam\Repo\ShopCategories::keys() as $c): ?><option value="<?= e($c) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?></select>
+        <input class="input input--xs" type="number" name="discount" min="0" max="<?= ShopRepo::MAX_DISCOUNT ?>" value="0" data-bulk-for="discount" hidden aria-label="%">
+        <button type="submit" class="btn btn--primary btn--sm" data-bulk-submit disabled data-confirm-delete="<?= e(t('shopx.confirm_delete')) ?>"><?= e(t('shopx.apply')) ?></button>
+        <span class="field__hint"><?= e(t('shopx.delete_hint')) ?></span>
+    </form>
     <div class="card table-card">
         <table class="table table--compact">
-            <thead><tr><th></th><th>itemid</th><th><?= e(t('rating.name')) ?></th><th><?= e(t('shop.categories')) ?></th><th class="num"><?= e(t('shop.sort_price')) ?></th><th><?= e(t('admin.flags')) ?></th></tr></thead>
+            <thead><tr><th><input type="checkbox" data-bulk-all aria-label="<?= e(t('shopx.select_all')) ?>"></th><th></th><th>itemid</th><th><?= e(t('rating.name')) ?></th><th><?= e(t('shop.categories')) ?></th><th class="num"><?= e(t('shop.sort_price')) ?></th><th><?= e(t('admin.flags')) ?></th></tr></thead>
             <tbody>
             <?php foreach ($items as $it): ?>
                 <tr class="<?= (int) $it['is_visible_in_shop'] ? '' : 'row--muted' ?>">
+                    <td><input type="checkbox" name="ids[]" value="<?= (int) $it['id'] ?>" form="bulk-form" data-bulk-item aria-label="<?= e($it['name']) ?>"></td>
                     <td><img src="<?= e(ShopRepo::iconUrl($it['icon'])) ?>" alt="" width="32" height="32" loading="lazy"></td>
                     <td><code><?= e($it['itemid']) ?></code></td>
                     <td><a href="/admin/shop/<?= (int) $it['id'] ?>"><?= e($it['name']) ?></a></td>
-                    <td><?= e(t('category.' . $it['category'])) ?></td>
-                    <td class="num"><?= e(number($it['price'])) ?><?= (int) $it['quantity_per_price'] > 1 ? ' / ×' . (int) $it['quantity_per_price'] : '' ?></td>
+                    <td><?= e(\Sam\Repo\ShopCategories::label((string) $it['category'])) ?></td>
+                    <td class="num"><?= e(number($it['price'])) ?><?= isset($it['price_b']) && (int) $it['price_b'] > 0 ? ' · B ' . e(number((int) $it['price_b'])) : '' ?><?= (int) $it['quantity_per_price'] > 1 ? ' / ×' . (int) $it['quantity_per_price'] : '' ?></td>
                     <td class="nowrap">
                         <?= (int) $it['is_visible_in_shop'] ? '<span class="tag tag--magic">shop</span>' : '<span class="tag">hidden</span>' ?>
                         <?= (int) $it['can_be_sent_to_char'] ? '<span class="tag">game</span>' : '' ?>

@@ -12,7 +12,7 @@
         <nav class="tabs" aria-label="<?= e(t('shop.categories')) ?>">
             <a class="tab <?= $cat === 'all' ? 'is-active' : '' ?>" href="/inventory"><?= e(t('inventory.all')) ?></a>
             <?php foreach ($categories as $c): ?>
-                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="/inventory?cat=<?= e(rawurlencode($c)) ?>"><?= e(t('category.' . $c)) ?></a>
+                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="/inventory?cat=<?= e(rawurlencode($c)) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?></a>
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>

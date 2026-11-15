@@ -57,8 +57,9 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
 
         <div class="form-grid">
             <?php $gameItem = ctype_digit((string) $it['itemid']) ? \Sam\Repo\GameItems::find((int) $it['itemid']) : null; ?>
-            <label class="field"><span class="field__label">itemid (<?= e(t('admin.in_game')) ?>)</span><input class="input" name="itemid" value="<?= e($it['itemid']) ?>" required pattern="-?[0-9]{1,10}" data-item-pick placeholder="<?= e(t('admin.item_pick_hint')) ?>">
+            <label class="field"><span class="field__label">itemid (<?= e(t('admin.in_game')) ?>)</span><input class="input" name="itemid" value="<?= e($it['itemid']) ?>" required pattern="-?[0-9]{1,10}|premium:[0-9]{1,4}" data-item-pick placeholder="<?= e(t('admin.item_pick_hint')) ?>">
                 <?php if ($gameItem): ?><span class="field__hint"><?= e(t('admin.game_name')) ?>: <?= e($gameItem['name']) ?> · <?= e(t('rarity.' . $gameItem['rarity'])) ?> · ×<?= (int) $gameItem['stack'] ?></span><?php endif; ?>
+                <span class="field__hint"><?= e(t('shopx.premium_item_hint')) ?></span>
                 <span class="field__hint"><?= e(t('admin.game_fill_hint')) ?> <button type="button" class="btn btn--ghost btn--sm" data-game-fill <?= $gameItem ? '' : 'hidden' ?>><?= e(t('admin.game_fill')) ?></button></span></label>
             <label class="field"><span class="field__label">name_key</span><input class="input" name="name_key" value="<?= e($it['name_key']) ?>" pattern="[A-Za-z0-9_.\-]{1,50}" <?= $it['id'] ? 'required' : 'placeholder="' . e(t('admin.key_auto')) . '"' ?>></label>
             <label class="field"><span class="field__label">description_key</span><input class="input" name="description_key" value="<?= e($it['description_key']) ?>" pattern="[A-Za-z0-9_.\-]{0,100}" placeholder="<?= e(t('admin.key_auto')) ?>"></label>
@@ -70,10 +71,13 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
                 </div>
             </div>
             <label class="field"><span class="field__label"><?= e(t('shop.categories')) ?></span>
-                <select class="input input--select input--full" name="category"><?php foreach (ShopRepo::CATEGORIES as $c): ?><option value="<?= e($c) ?>" <?= $c === $it['category'] ? 'selected' : '' ?>><?= e(t('category.' . $c)) ?></option><?php endforeach; ?></select></label>
+                <select class="input input--select input--full" name="category"><?php foreach (\Sam\Repo\ShopCategories::keys() as $c): ?><option value="<?= e($c) ?>" <?= $c === $it['category'] ? 'selected' : '' ?>><?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?></select></label>
             <label class="field"><span class="field__label"><?= e(t('admin.rarity')) ?></span>
                 <select class="input input--select input--full" name="rarity" data-rarity-select><?php foreach (['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'overlord'] as $r): ?><option value="<?= $r ?>" <?= $r === $it['rarity'] ? 'selected' : '' ?>><?= e(t('rarity.' . $r)) ?></option><?php endforeach; ?></select></label>
             <label class="field"><span class="field__label"><?= e(t('shop.price_pack')) ?> (0 = <?= e(t('shop.free')) ?>)</span><input class="input" type="number" name="price" value="<?= (int) $it['price'] ?>" min="0"></label>
+            <?php if (ShopRepo::hasDualPrices()): ?>
+                <label class="field"><span class="field__label"><?= e(t('shopx.price_b')) ?></span><input class="input" type="number" name="price_b" value="<?= e((string) ($it['price_b'] ?? '')) ?>" min="0" placeholder="<?= e(t('shopx.price_b_same')) ?>"><span class="field__hint"><?= e(t('shopx.price_b_hint')) ?></span></label>
+            <?php endif; ?>
             <label class="field"><span class="field__label"><?= e(t('shop.pack')) ?></span><input class="input" type="number" name="quantity_per_price" value="<?= (int) $it['quantity_per_price'] ?>" min="1" max="<?= ShopRepo::MAX_PACK ?>"><span class="field__hint"><?= e(t('admin.pack_hint', ['max' => number(ShopRepo::MAX_PACK)])) ?></span></label>
             <label class="field"><span class="field__label">max_stack (<?= e(t('admin.per_letter')) ?>)</span><input class="input" type="number" name="max_stack" value="<?= (int) $it['max_stack'] ?>" min="1"></label>
             <label class="field"><span class="field__label"><?= e(t('shop.limit')) ?> (0 = ∞)</span><input class="input" type="number" name="daily_limit" value="<?= (int) $it['daily_limit'] ?>" min="0"></label>

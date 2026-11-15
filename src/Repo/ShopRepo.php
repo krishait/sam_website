@@ -28,7 +28,8 @@ final class ShopRepo
     private static function columns(): string
     {
         return self::COLUMNS . (self::hasNewBadge() ? ', new_badge' : ', NULL AS new_badge')
-            . (self::hasDiscounts() ? ', vip_discount, discount' : ', 1 AS vip_discount, 0 AS discount');
+            . (self::hasDiscounts() ? ', vip_discount, discount' : ', 1 AS vip_discount, 0 AS discount')
+            . (self::hasDualPrices() ? ', price_b' : ', NULL AS price_b');
     }
 
     /** Optional column new_badge: NULL = by date, 1 = always "New", 0 = never (see DEPLOY.md). */
@@ -44,6 +45,19 @@ final class ShopRepo
     public static function hasDiscounts(): bool
     {
         return self::hasColumn('vip_discount') && self::hasColumn('discount');
+    }
+
+    /** Optional column price_b (sql_shop_v2.sql): a pack's price in B-Coins; NULL = price for every currency. */
+    public static function hasDualPrices(): bool
+    {
+        return self::hasColumn('price_b');
+    }
+
+    /** Price of a pack before discounts in a currency: price_b for B-Coins when it is set, else price. */
+    public static function basePrice(array $item, ?string $currency = null): int
+    {
+        $b = $item['price_b'] ?? null;
+        return $currency !== null && $currency !== 'goldcoins' && $b !== null && $b !== '' && (int) $b > 0 ? (int) $b : (int) $item['price'];
     }
 
     private static function hasColumn(string $column): bool
@@ -127,9 +141,9 @@ final class ShopRepo
     }
 
     /** Price per pack after the discount (discountFor; same rounding as the old site). The server uses the same. */
-    public static function priceFor(array $item, int $vipDiscount): int
+    public static function priceFor(array $item, int $vipDiscount, ?string $currency = null): int
     {
-        $price = (int) $item['price'];
+        $price = self::basePrice($item, $currency);
         if ($price <= 0) {
             return 0;
         }

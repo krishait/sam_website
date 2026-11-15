@@ -21,7 +21,7 @@ final class ShopController
     public function index(Request $request): void
     {
         $all = ShopRepo::catalog(Auth::isStaff());
-        $categories = array_values(array_intersect(ShopRepo::CATEGORIES, array_unique(array_column($all, 'category'))));
+        $categories = array_values(array_intersect(\Sam\Repo\ShopCategories::keys(), array_unique(array_column($all, 'category'))));
         // Categories with at least one "New" item get a dot on their tab.
         $newIn = array_fill_keys(array_unique(array_column(array_filter($all, [ShopRepo::class, 'isNew']), 'category')), true);
 

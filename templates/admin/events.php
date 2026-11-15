@@ -34,7 +34,7 @@ $describe = static function (array $e): string {
     $p = $e['params'];
     return match ($e['type']) {
         'xp' => t('event.xp_short', ['m' => rtrim(rtrim(number_format((float) $p['mult'], 2, '.', ''), '0'), '.')]),
-        'discount' => t('event.discount_short', ['n' => (int) $p['percent']]) . ($p['categories'] ? ' (' . implode(', ', array_map(static fn ($c) => t('category.' . $c), $p['categories'])) . ')' : ''),
+        'discount' => t('event.discount_short', ['n' => (int) $p['percent']]) . ($p['categories'] ? ' (' . implode(', ', array_map(static fn ($c) => \Sam\Repo\ShopCategories::label($c), $p['categories'])) . ')' : ''),
         'case' => t('event.case_short', ['n' => (int) $p['limit'], 'price' => (int) $p['price'] > 0 ? number((int) $p['price']) . ' G-Coins' : t('shop.free')])
             . ': ' . implode(', ', array_map(static fn ($c) => BattlePassController::rewardLabel($c['prize']) . ' ' . $c['chance'] . '%', Events::chances($e))),
         default => '',
@@ -98,7 +98,7 @@ $describe = static function (array $e): string {
 
             <fieldset class="field event-params" data-event-params="discount"><legend class="field__label"><?= e(t('event.t_discount')) ?></legend>
                 <label class="field"><span class="field__label"><?= e(t('event.percent', ['max' => ShopRepo::MAX_DISCOUNT])) ?></span><input class="input" type="number" name="percent" min="1" max="<?= ShopRepo::MAX_DISCOUNT ?>" value="<?= e((string) $v['percent']) ?>"></label>
-                <div class="event-cats"><?php foreach (array_diff(ShopRepo::CATEGORIES, ['test', 'siteitem']) as $c): ?><label class="check"><input type="checkbox" name="categories[]" value="<?= $c ?>" <?= in_array($c, (array) $v['categories'], true) ? 'checked' : '' ?>> <span><?= e(t('category.' . $c)) ?></span></label><?php endforeach; ?></div>
+                <div class="event-cats"><?php foreach (array_diff(\Sam\Repo\ShopCategories::keys(), ['test', 'siteitem']) as $c): ?><label class="check"><input type="checkbox" name="categories[]" value="<?= $c ?>" <?= in_array($c, (array) $v['categories'], true) ? 'checked' : '' ?>> <span><?= e(\Sam\Repo\ShopCategories::label($c)) ?></span></label><?php endforeach; ?></div>
                 <p class="field__hint"><?= e(t('event.discount_hint')) ?></p>
             </fieldset>
 

@@ -13,7 +13,7 @@ $now = time();
     <?php foreach ($list as $ev): $live = $ev['start'] <= $now; $left = max(0, ($live ? $ev['end'] : $ev['start']) - $now); $p = $ev['params'];
         [$icon, $text, $href] = match ($ev['type']) {
             'xp' => ['&#9889;', t('event.xp_text', ['m' => rtrim(rtrim(number_format((float) $p['mult'], 2, '.', ''), '0'), '.')]), '/cabinet#pass'],
-            'discount' => ['&#127991;', t('event.discount_text', ['n' => (int) $p['percent']]) . ($p['categories'] ? ': ' . implode(', ', array_map(static fn ($c) => t('category.' . $c), $p['categories'])) : ''), '/shop'],
+            'discount' => ['&#127991;', t('event.discount_text', ['n' => (int) $p['percent']]) . ($p['categories'] ? ': ' . implode(', ', array_map(static fn ($c) => \Sam\Repo\ShopCategories::label($c), $p['categories'])) : ''), '/shop'],
             default => ['&#127873;', t('event.case_text'), '/cabinet#cases'],
         }; ?>
         <div class="event-banner event-banner--<?= e($ev['type']) ?> <?= $live ? 'is-live' : '' ?>" data-event-banner="<?= (int) $ev['id'] ?>-<?= $ev['start'] ?>-<?= $ev['end'] ?>">

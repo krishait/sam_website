@@ -154,6 +154,7 @@ return static function (Router $r): void {
 
     $r->get('/inventory', [InventoryController::class, 'index'], ['auth']);
     $r->get('/inventory/item/{id}', [InventoryController::class, 'item'], ['auth']);
+    $r->post('/inventory/premium', [InventoryController::class, 'premium'], ['auth']);
     $r->post('/inventory/sell', [InventoryController::class, 'sell'], ['auth']);
     $r->post('/inventory/send', [InventoryController::class, 'send'], ['auth']);
 
@@ -229,9 +230,12 @@ return static function (Router $r): void {
     $r->post('/admin/news/save', [AdminController::class, 'newsSave'], ['admin']);
     $r->post('/admin/news/delete', [AdminController::class, 'newsDelete'], ['admin']);
     $r->get('/admin/shop', [AdminController::class, 'shop'], ['admin']);
+    $r->get('/admin/shop/categories', [AdminController::class, 'shopCategories'], ['admin']);
     $r->get('/admin/shop/{id}', [AdminController::class, 'shopEdit'], ['admin']);
     $r->post('/admin/shop/save', [AdminController::class, 'shopSave'], ['admin']);
     $r->post('/admin/shop/settings', [AdminController::class, 'shopSettings'], ['admin']);
+    $r->post('/admin/shop/bulk', [AdminController::class, 'shopBulk'], ['admin']);
+    $r->post('/admin/shop/categories', [AdminController::class, 'shopCategoriesSave'], ['admin']);
     $r->get('/admin/deliveries', [AdminController::class, 'deliveries'], ['admin']);
     $r->post('/admin/deliveries', [AdminController::class, 'resolveDelivery'], ['admin']);
     $r->get('/admin/site', [AdminController::class, 'site'], ['admin']);

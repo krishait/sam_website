@@ -23,7 +23,7 @@ final class InventoryController
     {
         $user = Auth::user();
         $slots = InventoryRepo::forUser((int) $user['id']);
-        $categories = array_values(array_intersect(ShopRepo::CATEGORIES, array_unique(array_column($slots, 'category'))));
+        $categories = array_values(array_intersect(\Sam\Repo\ShopCategories::keys(), array_unique(array_column($slots, 'category'))));
         $cat = $request->query('cat');
         if ($cat !== 'all' && !in_array($cat, $categories, true)) {
             $cat = 'all';
@@ -67,6 +67,18 @@ final class InventoryController
             return;
         }
         render('inventory/item', $data + ['partial' => false]);
+    }
+
+    /** POST /inventory/premium: uses premium items (itemid «premium:<days>») from a stack: premium for days × count. */
+    public function premium(Request $request): void
+    {
+        try {
+            $days = Shop::activatePremium(Auth::user(), (int) $request->input('slot_id'), max(1, (int) $request->input('qty', '1')));
+            Session::flash('success', t('shopx.premium_on', ['n' => $days]));
+        } catch (ShopException $e) {
+            Session::flash('error', t('shop.err_' . $e->getMessage(), $e->params));
+        }
+        redirect('/inventory');
     }
 
     public function sell(Request $request): void

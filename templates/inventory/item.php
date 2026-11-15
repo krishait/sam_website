@@ -33,6 +33,14 @@ if ($bound !== null) {
         <p class="product__desc"><?= e($desc) ?></p>
     <?php endif; ?>
 
+    <?php if (($premDays = \Sam\Domain\Shop::premiumDays($slot)) > 0): ?>
+        <form method="post" action="/inventory/premium" class="form action-box">
+            <?= csrf_field() ?><input type="hidden" name="slot_id" value="<?= (int) $slot['slot_id'] ?>">
+            <h3 class="action-box__title">&#128081; <?= e(t('shopx.premium_title', ['n' => $premDays])) ?></h3>
+            <label class="field"><span class="field__label"><?= e(t('inventory.qty_max', ['n' => $qty])) ?></span><input class="input" type="number" name="qty" value="1" min="1" max="<?= $qty ?>"></label>
+            <button type="submit" class="btn btn--primary btn--block"><?= e(t('shopx.premium_activate')) ?></button>
+        </form>
+    <?php endif; ?>
     <?php if ($isMystery): ?>
         <a class="btn btn--primary btn--block" href="/cabinet#cases"><?= e(t('inventory.open_in_cabinet')) ?></a>
     <?php endif; ?>
@@ -67,7 +75,7 @@ if ($bound !== null) {
                 </form>
             <?php endif; ?>
         </section>
-    <?php elseif (!$isMystery): ?>
+    <?php elseif (!$isMystery && $premDays === 0): ?>
         <p class="muted"><?= e(t('inventory.not_sendable')) ?></p>
     <?php endif; ?>
 

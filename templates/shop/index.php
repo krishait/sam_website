@@ -46,7 +46,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
     <?php if ($q === ''): ?>
         <nav class="tabs" aria-label="<?= e(t('shop.categories')) ?>">
             <?php foreach ($categories as $c): ?>
-                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="<?= e($qs(['cat' => $c, 'page' => null])) ?>"><?= e(t('category.' . $c)) ?><?php if (isset($newIn[$c])): ?><span class="tab__new" title="<?= e(t('shop.new_in_category')) ?>"><span class="sr-only"><?= e(t('shop.new_in_category')) ?></span></span><?php endif; ?></a>
+                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="<?= e($qs(['cat' => $c, 'page' => null])) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?><?php if (\Sam\Repo\ShopCategories::restricted($c)): ?> <span class="tab__lock" title="<?= e(t('shopcat.need', ['need' => \Sam\Repo\ShopCategories::requirement($c)])) ?>">&#128274;</span><?php endif; ?><?php if (isset($newIn[$c])): ?><span class="tab__new" title="<?= e(t('shop.new_in_category')) ?>"><span class="sr-only"><?= e(t('shop.new_in_category')) ?></span></span><?php endif; ?></a>
             <?php endforeach; ?>
         </nav>
     <?php else: ?>
@@ -58,7 +58,9 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
     <?php else: ?>
         <div class="item-grid">
             <?php foreach ($items as $it):
-                $price = ShopRepo::priceFor($it, $discount);
+                $tileCur = in_array('goldcoins', ShopRepo::currencies($it), true) ? 'goldcoins' : (ShopRepo::currencies($it)[0] ?? null);
+                $price = ShopRepo::priceFor($it, $discount, $tileCur);
+                $basePrice = ShopRepo::basePrice($it, $tileCur);
                 $limit = (int) $it['daily_limit'];
                 $left = $limit > 0 ? max(0, $limit - ($boughtToday[(int) $it['id']] ?? 0)) : null;
                 $perPack = max(1, (int) $it['quantity_per_price']);
@@ -73,9 +75,9 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
                         <?php if ($price === 0): ?>
                             <?= e(t('shop.free')) ?>
                         <?php else: ?>
-                            <?php if ($price < (int) $it['price']): ?><s class="item__old" title="<?= e(number($it['price'])) ?>" data-short="<?= e(number_short((int) $it['price'])) ?>"><?= e(number($it['price'])) ?></s><?php endif; ?>
+                            <?php if ($price < $basePrice): ?><s class="item__old" title="<?= e(number($basePrice)) ?>" data-short="<?= e(number_short($basePrice)) ?>"><?= e(number($basePrice)) ?></s><?php endif; ?>
                             <span class="item__now"><?= e(number($price)) ?></span><img class="coin" src="<?= e(price_icon((string) $it['allowed_currencies'])) ?>" alt="" width="16" height="16">
-                            <?php if ($price < (int) $it['price']): ?><span class="item__sale">&minus;<?= ShopRepo::discountFor($it, $discount) ?>%</span><?php endif; ?>
+                            <?php if ($price < $basePrice): ?><span class="item__sale">&minus;<?= ShopRepo::discountFor($it, $discount) ?>%</span><?php endif; ?>
                         <?php endif; ?>
                     </span>
                     <?php /* The daily limit is shown in the item window only; a sold-out tile is just dimmed (is-sold-out). */ ?>

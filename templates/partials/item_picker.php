@@ -16,7 +16,7 @@ $rarities = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'overl
         <input class="input" type="search" data-ip-q placeholder="<?= e(t('ip.search')) ?>" aria-label="<?= e(t('ip.search')) ?>">
         <select class="input input--select" data-ip-cat data-src="shop" aria-label="<?= e(t('ip.category')) ?>">
             <option value=""><?= e(t('ip.all_categories')) ?></option>
-            <?php foreach (ShopRepo::CATEGORIES as $c): ?><option value="<?= e($c) ?>"><?= e(t('category.' . $c)) ?></option><?php endforeach; ?>
+            <?php foreach (\Sam\Repo\ShopCategories::keys() as $c): ?><option value="<?= e($c) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?>
         </select>
         <select class="input input--select" data-ip-cat data-src="game" aria-label="<?= e(t('ip.type')) ?>" hidden>
             <option value=""><?= e(t('ip.all_types')) ?></option>

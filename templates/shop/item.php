@@ -2,12 +2,16 @@
 use Sam\Core\Lang;
 use Sam\Repo\ShopRepo;
 
-$price = ShopRepo::priceFor($item, $discount);
+$currencies = ShopRepo::currencies($item);
+$price = ShopRepo::priceFor($item, $discount, $currencies[0] ?? null);
+$base = ShopRepo::basePrice($item, $currencies[0] ?? null);
+// Admin → Магазин → Категорії: who may buy here (a minimum VIP level and / or premium)
+$me = \Sam\Auth\Auth::user();
+$catOpen = \Sam\Repo\ShopCategories::allows((string) $item['category'], (int) \Sam\Domain\Vip::info(\Sam\Domain\Vip::totalDonated((string) $me['username']))['level'], \Sam\Domain\CaseOpener::premiumActive($me));
 $perPack = max(1, (int) $item['quantity_per_price']);
 $limit = (int) $item['daily_limit'];
 $leftItems = $limit > 0 ? max(0, $limit - $bought) : null;
 $maxPacks = $leftItems !== null ? intdiv($leftItems, $perPack) : 999;
-$currencies = ShopRepo::currencies($item);
 $desc = Lang::item((string) $item['description_key']);
 ?>
 <?php if (!$partial): ?><div class="container narrow"><div class="card sheet-page"><?php endif; ?>
@@ -19,7 +23,7 @@ $desc = Lang::item((string) $item['description_key']);
             <h2 class="product__name"><?= e($item['name']) ?></h2>
             <p class="product__meta">
                 <span class="rarity-tag"><?= e(t('rarity.' . $item['rarity'])) ?></span>
-                · <?= e(t('category.' . $item['category'])) ?>
+                · <?= e(\Sam\Repo\ShopCategories::label((string) $item['category'])) ?>
             </p>
         </div>
     </div>
@@ -29,8 +33,8 @@ $desc = Lang::item((string) $item['description_key']);
 
     <ul class="facts">
         <li><span><?= e(t('shop.pack')) ?></span><strong>&times;<?= $perPack ?></strong></li>
-        <li><span><?= e(t('shop.price_pack')) ?></span><strong><?= $price === 0 ? e(t('shop.free')) : e(number($price)) . '<img class="coin" data-pay-coin src="' . e(currency_icon($currencies[0] ?? 'coins')) . '" alt="" width="16" height="16">' ?><?php if ($price > 0 && $price < (int) $item['price']): ?> <s><?= e(number($item['price'])) ?></s><?php endif; ?></strong></li>
-        <?php if ($price > 0 && $price < (int) $item['price']): $off = ShopRepo::discountFor($item, $discount); ?>
+        <li><span><?= e(t('shop.price_pack')) ?></span><strong><?= $price === 0 ? e(t('shop.free')) : e(number($price)) . '<img class="coin" data-pay-coin src="' . e(currency_icon($currencies[0] ?? 'coins')) . '" alt="" width="16" height="16">' ?><?php if ($price > 0 && $price < $base): ?> <s><?= e(number($base)) ?></s><?php endif; ?></strong></li>
+        <?php if ($price > 0 && $price < $base): $off = ShopRepo::discountFor($item, $discount); ?>
             <li><span><?= e(t('shop.discount')) ?></span><strong class="item__sale">&minus;<?= $off ?>%<?= (int) ($item['vip_discount'] ?? 1) === 1 && $discount > 0 && $off === $discount ? ' · VIP' : '' ?></strong></li>
         <?php endif; ?>
         <?php if ($leftItems !== null): ?>
@@ -38,7 +42,9 @@ $desc = Lang::item((string) $item['description_key']);
         <?php endif; ?>
     </ul>
 
-    <?php if ($maxPacks < 1): ?>
+    <?php if (!$catOpen): ?>
+        <p class="alert alert--warn"><span>&#128274; <?= e(t('shopcat.need', ['need' => \Sam\Repo\ShopCategories::requirement((string) $item['category'])])) ?></span></p>
+    <?php elseif ($maxPacks < 1): ?>
         <p class="alert alert--warn"><span><?= e(t('shop.sold_out_today')) ?></span></p>
     <?php elseif ($price > 0 && !$currencies): ?>
         <p class="alert alert--warn"><span><?= e(t('shop.err_bad_currency')) ?></span></p>
@@ -62,7 +68,7 @@ $desc = Lang::item((string) $item['description_key']);
                     <span class="field__label"><?= e(t('shop.pay_with')) ?></span>
                     <select class="input currency-select" name="currency" data-currency-select>
                         <?php foreach ($currencies as $i => $cur): $bal = $balances[$cur]['balance'] ?? 0; ?>
-                            <option value="<?= e($cur) ?>" <?= $i === 0 ? 'selected' : '' ?> data-balance="<?= (int) $bal ?>" data-icon="<?= e(currency_icon($cur)) ?>"><?= e(currency_label($cur)) ?> — <?= e(number($bal)) ?></option>
+                            <option value="<?= e($cur) ?>" <?= $i === 0 ? 'selected' : '' ?> data-balance="<?= (int) $bal ?>" data-icon="<?= e(currency_icon($cur)) ?>" data-price="<?= ShopRepo::priceFor($item, $discount, $cur) ?>"><?= e(currency_label($cur)) ?> — <?= e(number($bal)) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>

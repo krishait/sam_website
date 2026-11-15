@@ -33,6 +33,40 @@ final class ShopAdmin
         return $out;
     }
 
+    /**
+     * Bulk change of the ticked items (Admin → Магазин): show / hide in the shop, category, own discount, VIP discount
+     * on / off, delete (only items no player holds in the site inventory). @return array{done: int, skipped: int}
+     */
+    public static function bulk(array $ids, string $action, string $value): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn ($i) => $i > 0)));
+        if ($ids === []) {
+            throw new AccountException('admin_bulk_none');
+        }
+        $db = Db::get();
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        [$sql, $params] = match ($action) {
+            'show' => ['UPDATE shop_items SET is_visible_in_shop = 1 WHERE id IN (' . $in . ')', $ids],
+            'hide' => ['UPDATE shop_items SET is_visible_in_shop = 0 WHERE id IN (' . $in . ')', $ids],
+            'category' => in_array($value, \Sam\Repo\ShopCategories::keys(), true) ? ['UPDATE shop_items SET category = ? WHERE id IN (' . $in . ')', [$value, ...$ids]] : throw new AccountException('admin_item'),
+            'discount' => ShopRepo::hasDiscounts() ? ['UPDATE shop_items SET discount = ? WHERE id IN (' . $in . ')', [max(0, min(ShopRepo::MAX_DISCOUNT, (int) $value)), ...$ids]] : throw new AccountException('admin_item'),
+            'vip_on', 'vip_off' => ShopRepo::hasDiscounts() ? ['UPDATE shop_items SET vip_discount = ? WHERE id IN (' . $in . ')', [$action === 'vip_on' ? 1 : 0, ...$ids]] : throw new AccountException('admin_item'),
+            'delete' => ['', []],
+            default => throw new AccountException('admin_item'),
+        };
+        if ($action === 'delete') {
+            // Deleting an item would delete every player's stack of it (FK cascade): items someone holds are skipped.
+            $held = array_map('intval', array_column($db->all('SELECT DISTINCT item_id FROM user_inventory WHERE item_id IN (' . $in . ')', $ids), 'item_id'));
+            $free = array_values(array_diff($ids, $held));
+            $done = $free === [] ? 0 : $db->exec('DELETE FROM shop_items WHERE id IN (' . implode(',', array_fill(0, count($free), '?')) . ')', $free);
+            Audit::log('shop_bulk', null, ['action' => 'delete', 'deleted' => $free, 'skipped_held' => $held]);
+            return ['done' => $done, 'skipped' => count($held)];
+        }
+        $done = $db->exec($sql, $params);
+        Audit::log('shop_bulk', null, ['action' => $action, 'value' => $value, 'items' => $ids]);
+        return ['done' => $done, 'skipped' => 0];
+    }
+
     public static function find(int $id): ?array
     {
         return Db::get()->one('SELECT * FROM shop_items WHERE id = ?', [$id]);
@@ -60,6 +94,10 @@ final class ShopAdmin
             'can_be_sent_to_char' => !empty($in['can_be_sent_to_char']) ? 1 : 0,
             'can_sell' => !empty($in['can_sell']) ? 1 : 0,
         ];
+        if (ShopRepo::hasDualPrices()) {
+            $pb = trim((string) ($in['price_b'] ?? ''));
+            $v['price_b'] = $pb === '' || (int) $pb <= 0 ? null : min(10_000_000, (int) $pb);
+        }
         if (ShopRepo::hasDiscounts()) {
             $v['vip_discount'] = !empty($in['vip_discount']) ? 1 : 0;
             $v['discount'] = max(0, min(ShopRepo::MAX_DISCOUNT, (int) ($in['discount'] ?? 0)));
@@ -68,9 +106,10 @@ final class ShopAdmin
             $badge = (string) ($in['new_badge'] ?? '');
             $v['new_badge'] = $badge === '1' || $badge === '0' ? (int) $badge : null;
         }
-        if (!preg_match('/^-?\d{1,10}$/', $v['itemid']) || !preg_match('/^[\w.\-]{1,50}$/', $v['name_key'])
+        // itemid: the game's item id, or "premium:<days>" for a site item that activates premium (InventoryController::premium).
+        if (!preg_match('/^(-?\d{1,10}|premium:\d{1,4})$/', $v['itemid']) || !preg_match('/^[\w.\-]{1,50}$/', $v['name_key'])
             || !preg_match('/^[\w.\-]{0,100}$/', $v['description_key'])
-            || !in_array($v['category'], ShopRepo::CATEGORIES, true) || !in_array($v['rarity'], self::RARITIES, true)
+            || !in_array($v['category'], \Sam\Repo\ShopCategories::keys(), true) || !in_array($v['rarity'], self::RARITIES, true)
             || $v['price'] < 0 || $v['price'] > 10_000_000 || $v['icon'] === ''
             || $v['quantity_per_price'] < 1 || $v['quantity_per_price'] > ShopRepo::MAX_PACK) {
             throw new AccountException('admin_item');

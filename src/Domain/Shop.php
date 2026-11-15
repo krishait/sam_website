@@ -24,13 +24,20 @@ final class Shop
             throw new ShopException('bad_quantity', ['max' => $maxPacks]);
         }
         $userId = (int) $user['id'];
-        $discount = Vip::info(Vip::totalDonated((string) $user['username']))['discount'];
+        $vipInfo = Vip::info(Vip::totalDonated((string) $user['username']));
+        $discount = $vipInfo['discount'];
+        $vipLevel = (int) $vipInfo['level'];
+        $premium = CaseOpener::premiumActive($user);
 
         try {
-            return Db::get()->transaction(static function (Db $db) use ($userId, $itemId, $packs, $currency, $discount): array {
+            return Db::get()->transaction(static function (Db $db) use ($userId, $itemId, $packs, $currency, $discount, $vipLevel, $premium): array {
                 $item = $db->one('SELECT * FROM shop_items WHERE id = ? AND is_visible_in_shop = 1', [$itemId]);
                 if ($item === null || $item['category'] === 'test') {
                     throw new ShopException('not_found');
+                }
+                // Admin → Магазин → Категорії: a minimum VIP level and / or premium.
+                if (!\Sam\Repo\ShopCategories::allows((string) $item['category'], $vipLevel, $premium)) {
+                    throw new ShopException('category_locked', ['need' => \Sam\Repo\ShopCategories::requirement((string) $item['category'])]);
                 }
 
                 $perPack = max(1, (int) $item['quantity_per_price']);
@@ -53,7 +60,7 @@ final class Shop
                     }
                 }
 
-                $unit = ShopRepo::priceFor($item, $discount);
+                $unit = ShopRepo::priceFor($item, $discount, $currency); // the B-Coin price when the item has one
                 $cost = $unit * $packs;
                 $balance = null;
                 if ($cost > 0) {
@@ -78,6 +85,34 @@ final class Shop
         } catch (BalanceException $e) {
             throw new ShopException($e->getMessage() === 'not_enough_funds' ? 'no_funds' : 'balance_integrity');
         }
+    }
+
+    /** Days of premium one item gives (itemid «premium:<days>»), or 0. */
+    public static function premiumDays(array $item): int
+    {
+        return preg_match('/^premium:(\d{1,4})$/', (string) ($item['itemid'] ?? ''), $m) ? (int) $m[1] : 0;
+    }
+
+    /**
+     * Uses $qty premium items from a stack: premium for days × qty, added to a running premium. @return int days added
+     */
+    public static function activatePremium(array $user, int $slotId, int $qty): int
+    {
+        $userId = (int) $user['id'];
+        return Db::get()->transaction(static function (Db $db) use ($userId, $slotId, $qty): int {
+            $slot = InventoryRepo::slot($userId, $slotId, true);
+            $days = $slot ? self::premiumDays($slot) : 0;
+            if ($slot === null || $days < 1) {
+                throw new ShopException('not_found');
+            }
+            if ($qty < 1 || $qty > (int) $slot['quantity']) {
+                throw new ShopException('bad_quantity', ['max' => (int) $slot['quantity']]);
+            }
+            $total = $days * $qty;
+            InventoryRepo::take($db, (int) $slot['slot_id'], $qty, (int) $slot['quantity']);
+            $db->exec('UPDATE user SET premium = 1, premium_until = GREATEST(COALESCE(premium_until, NOW()), NOW()) + INTERVAL ? DAY WHERE id = ?', [$total, $userId]);
+            return $total;
+        });
     }
 
     /**

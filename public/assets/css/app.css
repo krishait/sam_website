@@ -2654,3 +2654,10 @@ tr.is-muted td { opacity: .5; }
 .item-picker__text small { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-picker__pager { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 13px; }
 @media (max-width: 760px) { .item-picker__filters { grid-template-columns: 1fr 1fr; } .item-picker__filters [data-ip-q] { grid-column: 1 / -1; } }
+
+/* Admin → Магазин: bulk bar and categories; shop: locked categories */
+.store__actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; margin-bottom: 12px; box-shadow: none; }
+.bulk-bar__count { font-size: 13px; color: var(--muted); }
+.bulk-bar .field__hint { flex-basis: 100%; margin: 0; }
+.tab__lock { font-size: 11px; opacity: .8; }

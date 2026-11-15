@@ -224,7 +224,7 @@ final class Events
             if ($percent < 1 || $percent > ShopRepo::MAX_DISCOUNT) {
                 $bad[] = t('event.percent', ['max' => ShopRepo::MAX_DISCOUNT]);
             }
-            $params = ['percent' => $percent, 'categories' => array_values(array_intersect(ShopRepo::CATEGORIES, array_map('strval', (array) ($in['categories'] ?? []))))];
+            $params = ['percent' => $percent, 'categories' => array_values(array_intersect(\Sam\Repo\ShopCategories::keys(), array_map('strval', (array) ($in['categories'] ?? []))))];
         } elseif ($type === 'case') {
             $prizes = [];
             foreach (array_slice(array_values(array_filter((array) ($in['prizes'] ?? []), 'is_array')), 0, self::MAX_PRIZES) as $i => $p) {
