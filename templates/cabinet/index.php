@@ -62,7 +62,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
             $available = ['settings' => true, 'password' => true] + ($gameCabinet ? [] : [
                 'vip' => true, 'guild' => true, 'contests' => \Sam\Domain\Contests::enabled(), 'elections' => \Sam\Domain\Elections::list() !== [],
                 'predictions' => \Sam\Domain\Predictions::enabled(), 'referrals' => \Sam\Domain\Referrals::enabled(), 'mentor' => \Sam\Domain\Mentorship::enabled(),
-                'badges' => $badgesOn, 'quests' => $questsOn,
+                'badges' => $badgesOn, 'quests' => $questsOn, 'social_bonus' => \Sam\Domain\SocialBonus::enabled(),
             ]);
             $badgeOf = ['vip' => $vipGifts, 'guild' => $guildGifts, 'quests' => $questsDone];
             ?>

@@ -27,6 +27,7 @@ final class ProfileButtons
         'predictions' => ['/predictions', '&#128302;', 'pred.title', 'events'],
         'referrals' => ['/cabinet/referrals', '&#128140;', 'ref.title', 'social'],
         'mentor' => ['/cabinet/mentor', '&#129309;', 'mentor.title', 'social'],
+        'social_bonus' => ['/cabinet/social', '&#128227;', 'sbonus.title', 'social'],
     ];
     /** Extra buttons on the rating page. */
     public const RATING = ['contests', 'predictions'];

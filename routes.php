@@ -138,6 +138,8 @@ return static function (Router $r): void {
     $r->get('/cabinet/badges', [BadgeController::class, 'index'], ['auth']);
     $r->get('/cabinet/referrals', [ReferralController::class, 'index'], ['auth']);
     $r->post('/cabinet/referrals', [ReferralController::class, 'claim'], ['auth']);
+    $r->get('/cabinet/social', [\Sam\Controller\SocialBonusController::class, 'index'], ['auth']);
+    $r->post('/cabinet/social', [\Sam\Controller\SocialBonusController::class, 'submit'], ['auth']);
     $r->get('/cabinet/mentor', [MentorController::class, 'index'], ['auth']);
     $r->post('/cabinet/mentor', [MentorController::class, 'action'], ['auth']);
     $r->get('/cabinet/quests', [QuestController::class, 'index'], ['auth']);
@@ -267,6 +269,9 @@ return static function (Router $r): void {
     $r->post('/admin/guild-treasury', [GuildRewardController::class, 'adminTreasurySave'], ['perm:guild']);
     $r->post('/admin/purgatory', [GuildRewardController::class, 'adminPurgatorySave'], ['perm:guild']);
     $r->get('/admin/referrals', [ReferralController::class, 'admin'], ['perm:referrals']);
+    $r->get('/admin/social', [\Sam\Controller\SocialBonusController::class, 'admin'], ['perm:social']);
+    $r->post('/admin/social', [\Sam\Controller\SocialBonusController::class, 'adminSave'], ['perm:social']);
+    $r->post('/admin/social/{id}', [\Sam\Controller\SocialBonusController::class, 'review'], ['perm:social']);
     $r->post('/admin/referrals', [ReferralController::class, 'adminSave'], ['perm:referrals']);
     $r->get('/admin/mentor', [MentorController::class, 'admin'], ['perm:mentor']);
     $r->post('/admin/mentor', [MentorController::class, 'adminSave'], ['perm:mentor']);

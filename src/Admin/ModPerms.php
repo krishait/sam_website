@@ -33,6 +33,7 @@ final class ModPerms
         'badges' => ['badge.admin_title', true, '/admin/badges'],
         'mentor' => ['mentor.admin_title', true, '/admin/mentor'],
         'referrals' => ['ref.admin_title', true, '/admin/referrals'],
+        'social' => ['sbonus.admin_title', true, '/admin/social'], // reviewing posts; the settings stay admin-only
     ];
 
     private static ?array $perms = null;

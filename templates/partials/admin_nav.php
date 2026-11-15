@@ -20,7 +20,7 @@ $groups = [
     'activities' => [['/admin/events', t('event.admin_title'), 'events'], ['/admin/quests', t('quest.admin_title'), 'quests'],
         ['/admin/contests', t('contest.admin_title'), 'contests'], ['/admin/art-contests', t('art.admin_title'), 'art'],
         ['/admin/predictions', t('pred.admin_title'), 'predictions'], ['/admin/badges', t('badge.admin_title'), 'badges'],
-        ['/admin/mentor', t('mentor.admin_title'), 'mentor'], ['/admin/referrals', t('ref.admin_title'), 'referrals'],
+        ['/admin/mentor', t('mentor.admin_title'), 'mentor'], ['/admin/referrals', t('ref.admin_title'), 'referrals'], ['/admin/social', t('sbonus.admin_title'), 'social'],
         ['/admin/guild-rewards', t('gbonus.admin_title'), 'guild']],
     'community' => [['/admin/elections', t('elect.admin_title'), 'admin'], ['/admin/moderators', t('modr.admin_title'), 'admin'],
         ['/admin/mod-perms', t('modperm.title'), 'admin']],

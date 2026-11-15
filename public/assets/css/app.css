@@ -2804,3 +2804,24 @@ tr.is-muted td { opacity: .5; }
 .gw__list .coin, .gw__stat .coin { width: 16px; height: 16px; vertical-align: -3px; }
 .gw__list { counter-reset: gw; padding-left: 0; list-style: none; }
 .gw__list li::before { counter-increment: gw; content: counter(gw) "."; flex: none; min-width: 20px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Social post bonus (cabinet/social.php, admin/social.php) */
+.social-form { display: grid; gap: 10px; margin-bottom: 20px; }
+.social-form__text { margin: 0; color: var(--text); }
+.social-form__form { display: grid; gap: 10px; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); align-items: end; }
+.social-form__wide { grid-column: 1 / -1; }
+.social-form__form .btn { justify-self: start; }
+@media (max-width: 560px) { .social-form__form { grid-template-columns: minmax(0, 1fr); } }
+.social-list, .social-review { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+.social-item { display: grid; gap: 6px; padding: 12px 14px; min-width: 0; }
+.social-item--approved { border-color: rgba(95, 208, 141, .4); }
+.social-item--rejected { opacity: .8; }
+.social-item__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
+.social-item__url { overflow-wrap: anywhere; font-size: 14px; }
+.social-item__comment { margin: 0; font-size: 14px; color: var(--text); }
+.social-item__date { font-size: 12px; }
+.social-item__reward { color: var(--ok); font-size: 13px; }
+.social-item__reason { color: var(--warn); font-size: 13px; }
+.social-item__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.social-item__reject { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 260px; }
+.social-item__reject .input { flex: 1 1 160px; min-width: 0; }
