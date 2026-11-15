@@ -11,25 +11,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
 };
 ?>
 <div class="container store">
-    <header class="store__head">
-        <div>
-            <h1 class="sr-only"><?= e(t('shop.title')) ?></h1>
-        </div>
-    </header>
-
-    <div class="toolbar">
-        <form class="search" method="get" action="/shop" role="search">
-            <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('shop.search')) ?>" maxlength="50" aria-label="<?= e(t('shop.search')) ?>">
-            <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
-        </form>
-        <div class="sorts" role="group" aria-label="<?= e(t('shop.sort')) ?>">
-            <?php foreach (['price', 'name', 'new', 'discount'] as $key): ?>
-                <a class="chip <?= $sort === $key ? 'is-active' : '' ?>" href="<?= e($sortLink($key)) ?>">
-                    <?= e(t('shop.sort_' . $key)) ?><?php if ($sort === $key): ?> <span aria-hidden="true"><?= $dir === 'asc' ? '&uarr;' : '&darr;' ?></span><?php endif; ?>
-                </a>
-            <?php endforeach; ?>
-        </div>
-    </div>
+    <h1 class="sr-only"><?= e(t('shop.title')) ?></h1>
 
     <?php $views = \Sam\Repo\ShopSettings::views(); ?>
     <div class="shop-layout <?= $q === '' ? 'shop-layout--side' : '' ?>">
@@ -46,6 +28,18 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
     <?php endif; ?>
     <div class="shop-tools">
         <?= \Sam\Core\View::partial('item_views', ['scope' => 'shop']) ?>
+        <?php /* Computers: the search field and the sort buttons in the row of the view switch. */ ?>
+        <div class="shop-tools__d">
+            <form class="search shop-tools__find" method="get" action="/shop" role="search">
+                <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('shop.search')) ?>" maxlength="50" aria-label="<?= e(t('shop.search')) ?>">
+                <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
+            </form>
+            <div class="sorts" role="group" aria-label="<?= e(t('shop.sort')) ?>">
+                <?php foreach (['price', 'name', 'new', 'discount'] as $key): ?>
+                    <a class="chip <?= $sort === $key ? 'is-active' : '' ?>" href="<?= e($sortLink($key)) ?>"><?= e(t('shop.sort_' . $key)) ?><?php if ($sort === $key): ?> <span aria-hidden="true"><?= $dir === 'asc' ? '&uarr;' : '&darr;' ?></span><?php endif; ?></a>
+                <?php endforeach; ?>
+            </div>
+        </div>
         <?php /* Phones: the search behind an icon (a window) and the sort as a list, in the row of the view switch. */ ?>
         <div class="shop-tools__m">
             <button type="button" class="shop-tools__search <?= $q !== '' ? 'is-active' : '' ?>" data-dialog-open="shop-search" aria-label="<?= e(t('shop.search')) ?>" title="<?= e(t('shop.search')) ?>">
