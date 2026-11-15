@@ -2768,3 +2768,29 @@ tr.is-muted td { opacity: .5; }
 @media (max-width: 560px) {
     .profile__rows { grid-column: 1 / -1; min-width: 0; }
 }
+
+/* Mystery case ×10: two buttons, and a window with all prizes revealed one by one */
+.case__forms { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.case__forms > form[hidden] { display: none; }
+.prize-many { width: min(94vw, 640px); }
+.prize-many__grid { list-style: none; margin: 14px 0 6px; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.prize-many__item { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 10px 6px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+    background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 22%, transparent), rgba(5, 6, 10, .6) 75%); opacity: 0; transform: scale(.6) rotateY(90deg); }
+.prize-many.is-revealed .prize-many__item { animation: prizeFlip .45s cubic-bezier(.2, 1.3, .4, 1) forwards; }
+.prize-many.is-revealed .prize-many__item:nth-child(1) { animation-delay: 0.15s; }
+.prize-many.is-revealed .prize-many__item:nth-child(2) { animation-delay: 0.27s; }
+.prize-many.is-revealed .prize-many__item:nth-child(3) { animation-delay: 0.39s; }
+.prize-many.is-revealed .prize-many__item:nth-child(4) { animation-delay: 0.51s; }
+.prize-many.is-revealed .prize-many__item:nth-child(5) { animation-delay: 0.63s; }
+.prize-many.is-revealed .prize-many__item:nth-child(6) { animation-delay: 0.75s; }
+.prize-many.is-revealed .prize-many__item:nth-child(7) { animation-delay: 0.87s; }
+.prize-many.is-revealed .prize-many__item:nth-child(8) { animation-delay: 0.99s; }
+.prize-many.is-revealed .prize-many__item:nth-child(9) { animation-delay: 1.11s; }
+.prize-many.is-revealed .prize-many__item:nth-child(10) { animation-delay: 1.23s; }
+.prize-many__icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; border: 2px solid var(--c); background: #05060a; font-size: 24px; color: var(--c);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--c) 50%, transparent); }
+.prize-many__icon img { width: 40px; height: 40px; object-fit: contain; }
+.prize-many__name { font-size: 11.5px; line-height: 1.25; color: var(--c); text-align: center; word-break: break-word; }
+@keyframes prizeFlip { to { opacity: 1; transform: none; } }
+@media (max-width: 560px) { .prize-many__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .prize-many__icon { width: 44px; height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .prize-many__item { opacity: 1; transform: none; } .prize-many.is-revealed .prize-many__item { animation: none; } }

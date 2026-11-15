@@ -201,10 +201,17 @@ $gameCabinet = empty($gameBonus) && game_mode();
                 <h3 class="case__name"><?= e(t('cases.mystery')) ?></h3>
                 <p class="case__count case__count--corner" title="<?= e(t('cases.left_hint')) ?>"><strong data-case-count><?= (int) $cases['mystery'] ?></strong></p>
                 <p class="case__refill"><?= e(t('cases.mystery_hint')) ?></p>
+                <div class="case__forms">
                 <form method="post" action="/cabinet/cases/mystery" data-case-form>
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn--primary btn--sm case__btn" <?= $cases['mystery'] > 0 ? '' : 'disabled' ?>><?= e(t('cases.open')) ?></button>
                 </form>
+                <?php $many = \Sam\Domain\CaseOpener::MANY; ?>
+                <form method="post" action="/cabinet/cases/mystery" data-case-form data-case-many="<?= $many ?>" <?= $cases['mystery'] >= $many ? '' : 'hidden' ?>>
+                    <?= csrf_field() ?><input type="hidden" name="count" value="<?= $many ?>">
+                    <button type="submit" class="btn btn--ghost btn--sm case__btn case__btn--many" <?= $cases['mystery'] >= $many ? '' : 'disabled' ?>><?= e(t('cases.open_many', ['n' => $many])) ?></button>
+                </form>
+                </div>
             </article>
 
             <?php if ($eventCase = \Sam\Domain\Events::activeCase()): $ecLeft = \Sam\Domain\Events::opensLeft($eventCase, (int) $user['id']); $ecPrice = (int) $eventCase['params']['price']; $ecEnds = max(0, $eventCase['end'] - time()); ?>
@@ -273,6 +280,17 @@ $gameCabinet = empty($gameBonus) && game_mode();
     <?php if ($pass): ?>
         <?= \Sam\Core\View::partial('battle_pass', ['p' => $pass]) ?>
     <?php endif; ?>
+
+    <dialog class="prize prize--legendary prize-many" data-prize-many aria-labelledby="prize-many-title">
+        <button type="button" class="sheet__close" data-prize-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+        <p class="prize__eyebrow" id="prize-many-title"><?= e(t('cases.you_got_many', ['n' => \Sam\Domain\CaseOpener::MANY])) ?></p>
+        <ol class="prize-many__grid" data-prize-list></ol>
+        <p class="prize__subtitle"><?= e(t('cases.many_hint')) ?></p>
+        <div class="prize__actions">
+            <button class="btn btn--ghost" type="button" data-prize-again hidden><span><?= e(t('cases.open_many', ['n' => \Sam\Domain\CaseOpener::MANY])) ?> (<span data-prize-again-count>0</span>)</span></button>
+            <button class="btn btn--primary" type="button" data-prize-close><?= e(t('cases.great')) ?></button>
+        </div>
+    </dialog>
 
     <dialog class="prize" data-prize-dialog aria-labelledby="prize-title">
         <button type="button" class="sheet__close" data-prize-close aria-label="<?= e(t('common.close')) ?>">&times;</button>

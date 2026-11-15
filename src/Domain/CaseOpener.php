@@ -22,6 +22,8 @@ use Sam\Repo\CaseRepo;
 final class CaseOpener
 {
     public const TYPES = ['daily', 'weekly', 'premium', 'vip', 'mystery', 'event'];
+    /** Mystery cases opened at once by the «×10» button. */
+    public const MANY = 10;
 
     /** gifts.gift_type values used by the old site. */
     private const GIFT_TYPE = ['daily' => 1, 'premium' => 2, 'weekly' => 3, 'vip' => 4];
@@ -49,6 +51,28 @@ final class CaseOpener
             'vip' => self::openVip($db, $user),
             'mystery' => self::openMystery($db, $user),
             'event' => Events::openCase($db, $user), // the limited case of a running event (Admin → Події)
+        });
+    }
+
+    /**
+     * Opens $n mystery cases at once, in one transaction: all of them or none (not enough cases, no prizes, any error).
+     * Every case is judged exactly like a single open. @return list<array> the results in order
+     */
+    public static function openMysteryMany(array $user, int $n): array
+    {
+        return Db::get()->transaction(static function (Db $db) use ($user, $n): array {
+            $have = (int) $db->value(
+                'SELECT COALESCE(SUM(ui.quantity), 0) FROM user_inventory ui JOIN shop_items si ON si.id = ui.item_id WHERE ui.user_id = ? AND si.itemid = ? FOR UPDATE',
+                [(int) $user['id'], CaseRepo::MYSTERY_ITEM_ID]
+            );
+            if ($have < $n) {
+                throw new CaseException('not_enough_many');
+            }
+            $out = [];
+            for ($i = 0; $i < $n; $i++) {
+                $out[] = self::openMystery($db, $user);
+            }
+            return $out;
         });
     }
 

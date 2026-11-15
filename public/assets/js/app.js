@@ -530,13 +530,17 @@
                         headers: { Accept: 'application/json' },
                         credentials: 'same-origin',
                     }),
-                    new Promise((r) => setTimeout(r, 900)), // let the chest shake a little
+                    new Promise((r) => setTimeout(r, form.dataset.caseMany ? 1500 : 900)), // let the chest shake a little
                 ]);
                 const data = await res.json();
                 if (!data.ok) throw new Error(data.error || 'Error');
-                showPrize(data.prize);
+                if (data.prizes) {
+                    showPrizes(data.prizes, form, data.remaining);
+                } else {
+                    showPrize(data.prize);
+                    offerAgain(form, data.remaining);
+                }
                 updateCard(card, button, data);
-                offerAgain(form, data.remaining);
             } catch (err) {
                 button.disabled = false;
                 showError(err.message);
@@ -556,6 +560,13 @@
         if (count && data.remaining !== null) count.textContent = data.remaining;
         const left = data.remaining === null ? 0 : data.remaining;
         button.disabled = left <= 0;
+        // The «×10» form: only while there are at least that many (both buttons follow the same count).
+        card.querySelectorAll('[data-case-form]').forEach((f) => {
+            const need = Number(f.dataset.caseMany || 1);
+            const b = f.querySelector('button[type="submit"]');
+            if (b) b.disabled = left < need;
+            if (f.dataset.caseMany) f.hidden = left < need;
+        });
         if (left <= 0) card.classList.remove('is-ready');
         if (data.currency && data.balance !== null) {
             const el = document.querySelector(`[data-balance="${data.currency}"]`);
@@ -587,6 +598,68 @@
         dialog.close();
         form.requestSubmit();
     });
+
+    // Mystery ×10: all prizes in one window, revealed one after another (CSS delays by position).
+    const many = document.querySelector('[data-prize-many]');
+    const manyAgain = many?.querySelector('[data-prize-again]');
+    let manyForm = null;
+    function prizeIcon(prize) {
+        const box = document.createElement('span');
+        box.className = 'prize-many__icon';
+        if (prize.icon.startsWith('/assets/')) {
+            const img = document.createElement('img');
+            img.src = prize.icon;
+            img.alt = '';
+            box.append(img);
+        } else {
+            box.textContent = prize.icon === 'gold' ? '✦' : prize.icon === 'coins' ? '◉' : '❓';
+        }
+        return box;
+    }
+    function showPrizes(prizes, form, remaining) {
+        if (!many || typeof many.showModal !== 'function') return;
+        const list = many.querySelector('[data-prize-list]');
+        list.textContent = '';
+        prizes.forEach((p) => {
+            const li = document.createElement('li');
+            li.className = `prize-many__item prize--${p.rarity}`;
+            const name = document.createElement('span');
+            name.className = 'prize-many__name';
+            name.textContent = p.title;
+            li.append(prizeIcon(p), name);
+            list.append(li);
+        });
+        const need = Number(form.dataset.caseMany || 10);
+        const left = remaining === null ? 0 : remaining;
+        manyForm = left >= need ? form : null;
+        if (manyAgain) {
+            manyAgain.hidden = left < need;
+            manyAgain.disabled = false;
+            const n = manyAgain.querySelector('[data-prize-again-count]');
+            if (n) n.textContent = left;
+        }
+        if (many.open) many.close();
+        many.classList.remove('is-revealed');
+        void many.offsetWidth;
+        many.showModal();
+        many.classList.add('is-revealed');
+        many.querySelector('button[data-prize-close]:not(.sheet__close)')?.focus();
+    }
+    if (many) {
+        many.querySelectorAll('[data-prize-close]').forEach((b) => b.addEventListener('click', () => many.close()));
+        many.addEventListener('click', (e) => {
+            const r = many.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) many.close();
+        });
+        manyAgain?.addEventListener('click', () => {
+            if (!manyForm) return;
+            const form = manyForm;
+            manyForm = null;
+            manyAgain.disabled = true;
+            many.close();
+            form.requestSubmit();
+        });
+    }
 
     function showPrize(prize) {
         dialog.className = `prize prize--${prize.rarity}`;

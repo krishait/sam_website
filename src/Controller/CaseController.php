@@ -18,6 +18,10 @@ final class CaseController
     /** POST /cabinet/cases/{type}: JSON for the page script, redirect + message without JS. */
     public function open(Request $request, string $type): void
     {
+        if ($type === 'mystery' && (int) $request->input('count') === CaseOpener::MANY) {
+            $this->openMany($request);
+            return;
+        }
         try {
             $result = CaseOpener::open(Auth::user(), $type);
         } catch (CaseException $e) {
@@ -33,6 +37,29 @@ final class CaseController
             return;
         }
         Session::flash('success', t('cases.won', ['prize' => $prize['title']]));
+        redirect('/cabinet#cases');
+    }
+
+    /** Mystery case ×10: one request, all ten or none; the window shows every prize. */
+    private function openMany(Request $request): void
+    {
+        try {
+            $results = CaseOpener::openMysteryMany(Auth::user(), CaseOpener::MANY);
+        } catch (CaseException $e) {
+            $this->fail($request, t('cases.err_' . $e->getMessage(), ['n' => CaseOpener::MANY]));
+        } catch (BalanceException $e) {
+            $this->fail($request, t('balance.' . $e->getMessage()));
+        }
+        foreach ($results as $ignored) {
+            \Sam\Domain\BattlePass::addXp(Auth::user(), 'case'); // the same XP as ten single opens
+        }
+        $prizes = array_map(fn ($r) => $this->describe($r), $results);
+        $remaining = $results[count($results) - 1]['remaining'];
+        if ($request->wantsJson()) {
+            json_response(['ok' => true, 'type' => 'mystery', 'prizes' => $prizes, 'remaining' => $remaining, 'balance' => null, 'currency' => null]);
+            return;
+        }
+        Session::flash('success', t('cases.won', ['prize' => implode(', ', array_column($prizes, 'title'))]));
         redirect('/cabinet#cases');
     }
 
