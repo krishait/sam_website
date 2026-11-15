@@ -241,5 +241,8 @@ if ($me) {
         </form>
     </div>
 <?php endif; ?>
+<?php if (str_starts_with($current, '/admin') && $me && in_array((int) $me['usertype'], [2, 4], true)): ?>
+    <?= \Sam\Core\View::partial('item_picker') ?>
+<?php endif; ?>
 </body>
 </html>

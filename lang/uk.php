@@ -2537,4 +2537,13 @@ return [
     'vip.rank_8' => 'Володар',
     'vip.rank_9' => 'Легенда',
     'vip.rank_10' => 'Безсмертний',
+    'ip.title' => 'Вибір предмета',
+    'ip.search' => 'Назва або ID…',
+    'ip.category' => 'Категорія',
+    'ip.all_categories' => 'Усі категорії',
+    'ip.type' => 'Тип',
+    'ip.all_types' => 'Усі типи',
+    'ip.quality' => 'Якість',
+    'ip.all_qualities' => 'Уся якість',
+    'ip.with_icon' => 'Лише з іконкою',
 ];

@@ -987,6 +987,101 @@
         setInterval(tick, 1000);
     });
 
+    // Admin item picker (partials/item_picker.php): a ☰ button next to reward item fields (shop items: the value is
+    // «ID · name») and in-game itemid fields (data-item-pick: the value is the id, and the form gets 'item-picked').
+    const ip = document.querySelector('[data-ip]');
+    if (ip && typeof ip.showModal === 'function') {
+        const q = ip.querySelector('[data-ip-q]');
+        const cats = [...ip.querySelectorAll('[data-ip-cat]')];
+        const rarity = ip.querySelector('[data-ip-rarity]');
+        const icon = ip.querySelector('[data-ip-icon]');
+        const list = ip.querySelector('[data-ip-list]');
+        const count = ip.querySelector('[data-ip-count]');
+        const pageEl = ip.querySelector('[data-ip-page]');
+        const prev = ip.querySelector('[data-ip-prev]');
+        const next = ip.querySelector('[data-ip-next]');
+        let target = null;
+        let src = 'shop';
+        let page = 1;
+        let timer = 0;
+        let seq = 0;
+        const cat = () => cats.find((c) => c.dataset.src === src);
+        const load = async () => {
+            const my = ++seq;
+            const params = new URLSearchParams({ src, q: q.value.trim(), cat: cat().value, rarity: rarity.value, icon: icon.checked ? '1' : '', page: String(page) });
+            list.setAttribute('aria-busy', 'true');
+            const r = await fetch(`/admin/item-picker?${params}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            if (my !== seq) return;
+            list.removeAttribute('aria-busy');
+            if (!r.ok) { count.textContent = String(r.status); return; }
+            const data = await r.json();
+            const pages = Math.max(1, Math.ceil(data.total / data.per));
+            count.textContent = `${data.total}`;
+            pageEl.textContent = `${page} / ${pages}`;
+            prev.disabled = page <= 1;
+            next.disabled = page >= pages;
+            list.replaceChildren(...data.items.map((it) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = `item-picker__item rarity--${it.rarity}`;
+                const img = document.createElement('img');
+                img.src = it.icon; img.alt = ''; img.width = 40; img.height = 40; img.loading = 'lazy';
+                const text = document.createElement('span');
+                text.className = 'item-picker__text';
+                const name = document.createElement('strong');
+                name.textContent = it.name;
+                const meta = document.createElement('small');
+                meta.textContent = `#${it.id}${it.cat ? ' · ' + it.cat : ''}${it.alt ? ' · ' + it.alt : ''}`;
+                text.append(name, meta);
+                b.append(img, text);
+                b.addEventListener('click', () => {
+                    if (!target) return;
+                    target.value = it.value;
+                    target.dispatchEvent(new Event('input', { bubbles: true }));
+                    target.dispatchEvent(new Event('change', { bubbles: true }));
+                    if (it.game) target.form?.dispatchEvent(new CustomEvent('item-picked', { detail: it.game }));
+                    ip.close();
+                    target.focus();
+                });
+                return b;
+            }));
+        };
+        const reload = () => { page = 1; clearTimeout(timer); timer = setTimeout(load, 250); };
+        [q, rarity, icon, ...cats].forEach((el) => el.addEventListener(el === q ? 'input' : 'change', reload));
+        prev.addEventListener('click', () => { if (page > 1) { page -= 1; load(); } });
+        next.addEventListener('click', () => { page += 1; load(); });
+        ip.addEventListener('click', (e) => { if (e.target === ip) ip.close(); });
+        const open = (input, mode) => {
+            target = input;
+            src = mode;
+            cats.forEach((c) => { c.hidden = c.dataset.src !== mode; });
+            const v = input.value.trim();
+            q.value = /^\d+$/.test(v) ? v : '';
+            page = 1;
+            ip.showModal();
+            load();
+            q.focus();
+        };
+        const enhance = (input, mode) => {
+            if (input.dataset.ipReady) return;
+            input.dataset.ipReady = '1';
+            const wrap = document.createElement('span');
+            wrap.className = 'item-pick-wrap';
+            input.parentNode.insertBefore(wrap, input);
+            wrap.appendChild(input);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'item-pick-btn';
+            btn.title = ip.querySelector('.item-picker__title').textContent;
+            btn.setAttribute('aria-label', btn.title);
+            btn.innerHTML = '&#9776;';
+            btn.addEventListener('click', () => open(input, mode));
+            wrap.appendChild(btn);
+        };
+        document.querySelectorAll('input[name$="[item]"]').forEach((i) => enhance(i, 'shop'));
+        document.querySelectorAll('input[data-item-pick]').forEach((i) => enhance(i, 'game'));
+    }
+
     // Simple modals: a button [data-dialog-open="<dialog id>"] opens it; [data-dialog-close] or a click on the backdrop closes.
     document.addEventListener('click', (e) => {
         const opener = e.target.closest('[data-dialog-open]');

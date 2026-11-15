@@ -454,6 +454,64 @@ final class AdminController
         redirect('/admin/resend?server=' . $server . '&since=' . rawurlencode($sinceInput));
     }
 
+    /**
+     * GET /admin/item-picker: the shared item picker modal (partials/item_picker.php). src=shop: shop items (rewards:
+     * the leading number of «ID · name» is the shop item id); src=game: items of the game (itemid fields).
+     * Filters: q (id or name), cat (shop category / game type), rarity, icon=1; 60 per page.
+     */
+    public function itemPicker(Request $request): void
+    {
+        $q = mb_substr(trim($request->query('q')), 0, 60);
+        $cat = $request->query('cat');
+        $rarity = $request->query('rarity');
+        $icon = $request->query('icon') === '1';
+        $page = max(1, (int) $request->query('page', '1'));
+        $per = 60;
+        if ($request->query('src') === 'game') {
+            $r = GameItems::browse($q, $cat, $rarity, $icon, ($page - 1) * $per, $per);
+            json_response(['total' => $r['total'], 'per' => $per, 'items' => array_map(static fn ($it) => [
+                'id' => $it['id'], 'value' => (string) $it['id'], 'name' => $it['name'], 'alt' => $it['alt'], 'icon' => $it['icon'], 'rarity' => $it['rarity'], 'cat' => $it['type'], 'game' => $it,
+            ], $r['items'])]);
+            return;
+        }
+        $where = ["1 = 1"];
+        $params = [];
+        if (in_array($cat, \Sam\Repo\ShopRepo::CATEGORIES, true)) {
+            $where[] = 'category = ?';
+            $params[] = $cat;
+        }
+        if ($rarity !== '' && preg_match('/^[a-z]{3,12}$/', $rarity)) {
+            $where[] = 'rarity = ?';
+            $params[] = $rarity;
+        }
+        if ($icon) {
+            $where[] = "icon IS NOT NULL AND icon <> '' AND icon <> 'items/default.png'";
+        }
+        $rows = \Sam\Core\Db::get()->all('SELECT id, itemid, name_key, icon, rarity, category, is_visible_in_inventory FROM shop_items WHERE ' . implode(' AND ', $where) . ' ORDER BY id', $params);
+        if ($q !== '') {
+            $ql = mb_strtolower($q);
+            $rows = array_values(array_filter($rows, static function ($r) use ($ql): bool {
+                if (str_starts_with((string) $r['id'], $ql) || str_starts_with((string) $r['itemid'], $ql)) {
+                    return true;
+                }
+                foreach (\Sam\Repo\ItemNames::get((string) $r['name_key']) as $n) {
+                    if (str_contains(mb_strtolower((string) $n), $ql)) {
+                        return true;
+                    }
+                }
+                return str_contains(mb_strtolower((string) $r['name_key']), $ql);
+            }));
+        }
+        $items = [];
+        foreach (array_slice($rows, ($page - 1) * $per, $per) as $r) {
+            $names = array_values(array_unique(array_filter(\Sam\Repo\ItemNames::get((string) $r['name_key'])))) ?: [(string) $r['name_key']];
+            $items[] = ['id' => (int) $r['id'], 'value' => (int) $r['id'] . ' · ' . implode(' / ', $names), 'name' => \Sam\Core\Lang::item((string) $r['name_key']),
+                'alt' => 'itemid ' . $r['itemid'] . ((int) $r['is_visible_in_inventory'] === 1 ? '' : ' · ' . t('bp.hidden_in_inventory')),
+                'icon' => \Sam\Repo\ShopRepo::iconUrl((string) $r['icon']), 'rarity' => (string) $r['rarity'], 'cat' => t('category.' . $r['category'])];
+        }
+        json_response(['total' => count($rows), 'per' => $per, 'items' => $items]);
+    }
+
     /** JSON for the send form: items of the game by name or id. */
     public function gameItems(Request $request): void
     {

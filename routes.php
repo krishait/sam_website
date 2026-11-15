@@ -299,6 +299,7 @@ return static function (Router $r): void {
     $r->get('/admin/mail', [AdminController::class, 'mail'], ['admin']);
     $r->post('/admin/mail', [AdminController::class, 'mailSend'], ['admin']);
     $r->get('/admin/game-items', [AdminController::class, 'gameItems'], ['admin']);
+    $r->get('/admin/item-picker', [AdminController::class, 'itemPicker'], ['staff']);
     $r->get('/admin/characters', [AdminController::class, 'characters'], ['admin']);
     $r->get('/admin/audit', [AdminController::class, 'audit'], ['admin']);
     $r->get('/admin/resend', [AdminController::class, 'resend'], ['admin']);

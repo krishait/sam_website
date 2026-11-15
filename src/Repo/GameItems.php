@@ -101,6 +101,59 @@ final class GameItems
     }
 
     /** @return array{id: int, name: string, alt: string, icon: string, rarity: string, stack: int, type: string} */
+    /**
+     * The admin item picker: game items filtered by text (id or any name), type, quality and «has a site icon», a page
+     * at a time. @return array{items: list<array>, total: int}
+     */
+    public static function browse(string $q, string $type, string $rarity, bool $withIcon, int $offset, int $limit): array
+    {
+        $q = mb_strtolower(trim($q));
+        $out = [];
+        $total = 0;
+        foreach (self::all() as $id => $it) {
+            if ($type !== '' && (string) ($it['t'] ?? '') !== $type) {
+                continue;
+            }
+            if ($rarity !== '' && (self::RARITY[(int) ($it['q'] ?? 0)] ?? 'common') !== $rarity) {
+                continue;
+            }
+            if ($withIcon && ShopRepo::iconPath((string) ($it['i'] ?? '')) === null) {
+                continue;
+            }
+            if ($q !== '') {
+                $hit = str_starts_with((string) $id, $q);
+                foreach ($hit ? [] : ($it['n'] ?? []) as $name) {
+                    if (str_contains(mb_strtolower((string) $name), $q)) {
+                        $hit = true;
+                        break;
+                    }
+                }
+                if (!$hit) {
+                    continue;
+                }
+            }
+            if ($total >= $offset && count($out) < $limit) {
+                $out[] = self::present((int) $id, $it);
+            }
+            $total++;
+        }
+        return ['items' => $out, 'total' => $total];
+    }
+
+    /** Item types of the game data with their counts, for the picker's filter. @return array<string, int> */
+    public static function types(): array
+    {
+        $out = [];
+        foreach (self::all() as $it) {
+            $t = (string) ($it['t'] ?? '');
+            if ($t !== '') {
+                $out[$t] = ($out[$t] ?? 0) + 1;
+            }
+        }
+        ksort($out);
+        return $out;
+    }
+
     private static function present(int $id, array $it): array
     {
         $names = (array) ($it['n'] ?? []);

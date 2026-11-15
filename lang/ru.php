@@ -2537,4 +2537,13 @@ return [
     'vip.rank_8' => 'Властелин',
     'vip.rank_9' => 'Легенда',
     'vip.rank_10' => 'Бессмертный',
+    'ip.title' => 'Выбор предмета',
+    'ip.search' => 'Название или ID…',
+    'ip.category' => 'Категория',
+    'ip.all_categories' => 'Все категории',
+    'ip.type' => 'Тип',
+    'ip.all_types' => 'Все типы',
+    'ip.quality' => 'Качество',
+    'ip.all_qualities' => 'Любое качество',
+    'ip.with_icon' => 'Только с иконкой',
 ];
