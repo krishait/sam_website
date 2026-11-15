@@ -1200,11 +1200,11 @@
         launchModal.showModal();
     }
 
-    // Cabinet pages: after a form that reloads the page (claim a reward, check in…) the page comes back at the same
-    // place instead of the top or the #anchor of the redirect. Only for a page reload right after such a form on the
+    // Cabinet, shop and inventory pages: after a form that reloads the page (claim a reward, buy, sell, send…) the page
+    // comes back at the same place instead of the top or the #anchor of the redirect. Only for a page reload right after such a form on the
     // same page; opening the cabinet any other way (the bottom bar, a link) starts at the top.
     const keepKey = 'sam.keepScroll';
-    if (/^\/(cabinet|game\/bonuses)(\/|$)/.test(location.pathname)) {
+    if (/^\/(cabinet|game\/bonuses|shop|inventory)(\/|$)/.test(location.pathname)) {
         document.addEventListener('submit', (e) => {
             const f = e.target;
             if (e.defaultPrevented || !(f instanceof HTMLFormElement) || (f.method || '').toLowerCase() !== 'post') return;

@@ -35,7 +35,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
             <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
         </form>
         <div class="sorts" role="group" aria-label="<?= e(t('shop.sort')) ?>">
-            <?php foreach (['price', 'name', 'new'] as $key): ?>
+            <?php foreach (['price', 'name', 'new', 'discount'] as $key): ?>
                 <a class="chip <?= $sort === $key ? 'is-active' : '' ?>" href="<?= e($sortLink($key)) ?>">
                     <?= e(t('shop.sort_' . $key)) ?><?php if ($sort === $key): ?> <span aria-hidden="true"><?= $dir === 'asc' ? '&uarr;' : '&darr;' ?></span><?php endif; ?>
                 </a>

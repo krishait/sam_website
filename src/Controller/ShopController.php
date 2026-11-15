@@ -16,7 +16,7 @@ use Sam\Repo\ShopRepo;
 
 final class ShopController
 {
-    private const SORTS = ['price', 'name', 'new'];
+    private const SORTS = ['price', 'name', 'new', 'discount'];
 
     public function index(Request $request): void
     {
@@ -48,10 +48,15 @@ final class ShopController
             ? mb_stripos((string) $i['name'], $q) !== false
             : $i['category'] === $cat));
 
-        usort($items, static function (array $a, array $b) use ($sort, $dir): int {
+        // Discount: what this player really gets (the item's own, the VIP one or an event's, the biggest; as at purchase).
+        $vipDiscount = Vip::info(Vip::totalDonated((string) Auth::user()['username']))['discount'];
+        $off = static fn (array $i): int => ShopRepo::discountFor($i, $vipDiscount);
+        usort($items, static function (array $a, array $b) use ($sort, $dir, $off): int {
             $r = match ($sort) {
                 'name' => strcoll((string) $a['name'], (string) $b['name']),
                 'new' => strcmp((string) $b['created_at'], (string) $a['created_at']),
+                // biggest discount first (↑), then the cheaper; without a discount after them in price order
+                'discount' => [$off($b), (int) $a['price']] <=> [$off($a), (int) $b['price']],
                 default => (int) $a['price'] <=> (int) $b['price'],
             };
             return $dir === 'desc' ? -$r : $r;

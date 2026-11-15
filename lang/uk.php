@@ -218,6 +218,7 @@ return [
     'shop.sort' => 'Сортування',
     'shop.sort_price' => 'Ціна',
     'shop.sort_name' => 'Назва',
+    'shop.sort_discount' => 'Знижки',
     'shop.sort_new' => 'Новинки',
     'shop.categories' => 'Категорії',
     'shop.found' => 'Знайдено :n за запитом «:q»',

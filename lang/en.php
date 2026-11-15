@@ -218,6 +218,7 @@ return [
     'shop.sort' => 'Sort',
     'shop.sort_price' => 'Price',
     'shop.sort_name' => 'Name',
+    'shop.sort_discount' => 'Discounts',
     'shop.sort_new' => 'Newest',
     'shop.categories' => 'Categories',
     'shop.found' => ':n found for ":q"',
