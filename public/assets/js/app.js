@@ -1221,6 +1221,36 @@
         }
     }
 
+    // Shop / inventory: grid, list or compact items (partials/item_views.php). The player's choice is kept in this
+    // browser; without storage the admin's default stays.
+    document.querySelectorAll('[data-item-views]').forEach((sw) => {
+        const scope = sw.dataset.itemViews;
+        const grid = document.querySelector(`[data-view-grid="${scope}"]`);
+        const allowed = (sw.dataset.allowed || '').split(',');
+        const key = 'sam.view.' + scope;
+        const apply = (view) => {
+            if (!allowed.includes(view)) return;
+            if (grid) {
+                allowed.forEach((v) => grid.classList.remove('item-grid--' + v));
+                grid.classList.add('item-grid--' + view);
+            }
+            sw.querySelectorAll('[data-view-set]').forEach((b) => {
+                const on = b.dataset.viewSet === view;
+                b.classList.toggle('is-active', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        };
+        let saved = null;
+        try { saved = localStorage.getItem(key); } catch (err) { saved = null; }
+        if (saved && saved !== sw.dataset.default) apply(saved);
+        sw.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-view-set]');
+            if (!b) return;
+            apply(b.dataset.viewSet);
+            try { localStorage.setItem(key, b.dataset.viewSet); } catch (err) { /* no storage */ }
+        });
+    });
+
     // Scrolling tab strips (shop / inventory categories and others on phones): the active tab in view, centred when it
     // can be. Only the strip scrolls, never the page.
     document.querySelectorAll('.tabs').forEach((strip) => {

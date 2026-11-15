@@ -23,6 +23,14 @@
             <input class="input" type="number" name="per_page" value="<?= (int) $perPage ?>" min="<?= \Sam\Repo\ShopSettings::PER_PAGE_MIN ?>" max="<?= \Sam\Repo\ShopSettings::PER_PAGE_MAX ?>" required inputmode="numeric" style="max-width: 100px">
             <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('settings.save')) ?></button>
         </label>
+        <?php $sv = \Sam\Repo\ShopSettings::views(); ?>
+        <fieldset class="field shop-views-admin"><legend class="field__label"><?= e(t('shopview.admin')) ?></legend>
+            <label class="field"><span class="field__label"><?= e(t('shopview.admin_default')) ?></span>
+                <select class="input input--select" name="view"><?php foreach (\Sam\Repo\ShopSettings::VIEWS as $vw): ?><option value="<?= $vw ?>" <?= $sv['default'] === $vw ? 'selected' : '' ?>><?= e(t('shopview.' . $vw)) ?></option><?php endforeach; ?></select></label>
+            <span class="field__label"><?= e(t('shopview.admin_allowed')) ?></span>
+            <?php foreach (\Sam\Repo\ShopSettings::VIEWS as $vw): ?><label class="check"><input type="checkbox" name="views[]" value="<?= $vw ?>" <?= in_array($vw, $sv['allowed'], true) ? 'checked' : '' ?>> <span><?= e(t('shopview.' . $vw)) ?></span></label><?php endforeach; ?>
+            <span class="field__hint"><?= e(t('shopview.admin_hint')) ?></span>
+        </fieldset>
     </form>
     <form method="post" action="/admin/shop/bulk" class="card bulk-bar" id="bulk-form" data-bulk>
         <?= csrf_field() ?>

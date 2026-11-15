@@ -17,13 +17,15 @@
         </nav>
     <?php endif; ?>
 
+    <?= \Sam\Core\View::partial('item_views', ['scope' => 'inventory']) ?>
+
     <?php if (!$slots): ?>
         <div class="empty card">
             <p><?= e(t('inventory.empty')) ?></p>
             <p><a class="btn btn--primary btn--sm" href="/shop"><?= e(t('inventory.to_shop')) ?></a></p>
         </div>
     <?php else: ?>
-        <div class="item-grid">
+        <div class="item-grid item-grid--<?= e(\Sam\Repo\ShopSettings::views()['default']) ?>" data-view-grid="inventory">
             <?php foreach ($slots as $s): ?>
                 <a class="item rarity--<?= e($s['rarity']) ?>" href="/inventory/item/<?= (int) $s['slot_id'] ?>" data-modal>
                     <span class="item__icon"><img src="<?= e(ShopRepo::iconUrl($s['icon'])) ?>" alt="" loading="lazy" width="64" height="64"></span>

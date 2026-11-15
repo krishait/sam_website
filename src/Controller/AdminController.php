@@ -311,7 +311,8 @@ final class AdminController
     {
         try {
             $n = \Sam\Repo\ShopSettings::savePerPage((int) $request->input('per_page'));
-            Audit::log('shop_settings', null, ['per_page' => $n]);
+            $v = \Sam\Repo\ShopSettings::saveViews($request->input('view'), (array) ($_POST['views'] ?? []));
+            Audit::log('shop_settings', null, ['per_page' => $n, 'view' => $v['default'], 'views' => implode(',', $v['allowed'])]);
             Session::flash('success', t('admin.done'));
         } catch (\Throwable $e) {
             $this->failed($e);

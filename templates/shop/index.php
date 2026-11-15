@@ -43,20 +43,25 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
         </div>
     </div>
 
-    <?php if ($q === ''): ?>
-        <nav class="tabs" aria-label="<?= e(t('shop.categories')) ?>">
+    <?php $views = \Sam\Repo\ShopSettings::views(); ?>
+    <div class="shop-layout <?= $q === '' ? 'shop-layout--side' : '' ?>">
+    <?php if ($q === ''): /* wide screens: the categories in a column on the left; phones: the strip on top */ ?>
+        <nav class="tabs shop-cats" aria-label="<?= e(t('shop.categories')) ?>">
             <?php foreach ($categories as $c): ?>
                 <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="<?= e($qs(['cat' => $c, 'page' => null])) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?><?php if (\Sam\Repo\ShopCategories::restricted($c)): ?> <span class="tab__lock" title="<?= e(t('shopcat.need', ['need' => \Sam\Repo\ShopCategories::requirement($c)])) ?>">&#128274;</span><?php endif; ?><?php if (isset($newIn[$c])): ?><span class="tab__new" title="<?= e(t('shop.new_in_category')) ?>"><span class="sr-only"><?= e(t('shop.new_in_category')) ?></span></span><?php endif; ?></a>
             <?php endforeach; ?>
         </nav>
-    <?php else: ?>
+    <?php endif; ?>
+    <div class="shop-main">
+    <?php if ($q !== ''): ?>
         <p class="page-sub"><?= e(t('shop.found', ['n' => $total, 'q' => $q])) ?> · <a href="<?= e($qs(['q' => null, 'page' => null])) ?>"><?= e(t('shop.clear_search')) ?></a></p>
     <?php endif; ?>
+    <?= \Sam\Core\View::partial('item_views', ['scope' => 'shop']) ?>
 
     <?php if (!$items): ?>
         <div class="empty card"><p><?= e(t('shop.empty')) ?></p></div>
     <?php else: ?>
-        <div class="item-grid">
+        <div class="item-grid item-grid--<?= e($views['default']) ?>" data-view-grid="shop">
             <?php foreach ($items as $it):
                 $tileCur = in_array('goldcoins', ShopRepo::currencies($it), true) ? 'goldcoins' : (ShopRepo::currencies($it)[0] ?? null);
                 $price = ShopRepo::priceFor($it, $discount, $tileCur);
@@ -80,6 +85,12 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
                             <?php if ($price < $basePrice): ?><span class="item__sale">&minus;<?= ShopRepo::discountFor($it, $discount) ?>%</span><?php endif; ?>
                         <?php endif; ?>
                     </span>
+                    <?php // List view: the price in the other coin too (G-Coins and B-Coins items) and a buy button.
+                    $alt = array_values(array_diff(ShopRepo::currencies($it), [$tileCur]))[0] ?? null;
+                    if ($alt !== null && $price > 0): $altPrice = ShopRepo::priceFor($it, $discount, $alt); ?>
+                        <span class="item__price2"><?= e(t('shopview.or')) ?> <?= e(number($altPrice)) ?><img class="coin" src="<?= e(currency_icon($alt)) ?>" alt="" width="14" height="14"></span>
+                    <?php endif; ?>
+                    <span class="item__buy"><?= e($left === 0 ? t('shopview.sold_out') : t('shopview.buy')) ?></span>
                     <?php /* The daily limit is shown in the item window only; a sold-out tile is just dimmed (is-sold-out). */ ?>
                 </a>
             <?php endforeach; ?>
@@ -87,6 +98,8 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
 
         <?= pager($page, $pages, static fn (int $p) => $qs(['page' => $p])) ?>
     <?php endif; ?>
+    </div>
+    </div>
 </div>
 
 <dialog class="sheet" data-sheet aria-label="<?= e(t('shop.item')) ?>">
