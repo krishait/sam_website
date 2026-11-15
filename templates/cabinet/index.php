@@ -201,15 +201,16 @@ $gameCabinet = empty($gameBonus) && game_mode();
                 <h3 class="case__name"><?= e(t('cases.mystery')) ?></h3>
                 <p class="case__count case__count--corner" title="<?= e(t('cases.left_hint')) ?>"><strong data-case-count><?= (int) $cases['mystery'] ?></strong></p>
                 <p class="case__refill"><?= e(t('cases.mystery_hint')) ?></p>
-                <div class="case__forms">
-                <form method="post" action="/cabinet/cases/mystery" data-case-form>
+                <?php /* A split button: «Відкрити» opens one, the «x10» edge on the right opens ten (shown from 10 cases on). */ ?>
+                <div class="case__forms case__split">
+                <form method="post" action="/cabinet/cases/mystery" data-case-form class="case__split-main">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn--primary btn--sm case__btn" <?= $cases['mystery'] > 0 ? '' : 'disabled' ?>><?= e(t('cases.open')) ?></button>
                 </form>
                 <?php $many = \Sam\Domain\CaseOpener::MANY; ?>
                 <form method="post" action="/cabinet/cases/mystery" data-case-form data-case-many="<?= $many ?>" <?= $cases['mystery'] >= $many ? '' : 'hidden' ?>>
                     <?= csrf_field() ?><input type="hidden" name="count" value="<?= $many ?>">
-                    <button type="submit" class="btn btn--ghost btn--sm case__btn case__btn--many" <?= $cases['mystery'] >= $many ? '' : 'disabled' ?>><?= e(t('cases.open_many', ['n' => $many])) ?></button>
+                    <button type="submit" class="btn btn--primary btn--sm case__btn case__btn--many" <?= $cases['mystery'] >= $many ? '' : 'disabled' ?> aria-label="<?= e(t('cases.open_many', ['n' => $many])) ?>" title="<?= e(t('cases.open_many', ['n' => $many])) ?>">x<?= $many ?></button>
                 </form>
                 </div>
             </article>
