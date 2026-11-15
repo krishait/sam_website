@@ -471,3 +471,21 @@ function premium_left(?string $until): string
     $left = max(0, $ts - time());
     return $left >= 86400 ? t('time.days_fmt', ['n' => intdiv($left, 86400)]) : t('time.hours_fmt', ['n' => max(1, (int) ceil($left / 3600))]);
 }
+
+/**
+ * Where the back button of a page opened from the cabinet or the rating leads: [href, label]. ?from=cabinet (the cabinet
+ * buttons add it) is remembered for this page in the session, so it survives tabs and form redirects; ?from=rating or
+ * coming from /rating switches back. Only these two places, nothing taken from the URL as an address.
+ */
+function back_link(string $page): array
+{
+    $key = 'back.' . $page;
+    $from = (string) ($_GET['from'] ?? '');
+    $ref = (string) parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH);
+    if ($from === 'cabinet') {
+        \Sam\Core\Session::put($key, 'cabinet');
+    } elseif ($from === 'rating' || str_starts_with($ref, '/rating')) {
+        \Sam\Core\Session::forget($key);
+    }
+    return \Sam\Core\Session::get($key) === 'cabinet' ? ['/cabinet', t('cabinet.title')] : ['/rating', t('rating.title')];
+}

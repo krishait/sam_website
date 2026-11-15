@@ -1770,6 +1770,8 @@ return [
     'shop.discount' => 'Discount',
     'admin.game_fill' => 'Fill from the game',
     'admin.game_fill_hint' => 'Picking an item fills the name, icon, stack and rarity where those fields are empty.',
+    'vip.gift_btn' => 'VIP gift',
+    'bp.got' => 'Claimed',
     'vip.rewards_title' => 'VIP rewards',
     'vip.rewards_sub' => 'A gift for every VIP level: claim it once when you reach the level.',
     'vip.rewards_off' => 'VIP rewards are not switched on yet.',

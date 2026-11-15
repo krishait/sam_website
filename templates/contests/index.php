@@ -12,7 +12,8 @@ $prizeText = static fn (array $rewards): string => implode(', ', array_map([Batt
             <h1 class="page-title">&#127942; <?= e(t('contest.title')) ?></h1>
             <p class="page-sub"><?= t_html('contest.sub', ['n' => $minLevel, 'from' => ltime(\Sam\Domain\Snapshots::start('week', \Sam\Domain\Snapshots::weekKey()), 'D H:i'), 'to' => ltime(\Sam\Domain\Snapshots::end('week', \Sam\Domain\Snapshots::weekKey()) - 60, 'D H:i')]) ?></p>
         </div>
-        <a class="btn btn--ghost btn--sm" href="/rating">&larr; <?= e(t('rating.title')) ?></a>
+        <?php [$backHref, $backLabel] = back_link('contests'); ?>
+        <a class="btn btn--ghost btn--sm" href="<?= e($backHref) ?>">&larr; <?= e($backLabel) ?></a>
     </header>
 
     <?php if (!$on): ?>

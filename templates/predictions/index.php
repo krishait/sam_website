@@ -23,7 +23,8 @@ $sub = $stakes ? t('pred.sub_stakes', ['min' => $settings['stake_min'], 'max' =>
         <?php if ($on && $b !== null && count($servers) > 1): ?>
             <a class="btn btn--ghost btn--sm" href="/predictions">&larr; <?= e(t('pred.servers_back')) ?></a>
         <?php else: ?>
-            <a class="btn btn--ghost btn--sm" href="/rating?sort=guilds">&larr; <?= e(t('guild.rating')) ?></a>
+            <?php [$backHref, $backLabel] = back_link('predictions'); ?>
+            <a class="btn btn--ghost btn--sm" href="<?= e($backHref === '/rating' ? '/rating?sort=guilds' : $backHref) ?>">&larr; <?= e($backHref === '/rating' ? t('guild.rating') : $backLabel) ?></a>
         <?php endif; ?>
     </header>
     <?php if (!$on): ?>

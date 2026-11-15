@@ -25,7 +25,7 @@ $cell = static function (int $lvl, string $track, ?array $r, array $def) use ($p
     $html .= '<span class="pass__icon">' . ($icon ? '<img src="' . e($icon) . '" alt="" width="36" height="36" loading="lazy">' : $sym) . '</span>';
     $html .= '<span class="pass__label">' . e(BattlePassController::rewardLabel($r)) . '</span>';
     if ($claimed) {
-        $html .= '<span class="pass__state">&#10004;</span>';
+        $html .= '<span class="pass__state pass__state--claimed" title="' . e(t('bp.got')) . '" role="img" aria-label="' . e(t('bp.got')) . '">&#10004;</span>';
     } elseif ($locked) {
         $html .= '<span class="pass__state" title="' . e(t('bp.paid_locked_hint')) . '">&#128274;</span>';
     } elseif ($reached) {
@@ -88,6 +88,14 @@ $cell = static function (int $lvl, string $track, ?array $r, array $def) use ($p
             if ($focus === null && !$reached) { $focus = -$lv; }
         }
         $focus = $focus === null ? null : abs($focus);
+        // Something claimed already: the last claimed level is the first one in view (the next rewards follow it).
+        $lastClaimed = 0;
+        foreach (array_keys($p['claimed']) as $k) {
+            $lastClaimed = max($lastClaimed, (int) substr((string) $k, (int) strpos((string) $k, ':') + 1));
+        }
+        if ($lastClaimed > 0) {
+            $focus = $lastClaimed;
+        }
         ?>
         <div class="pass__levels" role="list" data-pass-scroll>
             <?php foreach ($p['levels'] as $i => $def): $lvl = $i + 1; ?>

@@ -2740,3 +2740,31 @@ tr.is-muted td { opacity: .5; }
 .watch__rules { margin-top: 10px; font-size: 13px; color: var(--muted); }
 .watch__rules summary { cursor: pointer; color: var(--gold-2); }
 .watch__rules ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+
+/* Cabinet header: VIP name under the avatar, premium time left after the name */
+.profile__ava { display: grid; justify-items: center; gap: 14px; }
+.profile__ava-title { max-width: 150px; justify-content: center; text-align: center; font-size: 12px; line-height: 1.2; }
+.premium-left--name { margin-left: .5em; font: 600 13px/1.4 var(--font); letter-spacing: 0; text-transform: none; vertical-align: .35em; white-space: nowrap; cursor: help; }
+.profile__vip-link .nav__badge { margin-left: 4px; }
+@media (max-width: 560px) {
+    .profile__ava { gap: 8px; }
+    .profile__ava-title { max-width: 96px; font-size: 10.5px; }
+    .premium-left--name { font-size: 12px; padding: 1px 8px; }
+}
+
+/* Battle pass: the claim button at the bottom of every slot; a clear claimed mark */
+.pass__reward { grid-template-rows: auto 1fr auto; align-content: stretch; }
+.pass__label { align-self: center; }
+.pass__claim { align-self: end; }
+.pass__reward.is-claimed { opacity: 1; border-color: rgba(111, 220, 207, .55); background: linear-gradient(180deg, rgba(111, 220, 207, .10), var(--surface)); }
+.pass__reward.is-claimed .pass__icon, .pass__reward.is-claimed .pass__label { opacity: .5; }
+.pass__state--claimed { top: 4px; right: 4px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--magic); color: #062330;
+    font-size: 13px; font-weight: 900; box-shadow: 0 0 10px rgba(111, 220, 207, .6); }
+
+/* Promo code cards: the activate button at the bottom of the card */
+.promo-card { display: flex; flex-direction: column; }
+.promo-card > .btn { align-self: flex-start; margin-top: auto; }
+.promo-card > .promo-card__meta:has(+ .btn) { margin-bottom: 4px; }
+@media (max-width: 560px) {
+    .profile__rows { grid-column: 1 / -1; min-width: 0; }
+}

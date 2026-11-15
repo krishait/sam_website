@@ -1127,10 +1127,10 @@
         launchModal.showModal();
     }
 
-    // Battle pass: open on the first level with a reward to take (the column marked data-pass-focus).
+    // Battle pass: open on the marked column (the last claimed level, else the first reward to take) as the first in view.
     document.querySelectorAll('[data-pass-scroll]').forEach((row) => {
         const col = row.querySelector('[data-pass-focus]');
-        if (col) row.scrollLeft = Math.max(0, col.offsetLeft - row.offsetLeft - 8);
+        if (col) row.scrollLeft = Math.max(0, row.scrollLeft + col.getBoundingClientRect().left - row.getBoundingClientRect().left);
     });
 
     // Home block map: the block whose top passed the middle of the screen is the current one; the map shows from the

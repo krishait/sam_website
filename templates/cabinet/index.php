@@ -32,6 +32,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
     <?php endif; ?>
     <section class="profile card">
         <?php $vipLevel = (int) $vip['level']; ?>
+        <div class="profile__ava">
         <a class="avatar-edit vip-frame <?= e(\Sam\Domain\Vip::frameClass($vipLevel)) ?>" href="/cabinet?pick=1" data-avatar-open title="<?= e(t('avatars.change')) ?>" aria-label="<?= e(t('avatars.change')) ?>">
             <img class="vip-photo" src="<?= e(\Sam\Domain\Account::avatarOrDefault($user)) ?>" alt="" width="120" height="120" data-my-avatar>
             <span class="avatar-edit__hint" aria-hidden="true">&#9998;</span>
@@ -39,18 +40,14 @@ $gameCabinet = empty($gameBonus) && game_mode();
                 <span class="vip-badge">VIP <?= $vipLevel ?></span>
             <?php endif; ?>
         </a>
+        <?php if ($vipLevel > 0): /* the VIP name under the avatar (the level is on the badge) */ ?><span class="vip-title profile__ava-title">&#9813; <?= e(\Sam\Domain\Vip::title($vipLevel)) ?></span><?php endif; ?>
+        </div>
         <div class="profile__main">
             <div class="profile__id">
-                <h1 class="profile__name"><?= e($user['realName'] ?: $user['username']) ?><?php if ((int) $user['verified'] === 1): ?><span class="profile__verified" title="<?= e(t('cabinet.verified')) ?>" role="img" aria-label="<?= e(t('cabinet.verified')) ?>">&#10003;</span><?php endif; ?></h1>
+                <h1 class="profile__name"><?= e($user['realName'] ?: $user['username']) ?><?php if ((int) $user['verified'] === 1): ?><span class="profile__verified" title="<?= e(t('cabinet.verified')) ?>" role="img" aria-label="<?= e(t('cabinet.verified')) ?>">&#10003;</span><?php endif; ?><?php if ($premiumActive): /* premium: crown + time left, after the check mark */ ?><span class="premium-left premium-left--name" title="<?= e(t('cabinet.premium') . ($user['premium_until'] ? ' · ' . ltime_text((string) $user['premium_until'], 'd.m.Y H:i') : '')) ?>"><span aria-hidden="true">&#128081;</span> <?= e(premium_left($user['premium_until'] ?? null)) ?></span><?php endif; ?></h1>
                 <p class="profile__meta">
                     @<?= e($user['username']) ?> · <?= t_html('cabinet.since', ['date' => ltime(strtotime((string) $user['trn_date']), 'd.m.Y')]) ?>
                 </p>
-                <?php if ($vipLevel > 0 || $premiumActive): ?>
-                    <p class="profile__vip-title">
-                        <?php if ($vipLevel > 0): ?><span class="vip-title">&#9813; VIP <?= (int) $vipLevel ?> · <?= e(\Sam\Domain\Vip::title($vipLevel)) ?></span><?php endif; ?>
-                        <?php if ($premiumActive): ?><span class="premium-left" title="<?= e(t('cabinet.premium') . ($user['premium_until'] ? ' · ' . ltime_text((string) $user['premium_until'], 'd.m.Y H:i') : '')) ?>"><span aria-hidden="true">&#128081;</span> <?= e(premium_left($user['premium_until'] ?? null)) ?></span><?php endif; ?>
-                    </p>
-                <?php endif; ?>
             </div>
             <div class="badges">
                 <?php if ((int) $user['verified'] !== 1): /* confirmed: a check mark after the name */ ?>
@@ -75,7 +72,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
                         <span class="profile__row-label"><?= e(t('pbtn.cat_' . $cat)) ?></span>
                         <p class="profile__links">
                             <?php foreach ($buttons as [$key, $href, $icon, $label]): ?>
-                                <a class="btn btn--ghost btn--sm" href="<?= e($href) ?>"><?= $icon ?> <?= e($label) ?><?php if (($badgeOf[$key] ?? 0) > 0): ?> <span class="nav__badge"><?= (int) $badgeOf[$key] ?></span><?php endif; ?></a>
+                                <a class="btn btn--ghost btn--sm" href="<?= e(in_array($key, ['contests', 'predictions'], true) ? $href . '?from=cabinet' : $href) ?>"><?= $icon ?> <?= e($label) ?><?php if (($badgeOf[$key] ?? 0) > 0): ?> <span class="nav__badge"><?= (int) $badgeOf[$key] ?></span><?php endif; ?></a>
                             <?php endforeach; ?>
                         </p>
                     </div>
@@ -94,7 +91,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
             <?php else: ?>
                 <span class="profile__vip-next"><?= e(t('cabinet.vip_max')) ?></span>
             <?php endif; ?>
-            <a class="btn btn--primary btn--sm profile__vip-link" href="/cabinet/vip-rewards"><?= e($vipGifts > 0 ? t('vip.gifts_waiting', ['n' => $vipGifts]) : t('vip.rewards_link')) ?> &rarr;</a>
+            <a class="btn btn--primary btn--sm profile__vip-link" href="/cabinet/vip-rewards">&#127873; <?= e(t('vip.gift_btn')) ?><?php if ($vipGifts > 0): ?> <span class="nav__badge"><?= (int) $vipGifts ?></span><?php endif; ?></a>
         </div>
     </section>
     <?php endif; ?>
@@ -202,7 +199,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
             <article class="case case--mystery <?= $cases['mystery'] > 0 ? 'is-ready' : '' ?>" data-case="mystery">
                 <img class="case__chest" src="<?= e(asset('img/ui/chest-mystery.webp')) ?>" alt="" width="220" height="200">
                 <h3 class="case__name"><?= e(t('cases.mystery')) ?></h3>
-                <p class="case__count"><strong data-case-count><?= (int) $cases['mystery'] ?></strong></p>
+                <p class="case__count case__count--corner" title="<?= e(t('cases.left_hint')) ?>"><strong data-case-count><?= (int) $cases['mystery'] ?></strong></p>
                 <p class="case__refill"><?= e(t('cases.mystery_hint')) ?></p>
                 <form method="post" action="/cabinet/cases/mystery" data-case-form>
                     <?= csrf_field() ?>
