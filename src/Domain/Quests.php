@@ -7,8 +7,8 @@ use RuntimeException;
 use Sam\Core\Db;
 
 /**
- * Daily and weekly quests (cabinet → Quests, Admin → Quests). A quest: a period (daily = site time zone day, weekly = Monday to
- * Sunday), a type with a target, battle pass XP and up to MAX_REWARDS rewards like the VIP gifts (G-Coins, premium days,
+ * Daily, weekly and monthly quests (cabinet → Quests, Admin → Quests). A quest: a period (daily = site time zone day, weekly =
+ * Monday to Sunday, monthly = calendar month; monthly only for site quests), a type with a target, battle pass XP and up to MAX_REWARDS rewards like the VIP gifts (G-Coins, premium days,
  * site items into the inventory's free stack). Settings: storage/data/quests.json.
  *
  * Progress is per account. Game quests come from the character snapshots of the hourly role import (Snapshots): the
@@ -25,8 +25,10 @@ final class Quests
     public const TYPES = [
         'login' => ['daily', 'weekly'], 'playtime' => ['daily', 'weekly'], 'power_pct' => ['daily', 'weekly'], 'power' => ['daily', 'weekly'],
         'level' => ['daily', 'weekly'], 'mounts' => ['daily', 'weekly'], 'ap' => ['daily', 'weekly'], 'guild' => ['daily', 'weekly'],
-        'cases' => ['daily', 'weekly'], 'shop' => ['daily', 'weekly'], 'send' => ['daily', 'weekly'], 'treasury' => ['daily', 'weekly'],
+        'cases' => ['daily', 'weekly', 'monthly'], 'shop' => ['daily', 'weekly', 'monthly'], 'send' => ['daily', 'weekly', 'monthly'], 'treasury' => ['daily', 'weekly', 'monthly'],
         'checkin' => ['daily'],
+        // G-Coins / B-Coins spent in the shop in the period (transaction_logs purchases)
+        'spend_g' => ['daily', 'weekly', 'monthly'], 'spend_b' => ['daily', 'weekly', 'monthly'],
     ];
     private const GAME = ['login', 'playtime', 'power_pct', 'power', 'level', 'mounts', 'ap', 'guild'];
 
@@ -54,7 +56,7 @@ final class Quests
             $quests = [];
             foreach ((array) ($s['quests'] ?? self::defaults()) as $q) {
                 if (is_array($q) && isset(self::TYPES[$q['type'] ?? '']) && preg_match('/^[a-z0-9]{1,16}$/', (string) ($q['id'] ?? ''))) {
-                    $quests[] = ['id' => (string) $q['id'], 'on' => (bool) ($q['on'] ?? false), 'period' => ($q['period'] ?? '') === 'weekly' ? 'weekly' : 'daily',
+                    $quests[] = ['id' => (string) $q['id'], 'on' => (bool) ($q['on'] ?? false), 'period' => in_array($q['period'] ?? '', ['weekly', 'monthly'], true) ? (string) $q['period'] : 'daily',
                         'type' => (string) $q['type'], 'target' => max(1, (int) ($q['target'] ?? 1)), 'xp' => max(0, (int) ($q['xp'] ?? 0)),
                         'rewards' => array_values(array_filter((array) ($q['rewards'] ?? []), 'is_array'))];
                 }
@@ -76,7 +78,7 @@ final class Quests
                 continue;
             }
             $label = '#' . ($i + 1);
-            $period = ($q['period'] ?? '') === 'weekly' ? 'weekly' : 'daily';
+            $period = in_array($q['period'] ?? '', ['weekly', 'monthly'], true) ? (string) $q['period'] : 'daily';
             if (!isset(self::TYPES[$type]) || !in_array($period, self::TYPES[$type], true)) {
                 $bad[] = $label . ': ' . t('quest.err_type');
                 continue;
@@ -125,12 +127,24 @@ final class Quests
 
     public static function periodKey(string $period, ?int $ts = null): string
     {
+        if ($period === 'monthly') { // "2026-11"
+            return (new \DateTimeImmutable('@' . ($ts ?? time())))->setTimezone(app_tz())->format('Y-m');
+        }
         return Snapshots::key($period === 'weekly' ? 'week' : 'day', $ts);
+    }
+
+    /** Start of the current month (site time zone). */
+    private static function monthStart(): int
+    {
+        return (new \DateTimeImmutable('first day of this month 00:00', app_tz()))->getTimestamp();
     }
 
     /** When the period of a quest ends (timestamp). */
     public static function resetAt(string $period): int
     {
+        if ($period === 'monthly') {
+            return (new \DateTimeImmutable('first day of next month 00:00', app_tz()))->getTimestamp();
+        }
         $kind = $period === 'weekly' ? 'week' : 'day';
         return Snapshots::end($kind, Snapshots::key($kind));
     }
@@ -141,7 +155,7 @@ final class Quests
      */
     public static function overview(array $user): array
     {
-        $out = ['daily' => [], 'weekly' => []];
+        $out = ['daily' => [], 'weekly' => [], 'monthly' => []];
         if (!self::ready()) {
             return $out;
         }
@@ -213,7 +227,7 @@ final class Quests
     {
         $kind = $q['period'] === 'weekly' ? 'week' : 'day';
         $key = Snapshots::key($kind);
-        $since = date('Y-m-d H:i:s', Snapshots::start($kind, $key));
+        $since = date('Y-m-d H:i:s', $q['period'] === 'monthly' ? self::monthStart() : Snapshots::start($kind, $key));
         $userId = (int) $user['id'];
         if (in_array($q['type'], self::GAME, true)) {
             $chars = self::chars((string) $user['userId'], $kind, $key);
@@ -236,6 +250,8 @@ final class Quests
             'send' => $tx('send_to_char'),
             'treasury' => GuildTreasury::ready() ? (int) $db->value(
                 "SELECT COUNT(*) FROM guild_treasury_log WHERE user_id = ? AND action = 'donate' AND created_at >= ?", [$userId, $since]) : 0,
+            'spend_g' => (int) $db->value("SELECT COALESCE(SUM(price_paid), 0) FROM transaction_logs WHERE user_id = ? AND action_type = 'purchase' AND currency_used = 'goldcoins' AND transaction_date >= ?", [$userId, $since]),
+            'spend_b' => (int) $db->value("SELECT COALESCE(SUM(price_paid), 0) FROM transaction_logs WHERE user_id = ? AND action_type = 'purchase' AND currency_used IN ('coins', 'coins2', 'coins3', 'coins4', 'coins5') AND transaction_date >= ?", [$userId, $since]),
             'checkin' => BattlePass::ready() && $db->value('SELECT 1 FROM bp_progress WHERE user_id = ? AND season = ? AND last_checkin = CURDATE()',
                 [$userId, BattlePass::season()]) !== null ? 1 : 0,
             default => 0,
@@ -246,8 +262,8 @@ final class Quests
     private static function claimed(int $userId): array
     {
         $out = [];
-        foreach (Db::get()->all('SELECT period, quest_id, claimed_at FROM quest_claims WHERE user_id = ? AND period IN (?, ?)',
-            [$userId, Snapshots::dayKey(), Snapshots::weekKey()]) as $r) {
+        foreach (Db::get()->all('SELECT period, quest_id, claimed_at FROM quest_claims WHERE user_id = ? AND period IN (?, ?, ?)',
+            [$userId, Snapshots::dayKey(), Snapshots::weekKey(), self::periodKey('monthly')]) as $r) {
             $out[$r['period'] . ':' . $r['quest_id']] = (string) $r['claimed_at'];
         }
         return $out;

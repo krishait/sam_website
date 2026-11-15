@@ -49,7 +49,7 @@ $rows = [...$settings['quests'], ...array_fill(0, 3, null)]; // three empty rows
                     <input type="hidden" name="quests[<?= $i ?>][id]" value="<?= e((string) ($q['id'] ?? '')) ?>">
                     <input type="checkbox" name="quests[<?= $i ?>][on]" value="1" <?= !empty($q['on']) ? 'checked' : '' ?> aria-label="<?= e(t('gbonus.on')) ?>">
                     <select class="input input--select" name="quests[<?= $i ?>][period]" aria-label="<?= e(t('gbonus.period')) ?>">
-                        <?php foreach (['daily', 'weekly'] as $p): ?><option value="<?= $p ?>" <?= ($q['period'] ?? 'daily') === $p ? 'selected' : '' ?>><?= e(t('quest.' . $p)) ?></option><?php endforeach; ?>
+                        <?php foreach (['daily', 'weekly', 'monthly'] as $p): ?><option value="<?= $p ?>" <?= ($q['period'] ?? 'daily') === $p ? 'selected' : '' ?>><?= e(t('quest.' . $p)) ?></option><?php endforeach; ?>
                     </select>
                     <select class="input input--select" name="quests[<?= $i ?>][type]" aria-label="<?= e(t('quest.type')) ?>">
                         <option value="none">—</option>
@@ -115,6 +115,39 @@ $rows = [...$settings['quests'], ...array_fill(0, 3, null)]; // three empty rows
             <?php endforeach; ?>
         </div>
         <p class="field__hint"><?= e(t('comeback.admin_rules')) ?></p>
+        <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
+    </form>
+<?php $cal = \Sam\Domain\CheckinCalendar::settings(); ?>
+    <h2 id="calendar" class="page-title page-title--sub"><?= e(t('cal.admin_title')) ?></h2>
+    <?php if (!\Sam\Domain\CheckinCalendar::ready()): ?>
+        <div class="alert alert--warn"><span><?= e(t('cal.not_ready')) ?></span></div>
+    <?php endif; ?>
+    <form method="post" action="/admin/calendar" class="card admin-form form">
+        <?= csrf_field() ?>
+        <label class="check"><input type="checkbox" name="on" value="1" <?= $cal['on'] ? 'checked' : '' ?>> <span><?= e(t('cal.on')) ?></span></label>
+        <div class="form-grid">
+            <label class="field"><span class="field__label"><?= e(t('cal.price')) ?></span><input class="input" type="number" min="0" name="price" value="<?= (int) $cal['price'] ?>"></label>
+        </div>
+        <span class="field__label"><?= e(t('cal.default')) ?></span>
+        <?= str_replace('quests[cd][rewards][0]', 'default', $rewardFields('cd', 0, $cal['default'])) ?>
+        <details class="cal-days">
+            <summary class="field__label"><?= e(t('cal.days_own')) ?> (<?= count($cal['days']) ?>)</summary>
+            <div class="cal-days__grid">
+                <?php for ($d = 1; $d <= 31; $d++): ?>
+                    <div class="cal-days__row"><span class="cal-days__n"><?= $d ?></span><?= str_replace('quests[cd' . $d . '][rewards][0]', 'days[' . $d . ']', $rewardFields('cd' . $d, 0, $cal['days'][$d] ?? null)) ?></div>
+                <?php endfor; ?>
+            </div>
+        </details>
+        <span class="field__label"><?= e(t('cal.bonuses')) ?></span>
+        <div class="bp-edit" role="table">
+            <?php foreach ([...$cal['bonuses'], ...array_fill(0, 3, null)] as $i => $bn): if ($i >= \Sam\Domain\CheckinCalendar::MAX_BONUSES) { break; } ?>
+                <div class="bp-edit__row streak-edit__row" role="row">
+                    <input class="input" type="number" min="0" max="31" name="bonuses[<?= $i ?>][days]" value="<?= e((string) ($bn['days'] ?? '')) ?>" aria-label="<?= e(t('cal.days_n')) ?>" placeholder="<?= e(t('cal.days_n')) ?>">
+                    <?= str_replace('quests[cb' . $i . '][rewards][0]', 'bonuses[' . $i . '][reward]', $rewardFields('cb' . $i, 0, $bn['reward'] ?? null)) ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <p class="field__hint"><?= e(t('cal.admin_rules')) ?></p>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 </div>

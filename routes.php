@@ -141,6 +141,9 @@ return static function (Router $r): void {
     $r->post('/cabinet/mentor', [MentorController::class, 'action'], ['auth']);
     $r->get('/cabinet/quests', [QuestController::class, 'index'], ['auth']);
     $r->post('/cabinet/quests/claim', [QuestController::class, 'claim'], ['auth']);
+    $r->post('/cabinet/calendar/mark', [QuestController::class, 'calendarMark'], ['auth']);
+    $r->post('/cabinet/calendar/buy', [QuestController::class, 'calendarBuy'], ['auth']);
+    $r->post('/cabinet/calendar/bonus', [QuestController::class, 'calendarBonus'], ['auth']);
     $r->post('/cabinet/comeback', [QuestController::class, 'comebackClaim'], ['auth']);
     $r->get('/cabinet/vip-rewards', [VipController::class, 'rewards'], ['auth']);
     $r->post('/cabinet/vip-rewards/claim', [VipController::class, 'claim'], ['auth']);
@@ -297,6 +300,7 @@ return static function (Router $r): void {
     $r->post('/admin/quests', [QuestController::class, 'adminSave'], ['perm:quests']);
     $r->post('/admin/streak', [QuestController::class, 'adminStreakSave'], ['perm:quests']);
     $r->post('/admin/comeback', [QuestController::class, 'adminComebackSave'], ['perm:quests']);
+    $r->post('/admin/calendar', [QuestController::class, 'adminCalendarSave'], ['perm:quests']);
     $r->get('/admin/vip', [VipController::class, 'admin'], ['perm:vip']);
     $r->post('/admin/vip', [VipController::class, 'adminSave'], ['perm:vip']);
     $r->post('/admin/payments', [AdminController::class, 'paymentsSave'], ['admin']);

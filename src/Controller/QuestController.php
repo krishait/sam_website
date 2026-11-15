@@ -20,7 +20,7 @@ final class QuestController
         render('cabinet/quests', [
             'title' => t('quest.title'),
             'on' => Quests::enabled(),
-            'quests' => Quests::enabled() ? Quests::overview(Auth::user()) : ['daily' => [], 'weekly' => []],
+            'quests' => Quests::enabled() ? Quests::overview(Auth::user()) : ['daily' => [], 'weekly' => [], 'monthly' => []],
             'resetDaily' => Quests::resetAt('daily'),
             'resetWeekly' => Quests::resetAt('weekly'),
         ]);
@@ -41,6 +41,55 @@ final class QuestController
             Session::flash('error', t('balance.balance_integrity'));
         }
         redirect('/cabinet/quests');
+    }
+
+    /** Calendar: mark today. */
+    public function calendarMark(Request $request): void
+    {
+        $this->calendar(static fn () => \Sam\Domain\CheckinCalendar::mark(Auth::user()), 'cal.marked_ok');
+    }
+
+    /** Calendar: buy back a missed day of this month for G-Coins. */
+    public function calendarBuy(Request $request): void
+    {
+        $day = (int) $request->input('day');
+        $this->calendar(static fn () => \Sam\Domain\CheckinCalendar::buy(Auth::user(), $day), 'cal.bought_ok');
+    }
+
+    /** Calendar: an extra reward for marked days. */
+    public function calendarBonus(Request $request): void
+    {
+        $days = (int) $request->input('days');
+        $this->calendar(static fn () => \Sam\Domain\CheckinCalendar::claimBonus(Auth::user(), $days), 'cal.bonus_ok');
+    }
+
+    private function calendar(callable $fn, string $ok): never
+    {
+        try {
+            $reward = $fn();
+            Session::flash('success', t($ok, ['reward' => $reward ? BattlePassController::rewardLabel($reward) : '—']));
+        } catch (QuestException $e) {
+            Session::flash('error', t('cal.err_' . $e->getMessage(), ['n' => \Sam\Domain\CheckinCalendar::settings()['price']]));
+        }
+        redirect('/cabinet/quests#calendar');
+    }
+
+    public function adminCalendarSave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Domain\CheckinCalendar::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', array_slice($bad, 0, 10))]));
+            } else {
+                $s = \Sam\Domain\CheckinCalendar::settings();
+                Audit::log('checkin_calendar', null, ['on' => $s['on'], 'price' => $s['price'], 'days' => count($s['days']), 'bonuses' => array_column($s['bonuses'], 'days')]);
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/quests#calendar');
     }
 
     /** "Play 60 minutes" - the quest's text from its type and target. */

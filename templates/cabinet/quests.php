@@ -20,10 +20,11 @@ $icon = static function (array $r): string {
         <a class="btn btn--ghost btn--sm" href="/cabinet">&larr; <?= e(t('nav.cabinet')) ?></a>
     </header>
 
+    <?= \Sam\Core\View::partial('checkin_calendar') ?>
     <?php if (!$on): ?>
-        <div class="empty card"><p><?= e(t('quest.off')) ?></p></div>
+        <?php if (!\Sam\Domain\CheckinCalendar::enabled()): ?><div class="empty card"><p><?= e(t('quest.off')) ?></p></div><?php endif; ?>
     <?php else: ?>
-        <?php foreach (['daily' => $resetDaily, 'weekly' => $resetWeekly] as $period => $reset): if (!$quests[$period]) { continue; } ?>
+        <?php foreach (['daily' => $resetDaily, 'weekly' => $resetWeekly, 'monthly' => \Sam\Domain\Quests::resetAt('monthly')] as $period => $reset): if (empty($quests[$period])) { continue; } ?>
             <section class="quests">
                 <h2 class="quests__title"><?= e(t('quest.' . $period)) ?> <small class="muted"><?= t_html('quest.resets', ['t' => ltime($reset, 'd.m H:i')]) ?></small></h2>
                 <ul class="quests__list">

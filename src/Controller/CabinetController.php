@@ -101,7 +101,7 @@ final class CabinetController
             'vip' => $vip,
             'vipGifts' => \Sam\Domain\VipRewards::claimableCount($user, (int) $vip['level']),
             'guildGifts' => \Sam\Domain\GuildRewards::claimableCount($user) + \Sam\Domain\GuildGoals::claimableCount($user),
-            'questsOn' => \Sam\Domain\Quests::enabled(),
+            'questsOn' => \Sam\Domain\Quests::enabled() || \Sam\Domain\CheckinCalendar::enabled(),
             'badgesOn' => $badgesOn,
             'questsDone' => \Sam\Domain\Quests::claimableCount($user),
             'pass' => \Sam\Domain\BattlePass::enabled() ? \Sam\Domain\BattlePass::state($user) : null,

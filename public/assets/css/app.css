@@ -2665,3 +2665,29 @@ tr.is-muted td { opacity: .5; }
 /* Admin → mystery case prizes: type, count, weight, then the item */
 .mystery-rows { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
 .mystery-row { grid-template-columns: minmax(110px, 1fr) 90px 90px; }
+
+/* Monthly check-in calendar (partials/checkin_calendar.php) */
+.calendar { padding: 14px 16px; display: grid; gap: 12px; margin-bottom: 18px; }
+.calendar__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.calendar__day { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 128px; padding: 22px 6px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); text-align: center; }
+.calendar__num { position: absolute; top: 4px; left: 8px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.calendar__icon { display: grid; place-items: center; width: 36px; height: 36px; font-size: 20px; color: var(--gold-2); }
+.calendar__label { font-size: 11px; color: var(--muted); line-height: 1.2; }
+.calendar__state { font-size: 12px; font-weight: 700; color: var(--ok); }
+.calendar__day.is-marked { border-color: rgba(95, 208, 141, .5); background: rgba(95, 208, 141, .07); }
+.calendar__day.is-today { border-color: var(--gold); box-shadow: 0 0 14px rgba(226, 181, 90, .3); }
+.calendar__day.is-missed { opacity: .8; }
+.calendar__day.is-later { opacity: .55; }
+.calendar__day form { margin: 0; }
+.calendar__day .btn--sm { padding: 4px 8px; font-size: 11px; }
+.calendar__bonuses { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.calendar__bonuses-title { font-size: 13px; color: var(--muted); }
+.calendar__bonus { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 12px; }
+.calendar__bonus.is-ready { border-color: var(--gold); }
+.calendar__bonus.is-claimed { opacity: .6; }
+.calendar__bonus form { margin: 0; }
+@media (max-width: 760px) { .calendar__grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .calendar__day { min-height: 116px; } }
+.cal-days summary { cursor: pointer; margin: 6px 0; }
+.cal-days__grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+.cal-days__row { display: grid; grid-template-columns: 28px 1fr; gap: 6px; align-items: start; }
+.cal-days__n { font-weight: 700; color: var(--muted); padding-top: 8px; }
