@@ -2794,3 +2794,13 @@ tr.is-muted td { opacity: .5; }
 @keyframes prizeFlip { to { opacity: 1; transform: none; } }
 @media (max-width: 560px) { .prize-many__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .prize-many__icon { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .prize-many__item { opacity: 1; transform: none; } .prize-many.is-revealed .prize-many__item { animation: none; } }
+
+/* Weekly giveaway: top 10 with mini profile links, VIP level and coin icons */
+.gw__list li { display: flex; align-items: center; gap: 8px; }
+.gw__list li::marker { color: var(--muted); }
+.gw__who { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.gw__who .vip-badge--inline { margin-left: 2px; }
+.gw__list li strong.gw__amount { float: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.gw__list .coin, .gw__stat .coin { width: 16px; height: 16px; vertical-align: -3px; }
+.gw__list { counter-reset: gw; padding-left: 0; list-style: none; }
+.gw__list li::before { counter-increment: gw; content: counter(gw) "."; flex: none; min-width: 20px; color: var(--muted); font-variant-numeric: tabular-nums; }

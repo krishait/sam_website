@@ -924,7 +924,7 @@ return [
     'gw.rank' => 'place :n by contribution',
     'gw.need_activity' => 'You have a top-up, but a site login within the last 7 days is required — this visit counts, just stay active until the end.',
     'gw.how' => 'Top up G-Coins any way (FunPay, PayPal, Monobank) during the giveaway — every coin is 1 ticket.',
-    'gw.top' => 'Biggest contributions',
+    'gw.top' => 'Top 10 contributions',
     'gw.top_empty' => 'Nobody has topped up yet.',
     'gw.last' => 'Last giveaway winners',
     'gw.last_empty' => 'No winners yet.',

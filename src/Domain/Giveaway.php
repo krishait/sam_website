@@ -25,6 +25,9 @@ final class Giveaway
         AND u.id IN (SELECT DISTINCT user_id FROM login_history WHERE login_time >= NOW() - INTERVAL 7 DAY)";
 
     /** Admin → Оплата → Розіграш: off = hidden and not drawn (a giveaway that ends meanwhile is drawn once it is on again). */
+    /** How many of the biggest contributions the page lists. */
+    public const TOP = 10;
+
     public static function enabled(): bool
     {
         return (bool) \Sam\Repo\PaymentSettings::giveaway()['enabled'];
@@ -62,19 +65,19 @@ final class Giveaway
             return [];
         }
         return Db::get()->all(
-            'SELECT gw.username, u.realName, gw.prize_amount FROM giveaway_winners gw
+            'SELECT gw.username, gw.user_id AS id, u.userId AS account, u.realName, gw.prize_amount FROM giveaway_winners gw
                LEFT JOIN user u ON u.id = gw.user_id
               WHERE gw.giveaway_id = ? ORDER BY gw.prize_amount DESC',
             [(int) $id]
         );
     }
 
-    /** @return list<array{id: int, username: string, realName: ?string, total: int}> */
+    /** @return list<array{id: int, username: string, account: string, realName: ?string, total: int}> */
     public static function candidates(string $since): array
     {
-        return array_map(static fn ($r) => ['id' => (int) $r['id'], 'username' => (string) $r['username'], 'realName' => $r['realName'], 'total' => (int) $r['total']],
+        return array_map(static fn ($r) => ['id' => (int) $r['id'], 'username' => (string) $r['username'], 'account' => (string) $r['userId'], 'realName' => $r['realName'], 'total' => (int) $r['total']],
             Db::get()->all(
-                'SELECT u.id, u.username, u.realName, SUM(p.amount) AS total
+                'SELECT u.id, u.username, u.userId, u.realName, SUM(p.amount) AS total
                    FROM payments p JOIN user u ON u.id = p.user_id
                   WHERE p.created_at >= ? AND p.action IN (' . TopUp::in() . ') AND ' . self::ELIGIBLE . '
                   GROUP BY u.id HAVING total > 0 ORDER BY total DESC',
@@ -109,7 +112,7 @@ final class Giveaway
             'chance' => ($mine > 0 && $total > 0) ? round($mine / $total * 100, 2) : 0.0,
             'rank' => $rank,
             'participants' => count($cands),
-            'top' => array_slice($cands, 0, 5),
+            'top' => array_slice($cands, 0, self::TOP),
             'pool_now' => $total,
         ];
     }
