@@ -19,9 +19,37 @@
     <?php endif; ?>
 
     <div class="shop-main">
-    <?= \Sam\Core\View::partial('item_views', ['scope' => 'inventory']) ?>
+    <?php $invUrl = static fn (array $p): string => '/inventory' . (($p = array_filter($p, static fn ($v) => $v !== null && $v !== '')) ? '?' . http_build_query($p) : ''); ?>
+    <div class="shop-tools">
+        <?= \Sam\Core\View::partial('item_views', ['scope' => 'inventory']) ?>
+        <div class="shop-tools__d">
+            <form class="search shop-tools__find" method="get" action="/inventory" role="search">
+                <?php if ($cat !== 'all'): ?><input type="hidden" name="cat" value="<?= e($cat) ?>"><?php endif; ?>
+                <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('inventory.search')) ?>" maxlength="50" aria-label="<?= e(t('inventory.search')) ?>">
+                <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
+            </form>
+        </div>
+        <div class="shop-tools__m">
+            <button type="button" class="shop-tools__search <?= $q !== '' ? 'is-active' : '' ?>" data-dialog-open="inv-search" aria-label="<?= e(t('inventory.search')) ?>" title="<?= e(t('inventory.search')) ?>">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+            </button>
+        </div>
+    </div>
+    <dialog class="sheet rules-dialog shop-search" id="inv-search" aria-label="<?= e(t('inventory.search')) ?>">
+        <button type="button" class="sheet__close" data-dialog-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+        <form class="search" method="get" action="/inventory" role="search">
+            <?php if ($cat !== 'all'): ?><input type="hidden" name="cat" value="<?= e($cat) ?>"><?php endif; ?>
+            <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('inventory.search')) ?>" maxlength="50" aria-label="<?= e(t('inventory.search')) ?>" data-autofocus>
+            <button class="btn btn--primary btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
+        </form>
+    </dialog>
+    <?php if ($q !== ''): ?>
+        <p class="page-sub"><?= e(t('inventory.found', ['n' => $found, 'q' => $q])) ?> · <a href="<?= e($invUrl(['cat' => $cat === 'all' ? null : $cat])) ?>"><?= e(t('shop.clear_search')) ?></a></p>
+    <?php endif; ?>
 
-    <?php if (!$slots): ?>
+    <?php if (!$slots && $q !== ''): ?>
+        <div class="empty card"><p><?= e(t('inventory.nothing_found')) ?></p></div>
+    <?php elseif (!$slots): ?>
         <div class="empty card">
             <p><?= e(t('inventory.empty')) ?></p>
             <p><a class="btn btn--primary btn--sm" href="/shop"><?= e(t('inventory.to_shop')) ?></a></p>
@@ -41,7 +69,7 @@
                 </a>
             <?php endforeach; ?>
         </div>
-        <?= pager($page, $pages, static fn (int $p) => '/inventory?' . http_build_query(array_filter(['cat' => $cat === 'all' ? null : $cat, 'page' => $p > 1 ? $p : null]))) ?>
+        <?= pager($page, $pages, static fn (int $p) => '/inventory?' . http_build_query(array_filter(['cat' => $cat === 'all' ? null : $cat, 'q' => $q !== '' ? $q : null, 'page' => $p > 1 ? $p : null]))) ?>
     <?php endif; ?>
     </div>
     </div>

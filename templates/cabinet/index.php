@@ -346,7 +346,6 @@ $gameCabinet = empty($gameBonus) && game_mode();
         <?= \Sam\Core\View::partial('cabinet_characters', ['characters' => $characters]) ?>
     </section>
 
-    <p class="field__hint cabinet-security-link">&#128274; <a href="/settings#sessions"><?= e(t('sessions.where')) ?></a></p>
     <?php endif; ?>
 </div>
 <?php if (empty($gameBonus)): ?>

@@ -31,6 +31,12 @@ final class InventoryController
 
         // A page at a time (smart pager): big inventories no longer render every slot at once.
         $shown = $cat === 'all' ? $slots : array_values(array_filter($slots, static fn ($s) => $s['category'] === $cat));
+        // Search by name or item id (inside the chosen category; "all" = the whole inventory).
+        $q = mb_substr(trim($request->query('q')), 0, 50);
+        if ($q !== '') {
+            $shown = array_values(array_filter($shown, static fn ($s) => mb_stripos((string) $s['name'], $q) !== false
+                || (ctype_digit($q) && ((string) $s['id'] === $q || (string) $s['itemid'] === $q))));
+        }
         $perPage = \Sam\Repo\ShopSettings::perPageNow();
         $pages = max(1, (int) ceil(count($shown) / $perPage));
         $page = min($pages, max(1, (int) $request->query('page', '1')));
@@ -40,6 +46,8 @@ final class InventoryController
             'slots' => array_slice($shown, ($page - 1) * $perPage, $perPage),
             'categories' => $categories,
             'cat' => $cat,
+            'q' => $q,
+            'found' => count($shown),
             'page' => $page,
             'pages' => $pages,
             'count' => array_sum(array_column($slots, 'quantity')),

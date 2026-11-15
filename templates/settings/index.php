@@ -142,6 +142,12 @@ $method = (int) $user['two_factor_method'];
             <?php endif; ?>
         </section>
 
+        <?php if (!$sessionsOn && (int) ($user['usertype'] ?? 0) === 2): ?>
+        <section class="card settings-card settings-card--wide" id="sessions">
+            <h2 class="settings-card__title"><?= e(t('sessions.title')) ?></h2>
+            <div class="alert alert--warn"><span><?= e(t('sessions.not_ready')) ?></span></div>
+        </section>
+        <?php endif; ?>
         <?php if ($sessionsOn): /* the devices this account is signed in on (sql_sessions.sql) */ ?>
         <section class="card settings-card settings-card--wide" id="sessions">
             <div class="sessions__head">
