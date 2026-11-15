@@ -2829,3 +2829,14 @@ tr.is-muted td { opacity: .5; }
 /* Chat: support inbox, unsubscribe page */
 .chat-nav__empty { margin: 2px 10px 8px; font-size: 12px; }
 .chatmail-off { max-width: 560px; margin: 24px auto; display: grid; gap: 12px; }
+
+/* Top-up x2 banner on phones: one compact block (small badge beside the title, timer on one line, no date line) */
+@media (max-width: 560px) {
+    .x2-banner { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 6px 12px; padding: 10px 12px; margin-bottom: 12px; }
+    .x2-banner__badge { width: 40px; height: 40px; border-radius: 10px; font-size: 18px; grid-row: 1 / span 2; align-self: start; }
+    .x2-banner__body { gap: 2px; }
+    .x2-banner__title { font-size: 16px; }
+    .x2-banner__text, .x2-banner__when { display: none; } /* the title and the timer say it; the full text is on wider screens */
+    .x2-banner__timer { grid-column: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; justify-items: start; }
+    .x2-banner__timer strong { font-size: 16px; }
+}
