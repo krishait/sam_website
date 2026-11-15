@@ -230,6 +230,7 @@ return [
     'shopview.admin_default' => 'Default',
     'shopview.admin_allowed' => 'Players may choose',
     'shopview.admin_hint' => 'With only one view allowed there is no switch — everybody sees it. The player\'s choice is kept in their browser.',
+    'navwallet.label' => 'Balance: G-Coins and B-Coins of the bonus server — top up',
     'shop.sort_new' => 'Newest',
     'shop.categories' => 'Categories',
     'shop.found' => ':n found for ":q"',

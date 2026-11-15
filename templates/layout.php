@@ -79,7 +79,16 @@ if ($me) {
             <img class="brand__logo" src="<?= e(\Sam\Repo\HeroSettings::headerLogoUrl()) ?>" alt="Sword &amp; Magic" width="112" height="56">
         </a>
 
-        <?php if ($me): ?>
+        <?php if ($me):
+            // Balances in the top bar: G-Coins and the B-Coins of the bonus server (Кабінет → Бонусний сервер).
+            $navBal = \Sam\Repo\BalanceRepo::forUser((int) $me['id']);
+            $navB = \Sam\Repo\BalanceRepo::coinColumnForServer((int) ($me['bonus_svr'] ?? 1));
+            $navG = (int) ($navBal['goldcoins']['balance'] ?? 0);
+            $navBv = (int) ($navBal[$navB]['balance'] ?? 0); ?>
+            <a class="nav-wallet" href="/topup" aria-label="<?= e(t('navwallet.label')) ?>">
+                <span class="nav-wallet__item nav-wallet__item--g" title="<?= e(currency_label('goldcoins') . ': ' . number($navG)) ?>"><?= coin_img('goldcoins', 18) ?><span class="nav-wallet__tag">GC:</span> <strong data-balance="goldcoins" data-short><?= e(number_short($navG)) ?></strong></span>
+                <span class="nav-wallet__item nav-wallet__item--b" title="<?= e(currency_label($navB) . ': ' . number($navBv)) ?>"><?= coin_img($navB, 18) ?><span class="nav-wallet__tag">BC:</span> <strong data-balance="<?= e($navB) ?>" data-short><?= e(number_short($navBv)) ?></strong></span>
+            </a>
             <button type="button" class="bell" data-bell aria-haspopup="dialog" aria-label="<?= e(t('notif.title')) ?>" title="<?= e(t('notif.title')) ?>">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
                 <span class="bell__count" data-bell-count <?= $notifUnread > 0 ? '' : 'hidden' ?>><?= $notifUnread > 99 ? '99+' : $notifUnread ?></span>

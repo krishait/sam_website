@@ -230,6 +230,7 @@ return [
     'shopview.admin_default' => 'По умолчанию',
     'shopview.admin_allowed' => 'Игроки могут выбирать',
     'shopview.admin_hint' => 'Если разрешён только один вид, переключателя нет — все видят его. Выбор игрока сохраняется в его браузере.',
+    'navwallet.label' => 'Баланс: G-Coins и B-Coins бонусного сервера — пополнить',
     'shop.sort_new' => 'Новинки',
     'shop.categories' => 'Категории',
     'shop.found' => 'Найдено :n по запросу «:q»',

@@ -106,31 +106,10 @@ $gameCabinet = empty($gameBonus) && game_mode();
         </section>
     <?php endif; ?>
 
-    <section class="section">
-        <h2 class="section__title"><?= e(t('cabinet.balances')) ?></h2>
-        <div class="balance-grid">
-            <?php foreach ($balances as $currency => $b):
-                $isGold = $currency === 'goldcoins';
-                $isBonus = $currency === $bonusCoin;
-                if (!$isGold && !$isBonus && $b['balance'] === 0) {
-                    continue; // empty coins of other servers only add noise
-                }
-            ?>
-                <article class="balance <?= $isGold ? 'balance--gold' : '' ?> <?= $isBonus ? 'balance--active' : '' ?>">
-                    <span class="balance__label"><?= e($coinLabel($currency)) ?></span>
-                    <strong class="balance__value" data-balance="<?= e($currency) ?>"><?= e(number($b['balance'])) ?></strong>
-                    <?php if ($isGold): ?>
-                        <span class="balance__note"><?= e(t('cabinet.gold_note')) ?></span>
-                    <?php elseif ($isBonus): ?>
-                        <span class="balance__note"><?= e(t('cabinet.bonus_server_note')) ?></span>
-                    <?php endif; ?>
-                    <?php if (!$b['valid']): ?>
-                        <span class="balance__warn" title="<?= e(t('cabinet.balance_invalid_hint')) ?>">&#9888; <?= e(t('cabinet.balance_invalid')) ?></span>
-                    <?php endif; ?>
-                </article>
-            <?php endforeach; ?>
-        </div>
-    </section>
+    <?php // Balances are in the top bar now; only a balance that failed its check is shown here.
+    foreach ($balances as $currency => $b): if (!$b['valid']): ?>
+        <div class="alert alert--warn" role="alert"><span>&#9888; <?= e($coinLabel($currency)) ?>: <?= e(t('cabinet.balance_invalid')) ?> — <?= e(t('cabinet.balance_invalid_hint')) ?></span></div>
+    <?php endif; endforeach; ?>
 
     <?php if (!$gameCabinet): /* bonuses: in the game they are on /game/bonuses */ ?>
     <section class="section" id="cases">

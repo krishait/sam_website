@@ -8,8 +8,9 @@
         <a class="btn btn--ghost btn--sm" href="/shop"><?= e(t('inventory.to_shop')) ?></a>
     </header>
 
+    <div class="shop-layout <?= $categories ? 'shop-layout--side' : '' ?>">
     <?php if ($categories): ?>
-        <nav class="tabs" aria-label="<?= e(t('shop.categories')) ?>">
+        <nav class="tabs shop-cats" aria-label="<?= e(t('shop.categories')) ?>">
             <a class="tab <?= $cat === 'all' ? 'is-active' : '' ?>" href="/inventory"><?= e(t('inventory.all')) ?></a>
             <?php foreach ($categories as $c): ?>
                 <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="/inventory?cat=<?= e(rawurlencode($c)) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?></a>
@@ -17,6 +18,7 @@
         </nav>
     <?php endif; ?>
 
+    <div class="shop-main">
     <?= \Sam\Core\View::partial('item_views', ['scope' => 'inventory']) ?>
 
     <?php if (!$slots): ?>
@@ -41,6 +43,8 @@
         </div>
         <?= pager($page, $pages, static fn (int $p) => '/inventory?' . http_build_query(array_filter(['cat' => $cat === 'all' ? null : $cat, 'page' => $p > 1 ? $p : null]))) ?>
     <?php endif; ?>
+    </div>
+    </div>
 </div>
 
 <dialog class="sheet" data-sheet aria-label="<?= e(t('inventory.item')) ?>">

@@ -501,6 +501,13 @@
     // Opening cases without a page reload (the forms also work without JS)
     const dialog = document.querySelector('[data-prize-dialog]');
     const fmt = new Intl.NumberFormat('uk-UA');
+    // 272к, 1,2М like number_short() in PHP (the top bar balances).
+    const shortNum = (n) => {
+        const lang = document.documentElement.lang || 'uk';
+        const [k, m, dec] = lang.startsWith('en') ? ['k', 'M', '.'] : ['к', 'М', ','];
+        const f = (v, s) => (v < 10 ? String(Math.round(v * 10) / 10).replace('.', dec) : String(Math.floor(v))) + s;
+        return n >= 1e6 ? f(n / 1e6, m) : n >= 1e3 ? f(n / 1e3, k) : String(n);
+    };
 
     // Character page: gold and diamonds (owner and staff), asked after the page is shown.
     const wallet = document.querySelector('[data-wallet]');
@@ -569,8 +576,9 @@
         });
         if (left <= 0) card.classList.remove('is-ready');
         if (data.currency && data.balance !== null) {
-            const el = document.querySelector(`[data-balance="${data.currency}"]`);
-            if (el) el.textContent = fmt.format(data.balance).replace(/ /g, ' ');
+            document.querySelectorAll(`[data-balance="${data.currency}"]`).forEach((el) => {
+                el.textContent = el.hasAttribute('data-short') ? shortNum(data.balance) : fmt.format(data.balance).replace(/ /g, ' ');
+            });
         }
         if (data.type === 'vip') {
             // The cooldown text is rendered by the server: refresh once the prize window is closed.
@@ -952,7 +960,7 @@
             const totals = box.querySelectorAll('[data-total-price]'); // the total line and the buy button
             const warn = form.querySelector('[data-no-funds]');
             const submit = [...form.elements].find((el) => el.type === 'submit');
-            const coins = form.closest('.product')?.querySelectorAll('[data-pay-coin]') ?? [];
+            const coins = form.closest('.product')?.querySelectorAll('.js-pay-coin') ?? [];
             // Payment currency: the one this user chose last time, if this item takes it; else the first one.
             const currency = box.querySelector('[data-currency-select]');
             if (currency) {
@@ -968,7 +976,8 @@
                 items.textContent = fmt.format(n * perPack).replace(/ /g, ' ');
                 totals.forEach((t) => { t.textContent = fmt.format(n * price).replace(/ /g, ' '); });
                 const cur = currency?.selectedOptions[0];
-                if (cur?.dataset.icon) coins.forEach((c) => { c.src = cur.dataset.icon; });
+                if (cur?.dataset.icon) coins.forEach((c) => { c.src = cur.dataset.icon; c.classList.toggle('coin--b', cur.dataset.tag === 'BC'); c.classList.toggle('coin--g', cur.dataset.tag === 'GC'); });
+                if (cur?.dataset.tag) box.querySelectorAll('[data-pay-tag]').forEach((t) => { t.textContent = cur.dataset.tag; });
                 const short = cur ? Number(cur.dataset.balance) < n * price : false;
                 if (warn) warn.hidden = !short;
                 submit.disabled = short;
@@ -1286,6 +1295,21 @@
             window.samRecount?.(); // other columns: the page is counted again (full rows)
         });
     });
+
+    // Shop on phones: the sort list opens the chosen order; the search window puts the cursor in the field.
+    document.querySelectorAll('select[data-nav-select]').forEach((sel) => {
+        sel.addEventListener('change', () => { if (sel.value) window.location.href = sel.value; });
+    });
+    document.querySelectorAll('dialog').forEach((dlg) => {
+        const field = dlg.querySelector('[data-autofocus]');
+        if (!field) return;
+        new MutationObserver(() => { if (dlg.open) setTimeout(() => field.focus(), 30); }).observe(dlg, { attributes: true, attributeFilter: ['open'] });
+    });
+    // Sticky category strip on phones sits right under the top bar (its height differs between pages and phones).
+    const topbarEl = document.querySelector('.topbar, .gamebar');
+    const setTopbarH = () => { if (topbarEl) document.documentElement.style.setProperty('--topbar-h', `${topbarEl.offsetHeight}px`); };
+    setTopbarH();
+    window.addEventListener('resize', setTopbarH);
 
     // Scrolling tab strips (shop / inventory categories and others on phones): the active tab in view, centred when it
     // can be. Only the strip scrolls, never the page.

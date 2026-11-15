@@ -489,3 +489,23 @@ function back_link(string $page): array
     }
     return \Sam\Core\Session::get($key) === 'cabinet' ? ['/cabinet', t('cabinet.title')] : ['/rating', t('rating.title')];
 }
+/** GC for G-Coins, BC for B-Coins of any server (prices and the navbar). */
+function currency_short(string $currency): string
+{
+    return $currency === 'goldcoins' ? 'GC' : 'BC';
+}
+
+/** The coin icon of a currency: G-Coins gold with a crown, B-Coins a blue-tinted stack (coin--b), with its name. */
+function coin_img(string $currency, int $size = 16, string $extra = ''): string
+{
+    $b = $currency !== 'goldcoins';
+    return '<img class="coin ' . ($b ? 'coin--b' : 'coin--g') . ($extra !== '' ? ' ' . e($extra) : '') . '" src="' . e(currency_icon($currency)) . '" alt="'
+        . e(currency_short($currency)) . '" title="' . e(currency_label($currency)) . '" width="' . $size . '" height="' . $size . '">';
+}
+
+/** A price with its coin and the GC / BC tag: 120 [icon] GC. */
+function price_html(int $amount, string $currency): string
+{
+    return '<span class="price-tag">' . e(number($amount)) . coin_img($currency) . '<small class="cur-tag cur-tag--' . (currency_short($currency) === 'GC' ? 'g' : 'b') . '">'
+        . currency_short($currency) . '</small></span>';
+}

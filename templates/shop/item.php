@@ -33,7 +33,7 @@ $desc = Lang::item((string) $item['description_key']);
 
     <ul class="facts">
         <li><span><?= e(t('shop.pack')) ?></span><strong>&times;<?= $perPack ?></strong></li>
-        <li><span><?= e(t('shop.price_pack')) ?></span><strong><?= $price === 0 ? e(t('shop.free')) : e(number($price)) . '<img class="coin" data-pay-coin src="' . e(currency_icon($currencies[0] ?? 'coins')) . '" alt="" width="16" height="16">' ?><?php if ($price > 0 && $price < $base): ?> <s><?= e(number($base)) ?></s><?php endif; ?></strong></li>
+        <li><span><?= e(t('shop.price_pack')) ?></span><strong><?= $price === 0 ? e(t('shop.free')) : e(number($price)) . coin_img($currencies[0] ?? 'coins', 16, 'js-pay-coin') . '<small class="cur-tag" data-pay-tag>' . currency_short($currencies[0] ?? 'coins') . '</small>' ?><?php if ($price > 0 && $price < $base): ?> <s><?= e(number($base)) ?></s><?php endif; ?></strong></li>
         <?php if ($price > 0 && $price < $base): $off = ShopRepo::discountFor($item, $discount); ?>
             <li><span><?= e(t('shop.discount')) ?></span><strong class="item__sale">&minus;<?= $off ?>%<?= (int) ($item['vip_discount'] ?? 1) === 1 && $discount > 0 && $off === $discount ? ' · VIP' : '' ?></strong></li>
         <?php endif; ?>
@@ -66,7 +66,7 @@ $desc = Lang::item((string) $item['description_key']);
 
             <p class="buy-form__total">
                 <?= e(t('shop.you_get')) ?> <strong data-total-items><?= $perPack ?></strong>
-                <?php if ($price > 0): ?> · <?= e(t('shop.total')) ?> <strong data-total-price><?= e(number($price)) ?></strong><img class="coin" data-pay-coin src="<?= e(currency_icon($currencies[0] ?? 'coins')) ?>" alt="" width="16" height="16"><?php endif; ?>
+                <?php if ($price > 0): ?> · <?= e(t('shop.total')) ?> <strong data-total-price><?= e(number($price)) ?></strong><?= coin_img($currencies[0] ?? 'coins', 16, 'js-pay-coin') ?><small class="cur-tag" data-pay-tag><?= currency_short($currencies[0] ?? 'coins') ?></small><?php endif; ?>
             </p>
             <p class="buy-form__warn" data-no-funds hidden><?= e(t('shop.err_no_funds')) ?></p>
 
@@ -79,12 +79,12 @@ $desc = Lang::item((string) $item['description_key']);
                     <span class="sr-only"><?= e(t('shop.pay_with')) ?></span>
                     <select class="input currency-select" name="currency" form="<?= $fid ?>" data-currency-select title="<?= e(t('shop.pay_with')) ?>">
                         <?php foreach ($currencies as $i => $cur): $bal = $balances[$cur]['balance'] ?? 0; ?>
-                            <option value="<?= e($cur) ?>" <?= $i === 0 ? 'selected' : '' ?> data-balance="<?= (int) $bal ?>" data-icon="<?= e(currency_icon($cur)) ?>" data-price="<?= ShopRepo::priceFor($item, $discount, $cur) ?>"><?= e(currency_label($cur)) ?> — <?= e(number($bal)) ?></option>
+                            <option value="<?= e($cur) ?>" <?= $i === 0 ? 'selected' : '' ?> data-balance="<?= (int) $bal ?>" data-icon="<?= e(currency_icon($cur)) ?>" data-tag="<?= currency_short($cur) ?>" data-price="<?= ShopRepo::priceFor($item, $discount, $cur) ?>"><?= e(currency_label($cur)) ?> — <?= e(number($bal)) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>
             <?php endif; ?>
-                <button type="submit" form="<?= $fid ?>" class="btn btn--primary buy-form__btn"><span><?= e($price > 0 ? t('shop.buy') : t('shop.take_free')) ?></span><?php if ($price > 0): ?><span class="buy-form__btn-price"><span data-total-price><?= e(number($price)) ?></span><img class="coin" data-pay-coin src="<?= e(currency_icon($currencies[0] ?? 'coins')) ?>" alt="" width="16" height="16"></span><?php endif; ?></button>
+                <button type="submit" form="<?= $fid ?>" class="btn btn--primary buy-form__btn"><span><?= e($price > 0 ? t('shop.buy') : t('shop.take_free')) ?></span><?php if ($price > 0): ?><span class="buy-form__btn-price"><span data-total-price><?= e(number($price)) ?></span><?= coin_img($currencies[0] ?? 'coins', 16, 'js-pay-coin') ?><small class="cur-tag" data-pay-tag><?= currency_short($currencies[0] ?? 'coins') ?></small></span><?php endif; ?></button>
             </div>
     <?php endif; ?>
 </div>
