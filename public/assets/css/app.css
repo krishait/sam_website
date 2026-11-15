@@ -3037,3 +3037,13 @@ tr.is-muted td { opacity: .5; }
     .shop-tools__d .sorts { flex: none; flex-wrap: nowrap; }
 }
 @media (min-width: 768px) and (max-width: 1100px) { .shop-tools { flex-wrap: wrap; } } /* tablets: the search and sort may go under the switch */
+
+/* Cabinet button groups: one group per line, its caption on the left and the buttons after it (wrapping under the
+   buttons, not under the caption); on narrow phones the caption goes above. */
+.profile__rows { display: grid; gap: 8px; }
+.profile__row { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 4px 10px; }
+.profile__row-label { flex: none; }
+.profile__row .profile__links { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+@media (max-width: 560px) { .profile__row { grid-template-columns: minmax(0, 1fr); } }
+.profile .profile__row .profile__links { grid-column: auto; } /* the phone rule spanning .profile__links over the profile grid must not push them under the caption */
+@media (max-width: 560px) { .profile .profile__row .profile__links { grid-column: 1 / -1; } }
