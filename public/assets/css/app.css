@@ -2983,3 +2983,9 @@ tr.is-muted td { opacity: .5; }
     .shop-layout--side > .shop-cats .tab.is-active { background: var(--surface-2); color: var(--gold-2); box-shadow: inset 3px 0 0 var(--gold); }
 }
 @media (min-width: 1024px) { .shop-layout--side > .shop-cats { top: calc(var(--topbar-h, 66px) + 12px); } }
+@media (max-width: 480px) { /* phones: the bell right next to the menu button, room for the balances */
+    .topbar__inner { gap: 8px; }
+    .nav-wallet + .bell { margin-left: 6px; }
+    .bell + .nav-toggle { margin-left: 4px; }
+    .bell { width: 38px; height: 38px; }
+}
