@@ -60,21 +60,27 @@ $gameCabinet = empty($gameBonus) && game_mode();
                     <span class="badge badge--ok"><?= e(t('cabinet.2fa_on')) ?></span>
                 <?php endif; ?>
             </div>
-            <p class="profile__links">
-                <a class="btn btn--ghost btn--sm" href="/settings">&#9881; <?= e(t('nav.settings')) ?></a>
-                <a class="btn btn--ghost btn--sm" href="/settings#password">&#128274; <?= e(t('settings.change_password')) ?></a>
-                <?php if (!$gameCabinet): ?>
-                <a class="btn btn--ghost btn--sm" href="/cabinet/vip-rewards">&#127873; <?= e(t('vip.rewards_title')) ?><?php if ($vipGifts > 0): ?> <span class="nav__badge"><?= $vipGifts ?></span><?php endif; ?></a>
-                <a class="btn btn--ghost btn--sm" href="/cabinet/guild-rewards">&#9873; <?= e(t('gbonus.title')) ?><?php if ($guildGifts > 0): ?> <span class="nav__badge"><?= $guildGifts ?></span><?php endif; ?></a>
-                <?php if (\Sam\Domain\Contests::enabled()): ?><a class="btn btn--ghost btn--sm" href="/contests">&#127942; <?= e(t('contest.title')) ?></a><?php endif; ?>
-                <?php if (\Sam\Domain\Elections::list() !== []): ?><a class="btn btn--ghost btn--sm" href="/elections">&#128499; <?= e(t('elect.title')) ?></a><?php endif; ?>
-                <?php if (\Sam\Domain\Predictions::enabled()): ?><a class="btn btn--ghost btn--sm" href="/predictions">&#128302; <?= e(t('pred.title')) ?></a><?php endif; ?>
-                <?php if (\Sam\Domain\Referrals::enabled()): ?><a class="btn btn--ghost btn--sm" href="/cabinet/referrals">&#128140; <?= e(t('ref.title')) ?></a><?php endif; ?>
-                <?php if (\Sam\Domain\Mentorship::enabled()): ?><a class="btn btn--ghost btn--sm" href="/cabinet/mentor">&#129309; <?= e(t('mentor.title')) ?></a><?php endif; ?>
-                <?php if ($badgesOn): ?><a class="btn btn--ghost btn--sm" href="/cabinet/badges">&#127941; <?= e(t('badge.title')) ?></a><?php endif; ?>
-                <?php if ($questsOn): ?><a class="btn btn--ghost btn--sm" href="/cabinet/quests">&#127919; <?= e(t('quest.title')) ?><?php if ($questsDone > 0): ?> <span class="nav__badge"><?= $questsDone ?></span><?php endif; ?></a><?php endif; ?>
-                <?php endif; ?>
-            </p>
+            <?php
+            // Admin → Головна сторінка → Кнопки кабінету: which buttons show, in rows by category (ProfileButtons).
+            $available = ['settings' => true, 'password' => true] + ($gameCabinet ? [] : [
+                'vip' => true, 'guild' => true, 'contests' => \Sam\Domain\Contests::enabled(), 'elections' => \Sam\Domain\Elections::list() !== [],
+                'predictions' => \Sam\Domain\Predictions::enabled(), 'referrals' => \Sam\Domain\Referrals::enabled(), 'mentor' => \Sam\Domain\Mentorship::enabled(),
+                'badges' => $badgesOn, 'quests' => $questsOn,
+            ]);
+            $badgeOf = ['vip' => $vipGifts, 'guild' => $guildGifts, 'quests' => $questsDone];
+            ?>
+            <div class="profile__rows">
+                <?php foreach (\Sam\Repo\ProfileButtons::rows($available) as $cat => $buttons): ?>
+                    <div class="profile__row">
+                        <span class="profile__row-label"><?= e(t('pbtn.cat_' . $cat)) ?></span>
+                        <p class="profile__links">
+                            <?php foreach ($buttons as [$key, $href, $icon, $label]): ?>
+                                <a class="btn btn--ghost btn--sm" href="<?= e($href) ?>"><?= $icon ?> <?= e($label) ?><?php if (($badgeOf[$key] ?? 0) > 0): ?> <span class="nav__badge"><?= (int) $badgeOf[$key] ?></span><?php endif; ?></a>
+                            <?php endforeach; ?>
+                        </p>
+                    </div>
+                <?php endforeach; ?>
+            </div>
         </div>
         <div class="profile__vip">
             <span class="profile__vip-label"><?= e(t('cabinet.donated')) ?></span>
@@ -231,7 +237,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
             </div>
             <p><?= e(t('modr.text')) ?> <strong><?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $modReward['rewards']))) ?></strong></p>
             <?php if ($modReward['claimed']): ?>
-                <p class="muted">&#10004; <?= t_html('modr.claimed_today', ['t' => ltime(new \DateTimeImmutable('tomorrow', app_tz()), 'd.m H:i')]) ?></p>
+                <p class="muted">&#10004; <?= t_html('modr.claimed_today', ['t' => ltime((int) $modReward['next_at'], 'd.m H:i')]) ?></p>
             <?php else: ?>
                 <form method="post" action="/cabinet/mod-reward"><?= csrf_field() ?><button type="submit" class="btn btn--primary btn--sm"><?= e(t('bp.claim')) ?></button></form>
             <?php endif; ?>

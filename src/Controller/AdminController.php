@@ -692,6 +692,19 @@ final class AdminController
         redirect('/admin/site#hero');
     }
 
+    /** POST /admin/site/buttons: cabinet profile buttons (shown, category) and the rating page's extra buttons. */
+    public function buttonsSave(Request $request): void
+    {
+        try {
+            \Sam\Repo\ProfileButtons::save((array) ($_POST['profile'] ?? []), (array) ($_POST['rating'] ?? []));
+            Audit::log('profile_buttons', null, ['profile' => $_POST['profile'] ?? [], 'rating' => $_POST['rating'] ?? []]);
+            Session::flash('success', t('admin.done'));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/site#buttons');
+    }
+
     /** POST /admin/site/community: which «Спільнота» pages are hidden (menus + 404, CommunityPages). */
     public function communitySave(Request $request): void
     {

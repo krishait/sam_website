@@ -11,8 +11,8 @@ $faction = static fn (?string $f): array => match ($f) {
             <h1 class="sr-only"><?= e(t('rating.title')) ?></h1>
             <p class="page-sub"><?= e(t('rating.subtitle')) ?></p>
         </div>
-        <?php if (\Sam\Domain\Contests::enabled()): ?><a class="btn btn--ghost btn--sm" href="/contests">&#127942; <?= e(t('contest.title')) ?></a><?php endif; ?>
-        <?php if (\Sam\Domain\Predictions::enabled()): ?><a class="btn btn--ghost btn--sm" href="/predictions">&#128302; <?= e(t('pred.title')) ?></a><?php endif; ?>
+        <?php if (\Sam\Domain\Contests::enabled() && \Sam\Repo\ProfileButtons::rating('contests')): ?><a class="btn btn--ghost btn--sm" href="/contests">&#127942; <?= e(t('contest.title')) ?></a><?php endif; ?>
+        <?php if (\Sam\Domain\Predictions::enabled() && \Sam\Repo\ProfileButtons::rating('predictions')): ?><a class="btn btn--ghost btn--sm" href="/predictions">&#128302; <?= e(t('pred.title')) ?></a><?php endif; ?>
     </header>
 
     <?php if (count($servers) > 1): ?>

@@ -248,6 +248,7 @@ return static function (Router $r): void {
     $r->post('/admin/site/hero', [AdminController::class, 'heroSave'], ['admin']);
     $r->post('/admin/site/favicon', [AdminController::class, 'faviconSave'], ['admin']);
     $r->post('/admin/site/community', [AdminController::class, 'communitySave'], ['admin']);
+    $r->post('/admin/site/buttons', [AdminController::class, 'buttonsSave'], ['admin']);
     $r->post('/admin/site/class-videos', [AdminController::class, 'classVideoSave'], ['admin']);
     $r->post('/admin/mail-test', [AdminController::class, 'mailTest'], ['admin']);
     $r->get('/admin/launch', [\Sam\Controller\ServerLaunchController::class, 'admin'], ['admin']);

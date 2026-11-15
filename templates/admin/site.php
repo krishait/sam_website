@@ -53,6 +53,34 @@ $field = static fn (string $key, string $placeholder = '') =>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 
+    <section class="card admin-box" id="buttons">
+        <h2 class="admin-box__title"><?= e(t('pbtn.admin_title')) ?></h2>
+        <p class="muted"><?= e(t('pbtn.admin_hint')) ?></p>
+        <form method="post" action="/admin/site/buttons" class="form">
+            <?= csrf_field() ?>
+            <div class="table-wrap">
+                <table class="table table--compact">
+                    <thead><tr><th><?= e(t('pbtn.button')) ?></th><th><?= e(t('pbtn.shown')) ?></th><th><?= e(t('pbtn.category')) ?></th></tr></thead>
+                    <tbody>
+                    <?php foreach (\Sam\Repo\ProfileButtons::BUTTONS as $bk => [$bhref, $bicon, $blabel]): $bp = \Sam\Repo\ProfileButtons::profile($bk); ?>
+                        <tr>
+                            <td><?= $bicon ?> <?= e(t($blabel)) ?> <small class="muted"><?= e($bhref) ?></small></td>
+                            <td><input type="checkbox" name="profile[<?= $bk ?>][on]" value="1" <?= $bp['on'] ? 'checked' : '' ?> aria-label="<?= e(t('pbtn.shown')) ?>"></td>
+                            <td><select class="input input--select" name="profile[<?= $bk ?>][cat]" aria-label="<?= e(t('pbtn.category')) ?>">
+                                <?php foreach (\Sam\Repo\ProfileButtons::CATEGORIES as $bc): ?><option value="<?= $bc ?>" <?= $bp['cat'] === $bc ? 'selected' : '' ?>><?= e(t('pbtn.cat_' . $bc)) ?></option><?php endforeach; ?>
+                            </select></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <span class="field__label"><?= e(t('pbtn.rating')) ?></span>
+            <label class="check"><input type="checkbox" name="rating[contests]" value="1" <?= \Sam\Repo\ProfileButtons::rating('contests') ? 'checked' : '' ?>> <span>&#127942; <?= e(t('contest.title')) ?></span></label>
+            <label class="check"><input type="checkbox" name="rating[predictions]" value="1" <?= \Sam\Repo\ProfileButtons::rating('predictions') ? 'checked' : '' ?>> <span>&#128302; <?= e(t('pred.title')) ?></span></label>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+        </form>
+    </section>
+
     <section class="card admin-box" id="community">
         <h2 class="admin-box__title"><?= e(t('community.admin_title')) ?></h2>
         <p class="muted"><?= e(t('community.admin_hint')) ?></p>

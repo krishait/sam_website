@@ -25,6 +25,8 @@ foreach ($items as $it) {
         <?= csrf_field() ?>
         <label class="check"><input type="checkbox" name="on" value="1" <?= $settings['on'] ? 'checked' : '' ?>> <span><?= e(t('modr.on')) ?></span></label>
         <label class="check"><input type="checkbox" name="admins" value="1" <?= $settings['admins'] ? 'checked' : '' ?>> <span><?= e(t('modr.admins')) ?></span></label>
+        <label class="field"><span class="field__label"><?= e(t('modr.period')) ?></span><input class="input input--xs" type="number" min="1" max="365" name="period" value="<?= (int) ($settings['period'] ?? 1) ?>">
+            <span class="field__hint"><?= e(t('modr.period_hint')) ?></span></label>
         <div class="bp-edit" role="table">
             <div class="bp-edit__row ref-edit__row" role="row">
                 <strong><?= e(t('modr.reward')) ?></strong>

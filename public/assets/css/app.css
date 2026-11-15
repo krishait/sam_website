@@ -2691,3 +2691,9 @@ tr.is-muted td { opacity: .5; }
 .cal-days__grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
 .cal-days__row { display: grid; grid-template-columns: 28px 1fr; gap: 6px; align-items: start; }
 .cal-days__n { font-weight: 700; color: var(--muted); padding-top: 8px; }
+
+/* Cabinet profile buttons in rows by category (ProfileButtons) */
+.profile__rows { display: grid; gap: 8px; }
+.profile__row { display: grid; gap: 4px; }
+.profile__row-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+.profile__row .profile__links { margin: 0; }

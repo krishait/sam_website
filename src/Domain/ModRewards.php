@@ -44,6 +44,7 @@ final class ModRewards
         if (self::$settings === null) {
             $s = json_decode((string) @file_get_contents(self::file()), true);
             self::$settings = ['on' => (bool) ($s['on'] ?? false), 'admins' => (bool) ($s['admins'] ?? false),
+                'period' => max(1, min(365, (int) ($s['period'] ?? 1))), // days between claims (1 = once a day, as before)
                 'rewards' => array_values(array_filter((array) ($s['rewards'] ?? []), 'is_array'))];
         }
         return self::$settings;
@@ -67,7 +68,7 @@ final class ModRewards
         if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
             throw new RuntimeException('Cannot create ' . $dir);
         }
-        if (@file_put_contents(self::file(), json_encode(['on' => !empty($in['on']), 'admins' => !empty($in['admins']), 'rewards' => $rewards], JSON_PRETTY_PRINT), LOCK_EX) === false) {
+        if (@file_put_contents(self::file(), json_encode(['on' => !empty($in['on']), 'admins' => !empty($in['admins']), 'period' => max(1, min(365, (int) ($in['period'] ?? 1))), 'rewards' => $rewards], JSON_PRETTY_PRINT), LOCK_EX) === false) {
             throw new RuntimeException('Cannot write ' . self::file());
         }
         self::$settings = null;
@@ -87,9 +88,10 @@ final class ModRewards
         if (!self::enabled() || !self::eligible($user)) {
             return null;
         }
-        $claimed = Db::get()->value('SELECT 1 FROM moderator_rewards WHERE user_id = ? AND day = ?', [(int) $user['id'], self::today()]) !== null;
-        $midnight = (new DateTimeImmutable('tomorrow', app_tz()))->getTimestamp();
-        return ['claimed' => $claimed, 'next_in' => max(0, $midnight - time()), 'rewards' => self::settings()['rewards']];
+        $next = self::nextDay((int) $user['id']);
+        $claimed = $next !== null && $next > self::today();
+        $at = $claimed ? (new DateTimeImmutable($next . ' 00:00', app_tz()))->getTimestamp() : time();
+        return ['claimed' => $claimed, 'next_in' => max(0, $at - time()), 'next_at' => $at, 'period' => self::settings()['period'], 'rewards' => self::settings()['rewards']];
     }
 
     /**
@@ -108,6 +110,10 @@ final class ModRewards
             if ($u === null || !self::eligible($u)) {
                 throw new ModRewardException('role');
             }
+            $next = self::nextDay($userId, $db);
+            if ($next !== null && $next > $today) {
+                throw new ModRewardException('claimed');
+            }
             if ($db->exec('INSERT IGNORE INTO moderator_rewards (user_id, day, usertype, rewards) VALUES (?, ?, ?, ?)',
                     [$userId, $today, (int) $u['usertype'], json_encode($rewards)]) === 0) {
                 throw new ModRewardException('claimed');
@@ -115,6 +121,16 @@ final class ModRewards
             VipRewards::grant($db, $userId, $rewards);
         });
         return $rewards;
+    }
+
+    /** The first day (Y-m-d) the next reward can be taken: the last claim + period days; null = never claimed. */
+    private static function nextDay(int $userId, ?Db $db = null): ?string
+    {
+        $last = ($db ?? Db::get())->value('SELECT MAX(day) FROM moderator_rewards WHERE user_id = ?', [$userId]);
+        if ($last === null) {
+            return null;
+        }
+        return (new DateTimeImmutable((string) $last, app_tz()))->modify('+' . self::settings()['period'] . ' days')->format('Y-m-d');
     }
 
     /** Claims for Admin → user → item operations, shaped like its rows. */
