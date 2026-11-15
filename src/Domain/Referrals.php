@@ -16,12 +16,20 @@ use Sam\Repo\UserRepo;
  * friend each claim their rewards (like the VIP gifts), once per friend and side. Abuse checks: never oneself, a friend
  * that registered from an IP the inviter logged in from is marked suspicious and gives nothing, and the inviter claims at
  * most `monthly` friends' rewards in 30 days. Tables: sql_referrals.sql. Settings: storage/data/referrals.json.
+ *
+ * Share of purchases (share_on, sql_referral_share.sql): when an invited friend buys G-Coins (any payment method), the
+ * inviter gets percent() of the paid amount on top, in the crediting transaction: the friend keeps everything he bought.
+ * The percent starts at share_base and grows by share_step for every share_per friends (not suspicious) up to share_max.
+ * Counted from the paid coins only (not the x2 bonus), written as a payments row (referral_share, "<payment>:ref":
+ * not a payment for VIP / ratings / giveaway / finances) and in referral_earnings (per friend), once per payment.
+ * Suspicious friends (same IP, or marked by an admin) bring nothing.
  */
 final class Referrals
 {
     public const COOKIE = 'sam3_ref';
     private const COOKIE_DAYS = 30;
     public const MAX_REWARDS = 2;
+    public const SHARE_ACTION = 'referral_share';
 
     public static function ready(): bool
     {
@@ -34,7 +42,7 @@ final class Referrals
     public static function enabled(): bool
     {
         $s = self::settings();
-        return self::ready() && $s['on'] && ($s['referrer'] !== [] || $s['friend'] !== []);
+        return self::ready() && $s['on'] && ($s['referrer'] !== [] || $s['friend'] !== [] || self::shareOn());
     }
 
     /** @var array<string, mixed>|null */
@@ -52,6 +60,11 @@ final class Referrals
                 'monthly' => max(1, (int) ($s['monthly'] ?? 10)),
                 'referrer' => array_values(array_filter((array) ($s['referrer'] ?? []), 'is_array')),
                 'friend' => array_values(array_filter((array) ($s['friend'] ?? []), 'is_array')),
+                'share_on' => (bool) ($s['share_on'] ?? false),
+                'share_base' => (float) ($s['share_base'] ?? 5),
+                'share_step' => (float) ($s['share_step'] ?? 1),
+                'share_per' => max(1, (int) ($s['share_per'] ?? 5)),
+                'share_max' => (float) ($s['share_max'] ?? 15),
             ];
         }
         return self::$settings;
@@ -61,7 +74,12 @@ final class Referrals
     public static function save(array $in): array
     {
         $bad = [];
-        $data = ['on' => !empty($in['on']), 'level' => (int) ($in['level'] ?? 0), 'monthly' => (int) ($in['monthly'] ?? 0), 'referrer' => [], 'friend' => []];
+        $data = ['on' => !empty($in['on']), 'level' => (int) ($in['level'] ?? 0), 'monthly' => (int) ($in['monthly'] ?? 0), 'referrer' => [], 'friend' => [],
+            'share_on' => !empty($in['share_on']), 'share_base' => round((float) ($in['share_base'] ?? 5), 2), 'share_step' => round((float) ($in['share_step'] ?? 1), 2),
+            'share_per' => (int) ($in['share_per'] ?? 5), 'share_max' => round((float) ($in['share_max'] ?? 15), 2)];
+        if ($data['share_base'] < 0 || $data['share_max'] > 50 || $data['share_base'] > $data['share_max'] || $data['share_step'] < 0 || $data['share_per'] < 1 || $data['share_per'] > 1000) {
+            $bad[] = t('ref.share');
+        }
         if ($data['level'] < 1 || $data['level'] > 1000) {
             $bad[] = t('ref.level');
         }
@@ -88,6 +106,67 @@ final class Referrals
         }
         self::$settings = null;
         return [];
+    }
+
+    public static function shareReady(): bool
+    {
+        static $ready = null;
+        return $ready ??= Db::get()->value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'referral_earnings'") !== null;
+    }
+
+    public static function shareOn(): bool
+    {
+        return self::settings()['share_on'] && self::shareReady() && self::ready();
+    }
+
+    /** Friends that count for the percent: invited and not suspicious. */
+    public static function goodFriends(int $referrerId): int
+    {
+        return (int) Db::get()->value('SELECT COUNT(*) FROM referrals WHERE referrer_id = ? AND suspicious = 0', [$referrerId]);
+    }
+
+    /** The inviter's percent for this many friends: base + step per «per» friends, at most max. */
+    public static function percent(int $friends): float
+    {
+        $s = self::settings();
+        return min($s['share_max'], $s['share_base'] + intdiv(max(0, $friends), $s['share_per']) * $s['share_step']);
+    }
+
+    /**
+     * Inside TopUp::credit's transaction: the inviter's share of a friend's purchase ($coins paid, not the x2 bonus).
+     * Nothing when off, no inviter, suspicious, or below 1 coin. The payment id is credited once, so this runs once.
+     */
+    public static function shareInTx(Db $db, int $friendId, int $coins, string $paymentId): int
+    {
+        if ($coins <= 0 || !self::shareOn()) {
+            return 0;
+        }
+        $r = $db->one('SELECT r.referrer_id, r.suspicious, u.username FROM referrals r JOIN user u ON u.id = r.referrer_id WHERE r.referred_id = ?', [$friendId]);
+        if ($r === null || (int) $r['suspicious'] === 1 || (int) $r['referrer_id'] === $friendId) {
+            return 0;
+        }
+        $referrer = (int) $r['referrer_id'];
+        $pct = self::percent(self::goodFriends($referrer));
+        $amount = (int) floor($coins * $pct / 100);
+        if ($amount < 1) {
+            return 0;
+        }
+        $order = mb_substr($paymentId, 0, 95) . ':ref';
+        $db->exec('INSERT INTO referral_earnings (payment_order, referrer_id, referred_id, paid, percent, amount) VALUES (?, ?, ?, ?, ?, ?)',
+            [$order, $referrer, $friendId, $coins, $pct, $amount]);
+        \Sam\Repo\BalanceRepo::change($db, $referrer, 'goldcoins', $amount);
+        $db->exec('INSERT INTO payments (user_id, username, amount, action, order_id, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
+            [$referrer, (string) $r['username'], $amount, self::SHARE_ACTION, $order]);
+        return $amount;
+    }
+
+    /** G-Coins the inviter got from each friend's purchases. @return array<int, int> friend id => coins */
+    public static function earnedByFriend(int $referrerId): array
+    {
+        if (!self::shareReady()) {
+            return [];
+        }
+        return array_map('intval', array_column(Db::get()->all('SELECT referred_id, SUM(amount) s FROM referral_earnings WHERE referrer_id = ? GROUP BY referred_id', [$referrerId]), 's', 'referred_id'));
     }
 
     /** The account's code in its link: the id, base 36, with a short check so codes cannot be walked. */

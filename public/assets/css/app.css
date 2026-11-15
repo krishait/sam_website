@@ -2697,3 +2697,8 @@ tr.is-muted td { opacity: .5; }
 .profile__row { display: grid; gap: 4px; }
 .profile__row-label { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
 .profile__row .profile__links { margin: 0; }
+
+/* Referrals: the inviter's share of the friends' purchases */
+.ref-share { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(226, 181, 90, .4); background: rgba(226, 181, 90, .06); }
+.ref-share__pct { font: 700 26px/1 var(--font-display); color: var(--gold-2); }
+.ref-total { color: var(--gold-2); font-size: .8em; }

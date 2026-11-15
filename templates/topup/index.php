@@ -2,7 +2,7 @@
 use Sam\Core\Config;
 use Sam\Core\Session;
 
-$labels = ['funpay_claim' => 'FunPay', 'paypal_topup' => 'PayPal', 'monobank_jar' => 'Monobank', 'add' => t('topup.src_admin'), 'admin_add' => t('topup.src_admin'), \Sam\Domain\TopUp::X2_ACTION => t('topup.src_x2')];
+$labels = ['funpay_claim' => 'FunPay', 'paypal_topup' => 'PayPal', 'monobank_jar' => 'Monobank', 'add' => t('topup.src_admin'), 'admin_add' => t('topup.src_admin'), \Sam\Domain\TopUp::X2_ACTION => t('topup.src_x2'), \Sam\Domain\Referrals::SHARE_ACTION => t('topup.src_ref')];
 // Page settings (Admin → Оплата → Сторінка поповнення); missing = shown, as before these settings.
 $showFinance = (bool) Config::get('topup.page.show_finance', true);
 $showHistory = (bool) Config::get('topup.page.show_history', true);

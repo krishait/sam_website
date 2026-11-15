@@ -32,7 +32,7 @@ final class TopUp
     public const X2_ACTION = 'topup_x2_bonus';
 
     /** The player's top-up history: what was paid plus the x2 bonuses. */
-    public const HISTORY_ACTIONS = [...self::DONATED_ACTIONS, self::X2_ACTION];
+    public const HISTORY_ACTIONS = [...self::DONATED_ACTIONS, self::X2_ACTION, Referrals::SHARE_ACTION];
 
     /** The x2 event as set in the admin (null = off or not set): unix start / end. @return array{start: int, end: int}|null */
     public static function x2(): ?array
@@ -98,6 +98,8 @@ final class TopUp
                     [$userId, (string) $user['username'], $bonus, self::X2_ACTION, mb_substr($paymentId, 0, 96) . ':x2']
                 );
             }
+            // The inviter's share of this purchase (Referrals, from the paid coins only); the buyer keeps everything.
+            Referrals::shareInTx($db, $userId, $coins, $paymentId);
             if ($alsoInTx !== null) {
                 $alsoInTx($db);
             }

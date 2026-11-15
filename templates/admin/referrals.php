@@ -38,6 +38,18 @@ $rewardFields = static function (string $name, ?array $r) use ($itemLabel): stri
             <label class="field"><span class="field__label"><?= e(t('ref.level')) ?></span><input class="input" type="number" min="1" max="1000" name="level" value="<?= (int) $settings['level'] ?>"></label>
             <label class="field"><span class="field__label"><?= e(t('ref.monthly')) ?></span><input class="input" type="number" min="1" max="1000" name="monthly" value="<?= (int) $settings['monthly'] ?>"></label>
         </div>
+        <fieldset class="send-block">
+            <legend class="field__label"><?= e(t('ref.share')) ?></legend>
+            <label class="check"><input type="checkbox" name="share_on" value="1" <?= !empty($settings['share_on']) ? 'checked' : '' ?>> <span><?= e(t('ref.share_on')) ?></span></label>
+            <div class="form-grid">
+                <?php foreach (['share_base' => '0.01', 'share_step' => '0.01', 'share_per' => '1', 'share_max' => '0.01'] as $sk => $step): ?>
+                    <label class="field"><span class="field__label"><?= e(t('ref.f_' . $sk)) ?></span><input class="input" type="number" min="0" step="<?= $step ?>" name="<?= $sk ?>" value="<?= e((string) $settings[$sk]) ?>"></label>
+                <?php endforeach; ?>
+            </div>
+            <p class="field__hint"><?= e(t('ref.share_hint')) ?><?= \Sam\Domain\Referrals::shareReady() ? '' : ' ⚠ ' . e(t('ref.share_need_sql')) ?></p>
+        </fieldset>
+        <div>
+        </div>
         <?php foreach (['referrer', 'friend'] as $side): ?>
             <div class="bp-edit" role="table">
                 <div class="bp-edit__row ref-edit__row" role="row">
