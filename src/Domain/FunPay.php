@@ -36,6 +36,62 @@ final class FunPay
         return strtoupper(ltrim(trim($orderId), '#'));
     }
 
+    /** Normalizes FunPay order status across RU / UK / EN locales to canonical values. */
+    public static function normalizeStatus(string $status): string
+    {
+        $cleaned = trim($status);
+        $key = mb_strtolower($cleaned, 'UTF-8');
+        $aliases = [
+            'закрыт' => 'Закрыт',
+            'закрыто' => 'Закрыт',
+            'закрито' => 'Закрыт',
+            'закритий' => 'Закрыт',
+            'closed' => 'Закрыт',
+            'оплачен' => 'Оплачен',
+            'оплачено' => 'Оплачен',
+            'сплачено' => 'Оплачен',
+            'сплачений' => 'Оплачен',
+            'оплачений' => 'Оплачен',
+            'paid' => 'Оплачен',
+            'возврат' => 'Возврат',
+            'возвращен' => 'Возврат',
+            'возвращено' => 'Возврат',
+            'повернення' => 'Возврат',
+            'повернуто' => 'Возврат',
+            'повернено' => 'Возврат',
+            'refund' => 'Возврат',
+            'refunded' => 'Возврат',
+        ];
+        return $aliases[$key] ?? $cleaned;
+    }
+
+    /**
+     * Extracts the coin amount from a FunPay order title
+     * (handles thousands separators like "10 500" / "10,500" and units "шт.", "pcs.", "монет", "coins").
+     */
+    public static function extractCoins(string $title): ?int
+    {
+        if ($title === '') {
+            return null;
+        }
+        $num = '(\d+(?:(?:[\s\x{00A0}\x{202F}]+\d{3})+|(?:,\d{3})+)?)';
+        $patterns = [
+            '/' . $num . '\s*(?:монет[аыи]?|g-?coins?|coins?)(?![\p{L}\p{N}_])/iu',
+            '/(?:^|,)\s*' . $num . '\s*(?:шт\.?|pcs\.?)(?![\p{L}\p{N}_])/iu',
+            '/' . $num . '\s*(?:шт\.?|pcs\.?)(?![\p{L}\p{N}_])/iu',
+            '/(?:^|,)\s*' . $num . '\s*$/u',
+        ];
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $title, $m)) {
+                $amount = (int) preg_replace('/[\s\x{00A0}\x{202F},]+/u', '', $m[1]);
+                if ($amount > 0) {
+                    return $amount;
+                }
+            }
+        }
+        return null;
+    }
+
     /** @return array{coins: int, premium: bool, order: string} */
     public static function claim(array $user, string $rawOrderId): array
     {
@@ -60,7 +116,8 @@ final class FunPay
                 [(string) $user['username']]
             );
             foreach ($old as $row) {
-                if ($fp->value('SELECT status FROM orders WHERE order_id = ?', [(string) $row['order_id']]) === 'Оплачен') {
+                $oldStatus = $fp->value('SELECT status FROM orders WHERE order_id = ?', [(string) $row['order_id']]);
+                if (is_string($oldStatus) && self::normalizeStatus($oldStatus) === 'Оплачен') {
                     throw new PaymentException('unconfirmed', ['order' => $row['order_id']]);
                 }
             }
@@ -72,17 +129,21 @@ final class FunPay
             if ($order === null) {
                 throw new PaymentException('not_found');
             }
-            if (!in_array($order['status'], Config::get('topup.funpay.statuses', ['Закрыт', 'Оплачен']), true)) {
+            $allowed = array_map(
+                static fn (string $s): string => self::normalizeStatus($s),
+                Config::get('topup.funpay.statuses', ['Закрыт', 'Оплачен'])
+            );
+            if (!in_array(self::normalizeStatus((string) $order['status']), $allowed, true)) {
                 throw new PaymentException('not_paid');
             }
             $marker = (string) Config::get('topup.funpay.title_contains', '');
             if ($marker !== '' && mb_stripos((string) $order['title'], $marker) === false) {
                 throw new PaymentException('wrong_lot');
             }
-            if (!preg_match('/,\s*(\d+)\s*шт\./u', (string) $order['title'], $m) || (int) $m[1] <= 0) {
+            $coins = self::extractCoins((string) $order['title']);
+            if ($coins === null || $coins <= 0) {
                 throw new PaymentException('no_amount');
             }
-            $coins = (int) $m[1];
 
             $r = TopUp::credit($user, $coins, 'funpay_claim', $orderId);
             return $r + ['order' => $orderId];
