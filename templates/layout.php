@@ -127,6 +127,9 @@ if ($me) {
                 <a href="/shop" class="nav__link <?= str_starts_with($current, '/shop') ? 'is-active' : '' ?>"><?= e(t('nav.shop')) ?><?php if ($shopNew): ?><span class="nav__dot" title="<?= e(t('shop.new_in_category')) ?>"></span><?php endif; ?></a>
                 <a href="/inventory" class="nav__link <?= str_starts_with($current, '/inventory') ? 'is-active' : '' ?>"><?= e(t('nav.inventory')) ?></a>
                 <a href="/topup" class="nav__link <?= str_starts_with($current, '/topup') ? 'is-active' : '' ?>"><?= e(t('nav.topup')) ?></a>
+                <?php if (in_array((int) $me['usertype'], [2, 4], true)): /* staff: the admin panel right after the page links */ ?>
+                    <a href="/admin" class="nav__link nav__link--admin <?= str_starts_with($current, '/admin') ? 'is-active' : '' ?>"><?= e(t('nav.admin')) ?></a>
+                <?php endif; ?>
             <?php endif; ?>
 
             <div class="nav__spacer"></div>
@@ -149,9 +152,6 @@ if ($me) {
                     <span class="nav__username"><?= e(($me['realName'] ?? '') ?: $me['username']) ?></span>
                     <span class="nav__gear" aria-hidden="true">&#9881;</span>
                 </a>
-                <?php if (in_array((int) $me['usertype'], [2, 4], true)): /* staff: the admin panel next to the settings */ ?>
-                    <a href="/admin" class="nav__link nav__link--admin <?= str_starts_with($current, '/admin') ? 'is-active' : '' ?>"><?= e(t('nav.admin')) ?></a>
-                <?php endif; ?>
                 <form method="post" action="/logout" class="inline-form">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('nav.logout')) ?></button>
