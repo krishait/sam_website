@@ -49,7 +49,8 @@ $desc = Lang::item((string) $item['description_key']);
     <?php elseif ($price > 0 && !$currencies): ?>
         <p class="alert alert--warn"><span><?= e(t('shop.err_bad_currency')) ?></span></p>
     <?php else: ?>
-        <form method="post" action="/shop/buy" class="form buy-form" data-buy-form data-price="<?= $price ?>" data-per-pack="<?= $perPack ?>">
+        <?php $fid = 'buy-' . (int) $item['id']; ?>
+        <form method="post" action="/shop/buy" class="form buy-form" id="<?= $fid ?>" data-buy-form data-price="<?= $price ?>" data-per-pack="<?= $perPack ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="item_id" value="<?= (int) $item['id'] ?>">
             <input type="hidden" name="back" value="<?= e($back) ?>">
@@ -63,24 +64,28 @@ $desc = Lang::item((string) $item['description_key']);
                 </span>
             </label>
 
+            <p class="buy-form__total">
+                <?= e(t('shop.you_get')) ?> <strong data-total-items><?= $perPack ?></strong>
+                <?php if ($price > 0): ?> · <?= e(t('shop.total')) ?> <strong data-total-price><?= e(number($price)) ?></strong><img class="coin" data-pay-coin src="<?= e(currency_icon($currencies[0] ?? 'coins')) ?>" alt="" width="16" height="16"><?php endif; ?>
+            </p>
+            <p class="buy-form__warn" data-no-funds hidden><?= e(t('shop.err_no_funds')) ?></p>
+
+        </form>
+            <?php /* One row pinned to the bottom of the item window: what to pay with, and the buy button with the total.
+                     Outside the form (form="…" keeps them in it) so it can stay at the bottom while the whole window scrolls. */ ?>
+            <div class="buy-form__bar" data-buy-bar>
             <?php if ($price > 0): ?>
-                <label class="field">
-                    <span class="field__label"><?= e(t('shop.pay_with')) ?></span>
-                    <select class="input currency-select" name="currency" data-currency-select>
+                <label class="buy-form__pay">
+                    <span class="sr-only"><?= e(t('shop.pay_with')) ?></span>
+                    <select class="input currency-select" name="currency" form="<?= $fid ?>" data-currency-select title="<?= e(t('shop.pay_with')) ?>">
                         <?php foreach ($currencies as $i => $cur): $bal = $balances[$cur]['balance'] ?? 0; ?>
                             <option value="<?= e($cur) ?>" <?= $i === 0 ? 'selected' : '' ?> data-balance="<?= (int) $bal ?>" data-icon="<?= e(currency_icon($cur)) ?>" data-price="<?= ShopRepo::priceFor($item, $discount, $cur) ?>"><?= e(currency_label($cur)) ?> — <?= e(number($bal)) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>
             <?php endif; ?>
-
-            <p class="buy-form__total">
-                <?= e(t('shop.you_get')) ?> <strong data-total-items><?= $perPack ?></strong>
-                <?php if ($price > 0): ?> · <?= e(t('shop.total')) ?> <strong data-total-price><?= e(number($price)) ?></strong><img class="coin" data-pay-coin src="<?= e(currency_icon($currencies[0] ?? 'coins')) ?>" alt="" width="16" height="16"><?php endif; ?>
-            </p>
-            <p class="buy-form__warn" data-no-funds hidden><?= e(t('shop.err_no_funds')) ?></p>
-            <button type="submit" class="btn btn--primary btn--block"><?= e($price > 0 ? t('shop.buy') : t('shop.take_free')) ?></button>
-        </form>
+                <button type="submit" form="<?= $fid ?>" class="btn btn--primary buy-form__btn"><span><?= e($price > 0 ? t('shop.buy') : t('shop.take_free')) ?></span><?php if ($price > 0): ?><span class="buy-form__btn-price"><span data-total-price><?= e(number($price)) ?></span><img class="coin" data-pay-coin src="<?= e(currency_icon($currencies[0] ?? 'coins')) ?>" alt="" width="16" height="16"></span><?php endif; ?></button>
+            </div>
     <?php endif; ?>
 </div>
 

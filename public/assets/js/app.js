@@ -947,12 +947,14 @@
             const perPack = Number(form.dataset.perPack);
             const packs = form.querySelector('[name="packs"]');
             const items = form.querySelector('[data-total-items]');
-            const total = form.querySelector('[data-total-price]');
+            // The pay-with select and the buy button sit in the bar after the form (form="…"), so look in the whole item.
+            const box = form.closest('.product') || form;
+            const totals = box.querySelectorAll('[data-total-price]'); // the total line and the buy button
             const warn = form.querySelector('[data-no-funds]');
-            const submit = form.querySelector('[type="submit"]');
+            const submit = [...form.elements].find((el) => el.type === 'submit');
             const coins = form.closest('.product')?.querySelectorAll('[data-pay-coin]') ?? [];
             // Payment currency: the one this user chose last time, if this item takes it; else the first one.
-            const currency = form.querySelector('[data-currency-select]');
+            const currency = box.querySelector('[data-currency-select]');
             if (currency) {
                 const saved = pref.get('currency');
                 if (saved && [...currency.options].some((o) => o.value === saved)) currency.value = saved;
@@ -964,15 +966,15 @@
                 const opt = currency?.selectedOptions[0];
                 if (opt?.dataset.price) { price = Number(opt.dataset.price); form.dataset.price = String(price); }
                 items.textContent = fmt.format(n * perPack).replace(/ /g, ' ');
-                if (total) total.textContent = fmt.format(n * price).replace(/ /g, ' ');
+                totals.forEach((t) => { t.textContent = fmt.format(n * price).replace(/ /g, ' '); });
                 const cur = currency?.selectedOptions[0];
                 if (cur?.dataset.icon) coins.forEach((c) => { c.src = cur.dataset.icon; });
                 const short = cur ? Number(cur.dataset.balance) < n * price : false;
                 if (warn) warn.hidden = !short;
                 submit.disabled = short;
             };
-            form.addEventListener('input', update);
-            form.addEventListener('change', update);
+            box.addEventListener('input', update);
+            box.addEventListener('change', update);
             update();
         });
 

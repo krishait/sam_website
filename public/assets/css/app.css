@@ -2917,3 +2917,15 @@ tr.is-muted td { opacity: .5; }
 .item-grid--list .item__name { grid-row: 1; align-self: end; }
 .item-grid--list > .item:not(:has(.item__pack, .item__qty)) .item__name { grid-row: 1 / span 2; align-self: center; }
 .item-grid--list .item__pack, .item-grid--list .item__qty { grid-column: 2; grid-row: 2; justify-self: start; align-self: start; padding: 1px 7px; }
+
+/* Item window: the currency and the buy button in one row, pinned to the bottom of the window while it scrolls */
+.buy-form__bar { display: flex; align-items: stretch; gap: 8px; }
+.buy-form__pay { flex: 1 1 auto; min-width: 0; display: flex; }
+.buy-form__pay .currency-select { width: 100%; min-width: 0; }
+.buy-form__btn { flex: 1 1 auto; justify-content: center; gap: 8px; white-space: nowrap; }
+.buy-form__pay + .buy-form__btn { flex: 0 0 auto; }
+.buy-form__btn-price { display: inline-flex; align-items: center; gap: 3px; padding-left: 8px; border-left: 1px solid rgba(27, 20, 7, .35); font-variant-numeric: tabular-nums; }
+.buy-form__btn-price .coin { width: 16px; height: 16px; }
+.sheet .buy-form__bar { position: sticky; bottom: -22px; z-index: 2; margin: 4px -22px -22px; padding: 12px 22px 16px; border-top: 1px solid var(--line);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--bg-2) 92%, transparent), var(--bg-2)); box-shadow: 0 -10px 18px rgba(5, 6, 10, .45); }
+@media (max-width: 380px) { .buy-form__btn-price { padding-left: 6px; } .buy-form__btn { padding-left: 12px; padding-right: 12px; } }
