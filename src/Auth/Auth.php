@@ -45,6 +45,11 @@ final class Auth
             self::logout();
             return;
         }
+        // Ended from another device (Налаштування → Активні сесії): signed out here too.
+        if (!Sessions::check((int) $user['id'], $request)) {
+            self::logout();
+            return;
+        }
         self::$user = $user;
         UserRepo::touchSeen((int) $user['id']);
     }
@@ -119,6 +124,7 @@ final class Auth
     public static function login(array $user, bool $remember, Request $request): void
     {
         Session::regenerate();
+        Sessions::startNew(); // a new sign-in = a new row in Активні сесії
         Session::put('uid', (int) $user['id']);
         if (!empty($user['lang'])) {
             Session::put('lang', $user['lang']);
@@ -203,6 +209,7 @@ final class Auth
             'INSERT INTO auth_tokens (user_id, token, user_agent, ip_address, expires_at) VALUES (?, ?, ?, ?, ?)',
             [$userId, hash('sha256', $token), $request->userAgent(), $request->ip(), date('Y-m-d H:i:s', time() + 86400 * self::REMEMBER_DAYS)]
         );
+        Sessions::rememberToken(hash('sha256', $token));
         self::setCookie($token, time() + 86400 * self::REMEMBER_DAYS);
     }
 
@@ -220,8 +227,9 @@ final class Auth
             return null;
         }
 
-        // One-time use: replace the token on every cookie login.
+        // One-time use: replace the token on every cookie login (its old session row goes with it).
         $db->exec('DELETE FROM auth_tokens WHERE token = ?', [$hash]);
+        Sessions::forgetRemember($hash);
         $user = UserRepo::find((int) $userId);
         if ($user === null || self::blockReason($user) !== null) {
             self::setCookie('', time() - 3600);

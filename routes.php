@@ -138,6 +138,7 @@ return static function (Router $r): void {
     $r->get('/cabinet/badges', [BadgeController::class, 'index'], ['auth']);
     $r->get('/cabinet/referrals', [ReferralController::class, 'index'], ['auth']);
     $r->post('/cabinet/referrals', [ReferralController::class, 'claim'], ['auth']);
+    $r->post('/settings/sessions', [\Sam\Controller\SettingsController::class, 'sessions'], ['auth']);
     $r->get('/cabinet/social', [\Sam\Controller\SocialBonusController::class, 'index'], ['auth']);
     $r->post('/cabinet/social', [\Sam\Controller\SocialBonusController::class, 'submit'], ['auth']);
     $r->get('/cabinet/mentor', [MentorController::class, 'index'], ['auth']);

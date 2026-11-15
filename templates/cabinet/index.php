@@ -346,25 +346,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
         <?= \Sam\Core\View::partial('cabinet_characters', ['characters' => $characters]) ?>
     </section>
 
-    <section class="section">
-        <h2 class="section__title"><?= e(t('cabinet.security')) ?></h2>
-        <div class="card table-card">
-            <table class="table">
-                <thead>
-                <tr><th><?= e(t('cabinet.login_time')) ?></th><th><?= e(t('cabinet.login_ip')) ?></th><th><?= e(t('cabinet.login_device')) ?></th></tr>
-                </thead>
-                <tbody>
-                <?php foreach ($logins as $l): ?>
-                    <tr>
-                        <td><?= ltime(strtotime((string) $l['login_time']), 'd.m.Y H:i') ?></td>
-                        <td><code><?= e($l['ip_address']) ?></code></td>
-                        <td class="table__ua"><?= e($l['user_agent']) ?></td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    </section>
+    <p class="field__hint cabinet-security-link">&#128274; <a href="/settings#sessions"><?= e(t('sessions.where')) ?></a></p>
     <?php endif; ?>
 </div>
 <?php if (empty($gameBonus)): ?>

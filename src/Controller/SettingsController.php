@@ -35,7 +35,25 @@ final class SettingsController
             'avatar' => Account::avatarUrl($user['photo'] ?? null, (int) $user['id']),
             'totpSecret' => $pendingSecret,
             'totpQr' => $pendingSecret ? Qr::svg(Account::totpUri($user, $pendingSecret), 4) : null,
+            'logins' => \Sam\Repo\UserRepo::recentLogins((int) $user['id'], 10),
+            'sessions' => \Sam\Auth\Sessions::list((int) $user['id']),
+            'sessionsOn' => \Sam\Auth\Sessions::ready(),
         ]);
+    }
+
+    /** POST /settings/sessions: end one session (id) or all the others (do=others). */
+    public function sessions(Request $request): void
+    {
+        $uid = (int) Auth::id();
+        if ($request->input('do') === 'others') {
+            $n = \Sam\Auth\Sessions::endOthers($uid);
+            Session::flash('success', t('sessions.ended_others', ['n' => $n]));
+        } elseif (\Sam\Auth\Sessions::end($uid, (int) $request->input('id'))) {
+            Session::flash('success', t('sessions.ended'));
+        } else {
+            Session::flash('error', t('sessions.not_found'));
+        }
+        redirect('/settings#sessions');
     }
 
     public function profile(Request $request): void

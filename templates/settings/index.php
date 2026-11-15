@@ -141,6 +141,59 @@ $method = (int) $user['two_factor_method'];
                 </div>
             <?php endif; ?>
         </section>
+
+        <?php if ($sessionsOn): /* the devices this account is signed in on (sql_sessions.sql) */ ?>
+        <section class="card settings-card settings-card--wide" id="sessions">
+            <div class="sessions__head">
+                <h2 class="settings-card__title"><?= e(t('sessions.title')) ?></h2>
+                <?php if (count($sessions) > 1): ?>
+                    <form method="post" action="/settings/sessions" class="inline-form" data-confirm="<?= e(t('sessions.others_confirm')) ?>">
+                        <?= csrf_field() ?><input type="hidden" name="do" value="others">
+                        <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('sessions.end_others')) ?></button>
+                    </form>
+                <?php endif; ?>
+            </div>
+            <p class="field__hint"><?= e(t('sessions.hint', ['n' => \Sam\Auth\Sessions::SHOW_DAYS])) ?></p>
+            <ul class="sessions">
+                <?php foreach ($sessions as $ss): ?>
+                    <li class="sessions__item <?= $ss['current'] ? 'is-current' : '' ?>">
+                        <span class="sessions__icon" aria-hidden="true"><?= preg_match('/iPhone|Android.*Mobile|Mobile/i', (string) $ss['user_agent']) ? '&#128241;' : '&#128187;' ?></span>
+                        <span class="sessions__main">
+                            <strong><?= e(\Sam\Auth\Sessions::device((string) $ss['user_agent'])) ?></strong>
+                            <?php if ($ss['current']): ?><span class="badge badge--ok"><?= e(t('sessions.this')) ?></span><?php endif; ?>
+                            <small class="muted">IP <?= e(\Sam\Auth\Sessions::maskIp((string) $ss['ip'])) ?> · <?= e(t('sessions.since', ['t' => ltime_text((string) $ss['created_at'], 'd.m.Y H:i')])) ?> · <?= e(t('sessions.seen', ['t' => ltime_text((string) $ss['last_seen'], 'd.m H:i')])) ?></small>
+                        </span>
+                        <?php if (!$ss['current']): ?>
+                            <form method="post" action="/settings/sessions" class="inline-form">
+                                <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $ss['id'] ?>">
+                                <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('sessions.end')) ?></button>
+                            </form>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+        <?php endif; ?>
+
+        <section class="card settings-card settings-card--wide" id="logins">
+            <h2 class="settings-card__title"><?= e(t('sessions.logins')) ?></h2>
+            <?php if (!$logins): ?><p class="muted"><?= e(t('sessions.no_logins')) ?></p><?php else: ?>
+            <div class="table-card">
+                <table class="table table--compact">
+                    <thead><tr><th><?= e(t('cabinet.login_time')) ?></th><th><?= e(t('cabinet.login_ip')) ?></th><th><?= e(t('cabinet.login_device')) ?></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($logins as $l): ?>
+                        <tr>
+                            <td><?= ltime(strtotime((string) $l['login_time']), 'd.m.Y H:i') ?></td>
+                            <td><code><?= e($l['ip_address']) ?></code></td>
+                            <td class="table__ua" title="<?= e($l['user_agent']) ?>"><?= e(\Sam\Auth\Sessions::device((string) $l['user_agent'])) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php endif; ?>
+        </section>
     </div>
 </div>
 <?= \Sam\Core\View::partial('avatar_dialog', ['back' => '/settings']) ?>

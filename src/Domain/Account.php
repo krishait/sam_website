@@ -37,8 +37,9 @@ final class Account
         }
         self::validateNewPassword($new, $confirm);
         UserRepo::updatePassword((int) $user['id'], Auth::hashPassword($new));
-        // Every "remember me" on other devices stops working.
+        // Every "remember me" on other devices stops working, and the other signed-in devices are signed out.
         Db::get()->exec('DELETE FROM auth_tokens WHERE user_id = ?', [(int) $user['id']]);
+        \Sam\Auth\Sessions::endOthers((int) $user['id']);
     }
 
     public static function hasPassword(array $user): bool
