@@ -2661,3 +2661,7 @@ tr.is-muted td { opacity: .5; }
 .bulk-bar__count { font-size: 13px; color: var(--muted); }
 .bulk-bar .field__hint { flex-basis: 100%; margin: 0; }
 .tab__lock { font-size: 11px; opacity: .8; }
+
+/* Admin → mystery case prizes: type, count, weight, then the item */
+.mystery-rows { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.mystery-row { grid-template-columns: minmax(110px, 1fr) 90px 90px; }

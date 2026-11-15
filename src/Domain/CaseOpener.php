@@ -128,6 +128,31 @@ final class CaseOpener
             throw new CaseException('none_left');
         }
 
+        // Admin → Бонусні кейси → Таємний кейс: the admin's own prize list…
+        $mystery = \Sam\Repo\MysterySettings::all();
+        if ($mystery['mode'] === 'list') {
+            $reward = self::pickListPrize($mystery['prizes']) ?? throw new CaseException('no_prizes');
+            if ((int) $stack['quantity'] > 1) {
+                $db->exec('UPDATE user_inventory SET quantity = quantity - 1 WHERE id = ?', [(int) $stack['id']]);
+            } else {
+                $db->exec('DELETE FROM user_inventory WHERE id = ?', [(int) $stack['id']]);
+            }
+            VipRewards::grant($db, $userId, [$reward]); // items into the free stack, coins / premium as every reward
+            $itemRow = null;
+            if ($reward['type'] === 'item') {
+                $itemRow = $db->one('SELECT id, itemid, name_key, description_key, icon, rarity FROM shop_items WHERE id = ?', [(int) $reward['item']]);
+                $db->exec(
+                    "INSERT INTO transaction_logs (user_id, item_id, item_ingame_id, quantity, action_type, currency_used, price_paid) VALUES (?, ?, ?, ?, 'case_open', 'free', 0)",
+                    [$userId, (int) $reward['item'], (string) ($itemRow['itemid'] ?? ''), (int) $reward['amount']]
+                );
+            }
+            $remaining = (int) $db->value(
+                'SELECT COALESCE(SUM(ui.quantity), 0) FROM user_inventory ui JOIN shop_items si ON si.id = ui.item_id WHERE ui.user_id = ? AND si.itemid = ?',
+                [$userId, CaseRepo::MYSTERY_ITEM_ID]
+            );
+            return ['type' => 'mystery', 'kind' => 'reward', 'prize' => $reward, 'item' => $itemRow, 'remaining' => $remaining];
+        }
+        // …or, as before, any item for sale (categories and rarity weights set there too).
         $prize = self::pickMysteryPrize($db);
         if ($prize === null) {
             throw new CaseException('no_prizes');
@@ -165,7 +190,7 @@ final class CaseOpener
      */
     private static function pickMysteryPrize(Db $db): ?array
     {
-        $excluded = Config::get('cases.mystery.exclude_categories', self::DEFAULT_EXCLUDED);
+        $excluded = \Sam\Repo\MysterySettings::all()['exclude'] ?: ['test'];
         $in = implode(',', array_fill(0, count($excluded), '?'));
         $items = $db->all(
             "SELECT id, itemid, name_key, description_key, icon, rarity FROM shop_items
@@ -176,7 +201,7 @@ final class CaseOpener
             return null;
         }
 
-        $weights = Config::get('cases.mystery.rarity_weights', []);
+        $weights = \Sam\Repo\MysterySettings::all()['weights'];
         $total = 0;
         $table = [];
         foreach ($items as $item) {
@@ -193,6 +218,24 @@ final class CaseOpener
         foreach ($table as [$upTo, $item]) {
             if ($roll <= $upTo) {
                 return $item;
+            }
+        }
+        return null;
+    }
+
+    /** One prize of the admin's list by weight. */
+    private static function pickListPrize(array $prizes): ?array
+    {
+        $total = array_sum(array_map(static fn ($p) => (int) $p['weight'], $prizes));
+        if ($total < 1) {
+            return null;
+        }
+        $roll = random_int(1, $total);
+        foreach ($prizes as $p) {
+            $roll -= (int) $p['weight'];
+            if ($roll <= 0) {
+                unset($p['weight']);
+                return $p;
             }
         }
         return null;

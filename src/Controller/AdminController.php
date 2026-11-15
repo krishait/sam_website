@@ -844,6 +844,23 @@ final class AdminController
         redirect('/admin/cases');
     }
 
+    /** POST /admin/cases/mystery: what the mystery case drops (MysterySettings). */
+    public function mysterySave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Repo\MysterySettings::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', array_slice($bad, 0, 10))]));
+            } else {
+                Audit::log('mystery_settings', null, \Sam\Repo\MysterySettings::all());
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/cases#mystery');
+    }
+
     /** POST /admin/payments/giveaway: the running giveaway's end, prize pool and places. */
     public function giveawaySave(Request $request): void
     {

@@ -253,6 +253,7 @@ return static function (Router $r): void {
     $r->get('/admin/payments', [AdminController::class, 'payments'], ['admin']);
     $r->get('/admin/cases', [AdminController::class, 'cases'], ['admin']);
     $r->post('/admin/cases', [AdminController::class, 'casesSave'], ['admin']);
+    $r->post('/admin/cases/mystery', [AdminController::class, 'mysterySave'], ['admin']);
     $r->get('/admin/battlepass', [BattlePassController::class, 'admin'], ['perm:battlepass']);
     $r->post('/admin/battlepass', [BattlePassController::class, 'adminSave'], ['perm:battlepass']);
     $r->get('/admin/guild-rewards', [GuildRewardController::class, 'admin'], ['perm:guild']);
