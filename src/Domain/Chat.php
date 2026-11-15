@@ -13,7 +13,9 @@ use Sam\Security\RateLimiter;
 /**
  * Site chat on the old site's tables: messages (receiver_id = 0 and no group: general chat;
  * receiver_id = user: private message; group_id: group chat), chat_groups, chat_group_members.
- * A channel is written as "general", "u<userId>" or "g<groupId>".
+ * A channel is written as "general", "u<userId>" or "g<groupId>"; "s<playerId>" is a player's conversation with the
+ * support account seen by the support staff (ChatSupport), answered in the name of the support account.
+ * Group unread counts: chat_group_reads; e-mail about new messages: ChatMail (sql_chat_v2.sql).
  */
 final class Chat
 {
@@ -27,8 +29,8 @@ final class Chat
         if ($c === 'general') {
             return ['type' => 'general', 'id' => 0];
         }
-        if (preg_match('/^([ug])([1-9]\d{0,9})$/', $c, $m)) {
-            return ['type' => $m[1] === 'u' ? 'user' : 'group', 'id' => (int) $m[2]];
+        if (preg_match('/^([ugs])([1-9]\d{0,9})$/', $c, $m)) {
+            return ['type' => ['u' => 'user', 'g' => 'group', 's' => 'support'][$m[1]], 'id' => (int) $m[2]];
         }
         return null;
     }
@@ -65,6 +67,18 @@ final class Chat
             $out['read'] = true;
             $out['peer'] = $peer;
             $out['title'] = ($peer['realName'] ?: $peer['username']);
+        } elseif ($ch['type'] === 'support') {
+            // The shared support inbox: anyone in the support set reads and answers (as «Підтримка»).
+            $peer = $ch['id'] !== self::supportUserId() && ChatSupport::isMember($user)
+                ? Db::get()->one('SELECT id, username, realName, photo, usertype FROM user WHERE id = ?', [$ch['id']]) : null;
+            if ($peer === null) {
+                return $out;
+            }
+            $out['read'] = true;
+            $out['write'] = true;
+            $out['peer'] = $peer;
+            $out['title'] = t('chat.support') . ' · ' . ($peer['realName'] ?: $peer['username']);
+            return $out;
         } else {
             $group = Db::get()->one(
                 'SELECT g.group_id, g.group_name, g.creator_id FROM chat_groups g JOIN chat_group_members m ON m.group_id = g.group_id AND m.user_id = ? WHERE g.group_id = ?',
@@ -102,10 +116,13 @@ final class Chat
             $where .= ' AND m.message_id < ?';
             $params[] = $before;
         }
+        // Support answers: which staff member wrote it (shown to staff only; players see «Підтримка»).
+        $replier = ChatSupport::ready() ? ', su.username AS replier' : ', NULL AS replier';
+        $join = ChatSupport::ready() ? ' LEFT JOIN chat_support_replies sr ON sr.message_id = m.message_id LEFT JOIN user su ON su.id = sr.staff_id' : '';
         $rows = Db::get()->all(
             "SELECT m.message_id, m.sender_id, m.receiver_id, m.group_id, m.message_text, m.file_path, m.media_url, m.timestamp, m.read_marker,
-                    u.username, u.realName, u.photo, u.usertype
-               FROM messages m LEFT JOIN user u ON u.id = m.sender_id
+                    u.username, u.realName, u.photo, u.usertype$replier
+               FROM messages m LEFT JOIN user u ON u.id = m.sender_id$join
               WHERE $where ORDER BY m.message_id DESC LIMIT " . max(1, min(200, $limit)),
             $params
         );
@@ -119,6 +136,7 @@ final class Chat
         return match ($ch['type']) {
             'general' => ['m.receiver_id = 0 AND m.group_id IS NULL', []],
             'user' => ['m.group_id IS NULL AND ((m.sender_id = ? AND m.receiver_id = ?) OR (m.sender_id = ? AND m.receiver_id = ?))', [$me, $ch['id'], $ch['id'], $me]],
+            'support' => ['m.group_id IS NULL AND ((m.sender_id = ? AND m.receiver_id = ?) OR (m.sender_id = ? AND m.receiver_id = ?))', [self::supportUserId(), $ch['id'], $ch['id'], self::supportUserId()]],
             default => ['m.group_id = ?', [$ch['id']]],
         };
     }
@@ -128,9 +146,56 @@ final class Chat
         Db::get()->exec('UPDATE messages SET read_marker = 1 WHERE receiver_id = ? AND sender_id = ? AND group_id IS NULL AND read_marker = 0', [(int) $user['id'], $peerId]);
     }
 
+    /** Support staff opened a player's support conversation: the player's messages to support are read. */
+    public static function markSupportRead(int $playerId): void
+    {
+        Db::get()->exec('UPDATE messages SET read_marker = 1 WHERE receiver_id = ? AND sender_id = ? AND group_id IS NULL AND read_marker = 0', [self::supportUserId(), $playerId]);
+    }
+
+    /** The member has seen a group up to this message. */
+    public static function markGroupRead(int $userId, int $groupId, int $messageId): void
+    {
+        if ($messageId > 0 && ChatSupport::ready()) {
+            Db::get()->exec('INSERT INTO chat_group_reads (user_id, group_id, last_read) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE last_read = GREATEST(last_read, VALUES(last_read))',
+                [$userId, $groupId, $messageId]);
+        }
+    }
+
+    /** The chat badge: unread private messages + unread group messages + (support staff) the unread support inbox. */
     public static function unreadCount(int $userId): int
     {
-        return (int) Db::get()->value('SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND read_marker = 0 AND group_id IS NULL', [$userId]);
+        $db = Db::get();
+        $n = (int) $db->value('SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND read_marker = 0 AND group_id IS NULL', [$userId]);
+        if (!ChatSupport::ready()) {
+            return $n;
+        }
+        $n += array_sum(self::groupUnread($userId));
+        if ($userId !== self::supportUserId()) {
+            $u = $db->one('SELECT id, usertype FROM user WHERE id = ?', [$userId]);
+            if ($u !== null && ChatSupport::isMember($u)) {
+                $n += ChatSupport::unread();
+            }
+        }
+        return $n;
+    }
+
+    /**
+     * Unread messages per group of the member (others' messages after the last one read; a member without a read
+     * mark yet, e.g. added on the old site, counts from the time they joined). @return array<int, int> group id => n
+     */
+    public static function groupUnread(int $userId): array
+    {
+        if (!ChatSupport::ready()) {
+            return [];
+        }
+        return array_map('intval', array_column(Db::get()->all(
+            'SELECT gm.group_id, COUNT(x.message_id) AS n FROM chat_group_members gm
+               LEFT JOIN chat_group_reads r ON r.user_id = gm.user_id AND r.group_id = gm.group_id
+               JOIN messages x ON x.group_id = gm.group_id AND x.sender_id <> gm.user_id AND x.message_id > COALESCE(r.last_read, 0)
+                    AND (r.user_id IS NOT NULL OR x.timestamp > gm.joined_at)
+              WHERE gm.user_id = ? GROUP BY gm.group_id',
+            [$userId]
+        ), 'n', 'group_id'));
     }
 
     /** Private conversations, newest first. @return list<array<string, mixed>> */
@@ -235,11 +300,25 @@ final class Chat
         }
 
         $db = Db::get();
+        $me = (int) $user['id'];
+        // A support answer is a message from the support account; who wrote it is kept apart.
+        $sender = $ch['type'] === 'support' ? self::supportUserId() : $me;
         $db->exec(
             'INSERT INTO messages (sender_id, receiver_id, group_id, message_text, file_path, media_url, read_marker) VALUES (?, ?, ?, ?, ?, NULL, 0)',
-            [(int) $user['id'], $ch['type'] === 'group' ? null : ($ch['type'] === 'user' ? $ch['id'] : 0), $ch['type'] === 'group' ? $ch['id'] : null, $text, $path]
+            [$sender, $ch['type'] === 'group' ? null : (in_array($ch['type'], ['user', 'support'], true) ? $ch['id'] : 0), $ch['type'] === 'group' ? $ch['id'] : null, $text, $path]
         );
-        return $db->lastId();
+        $id = $db->lastId();
+        if ($ch['type'] === 'support') {
+            $db->exec('INSERT IGNORE INTO chat_support_replies (message_id, staff_id) VALUES (?, ?)', [$id, $me]);
+            ChatMail::queue([$ch['id'] => 'u' . self::supportUserId()], $id);
+        } elseif ($ch['type'] === 'user') {
+            ChatMail::queue([$ch['id'] => 'u' . $me], $id);
+        } elseif ($ch['type'] === 'group') {
+            self::markGroupRead($me, $ch['id'], $id);
+            $members = array_map('intval', array_column($db->all('SELECT user_id FROM chat_group_members WHERE group_id = ? AND user_id <> ?', [$ch['id'], $me]), 'user_id'));
+            ChatMail::queue(array_fill_keys($members, 'g' . $ch['id']), $id);
+        }
+        return $id;
     }
 
     /** Own message, or any message for staff. */
@@ -287,6 +366,9 @@ final class Chat
             foreach ($ids as $id) {
                 $db->exec('INSERT IGNORE INTO chat_group_members (group_id, user_id) SELECT ?, id FROM user WHERE id = ?', [$gid, $id]);
             }
+            if (ChatSupport::ready()) { // read marks from the start: every later message counts as unread for the others
+                $db->exec('INSERT IGNORE INTO chat_group_reads (user_id, group_id, last_read) SELECT user_id, group_id, 0 FROM chat_group_members WHERE group_id = ?', [$gid]);
+            }
             return $gid;
         });
     }
@@ -296,6 +378,10 @@ final class Chat
     {
         self::requireCreator($user, $groupId);
         Db::get()->exec('INSERT IGNORE INTO chat_group_members (group_id, user_id) SELECT ?, id FROM user WHERE id = ?', [$groupId, $memberId]);
+        if (ChatSupport::ready()) { // a new member starts with everything before read
+            Db::get()->exec('INSERT INTO chat_group_reads (user_id, group_id, last_read) SELECT ?, ?, COALESCE(MAX(message_id), 0) FROM messages WHERE group_id = ?
+                               ON DUPLICATE KEY UPDATE last_read = GREATEST(last_read, VALUES(last_read))', [$memberId, $groupId, $groupId]);
+        }
     }
 
     /** Creator removes a member, or anyone removes themself (leave). */
@@ -339,7 +425,8 @@ final class Chat
         $readable = match (true) {
             $m['group_id'] !== null => Db::get()->value('SELECT 1 FROM chat_group_members WHERE group_id = ? AND user_id = ?', [(int) $m['group_id'], $me]) !== null,
             (int) $m['receiver_id'] === 0 => true,
-            default => in_array($me, [(int) $m['sender_id'], (int) $m['receiver_id']], true),
+            default => in_array($me, [(int) $m['sender_id'], (int) $m['receiver_id']], true)
+                || (in_array(self::supportUserId(), [(int) $m['sender_id'], (int) $m['receiver_id']], true) && ChatSupport::isMember($user)),
         };
         return $readable || self::isStaff($user);
     }

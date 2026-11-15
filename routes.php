@@ -180,6 +180,8 @@ return static function (Router $r): void {
 
     $r->get('/chat', [ChatController::class, 'index'], ['auth']);
     $r->get('/chat/users', [ChatController::class, 'users'], ['auth']);
+    $r->get('/chat/email-off/{token}', [ChatController::class, 'emailOff']);   // unsubscribe from a chat letter, no sign-in
+    $r->post('/chat/email-off/{token}', [ChatController::class, 'emailOff']);
     $r->get('/chat/file/{id}', [ChatController::class, 'file'], ['auth']);
     $r->post('/chat/start', [ChatController::class, 'start'], ['auth']);
     $r->post('/chat/groups', [ChatController::class, 'createGroup'], ['auth']);
@@ -251,6 +253,7 @@ return static function (Router $r): void {
     $r->post('/admin/site/favicon', [AdminController::class, 'faviconSave'], ['admin']);
     $r->post('/admin/site/community', [AdminController::class, 'communitySave'], ['admin']);
     $r->post('/admin/site/buttons', [AdminController::class, 'buttonsSave'], ['admin']);
+    $r->post('/admin/site/chat-support', [AdminController::class, 'chatSupportSave'], ['admin']);
     $r->post('/admin/site/class-videos', [AdminController::class, 'classVideoSave'], ['admin']);
     $r->post('/admin/mail-test', [AdminController::class, 'mailTest'], ['admin']);
     $r->get('/admin/launch', [\Sam\Controller\ServerLaunchController::class, 'admin'], ['admin']);

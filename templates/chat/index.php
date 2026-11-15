@@ -26,10 +26,20 @@ $isCreator = $ch['type'] === 'group' && ((int) $access['group']['creator_id'] ==
                     <?= $link('u' . $supportId, t('chat.support'), '<span class="chat-nav__icon" aria-hidden="true">&#128737;</span>') ?>
                 <?php endif; ?>
 
+                <?php if ($supportInbox !== null): /* support staff: the shared support inbox */ ?>
+                    <p class="chat-nav__title">&#128737; <?= e(t('chat.support_inbox')) ?></p>
+                    <?php if (!$supportInbox): ?><p class="muted chat-nav__empty"><?= e(t('chat.support_inbox_empty')) ?></p><?php endif; ?>
+                    <?php foreach ($supportInbox as $cv):
+                        $img = '<img class="chat-nav__avatar" src="' . e(Account::avatarOrDefault(['id' => (int) $cv['peer'], 'photo' => $cv['photo']])) . '" alt="" width="24" height="24" loading="lazy">';
+                    ?>
+                        <?= $link('s' . (int) $cv['peer'], (string) ($cv['realName'] ?: $cv['username']), $img, (int) $cv['unread']) ?>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+
                 <?php if ($groups): ?>
                     <p class="chat-nav__title"><?= e(t('chat.groups')) ?></p>
                     <?php foreach ($groups as $g): ?>
-                        <?= $link('g' . (int) $g['group_id'], (string) $g['group_name'], '<span class="chat-nav__icon" aria-hidden="true">&#128101;</span>') ?>
+                        <?= $link('g' . (int) $g['group_id'], (string) $g['group_name'], '<span class="chat-nav__icon" aria-hidden="true">&#128101;</span>', (int) ($groupUnread[(int) $g['group_id']] ?? 0)) ?>
                     <?php endforeach; ?>
                 <?php endif; ?>
 
@@ -72,6 +82,8 @@ $isCreator = $ch['type'] === 'group' && ((int) $access['group']['creator_id'] ==
                 </div>
                 <?php if ($ch['type'] === 'user' && (int) $ch['id'] === $supportId): ?>
                     <p class="muted chat__hint"><?= e(t('chat.support_hint')) ?></p>
+                <?php elseif ($ch['type'] === 'support'): ?>
+                    <p class="muted chat__hint"><?= e(t('chat.support_staff_hint')) ?> <?= profile_link((int) $access['peer']['id'], '@' . $access['peer']['username']) ?></p>
                 <?php elseif ($ch['type'] === 'general'): ?>
                     <p class="muted chat__hint"><?= e(t('chat.general_hint')) ?></p>
                 <?php endif; ?>

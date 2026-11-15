@@ -18,9 +18,7 @@ final class ChatController
         $me = Auth::user();
         [$ch, $access] = $this->open($me, $c);
         $messages = Chat::messages($me, $ch);
-        if ($ch['type'] === 'user') {
-            Chat::markRead($me, $ch['id']);
-        }
+        $this->seen($me, $ch, $messages);
         render('chat/index', [
             'title' => t('chat.title'),
             'channel' => $c,
@@ -32,6 +30,8 @@ final class ChatController
             'groups' => Chat::groups($me),
             'members' => $ch['type'] === 'group' ? Chat::groupMembers($ch['id']) : [],
             'supportId' => Chat::supportUserId(),
+            'groupUnread' => Chat::groupUnread((int) $me['id']),
+            'supportInbox' => \Sam\Domain\ChatSupport::isMember($me) && (int) $me['id'] !== Chat::supportUserId() ? \Sam\Domain\ChatSupport::inbox() : null,
         ]);
     }
 
@@ -43,8 +43,8 @@ final class ChatController
         $after = (int) $request->query('after');
         $before = (int) $request->query('before');
         $messages = Chat::messages($me, $ch, $after, $before, $before > 0 ? 40 : 100);
-        if ($ch['type'] === 'user' && $messages !== []) {
-            Chat::markRead($me, $ch['id']);
+        if ($messages !== []) {
+            $this->seen($me, $ch, $messages);
         }
         json_response([
             'html' => View::partial('chat_messages', ['messages' => $messages, 'me' => $me, 'channel' => $c]),
@@ -201,6 +201,31 @@ final class ChatController
         header('X-Content-Type-Options: nosniff');
         header("Content-Security-Policy: default-src 'none'; sandbox");
         readfile($a['path']);
+    }
+
+    /** The reader has seen these messages: private and support ones get read marks, a group its read position. */
+    private function seen(array $me, array $ch, array $messages): void
+    {
+        match ($ch['type']) {
+            'user' => Chat::markRead($me, $ch['id']),
+            'support' => Chat::markSupportRead($ch['id']),
+            'group' => Chat::markGroupRead((int) $me['id'], $ch['id'], $messages ? (int) end($messages)['message_id'] : 0),
+            default => null,
+        };
+    }
+
+    /** GET /chat/email-off/{token}: the unsubscribe page (a button, so mail scanners opening the link change nothing). */
+    public function emailOff(Request $request, string $token): void
+    {
+        $p = \Sam\Domain\ChatMail::byToken($token);
+        if ($p === null) {
+            throw new HttpException(404);
+        }
+        if ($request->method === 'POST') {
+            \Sam\Domain\ChatMail::set((int) $p['user_id'], false);
+            $p['enabled'] = 0;
+        }
+        render('chat/email_off', ['title' => t('chatmail.off_title'), 'p' => $p, 'token' => $token]);
     }
 
     /** @return array{0: array, 1: array} */

@@ -53,6 +53,22 @@ $field = static fn (string $key, string $placeholder = '') =>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 
+    <section class="card admin-box" id="chat-support">
+        <h2 class="admin-box__title">&#128737; <?= e(t('chatsup.admin_title')) ?></h2>
+        <p class="muted"><?= e(t('chatsup.admin_hint', ['id' => \Sam\Domain\Chat::supportUserId()])) ?></p>
+        <?php if (!\Sam\Domain\ChatSupport::ready()): ?><div class="alert alert--warn"><span><?= e(t('chatsup.not_ready')) ?></span></div><?php endif; ?>
+        <?php $sup = \Sam\Domain\ChatSupport::settings(); ?>
+        <form method="post" action="/admin/site/chat-support" class="form">
+            <?= csrf_field() ?>
+            <label class="check"><input type="checkbox" name="admins" value="1" <?= $sup['admins'] ? 'checked' : '' ?>> <span><?= e(t('chatsup.admins')) ?></span></label>
+            <label class="check"><input type="checkbox" name="moderators" value="1" <?= $sup['moderators'] ? 'checked' : '' ?>> <span><?= e(t('chatsup.moderators')) ?></span></label>
+            <label class="field"><span class="field__label"><?= e(t('chatsup.users')) ?></span>
+                <input class="input" type="text" name="users" maxlength="1000" value="<?= e(implode(', ', array_column(\Sam\Domain\ChatSupport::chosen(), 'username'))) ?>" placeholder="login1, login2" autocomplete="off"></label>
+            <p class="field__hint"><?= e(t('chatsup.rules')) ?></p>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+        </form>
+    </section>
+
     <section class="card admin-box" id="buttons">
         <h2 class="admin-box__title"><?= e(t('pbtn.admin_title')) ?></h2>
         <p class="muted"><?= e(t('pbtn.admin_hint')) ?></p>

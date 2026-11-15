@@ -40,7 +40,10 @@ final class SettingsController
 
     public function profile(Request $request): void
     {
-        $this->run(fn () => Account::updateProfile(Auth::user(), $request->input('display_name'), $request->input('notify') === '1'), 'settings.saved', '#profile');
+        $this->run(function () use ($request): void {
+            Account::updateProfile(Auth::user(), $request->input('display_name'), $request->input('notify') === '1');
+            \Sam\Domain\ChatMail::set((int) Auth::id(), $request->input('chat_mail') === '1'); // e-mail about new chat messages
+        }, 'settings.saved', '#profile');
     }
 
     public function password(Request $request): void

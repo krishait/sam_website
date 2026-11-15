@@ -51,6 +51,25 @@ final class AdminController
         ]);
     }
 
+    /** Admin → Сайт → Техпідтримка чату: who answers the support conversations. */
+    public function chatSupportSave(Request $request): void
+    {
+        try {
+            $unknown = \Sam\Domain\ChatSupport::save($_POST);
+            if ($unknown) {
+                Session::flash('error', t('chatsup.unknown', ['names' => implode(', ', array_slice($unknown, 0, 10))]));
+            } else {
+                $s = \Sam\Domain\ChatSupport::settings();
+                Audit::log('chat_support', null, ['admins' => $s['admins'], 'moderators' => $s['moderators'], 'users' => implode(', ', array_column(\Sam\Domain\ChatSupport::chosen(), 'username'))]);
+                Session::flash('success', t('chatsup.saved'));
+            }
+        } catch (\Throwable $e) {
+            \Sam\Core\ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/site#chat-support');
+    }
+
     // ---------- users ----------
 
     public function users(Request $request): void

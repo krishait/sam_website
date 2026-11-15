@@ -32,6 +32,13 @@ $method = (int) $user['two_factor_method'];
                     <input type="checkbox" name="notify" value="1" <?= (int) $user['notify_on_new_login'] === 1 ? 'checked' : '' ?>>
                     <span><?= e(t('settings.notify')) ?></span>
                 </label>
+                <?php if (\Sam\Domain\ChatMail::ready()): ?>
+                <label class="check">
+                    <input type="checkbox" name="chat_mail" value="1" <?= \Sam\Domain\ChatMail::enabled((int) $user['id']) ? 'checked' : '' ?>>
+                    <span><?= e(t('chatmail.setting')) ?></span>
+                </label>
+                <p class="field__hint"><?= e(t('chatmail.setting_hint')) ?></p>
+                <?php endif; ?>
                 <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
             </form>
         </section>
