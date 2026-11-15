@@ -23,7 +23,7 @@ $groups = [
         ['/admin/mentor', t('mentor.admin_title'), 'mentor'], ['/admin/referrals', t('ref.admin_title'), 'referrals'], ['/admin/social', t('sbonus.admin_title'), 'social'],
         ['/admin/guild-rewards', t('gbonus.admin_title'), 'guild']],
     'community' => [['/admin/elections', t('elect.admin_title'), 'admin'], ['/admin/moderators', t('modr.admin_title'), 'admin'],
-        ['/admin/mod-perms', t('modperm.title'), 'admin']],
+        ['/admin/mod-perms', t('modperm.title'), 'admin'], ['/admin/site#chat-support', t('chatsup.admin_title'), 'admin']],
     'site' => [['/admin/site', t('admin.site'), 'admin'], ['/admin/launch', t('launch.admin_title'), 'admin'], ['/admin/pages', t('info.admin_title'), 'admin'], ['/admin/news', t('admin.news'), 'admin'],
         ['/admin/guides', t('nav.guides'), 'all'], ['/admin/gallery', t('nav.gallery'), 'all'], ['/admin/avatars', t('avatars.admin_title'), 'all']],
     'game' => [['/admin/game', t('game.admin_title'), 'admin']],
