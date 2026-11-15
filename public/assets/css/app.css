@@ -2999,3 +2999,21 @@ tr.is-muted td { opacity: .5; }
 .sessions__main { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .sessions__main small { flex-basis: 100%; font-size: 12px; overflow-wrap: anywhere; }
 .cabinet-security-link { margin: 18px 0 0; }
+/* Wide screens: after the page links come balances, bell, language, settings (+ admin), logout. The nav's own items are
+   laid out in the bar itself (display: contents) so the balances and the bell, outside it, can sit between them. */
+@media (min-width: 1181px) {
+    .topbar__inner .nav { display: contents; }
+    .topbar__inner .nav > * { order: 2; }
+    .topbar__inner .nav > .nav__spacer { order: 2; flex: 1 1 0; min-width: 4px; }
+    .topbar__inner > .nav-wallet { order: 3; margin-left: 0; }
+    .topbar__inner > .bell { order: 4; margin-left: 0; }
+    .topbar__inner .nav > .lang-drop { order: 5; margin-right: 0; }
+    .topbar__inner .nav > .nav__user, .topbar__inner .nav > .nav__link--admin { order: 6; }
+    .topbar__inner .nav > .inline-form, .topbar__inner .nav > .btn { order: 7; }
+}/* Narrower desktops: the balances stacked and the name hidden (the avatar stays) so the bar keeps one line */
+@media (min-width: 1181px) and (max-width: 1499px) {
+    .topbar__inner > .nav-wallet { flex-direction: column; align-items: stretch; gap: 1px; padding: 3px 8px 3px 5px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+    .topbar__inner > .nav-wallet .nav-wallet__item { height: auto; padding: 0; border: 0; background: none; font-size: 11.5px; line-height: 1.25; gap: 3px; }
+    .topbar__inner > .nav-wallet .coin { width: 13px; height: 13px; }
+    .nav__username { display: none; }
+}
