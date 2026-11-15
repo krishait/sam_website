@@ -76,7 +76,7 @@ $rewardIcon = static function (array $r): string {
                 <h2 class="char-wallet__title">&#128176; <?= e(t('treasury.title')) ?></h2>
                 <?php if ($treasury): ?>
                     <p class="guild-gives">
-                        <?php foreach (array_slice($treasury, 0, 24) as $lot): ?><span class="vip-gift" title="<?= t_html('treasury.from', ['name' => $lot['donor_name'], 'date' => ltime(strtotime((string) $lot['created_at']), 'd.m.Y')]) ?>"><span class="pass__icon"><img src="<?= e(\Sam\Repo\ShopRepo::iconUrl((string) $lot['icon'])) ?>" alt="" width="28" height="28" loading="lazy"></span><span class="vip-gift__label"><?= e($lot['name']) ?> &times;<?= e(number((int) $lot['quantity'])) ?></span></span><?php endforeach; ?>
+                        <?php foreach (array_slice($treasury, 0, 24) as $lot): ?><span class="vip-gift" title="<?= e(t('treasury.from', ['name' => (string) $lot['donor_name'], 'date' => ltime_text((string) $lot['created_at'], 'd.m.Y')])) ?>"><span class="pass__icon"><img src="<?= e(\Sam\Repo\ShopRepo::iconUrl((string) $lot['icon'])) ?>" alt="" width="28" height="28" loading="lazy"></span><span class="vip-gift__label"><?= e($lot['name']) ?> &times;<?= e(number((int) $lot['quantity'])) ?></span></span><?php endforeach; ?>
                     </p>
                 <?php else: ?>
                     <p class="muted"><?= e(t('treasury.empty')) ?></p>

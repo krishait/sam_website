@@ -998,7 +998,7 @@
         }
         const closer = e.target.closest('[data-dialog-close]');
         if (closer) { closer.closest('dialog')?.close(); return; }
-        if (e.target instanceof HTMLDialogElement && e.target.matches('.install-dialog, .launch-dialog')) e.target.close();
+        if (e.target instanceof HTMLDialogElement && e.target.matches('.install-dialog, .launch-dialog, .rules-dialog')) e.target.close();
     });
     // /#launch (the launch notification, the way back after logging in) opens the pre-registration modal.
     const launchModal = document.getElementById('launch-modal');

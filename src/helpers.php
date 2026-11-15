@@ -43,6 +43,13 @@ function ltime(int|string|\DateTimeInterface|null $v, string $format = 'd.m.Y H:
 }
 
 /** The visitor's time zone name (app.js, Intl), «за часом сервера» without JS. */
+/** A date as plain text in site time, for attributes (title="…") where ltime()'s <time> markup cannot go. */
+function ltime_text(int|string|null $v, string $format = 'd.m.Y H:i'): string
+{
+    $ts = is_int($v) ? $v : (is_string($v) && $v !== '' ? (ctype_digit($v) ? (int) $v : (strtotime($v) ?: 0)) : 0);
+    return $ts > 0 ? (new \DateTimeImmutable('@' . $ts))->setTimezone(app_tz())->format($format) : '—';
+}
+
 function tz_label(): \Sam\Core\Html
 {
     return new \Sam\Core\Html('<span class="tz" data-tz>' . e(t('time.server')) . '</span>');
@@ -452,4 +459,15 @@ function countdown(int $seconds, string $class = ''): \Sam\Core\Html
 {
     $seconds = max(0, $seconds);
     return new \Sam\Core\Html('<strong' . ($class !== '' ? ' class="' . e($class) . '"' : '') . ' data-countdown="' . $seconds . '">' . e(duration_text($seconds)) . '</strong>');
+}
+
+/** Premium time left for the cabinet: «10 дн», under a day «5 год», no end date «Преміум». */
+function premium_left(?string $until): string
+{
+    $ts = $until !== null && $until !== '' ? strtotime($until) : false;
+    if ($ts === false) {
+        return t('cabinet.premium');
+    }
+    $left = max(0, $ts - time());
+    return $left >= 86400 ? t('time.days_fmt', ['n' => intdiv($left, 86400)]) : t('time.hours_fmt', ['n' => max(1, (int) ceil($left / 3600))]);
 }

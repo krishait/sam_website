@@ -10,7 +10,7 @@ use Sam\Repo\BalanceRepo;
 /**
  * Weekly giveaway, same rules as the old site:
  *  - tickets = G-Coins bought since the giveaway started (every payment method, TopUp::ACTIONS);
- *  - only players (usertype 1, not banned) who logged in during the last 7 days take part;
+ *  - only players and moderators (usertype 1 and 4, not banned) who logged in during the last 7 days take part;
  *  - winners are drawn by weight, prizes follow an arithmetic progression (1st gets the most);
  *  - the next giveaway's pool = 110% of what was bought (min 500), 1 winner per 500 coins (3..100).
  *
@@ -20,7 +20,8 @@ use Sam\Repo\BalanceRepo;
  */
 final class Giveaway
 {
-    private const ELIGIBLE = "u.usertype = 1 AND u.ban = 0
+    /** Players and moderators (usertype 1, 4) who are not banned; admins (2) and frozen accounts (3) never. */
+    private const ELIGIBLE = "u.usertype IN (1, 4) AND u.ban = 0
         AND u.id IN (SELECT DISTINCT user_id FROM login_history WHERE login_time >= NOW() - INTERVAL 7 DAY)";
 
     /** Admin → Оплата → Розіграш: off = hidden and not drawn (a giveaway that ends meanwhile is drawn once it is on again). */
@@ -91,7 +92,7 @@ final class Giveaway
             [$userId, ...TopUp::ACTIONS, $since]
         );
         $active = $db->value('SELECT 1 FROM login_history WHERE user_id = ? AND login_time >= NOW() - INTERVAL 7 DAY LIMIT 1', [$userId]) !== null;
-        $isPlayer = (int) $db->value('SELECT usertype FROM user WHERE id = ?', [$userId]) === 1;
+        $isPlayer = in_array((int) $db->value('SELECT usertype FROM user WHERE id = ?', [$userId]), [1, 4], true);
 
         $cands = self::candidates($since);
         $total = array_sum(array_column($cands, 'total'));

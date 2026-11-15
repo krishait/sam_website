@@ -45,16 +45,14 @@ $gameCabinet = empty($gameBonus) && game_mode();
                 <p class="profile__meta">
                     @<?= e($user['username']) ?> · <?= t_html('cabinet.since', ['date' => ltime(strtotime((string) $user['trn_date']), 'd.m.Y')]) ?>
                 </p>
-                <?php if ($vipLevel > 0): ?>
-                    <p class="profile__vip-title"><span class="vip-title">&#9813; <?= e(\Sam\Domain\Vip::title($vipLevel)) ?></span></p>
+                <?php if ($vipLevel > 0 || $premiumActive): ?>
+                    <p class="profile__vip-title">
+                        <?php if ($vipLevel > 0): ?><span class="vip-title">&#9813; VIP <?= (int) $vipLevel ?> · <?= e(\Sam\Domain\Vip::title($vipLevel)) ?></span><?php endif; ?>
+                        <?php if ($premiumActive): ?><span class="premium-left" title="<?= e(t('cabinet.premium') . ($user['premium_until'] ? ' · ' . ltime_text((string) $user['premium_until'], 'd.m.Y H:i') : '')) ?>"><span aria-hidden="true">&#128081;</span> <?= e(premium_left($user['premium_until'] ?? null)) ?></span><?php endif; ?>
+                    </p>
                 <?php endif; ?>
             </div>
             <div class="badges">
-                <?php if ($premiumActive): ?>
-                    <span class="badge badge--premium">
-                        <?= e(t('cabinet.premium')) ?><?php if ($user['premium_until']): ?> · <?= t_html('cabinet.until', ['date' => ltime(strtotime((string) $user['premium_until']), 'd.m.Y')]) ?><?php endif; ?>
-                    </span>
-                <?php endif; ?>
                 <?php if ((int) $user['verified'] !== 1): /* confirmed: a check mark after the name */ ?>
                     <span class="badge badge--warn"><?= e(t('cabinet.not_verified')) ?></span>
                 <?php endif; ?>
@@ -90,7 +88,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
             <?php else: ?>
                 <span class="profile__vip-next"><?= e(t('cabinet.vip_max')) ?></span>
             <?php endif; ?>
-            <a class="profile__vip-link" href="/cabinet/vip-rewards"><?= e($vipGifts > 0 ? t('vip.gifts_waiting', ['n' => $vipGifts]) : t('vip.rewards_link')) ?> &rarr;</a>
+            <a class="btn btn--primary btn--sm profile__vip-link" href="/cabinet/vip-rewards"><?= e($vipGifts > 0 ? t('vip.gifts_waiting', ['n' => $vipGifts]) : t('vip.rewards_link')) ?> &rarr;</a>
         </div>
     </section>
     <?php endif; ?>
@@ -164,7 +162,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
                     <h3 class="case__name"><?= e(t('cases.' . $type)) ?></h3>
                     <p class="case__reward"><?= e(t('cases.reward_range', ['a' => number($cMin), 'b' => number($cMax)])) ?>
                         <?php if (!$premiumActive && ($pMin > $cMin || $pMax > $cMax)): ?><small class="case__with-premium"><?= e(t('cases.with_premium', ['a' => number($pMin), 'b' => number($pMax)])) ?></small><?php endif; ?></p>
-                    <p class="case__count"><strong data-case-count><?= (int) $cases[$type] ?></strong> / <?= $cap ?></p>
+                    <p class="case__count case__count--corner" title="<?= e(t('cases.left_hint')) ?>"><strong data-case-count><?= (int) $cases[$type] ?></strong> / <?= $cap ?></p>
                     <p class="case__refill"><?= e(t('cases.' . $type . '_refill')) ?></p>
                     <form method="post" action="/cabinet/cases/<?= e($type) ?>" data-case-form>
                         <?= csrf_field() ?>

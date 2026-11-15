@@ -2613,3 +2613,19 @@ tr.is-muted td { opacity: .5; }
 .launch-rewards { padding: 14px 16px; display: grid; gap: 10px; margin-bottom: 18px; border-color: rgba(226, 181, 90, .5); }
 .launch-rewards p { margin: 0; }
 .launch-rewards .launch__list { margin: 0; }
+
+/* Cabinet: premium time left next to the VIP title; the count of a bonus case in its upper corner */
+.profile__vip-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.premium-left { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #e6dcff;
+    background: rgba(167, 139, 250, .14); border: 1px solid rgba(167, 139, 250, .45); }
+.profile__vip-link.btn { justify-self: start; margin-top: 4px; }
+.case__count--corner { position: absolute; top: 8px; left: 10px; z-index: 1; margin: 0; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: rgba(11, 13, 20, .75); border: 1px solid var(--line-2); }
+.case__count--corner strong { font-size: 14px; }
+.launch-rewards { margin-top: 24px; }
+/* Top-up rules after they were accepted: a chip that opens them in a modal */
+.rules-chip-row { margin: 0 0 16px; }
+.rules-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(95, 208, 141, .45); background: rgba(95, 208, 141, .08);
+    color: #bff0d2; font: 600 13px/1.2 var(--font); cursor: pointer; }
+.rules-chip:hover { background: rgba(95, 208, 141, .16); }
+.rules-dialog { width: min(94vw, 620px); }
+.profile__vip-link.btn--primary { color: #1b1407; font-size: 13px; }

@@ -47,7 +47,7 @@ $icon = static function (array $r): string {
                     </span>
                     <span class="vip-lvl__state gbonus__state">
                         <?php if ($r['claimed'] !== null): ?>
-                            <span class="badge badge--ok" title="<?= ltime(strtotime($r['claimed']), 'd.m.Y H:i') ?>">&#10004; <?= e(t('vip.claimed_badge')) ?></span>
+                            <span class="badge badge--ok" title="<?= e(ltime_text((string) $r['claimed'])) ?>">&#10004; <?= e(t('vip.claimed_badge')) ?></span>
                         <?php elseif ($r['chars']): ?>
                             <form method="post" action="/cabinet/guild-rewards/claim" class="gbonus__form">
                                 <?= csrf_field() ?>

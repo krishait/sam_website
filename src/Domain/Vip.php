@@ -147,10 +147,10 @@ final class Vip
         return 'vip-level-plus vip-tier-' . (intdiv($level - self::STYLED_LEVELS - 1, 10) + 1) . ' vip-lv-' . $level;
     }
 
-    /** Title of a level (lang vip.title_N for 1-20; higher levels keep the level-20 title). */
+    /** Title of a level: lang vip.rank_1 for levels 1-10, vip.rank_2 for 11-20 … vip.rank_10 for 91-100; vip.title_0 without VIP. */
     public static function title(int $level): string
     {
-        return t('vip.title_' . max(0, min($level, self::STYLED_LEVELS)));
+        return $level < 1 ? t('vip.title_0') : t('vip.rank_' . min(10, intdiv(min($level, self::MAX_LEVEL) - 1, 10) + 1));
     }
 
     /**
