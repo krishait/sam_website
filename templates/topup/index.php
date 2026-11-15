@@ -51,7 +51,7 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
     <?php $rulesList = ob_get_clean(); ?>
     <?php if ($agreed): ?>
         <!-- Already accepted: only a chip; the rules open in a modal. -->
-        <p class="rules-chip-row" id="rules"><button type="button" class="rules-chip" data-dialog-open="rules-modal">&#10004; <?= e(t('topup.rules_accepted')) ?> · <?= e(t('topup.rules_title')) ?></button></p>
+        <p class="rules-chip-row" id="rules"><button type="button" class="rules-chip" data-dialog-open="rules-modal" title="<?= e(t('topup.rules_accepted')) ?>">&#10004; · <?= e(t('topup.rules_title')) ?></button></p>
         <dialog class="sheet rules-dialog" id="rules-modal" aria-labelledby="rules-modal-title">
             <button type="button" class="sheet__close" data-dialog-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
             <h2 class="pay-card__title" id="rules-modal-title"><?= e(t('topup.rules_title')) ?></h2>
