@@ -81,6 +81,17 @@ final class ShopSettings
         return $n;
     }
 
+    /**
+     * The view the page is rendered with: the player's choice (sam_view_<scope> cookie, set by the page script) when the
+     * admin allows it, else the admin's default. Rendering it on the server keeps the items from jumping between views.
+     */
+    public static function view(string $scope): string
+    {
+        $v = self::views();
+        $own = (string) ($_COOKIE['sam_view_' . $scope] ?? '');
+        return in_array($own, $v['allowed'], true) ? $own : $v['default'];
+    }
+
     /** @return array{default: string, allowed: list<string>} */
     public static function views(): array
     {

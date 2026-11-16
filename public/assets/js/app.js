@@ -1263,7 +1263,7 @@
     });
 
     // Shop / inventory: grid, list or compact items (partials/item_views.php). The player's choice is kept in this
-    // browser; without storage the admin's default stays.
+    // browser and in a cookie, so the server renders the page in that view at once (no jump from the default view).
     document.querySelectorAll('[data-item-views]').forEach((sw) => {
         const scope = sw.dataset.itemViews;
         const grid = document.querySelector(`[data-view-grid="${scope}"]`);
@@ -1281,8 +1281,10 @@
                 b.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
         };
+        const remember = (view) => { document.cookie = `sam_view_${scope}=${view}; path=/; max-age=31536000; SameSite=Lax`; };
         let saved = null;
         try { saved = localStorage.getItem(key); } catch (err) { saved = null; }
+        if (saved && allowed.includes(saved)) remember(saved); // choices made before the cookie existed
         if (saved && saved !== sw.dataset.default) {
             apply(saved);
             window.samRecount?.(); // the saved view has other columns than the page was counted for
@@ -1292,6 +1294,7 @@
             if (!b) return;
             apply(b.dataset.viewSet);
             try { localStorage.setItem(key, b.dataset.viewSet); } catch (err) { /* no storage */ }
+            remember(b.dataset.viewSet);
             window.samRecount?.(); // other columns: the page is counted again (full rows)
         });
     });
