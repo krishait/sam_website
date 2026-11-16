@@ -1307,13 +1307,17 @@
     });
     // Sticky category strip on phones sits right under the top bar (its height differs between pages and phones).
     const topbarEl = document.querySelector('.topbar, .gamebar');
-    const setTopbarH = () => { if (topbarEl) document.documentElement.style.setProperty('--topbar-h', `${topbarEl.offsetHeight}px`); };
+    const catsEl = document.querySelector('.shop-layout > .shop-cats'); // the shop strip: the group strip sticks under it
+    const setTopbarH = () => {
+        if (topbarEl) document.documentElement.style.setProperty('--topbar-h', `${topbarEl.offsetHeight}px`);
+        if (catsEl) document.documentElement.style.setProperty('--cats-h', `${catsEl.offsetHeight}px`);
+    };
     setTopbarH();
     window.addEventListener('resize', setTopbarH);
 
     // Scrolling tab strips (shop / inventory categories and others on phones): the active tab in view, centred when it
     // can be. Only the strip scrolls, never the page.
-    document.querySelectorAll('.tabs, .shop-grps').forEach((strip) => {
+    document.querySelectorAll('.tabs').forEach((strip) => {
         const tab = strip.querySelector('.is-active');
         if (!tab || strip.scrollWidth <= strip.clientWidth) return;
         const s = strip.getBoundingClientRect();

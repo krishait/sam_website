@@ -15,18 +15,27 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
 
     <?php $views = \Sam\Repo\ShopSettings::views(); ?>
     <div class="shop-layout <?= $q === '' ? 'shop-layout--side' : '' ?>">
-    <?php if ($q === ''): /* wide screens: the categories in a column on the left; phones: the strip on top */ ?>
+    <?php if ($q === ''): /* wide screens: the shops in a column on the left, the open one with its groups under it;
+        phones: the shops in a strip on top and the groups in a second strip */
+        $grpLinks = '';
+        if (count($groups) > 1) {
+            $grpLinks = '<a class="tab tab--sub ' . ($grp === '' ? 'is-active' : '') . '" href="' . e($qs(['grp' => null, 'page' => null])) . '">' . e(t('grp.all')) . ' <span class="tab__count">' . e(number_short(array_sum($groups))) . '</span></a>';
+            foreach ($groups as $g => $n) {
+                $grpLinks .= '<a class="tab tab--sub ' . ($grp === $g ? 'is-active' : '') . '" href="' . e($qs(['grp' => $g, 'page' => null])) . '">' . e(\Sam\Repo\ShopGroups::label((string) $g)) . ' <span class="tab__count" title="' . e(number($n)) . '">' . e(number_short($n)) . '</span></a>';
+            }
+        } ?>
         <nav class="tabs shop-cats" aria-label="<?= e(t('shop.categories')) ?>">
             <?php foreach ($categories as $c): ?>
                 <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="<?= e($qs(['cat' => $c, 'grp' => null, 'page' => null])) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?><?php if (\Sam\Repo\ShopCategories::restricted($c)): ?> <span class="tab__lock" title="<?= e(t('shopcat.need', ['need' => \Sam\Repo\ShopCategories::requirement($c)])) ?>">&#128274;</span><?php endif; ?><?php if (isset($newIn[$c])): ?><span class="tab__new" title="<?= e(t('shop.new_in_category')) ?>"><span class="sr-only"><?= e(t('shop.new_in_category')) ?></span></span><?php endif; ?></a>
+                <?php if ($c === $cat && $grpLinks !== ''): ?><div class="shop-subs" role="group" aria-label="<?= e(t('grp.groups')) ?>"><?= $grpLinks ?></div><?php endif; ?>
             <?php endforeach; ?>
         </nav>
+        <?php if ($grpLinks !== ''): ?><nav class="tabs shop-cats shop-cats--sub" aria-label="<?= e(t('grp.groups')) ?>"><?= $grpLinks ?></nav><?php endif; ?>
     <?php endif; ?>
     <div class="shop-main" id="items">
     <?php if ($q !== ''): ?>
         <p class="page-sub"><?= e(t('shop.found', ['n' => $total, 'q' => $q])) ?> · <a href="<?= e($qs(['q' => null, 'grp' => null, 'page' => null])) ?>"><?= e(t('shop.clear_search')) ?></a></p>
     <?php endif; ?>
-    <?= \Sam\Core\View::partial('item_groups', ['groups' => $groups, 'grp' => $grp, 'url' => static fn (string $g): string => $qs(['grp' => $g !== '' ? $g : null, 'page' => null])]) ?>
     <div class="shop-tools">
         <?= \Sam\Core\View::partial('item_views', ['scope' => 'shop']) ?>
         <?php /* Computers: the search field and the sort buttons in the row of the view switch. */ ?>
