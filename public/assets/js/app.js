@@ -1313,7 +1313,7 @@
 
     // Scrolling tab strips (shop / inventory categories and others on phones): the active tab in view, centred when it
     // can be. Only the strip scrolls, never the page.
-    document.querySelectorAll('.tabs').forEach((strip) => {
+    document.querySelectorAll('.tabs, .shop-grps').forEach((strip) => {
         const tab = strip.querySelector('.is-active');
         if (!tab || strip.scrollWidth <= strip.clientWidth) return;
         const s = strip.getBoundingClientRect();

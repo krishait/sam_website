@@ -4,10 +4,10 @@
 
     <div class="shop-layout <?= $categories ? 'shop-layout--side' : '' ?>">
     <?php if ($categories): ?>
-        <nav class="tabs shop-cats" aria-label="<?= e(t('shop.categories')) ?>">
+        <nav class="tabs shop-cats" aria-label="<?= e(t('grp.groups')) ?>">
             <a class="tab <?= $cat === 'all' ? 'is-active' : '' ?>" href="/inventory"><?= e(t('inventory.all')) ?> <span class="tab__count"><?= e(number_short((int) ($catCounts[''] ?? 0))) ?></span></a>
             <?php foreach ($categories as $c): ?>
-                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="/inventory?cat=<?= e(rawurlencode($c)) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?> <span class="tab__count" title="<?= e(number((int) ($catCounts[$c] ?? 0))) ?>"><?= e(number_short((int) ($catCounts[$c] ?? 0))) ?></span></a>
+                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="/inventory?grp=<?= e(rawurlencode($c)) ?>"><?= e(\Sam\Repo\ShopGroups::label($c)) ?> <span class="tab__count" title="<?= e(number((int) ($catCounts[$c] ?? 0))) ?>"><?= e(number_short((int) ($catCounts[$c] ?? 0))) ?></span></a>
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>
@@ -18,7 +18,7 @@
         <?= \Sam\Core\View::partial('item_views', ['scope' => 'inventory']) ?>
         <div class="shop-tools__d">
             <form class="search shop-tools__find" method="get" action="/inventory" role="search">
-                <?php if ($cat !== 'all'): ?><input type="hidden" name="cat" value="<?= e($cat) ?>"><?php endif; ?>
+                <?php if ($cat !== 'all'): ?><input type="hidden" name="grp" value="<?= e($cat) ?>"><?php endif; ?>
                 <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('inventory.search')) ?>" maxlength="50" aria-label="<?= e(t('inventory.search')) ?>">
                 <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
             </form>
@@ -32,13 +32,13 @@
     <dialog class="sheet rules-dialog shop-search" id="inv-search" aria-label="<?= e(t('inventory.search')) ?>">
         <button type="button" class="sheet__close" data-dialog-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
         <form class="search" method="get" action="/inventory" role="search">
-            <?php if ($cat !== 'all'): ?><input type="hidden" name="cat" value="<?= e($cat) ?>"><?php endif; ?>
+            <?php if ($cat !== 'all'): ?><input type="hidden" name="grp" value="<?= e($cat) ?>"><?php endif; ?>
             <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('inventory.search')) ?>" maxlength="50" aria-label="<?= e(t('inventory.search')) ?>" data-autofocus>
             <button class="btn btn--primary btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
         </form>
     </dialog>
     <?php if ($q !== ''): ?>
-        <p class="page-sub"><?= e(t('inventory.found', ['n' => $found, 'q' => $q])) ?> · <a href="<?= e($invUrl(['cat' => $cat === 'all' ? null : $cat])) ?>"><?= e(t('shop.clear_search')) ?></a></p>
+        <p class="page-sub"><?= e(t('inventory.found', ['n' => $found, 'q' => $q])) ?> · <a href="<?= e($invUrl(['grp' => $cat === 'all' ? null : $cat])) ?>"><?= e(t('shop.clear_search')) ?></a></p>
     <?php endif; ?>
 
     <?php if (!$slots && $q !== ''): ?>
@@ -63,7 +63,7 @@
                 </a>
             <?php endforeach; ?>
         </div>
-        <?= pager_dock($page, $pages, static fn (int $p) => '/inventory?' . http_build_query(array_filter(['cat' => $cat === 'all' ? null : $cat, 'q' => $q !== '' ? $q : null, 'page' => $p > 1 ? $p : null]))) ?>
+        <?= pager_dock($page, $pages, static fn (int $p) => '/inventory?' . http_build_query(array_filter(['grp' => $cat === 'all' ? null : $cat, 'q' => $q !== '' ? $q : null, 'page' => $p > 1 ? $p : null]))) ?>
     <?php endif; ?>
     </div>
     </div>

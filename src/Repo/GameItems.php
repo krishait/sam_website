@@ -24,6 +24,13 @@ final class GameItems
         return self::data()['items'];
     }
 
+    /** The item's type in the game ("equipment", "gem" ...), or null when the game has no such item. */
+    public static function typeOf(int $id): ?string
+    {
+        $t = self::data()['items'][$id]['t'] ?? null;
+        return is_string($t) && $t !== '' ? $t : null;
+    }
+
     /** Mount name by mount_tid (listrolemount), or null when the game data has none. */
     public static function mountName(int $id): ?string
     {

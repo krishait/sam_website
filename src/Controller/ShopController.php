@@ -43,10 +43,18 @@ final class ShopController
             ]);
         }
 
-        // Searching looks through every category; otherwise show the chosen one.
+        // Searching looks through every shop; otherwise show the chosen one, and in it one group (?grp=) or all of them.
         $items = array_values(array_filter($all, static fn (array $i): bool => $q !== ''
             ? mb_stripos((string) $i['name'], $q) !== false
             : $i['category'] === $cat));
+        $groups = $q === '' ? \Sam\Repo\ShopGroups::count($items) : [];
+        $grp = $request->query('grp');
+        if (!isset($groups[$grp])) {
+            $grp = '';
+        }
+        if ($grp !== '') {
+            $items = array_values(array_filter($items, static fn (array $i): bool => \Sam\Repo\ShopGroups::of($i) === $grp));
+        }
 
         // Discount: what this player really gets (the item's own, the VIP one or an event's, the biggest; as at purchase).
         $vipDiscount = Vip::info(Vip::totalDonated((string) Auth::user()['username']))['discount'];
@@ -76,6 +84,8 @@ final class ShopController
             'categories' => $categories,
             'newIn' => $newIn,
             'cat' => $cat,
+            'groups' => $groups,
+            'grp' => $grp,
             'q' => $q,
             'sort' => $sort,
             'dir' => $dir,

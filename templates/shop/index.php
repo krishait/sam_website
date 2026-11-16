@@ -1,8 +1,8 @@
 <?php
 use Sam\Repo\ShopRepo;
 
-$qs = static function (array $change) use ($cat, $q, $sort, $dir): string {
-    $p = array_merge(['cat' => $cat, 'q' => $q, 'sort' => $sort, 'dir' => $dir], $change);
+$qs = static function (array $change) use ($cat, $grp, $q, $sort, $dir): string {
+    $p = array_merge(['cat' => $cat, 'grp' => $grp, 'q' => $q, 'sort' => $sort, 'dir' => $dir], $change);
     return '/shop?' . http_build_query(array_filter($p, static fn ($v) => $v !== '' && $v !== null));
 };
 $back = $qs(['page' => $page > 1 ? $page : null]);
@@ -18,14 +18,15 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
     <?php if ($q === ''): /* wide screens: the categories in a column on the left; phones: the strip on top */ ?>
         <nav class="tabs shop-cats" aria-label="<?= e(t('shop.categories')) ?>">
             <?php foreach ($categories as $c): ?>
-                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="<?= e($qs(['cat' => $c, 'page' => null])) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?><?php if (\Sam\Repo\ShopCategories::restricted($c)): ?> <span class="tab__lock" title="<?= e(t('shopcat.need', ['need' => \Sam\Repo\ShopCategories::requirement($c)])) ?>">&#128274;</span><?php endif; ?><?php if (isset($newIn[$c])): ?><span class="tab__new" title="<?= e(t('shop.new_in_category')) ?>"><span class="sr-only"><?= e(t('shop.new_in_category')) ?></span></span><?php endif; ?></a>
+                <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="<?= e($qs(['cat' => $c, 'grp' => null, 'page' => null])) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?><?php if (\Sam\Repo\ShopCategories::restricted($c)): ?> <span class="tab__lock" title="<?= e(t('shopcat.need', ['need' => \Sam\Repo\ShopCategories::requirement($c)])) ?>">&#128274;</span><?php endif; ?><?php if (isset($newIn[$c])): ?><span class="tab__new" title="<?= e(t('shop.new_in_category')) ?>"><span class="sr-only"><?= e(t('shop.new_in_category')) ?></span></span><?php endif; ?></a>
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>
     <div class="shop-main" id="items">
     <?php if ($q !== ''): ?>
-        <p class="page-sub"><?= e(t('shop.found', ['n' => $total, 'q' => $q])) ?> · <a href="<?= e($qs(['q' => null, 'page' => null])) ?>"><?= e(t('shop.clear_search')) ?></a></p>
+        <p class="page-sub"><?= e(t('shop.found', ['n' => $total, 'q' => $q])) ?> · <a href="<?= e($qs(['q' => null, 'grp' => null, 'page' => null])) ?>"><?= e(t('shop.clear_search')) ?></a></p>
     <?php endif; ?>
+    <?= \Sam\Core\View::partial('item_groups', ['groups' => $groups, 'grp' => $grp, 'url' => static fn (string $g): string => $qs(['grp' => $g !== '' ? $g : null, 'page' => null])]) ?>
     <div class="shop-tools">
         <?= \Sam\Core\View::partial('item_views', ['scope' => 'shop']) ?>
         <?php /* Computers: the search field and the sort buttons in the row of the view switch. */ ?>

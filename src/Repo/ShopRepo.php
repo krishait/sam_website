@@ -53,6 +53,12 @@ final class ShopRepo
         return self::hasColumn('price_b');
     }
 
+    /** Optional column item_group (sql_shop_groups.sql): the admin's group for an item; NULL = by the game type. */
+    public static function hasGroups(): bool
+    {
+        return self::hasColumn('item_group');
+    }
+
     /** Price of a pack before discounts in a currency: price_b for B-Coins when it is set, else price. */
     public static function basePrice(array $item, ?string $currency = null): int
     {

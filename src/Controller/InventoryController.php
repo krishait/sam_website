@@ -23,14 +23,16 @@ final class InventoryController
     {
         $user = Auth::user();
         $slots = InventoryRepo::forUser((int) $user['id']);
-        $categories = array_values(array_intersect(\Sam\Repo\ShopCategories::keys(), array_unique(array_column($slots, 'category'))));
-        $cat = $request->query('cat');
-        if ($cat !== 'all' && !in_array($cat, $categories, true)) {
+        // Grouped by what the items are (ShopGroups: the admin's group, else the game type, else site items), not by the
+        // shop they came from. Old ?cat= links just open everything.
+        $groups = \Sam\Repo\ShopGroups::count($slots, 'quantity');
+        $cat = $request->query('grp');
+        if (!isset($groups[$cat])) {
             $cat = 'all';
         }
 
         // A page at a time (smart pager): big inventories no longer render every slot at once.
-        $shown = $cat === 'all' ? $slots : array_values(array_filter($slots, static fn ($s) => $s['category'] === $cat));
+        $shown = $cat === 'all' ? $slots : array_values(array_filter($slots, static fn ($s) => \Sam\Repo\ShopGroups::of($s) === $cat));
         // Search by name or item id (inside the chosen category; "all" = the whole inventory).
         $q = mb_substr(trim($request->query('q')), 0, 50);
         if ($q !== '') {
@@ -44,13 +46,9 @@ final class InventoryController
         render('inventory/index', [
             'title' => t('inventory.title'),
             'slots' => array_slice($shown, ($page - 1) * $perPage, $perPage),
-            'categories' => $categories,
-            // Items per category (quantities), shown next to the category names; '' = all.
-            'catCounts' => array_reduce($slots, static function (array $c, array $s): array {
-                $c[$s['category']] = ($c[$s['category']] ?? 0) + (int) $s['quantity'];
-                $c[''] = ($c[''] ?? 0) + (int) $s['quantity'];
-                return $c;
-            }, []),
+            'categories' => array_keys($groups),
+            // Items per group (quantities), shown next to the group names; '' = all.
+            'catCounts' => $groups + ['' => array_sum($groups)],
             'cat' => $cat,
             'q' => $q,
             'found' => count($shown),
