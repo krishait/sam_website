@@ -35,7 +35,7 @@ $describe = static function (array $e): string {
     return match ($e['type']) {
         'xp' => t('event.xp_short', ['m' => rtrim(rtrim(number_format((float) $p['mult'], 2, '.', ''), '0'), '.')]),
         'discount' => t('event.discount_short', ['n' => (int) $p['percent']]) . ($p['categories'] ? ' (' . implode(', ', array_map(static fn ($c) => \Sam\Repo\ShopCategories::label($c), $p['categories'])) . ')' : ''),
-        'case' => t('event.case_short', ['n' => (int) $p['limit'], 'price' => (int) $p['price'] > 0 ? number((int) $p['price']) . ' G-Coins' : t('shop.free')])
+        'case' => t('event.case_short', ['n' => (int) $p['limit'], 'price' => (int) $p['price'] > 0 ? number((int) $p['price']) . ' GC' : t('shop.free')])
             . ': ' . implode(', ', array_map(static fn ($c) => BattlePassController::rewardLabel($c['prize']) . ' ' . $c['chance'] . '%', Events::chances($e))),
         default => '',
     };

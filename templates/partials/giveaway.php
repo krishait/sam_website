@@ -1,7 +1,7 @@
 <?php
 /** @var array|null $giveaway @var array|null $gw @var array $lastWinners */
 // Names open the mini profile; the VIP level as in the rating; amounts with the G-Coin icon.
-$coin = '<img class="coin" src="' . e(currency_icon('goldcoins')) . '" alt="G-Coins" width="16" height="16">';
+$coin = coin_img('goldcoins');
 $gwVip = \Sam\Domain\Vip::levelsByAccount(array_merge(array_column($gw['top'] ?? [], 'account'), array_column($lastWinners, 'account')));
 $who = static function (array $p) use ($gwVip): string {
     $html = profile_link((int) ($p['id'] ?? 0), (string) ($p['realName'] ?: $p['username']), 'gw__name');
@@ -20,7 +20,7 @@ $who = static function (array $p) use ($gwVip): string {
     ?>
         <div class="gw card">
             <div class="gw__stats">
-                <div class="gw__stat gw__stat--pool"><small><?= e(t('gw.pool')) ?></small><strong><?= e(number((int) $giveaway['prize_pool'])) ?></strong><span><?= $coin ?> G-Coins</span></div>
+                <div class="gw__stat gw__stat--pool"><small><?= e(t('gw.pool')) ?></small><strong><?= e(number((int) $giveaway['prize_pool'])) ?></strong><span><?= $coin ?> GC</span></div>
                 <div class="gw__stat"><small><?= e(t('gw.places')) ?></small><strong><?= (int) $giveaway['winners_count'] ?></strong></div>
                 <div class="gw__stat"><small><?= e(t('gw.participants')) ?></small><strong><?= (int) $gw['participants'] ?></strong></div>
                 <div class="gw__stat"><small><?= e(t('gw.ends_in')) ?></small>

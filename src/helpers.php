@@ -190,12 +190,12 @@ function redirect_external(string $url): never
 function currency_label(string $currency): string
 {
     if ($currency === 'goldcoins') {
-        return 'G-Coins';
+        return 'GC';
     }
     if ($currency === 'coins' || preg_match('/^coins([2-5])$/', $currency)) {
         $n = $currency === 'coins' ? 1 : (int) substr($currency, 5);
         $name = Config::get('servers.' . $n) ?? t('cabinet.server_n', ['n' => $n]);
-        return 'B-Coins · ' . $name;
+        return 'BC · ' . $name;
     }
     return t('currency.' . $currency);
 }
@@ -355,7 +355,8 @@ function csp_header(array $extra = []): void
 /** Coin picture for a currency (goldcoins = G-Coins, coins/coinsN = B-Coins). */
 function currency_icon(string $currency): string
 {
-    return asset($currency === 'goldcoins' ? 'img/ui/gold.webp' : 'img/ui/coins.webp');
+    // B-Coins: the blue coin (img/ui/coins_b.webp, the same picture in the top bar and on every page)
+    return asset($currency === 'goldcoins' ? 'img/ui/gold.webp' : 'img/ui/coins_b.webp');
 }
 
 /** Reward type select of the admin forms: none, G-Coins, B-Coins of each server, premium, item. */
@@ -367,8 +368,8 @@ function reward_options(): array
 /** Symbol of a reward without its own picture: coins (G-Coins or B-Coins), premium, item. */
 function reward_symbol(array $r): string
 {
-    if (\Sam\Domain\BattlePass::isCoins((string) ($r['type'] ?? ''))) {
-        return '&#9673;';
+    if (\Sam\Domain\BattlePass::isCoins((string) ($r['type'] ?? ''))) { // the coin of that currency, as in the top bar
+        return coin_img((string) \Sam\Domain\BattlePass::rewardCurrency((string) $r['type']), 28, 'coin--reward');
     }
     return ['premium' => '&#9813;', 'item' => '&#127873;'][$r['type'] ?? ''] ?? '?';
 }

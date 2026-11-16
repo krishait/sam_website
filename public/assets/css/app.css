@@ -2933,7 +2933,7 @@ tr.is-muted td { opacity: .5; }
 @media (max-width: 380px) { .buy-form__btn-price { padding-left: 6px; } .buy-form__btn { padding-left: 12px; padding-right: 12px; } }
 
 /* Currencies: B-Coins blue so the two coins never look alike; GC / BC next to prices */
-.coin--b { filter: hue-rotate(185deg) saturate(1.35) brightness(1.1); }
+.coin--reward { width: 28px; height: 28px; margin: 0; vertical-align: middle; }
 .cur-tag { margin-left: 2px; font-size: .68em; font-weight: 800; letter-spacing: .03em; color: var(--muted); vertical-align: 1px; }
 .cur-tag--g { color: var(--gold-2); }
 .cur-tag--b { color: #8fc8ff; }

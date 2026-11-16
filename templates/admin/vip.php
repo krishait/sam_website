@@ -64,7 +64,7 @@ $rewardFields = static function (int $i, int $k, ?array $r) use ($itemLabel): st
             <?php for ($i = 0; $i < Vip::MAX_LEVEL; $i++): $lv = $levels[$i] ?? null; ?>
                 <div class="bp-edit__row vip-edit__row" role="row" data-vip-row>
                     <span class="bp-edit__n"><?= $i + 1 ?></span>
-                    <input class="input" type="number" min="1" name="levels[<?= $i ?>][at]" value="<?= $lv !== null ? (int) $lv['at'] : '' ?>" placeholder="G-Coins" data-vip-at>
+                    <input class="input" type="number" min="1" name="levels[<?= $i ?>][at]" value="<?= $lv !== null ? (int) $lv['at'] : '' ?>" placeholder="GC" data-vip-at>
                     <input class="input" type="number" min="0" max="<?= Vip::MAX_DISCOUNT ?>" name="levels[<?= $i ?>][discount]" value="<?= $lv !== null ? (int) $lv['discount'] : '' ?>" placeholder="%" data-vip-discount>
                     <input class="input" type="number" min="0" name="levels[<?= $i ?>][chest]" value="<?= isset($lv['chest']) ? (int) $lv['chest'] : '' ?>" placeholder="<?= ($i + 1) * (int) \Sam\Core\Config::get('cases.vip_per_level', 100) ?>" title="<?= e(t('vip.chest_hint')) ?>" data-vip-chest>
                     <?php for ($k = 0; $k < Vip::MAX_REWARDS; $k++): ?><?= $rewardFields($i, $k, $lv['rewards'][$k] ?? null) ?><?php endfor; ?>

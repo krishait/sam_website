@@ -37,7 +37,7 @@ $icon = static function (array $r): string {
         </span>
         <div class="vip-page__state">
             <p><strong><?= e(t('cabinet.vip_level', ['n' => $level])) ?></strong><?php if ($level > 0): ?> · <span class="vip-title">&#9813; <?= e(Vip::title($level)) ?></span><?php endif; ?></p>
-            <p class="muted"><?= e(t('cabinet.donated')) ?>: <strong><?= e(number($vip['total'])) ?></strong> G-Coins<?php if ($vip['discount'] > 0): ?> · <?= e(t('shop.vip_discount', ['n' => $vip['discount']])) ?><?php endif; ?></p>
+            <p class="muted"><?= e(t('cabinet.donated')) ?>: <strong><?= e(number($vip['total'])) ?></strong> GC<?php if ($vip['discount'] > 0): ?> · <?= e(t('shop.vip_discount', ['n' => $vip['discount']])) ?><?php endif; ?></p>
             <?php if ($vip['next_at'] !== null):
                 $span = max(1, $vip['next_at'] - $vip['current_at']);
                 $pct = (int) min(100, max(0, round(($vip['total'] - $vip['current_at']) / $span * 100)));
@@ -77,7 +77,7 @@ $icon = static function (array $r): string {
                 <li class="vip-lvl <?= $reached ? 'is-reached' : '' ?> <?= $n === $level ? 'is-current' : '' ?>" id="lvl-<?= $n ?>">
                     <span class="vip-lvl__badge <?= e(Vip::frameClass($n)) ?>"><span class="vip-badge vip-badge--inline">VIP <?= $n ?></span></span>
                     <span class="vip-lvl__meta">
-                        <span><?= e(number($l['at'])) ?> G-Coins</span>
+                        <span><?= e(number($l['at'])) ?> GC</span>
                         <span class="muted"><?= e(t('vip.discount_short', ['n' => $l['discount']])) ?> · <?= e(t('vip.chest_short', ['n' => number(Vip::chestCoins($n))])) ?></span>
                     </span>
                     <span class="vip-lvl__gifts">

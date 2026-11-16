@@ -2,7 +2,7 @@
 /** @var array $f Finance::stats() */
 $usd = static fn (int $gc) => '$' . number(intdiv($gc, max(1, (int) $f['gc_per_usd'])));
 $max = max(1, ...array_column($f['chart'], 'total'));
-$coin = '<img class="coin" src="' . e(currency_icon('goldcoins')) . '" alt="G-Coins" width="16" height="16">';
+$coin = coin_img('goldcoins');
 ?>
 <div class="container store finance">
     <h1 class="sr-only"><?= e(t('finance.title')) ?></h1>
@@ -42,7 +42,7 @@ $coin = '<img class="coin" src="' . e(currency_icon('goldcoins')) . '" alt="G-Co
                     $month = (int) substr($c['ym'], 5, 2);
                 ?>
                     <g class="finance__bar <?= $i === 11 ? 'is-now' : '' ?>">
-                        <title><?= e(t('month.' . $month) . ' ' . substr($c['ym'], 0, 4) . ': ' . number($c['total']) . ' G-Coins') ?></title>
+                        <title><?= e(t('month.' . $month) . ' ' . substr($c['ym'], 0, 4) . ': ' . number($c['total']) . ' GC') ?></title>
                         <rect x="<?= $x ?>" y="<?= 190 - $h ?>" width="36" height="<?= max(2, $h) ?>" rx="5"></rect>
                         <?php if ($c['total'] > 0): ?><text class="finance__bar-value" x="<?= $x + 18 ?>" y="<?= 184 - $h ?>" text-anchor="middle"><?= e($c['total'] >= 10000 ? round($c['total'] / 1000) . 'k' : number($c['total'])) ?></text><?php endif; ?>
                         <text class="finance__bar-label" x="<?= $x + 18 ?>" y="212" text-anchor="middle"><?= e(mb_substr(t('month.' . $month), 0, 3)) ?></text>

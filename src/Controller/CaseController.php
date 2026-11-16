@@ -91,11 +91,11 @@ final class CaseController
             ];
         }
         if ($result['kind'] === 'coins') {
-            $label = $result['currency'] === 'goldcoins' ? 'G-Coins' : 'B-Coins';
+            $label = currency_short((string) $result['currency']);
             return [
                 'title' => number($result['amount']) . ' ' . $label,
                 'subtitle' => t('cases.coins_credited'),
-                'icon' => $result['currency'] === 'goldcoins' ? asset('img/ui/gold.webp') : asset('img/ui/coins.webp'),
+                'icon' => currency_icon((string) $result['currency']),
                 'rarity' => $result['currency'] === 'goldcoins' ? 'legendary' : 'rare',
             ];
         }

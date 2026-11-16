@@ -376,7 +376,7 @@ final class BattlePass
     /** The reward type select of every admin form: none, G-Coins, B-Coins per server, premium, item. */
     public static function rewardOptions(): array
     {
-        $out = ['none' => t('bp.r_none'), 'coins' => 'G-Coins', 'bcoins' => t('bp.r_bcoins_bonus')];
+        $out = ['none' => t('bp.r_none'), 'coins' => 'GC', 'bcoins' => t('bp.r_bcoins_bonus')];
         foreach (self::bcoinTypes() as $type) {
             $out[$type] = currency_label((string) self::rewardCurrency($type));
         }

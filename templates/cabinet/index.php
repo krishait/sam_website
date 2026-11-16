@@ -6,10 +6,10 @@ $servers = Config::get('servers', []);
 $serverName = static fn (int $n): string => $servers[$n] ?? t('cabinet.server_n', ['n' => $n]);
 $coinLabel = static function (string $currency) use ($serverName): string {
     if ($currency === 'goldcoins') {
-        return 'G-Coins';
+        return 'GC';
     }
     $n = $currency === 'coins' ? 1 : (int) substr($currency, 5);
-    return 'B-Coins · ' . $serverName($n);
+    return 'BC · ' . $serverName($n);
 };
 $premiumActive = \Sam\Domain\CaseOpener::premiumActive($user);
 $caseCaps = ['daily' => 3, 'weekly' => 4, 'premium' => 12];
@@ -200,7 +200,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
                     <h3 class="case__name"><?= e(\Sam\Domain\Events::title($eventCase)) ?></h3>
                     <p class="case__count"><strong data-case-count><?= $ecLeft ?></strong> / <?= (int) $eventCase['params']['limit'] ?></p>
                     <p class="case__refill"><?= e(t('event.ends_in')) ?> <?= countdown($ecEnds) ?>
-                        · <span class="case__price"><?= e($ecPrice > 0 ? number($ecPrice) . ' G-Coins' : t('shop.free')) ?></span></p>
+                        · <span class="case__price"><?= e($ecPrice > 0 ? number($ecPrice) . ' GC' : t('shop.free')) ?></span></p>
                     <ul class="case__chances"><?php foreach (\Sam\Domain\Events::chances($eventCase) as $c): ?><li><?= e(\Sam\Controller\BattlePassController::rewardLabel($c['prize'])) ?> — <?= e((string) $c['chance']) ?>%</li><?php endforeach; ?></ul>
                     <form method="post" action="/cabinet/cases/event" data-case-form>
                         <?= csrf_field() ?>

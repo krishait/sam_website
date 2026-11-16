@@ -167,7 +167,7 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
     <a class="card finance-mini" href="/finance">
         <span class="finance-mini__main">
             <span class="finance__label"><?= e(t('finance.goal')) ?></span>
-            <strong><?= e(number($fin['month_total'])) ?> / <?= e(number($fin['goal'])) ?> G-Coins</strong>
+            <strong><?= e(number($fin['month_total'])) ?> / <?= e(number($fin['goal'])) ?> GC</strong>
             <progress class="progress" value="<?= (int) $fin['percent'] ?>" max="100"><?= (int) $fin['percent'] ?>%</progress>
         </span>
         <span class="finance-mini__side">
@@ -191,7 +191,7 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
         <?php else: ?>
             <div class="card table-card">
                 <table class="table">
-                    <thead><tr><th><?= e(t('topup.h_date')) ?></th><th><?= e(t('topup.h_source')) ?></th><th><?= e(t('topup.h_order')) ?></th><th class="num">G-Coins</th></tr></thead>
+                    <thead><tr><th><?= e(t('topup.h_date')) ?></th><th><?= e(t('topup.h_source')) ?></th><th><?= e(t('topup.h_order')) ?></th><th class="num">GC</th></tr></thead>
                     <tbody>
                     <?php foreach ($history as $h): ?>
                         <tr>
