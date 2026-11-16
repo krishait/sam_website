@@ -2062,6 +2062,79 @@
         });
     });
 
+    // Sliders show their value next to the label (<b data-range-out> in the same label).
+    document.querySelectorAll('label input[type="range"]').forEach((r) => {
+        const out = r.closest('label')?.querySelector('[data-range-out]');
+        if (out) r.addEventListener('input', () => { out.textContent = r.value; });
+    });
+
+    // Falling snow (Admin → Сайт → Сніг): a canvas over the page that never takes clicks. Nothing for visitors who ask for
+    // less motion; phones get about half the flakes (or none, by the admin); a player may switch it off (kept here).
+    (() => {
+        const canvas = document.querySelector('canvas.snow[data-snow]');
+        if (!canvas) return;
+        let cfg;
+        try { cfg = JSON.parse(canvas.dataset.snow); } catch (err) { return; }
+        const toggle = document.querySelector('[data-snow-toggle]');
+        const phone = window.matchMedia('(max-width: 767px)').matches;
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (calm || (phone && !cfg.phones)) { canvas.remove(); toggle?.remove(); return; }
+        const ctx = canvas.getContext('2d');
+        let off = false;
+        try { off = localStorage.getItem('sam.snow') === 'off'; } catch (err) { off = false; }
+        let flakes = [];
+        let raf = 0;
+        let w = 0;
+        let h = 0;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const rnd = (a, b) => a + Math.random() * (b - a);
+        const make = (top) => ({
+            x: rnd(0, w), y: top ? rnd(-h, 0) : rnd(0, h), r: rnd(cfg.min, cfg.max) / 2,
+            vy: rnd(0.5, 1.2) * cfg.speed, sway: rnd(0, Math.PI * 2), a: rnd(0.55, 1) * cfg.opacity,
+        });
+        const resize = () => {
+            w = window.innerWidth; h = window.innerHeight;
+            canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const n = Math.round(cfg.count * (phone ? 0.5 : 1) * Math.min(1, w / 1400 + 0.3));
+            while (flakes.length < n) flakes.push(make(false));
+            flakes.length = n;
+        };
+        const draw = () => {
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = cfg.color;
+            for (const f of flakes) {
+                f.sway += 0.01 + f.r * 0.002;
+                f.y += f.vy * (0.6 + f.r * 0.25);
+                f.x += cfg.wind * (0.5 + f.r * 0.15) + Math.sin(f.sway) * 0.35;
+                if (f.y - f.r > h) Object.assign(f, make(true), { y: -f.r });
+                if (f.x > w + 5) f.x = -5; else if (f.x < -5) f.x = w + 5;
+                ctx.globalAlpha = f.a;
+                ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+            }
+            raf = window.requestAnimationFrame(draw);
+        };
+        const start = () => { if (raf || off) return; canvas.hidden = false; raf = window.requestAnimationFrame(draw); };
+        const stop = () => { window.cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, w, h); };
+        const showToggle = () => {
+            if (!toggle) return;
+            const label = off ? toggle.dataset.off : toggle.dataset.on;
+            toggle.title = label; toggle.setAttribute('aria-label', label); toggle.classList.toggle('is-off', off);
+        };
+        resize();
+        window.addEventListener('resize', resize);
+        // A hidden tab does not need to draw.
+        document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+        toggle?.addEventListener('click', () => {
+            off = !off;
+            try { localStorage.setItem('sam.snow', off ? 'off' : 'on'); } catch (err) { /* no storage */ }
+            if (off) { stop(); canvas.hidden = true; } else start();
+            showToggle();
+        });
+        showToggle();
+        if (off) canvas.hidden = true; else start();
+    })();
+
     // Coming back with the browser's Back button must not leave buttons locked.
     window.addEventListener('pageshow', (e) => {
         if (e.persisted) document.querySelectorAll('button[data-locked]').forEach((b) => { b.disabled = false; delete b.dataset.locked; });

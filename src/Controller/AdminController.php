@@ -52,6 +52,18 @@ final class AdminController
     }
 
     /** Admin → Сайт → Техпідтримка чату: who answers the support conversations. */
+    /** POST /admin/site/snow: the falling snow (SnowSettings). */
+    public function snowSave(Request $request): void
+    {
+        try {
+            Audit::log('snow', null, \Sam\Repo\SnowSettings::save($_POST));
+            Session::flash('success', t('admin.done'));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/site#snow');
+    }
+
     public function chatSupportSave(Request $request): void
     {
         try {

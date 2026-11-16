@@ -273,5 +273,9 @@ if ($me) {
 <?php if (str_starts_with($current, '/admin') && $me && in_array((int) $me['usertype'], [2, 4], true)): ?>
     <?= \Sam\Core\View::partial('item_picker') ?>
 <?php endif; ?>
+<?php if ($snow = \Sam\Repo\SnowSettings::forPage($current, $gameUi)): /* falling snow (Admin → Сайт → Сніг), drawn by app.js */ ?>
+    <canvas class="snow" data-snow="<?= e(json_encode($snow)) ?>" aria-hidden="true"></canvas>
+    <?php if ($snow['toggle']): ?><button type="button" class="snow-toggle" data-snow-toggle data-on="<?= e(t('snow.turn_off')) ?>" data-off="<?= e(t('snow.turn_on')) ?>" title="<?= e(t('snow.turn_off')) ?>" aria-label="<?= e(t('snow.turn_off')) ?>">&#10052;</button><?php endif; ?>
+<?php endif; ?>
 </body>
 </html>
