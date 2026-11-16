@@ -2202,6 +2202,8 @@ body:has(.cookie-bar) .to-top { display: none; }
 .treasury__form, .treasury__donate { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .treasury__form { justify-content: flex-end; }
 .treasury__num { width: 84px; }
+.treasury__for { max-width: 190px; min-height: 40px; }
+.treasury__form > .input { min-height: 40px; }
 .treasury__slot { min-width: 0; flex: 1 1 220px; max-width: 360px; }
 .treasury__log summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 .treasury__log ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; }

@@ -118,7 +118,7 @@ final class GuildRewardController
     public function treasuryTake(Request $request): void
     {
         $this->treasury(static function () use ($request): string {
-            $r = GuildTreasury::take(Auth::user(), (int) $request->input('lot'), (int) $request->input('qty'));
+            $r = GuildTreasury::take(Auth::user(), (int) $request->input('lot'), (int) $request->input('qty'), $request->input('for'));
             return t('treasury.taken', ['n' => $r['qty'], 'item' => $r['name']]);
         });
     }

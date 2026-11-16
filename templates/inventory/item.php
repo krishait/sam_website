@@ -15,6 +15,11 @@ $bound = \Sam\Repo\InventoryRepo::boundServer((string) $slot['currency_type']);
 if ($bound !== null) {
     $characters = array_values(array_filter($characters, static fn ($c) => (int) $c['ServerClusterId'] === $bound));
 }
+// Taken from a guild treasury for one character: only that character.
+$boundChar = \Sam\Repo\InventoryRepo::boundChar((string) $slot['currency_type']);
+if ($boundChar !== null) {
+    $characters = array_values(array_filter($characters, static fn ($c) => (string) $c['CharacterId'] === $boundChar));
+}
 ?>
 <?php if (!$partial): ?><div class="container narrow"><div class="card sheet-page"><?php endif; ?>
 
@@ -26,7 +31,9 @@ if ($bound !== null) {
             <p class="product__meta"><span class="rarity-tag"><?= e(t('rarity.' . $slot['rarity'])) ?></span> · <?= e(t('inventory.have', ['n' => number($qty)])) ?></p>
         </div>
     </div>
-    <?php if ($bound !== null): ?>
+    <?php if ($boundChar !== null): ?>
+        <p class="product__bound"><span class="tag tag--bound"><?= e(t('inventory.only_char', ['name' => $characters ? char_name($characters[0]) : '#' . $boundChar])) ?></span></p>
+    <?php elseif ($bound !== null): ?>
         <p class="product__bound"><span class="tag tag--bound"><?= e(t('inventory.only_for', ['server' => \Sam\Domain\ServerLaunch::serverName($bound)])) ?></span></p>
     <?php endif; ?>
     <?php if ($desc !== (string) $slot['description_key']): ?>

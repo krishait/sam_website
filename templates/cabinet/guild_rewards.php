@@ -106,7 +106,7 @@ $icon = static function (array $r): string {
                         </div>
                         <span class="treasury__status">
                             <?php if ($g['taker'] !== null): ?>
-                                <span class="badge badge--ok"><?= e(t('treasury.can_take', ['name' => (string) ($g['taker']['member']['n'] ?? '') !== '' ? $g['taker']['member']['n'] : char_name($g['taker']), 'n' => $g['takes_left']])) ?></span>
+                                <span class="badge badge--ok"><?= e(t('treasury.can_take', ['name' => implode(', ', array_map(static fn ($c) => (string) ($c['member']['n'] ?? '') !== '' ? $c['member']['n'] : char_name($c), ($g['takers'] ?? []) ?: [$g['taker']])), 'n' => $g['takes_left']])) ?></span>
                             <?php else: $why = $g['why'] ?? []; ?>
                                 <span class="muted">&#128274; <?= e(match (true) {
                                     isset($why['limit']) => t('treasury.why_limit', ['n' => $why['limit']]),
@@ -137,6 +137,11 @@ $icon = static function (array $r): string {
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="lot" value="<?= (int) $lot['id'] ?>">
                                             <?php if ($max > 1): ?><input class="input treasury__num" type="number" name="qty" min="1" max="<?= $max ?>" value="1" aria-label="<?= e(t('treasury.qty')) ?>"><?php else: ?><input type="hidden" name="qty" value="1"><?php endif; ?>
+                                            <?php $takers = $g['takers'] ?? []; if (count($takers) > 1): /* the items are bound to the character they are taken for */ ?>
+                                                <select class="input input--select treasury__for" name="for" aria-label="<?= e(t('treasury.for')) ?>" title="<?= e(t('treasury.for_hint')) ?>">
+                                                    <?php foreach ($takers as $tc): ?><option value="<?= e((string) $tc['CharacterId']) ?>"><?= e((string) ($tc['member']['n'] ?? '') !== '' ? $tc['member']['n'] : char_name($tc)) ?></option><?php endforeach; ?>
+                                                </select>
+                                            <?php elseif ($takers): ?><input type="hidden" name="for" value="<?= e((string) $takers[0]['CharacterId']) ?>"><?php endif; ?>
                                             <button type="submit" class="btn btn--primary btn--sm"><?= e(t('treasury.take')) ?></button>
                                         </form>
                                     <?php endif; ?>

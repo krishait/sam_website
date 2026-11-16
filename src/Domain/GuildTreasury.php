@@ -20,7 +20,8 @@ use Sam\Repo\InventoryRepo;
  * in the guild for at least min_days, at most daily_takes takes a day (site time zone), never its own lots. Donors may withdraw what
  * is left of their own lots. Settings in storage/data/guild_treasury.json (Admin → Guild bonuses).
  *
- * No coins can move through it: a taken item lands in the taker's 'free' stack (free items cannot be sold back), and
+ * No coins can move through it: a taken item lands in a 'free' stack bound to the character it was taken for (sent only
+ * to that character, not sold, not given back to a pool: InventoryRepo::charStack), and
  * free items themselves are not accepted unless allow_free is on. A withdrawal puts the items back at the price and
  * currency they were donated with. Lots and stacks are locked (FOR UPDATE) for every change, the account row for a take
  * (daily limit), so parallel clicks never take more than there is. Tables: sql_guild_treasury.sql.
@@ -120,6 +121,7 @@ final class GuildTreasury
         $left = self::takesLeft($userId);
         foreach ($guilds as &$g) {
             [$g['taker'], $g['why']] = self::taker($g['chars'], $g['avg'], $left);
+            $g['takers'] = $g['taker'] !== null ? self::eligible($g['chars'], $g['avg']) : [];
             $g['lots'] = self::lots($g['server'], (string) $g['guild']['id']);
             $g['log'] = self::recent($g['server'], (string) $g['guild']['id']);
             $g['takes_left'] = $left;
@@ -219,7 +221,7 @@ final class GuildTreasury
      * stack). Throws GuildTreasuryException: off, gone, guild, own, power, days, limit, qty.
      * @return array{qty: int, name: string, left: int}
      */
-    public static function take(array $user, int $lotId, int $qty): array
+    public static function take(array $user, int $lotId, int $qty, string $for = ''): array
     {
         if (!self::enabled()) {
             throw new GuildTreasuryException('off');
@@ -249,13 +251,19 @@ final class GuildTreasury
             throw new GuildTreasuryException('qty');
         }
         $avg = self::averagePower($server, $league);
-        $res = Db::get()->transaction(static function (Db $db) use ($userId, $lotId, $qty, $chars, $avg, $server, $league): array {
+        $res = Db::get()->transaction(static function (Db $db) use ($userId, $lotId, $qty, $chars, $avg, $server, $league, $for): array {
             // The account row serialises this account's takes: the daily count below cannot be passed by parallel requests.
             $db->one('SELECT id FROM user WHERE id = ? FOR UPDATE', [$userId]);
             [$taker, $why] = self::taker($chars, $avg, self::takesLeft($userId));
             if ($taker === null) {
                 throw new GuildTreasuryException((string) array_key_first($why ?? ['guild' => 1]));
             }
+            // The character the items are for: one that qualifies itself (the weakest by default).
+            if ($for !== '') {
+                $pick = array_values(array_filter(self::eligible($chars, $avg), static fn ($c) => (string) $c['CharacterId'] === $for));
+                $taker = $pick[0] ?? throw new GuildTreasuryException('character');
+            }
+            $stack = InventoryRepo::charStack($server, (string) $taker['CharacterId']) ?? throw new GuildTreasuryException('character');
             $lot = $db->one('SELECT * FROM guild_treasury WHERE id = ? FOR UPDATE', [$lotId]);
             if ($lot === null || (int) $lot['quantity'] < 1) {
                 throw new GuildTreasuryException('gone');
@@ -264,7 +272,7 @@ final class GuildTreasury
                 throw new GuildTreasuryException('qty');
             }
             $db->exec('UPDATE guild_treasury SET quantity = quantity - ? WHERE id = ?', [$qty, $lotId]);
-            InventoryRepo::add($db, $userId, (int) $lot['item_id'], $qty, 0.0, 'free');
+            InventoryRepo::add($db, $userId, (int) $lot['item_id'], $qty, 0.0, $stack);
             $name = (string) ($taker['member']['n'] ?? '') !== '' ? (string) $taker['member']['n'] : char_name($taker);
             self::log($db, $lotId, $server, $league, 'take', $userId, $taker, $name, (int) $lot['donor_user_id'], (int) $lot['item_id'], $qty);
             return ['lot' => $lot, 'name' => $name];
@@ -368,6 +376,22 @@ final class GuildTreasury
             return [$c, null];
         }
         return [null, $why];
+    }
+
+    /** The account's characters in a guild that may take (power and days; the daily limit is the account's). @return list<array> */
+    private static function eligible(array $chars, int $avg): array
+    {
+        $s = self::settings();
+        $limit = (int) floor($avg * $s['threshold'] / 100);
+        $out = array_values(array_filter($chars, static function ($c) use ($s, $avg, $limit): bool {
+            if ($avg <= 0 || (int) $c['member']['f'] >= $limit) {
+                return false;
+            }
+            $since = (int) ($c['member']['j'] ?? 0);
+            return $s['min_days'] <= 0 || ($since > 0 && $since + $s['min_days'] * 86400 <= time());
+        }));
+        usort($out, static fn ($a, $b) => (int) $a['member']['f'] <=> (int) $b['member']['f']);
+        return $out;
     }
 
     /** Takes the account has left today (day (site time zone)). */

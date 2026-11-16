@@ -60,10 +60,27 @@ final class InventoryRepo
         return 'free@' . $server;
     }
 
-    /** The server a stack is bound to, or null. */
+    /**
+     * Stack bound to one character (items taken from a guild treasury for that character): "free@<cluster>:<role id>".
+     * Like a server-bound stack, plus it is sent only to that character. Null when the id does not fit the column
+     * (varchar 20); the caller then refuses.
+     */
+    public static function charStack(int $server, string $roleId): ?string
+    {
+        $s = 'free@' . $server . ':' . $roleId;
+        return ctype_digit($roleId) && strlen($s) <= 20 ? $s : null;
+    }
+
+    /** The server a stack is bound to (server- or character-bound), or null. */
     public static function boundServer(string $currency): ?int
     {
-        return preg_match('/^free@(\d{1,9})$/', $currency, $m) ? (int) $m[1] : null;
+        return preg_match('/^free@(\d{1,9})(?::\d{1,15})?$/', $currency, $m) ? (int) $m[1] : null;
+    }
+
+    /** The character (role id) a stack is bound to, or null. */
+    public static function boundChar(string $currency): ?string
+    {
+        return preg_match('/^free@\d{1,9}:(\d{1,15})$/', $currency, $m) ? $m[1] : null;
     }
 
     /** Stack for items an admin returns from a send: a bound stack stays bound, anything else not known goes to 'free'. */

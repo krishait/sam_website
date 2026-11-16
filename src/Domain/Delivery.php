@@ -43,6 +43,12 @@ final class Delivery
         $cluster = (int) $char['ServerClusterId'];
         // A new server bonus stack goes only to its server: checked before anything asks the game.
         $bound = InventoryRepo::boundServer((string) (InventoryRepo::slot($userId, $slotId)['currency_type'] ?? ''));
+        $boundChar = InventoryRepo::boundChar((string) (InventoryRepo::slot($userId, $slotId)['currency_type'] ?? ''));
+        if ($boundChar !== null && ($boundChar !== $characterId || $bound !== $cluster)) {
+            // Taken from a guild treasury for one character: only that one (not the account's stronger ones).
+            $owner = CharacterRepo::ownedBy((string) $user['userId'], $bound . ':' . $boundChar);
+            throw new ShopException('wrong_character', ['name' => $owner !== null ? char_name($owner) : '#' . $boundChar]);
+        }
         if ($bound !== null && $bound !== $cluster) {
             throw new ShopException('wrong_server', ['server' => \Sam\Domain\ServerLaunch::serverName($bound)]);
         }
