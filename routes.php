@@ -256,7 +256,9 @@ return static function (Router $r): void {
     $r->post('/admin/site/community', [AdminController::class, 'communitySave'], ['admin']);
     $r->post('/admin/site/buttons', [AdminController::class, 'buttonsSave'], ['admin']);
     $r->post('/admin/site/chat-support', [AdminController::class, 'chatSupportSave'], ['admin']);
-    $r->post('/admin/site/snow', [AdminController::class, 'snowSave'], ['admin']);
+    $r->get('/admin/effects', [AdminController::class, 'effects'], ['admin']);
+    $r->post('/admin/effects', [AdminController::class, 'snowSave'], ['admin']);
+    $r->post('/admin/effects/image', [AdminController::class, 'effectsImage'], ['admin']);
     $r->post('/admin/site/class-videos', [AdminController::class, 'classVideoSave'], ['admin']);
     $r->post('/admin/mail-test', [AdminController::class, 'mailTest'], ['admin']);
     $r->get('/admin/launch', [\Sam\Controller\ServerLaunchController::class, 'admin'], ['admin']);

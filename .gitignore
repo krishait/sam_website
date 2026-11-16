@@ -21,3 +21,5 @@ Thumbs.db
 !/public/uploads/classes/.gitkeep
 /public/uploads/launch/*
 !/public/uploads/launch/.gitkeep
+/public/uploads/effects/*
+!/public/uploads/effects/.gitkeep

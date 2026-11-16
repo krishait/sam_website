@@ -2068,8 +2068,114 @@
         if (out) r.addEventListener('input', () => { out.textContent = r.value; });
     });
 
-    // Falling snow (Admin → Сайт → Сніг): a canvas over the page that never takes clicks. Nothing for visitors who ask for
-    // less motion; phones get about half the flakes (or none, by the admin); a player may switch it off (kept here).
+    // Falling particles (Admin → Сайт → Ефекти): snow, other shapes or the admin's pictures, on a canvas that never takes
+    // clicks. fall(canvas, cfg, box): box = draw inside the canvas's own box (the admin preview), else over the window.
+    const fall = (canvas, cfg, box) => {
+        const ctx = canvas.getContext('2d');
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const phone = !box && window.matchMedia('(max-width: 767px)').matches;
+        const images = (cfg.images || []).map((src) => { const im = new Image(); im.src = src; return im; });
+        const mixShapes = ['dot', 'flake', 'crystal'];
+        let parts = [];
+        let raf = 0;
+        let w = 0;
+        let h = 0;
+        const rnd = (a, b) => a + Math.random() * (b - a);
+        const make = (top) => {
+            const shape = cfg.shape === 'mix' ? mixShapes[Math.floor(Math.random() * 3)] : cfg.shape;
+            return {
+                x: rnd(0, w), y: top ? rnd(-h, 0) : rnd(0, h), r: rnd(cfg.min, cfg.max) / 2, shape,
+                img: images.length ? images[Math.floor(Math.random() * images.length)] : null,
+                vy: rnd(0.5, 1.2) * cfg.speed, sway: rnd(0, Math.PI * 2), a: rnd(0.55, 1) * cfg.opacity,
+                rot: rnd(0, Math.PI * 2), vr: cfg.spin && shape !== 'dot' ? rnd(-0.03, 0.03) : 0,
+            };
+        };
+        const arm = (r, branches) => { // one arm of a snowflake, pointing up
+            ctx.moveTo(0, 0); ctx.lineTo(0, -r);
+            for (const [at, len] of branches) {
+                ctx.moveTo(0, -r * at); ctx.lineTo(-r * len, -r * (at + len));
+                ctx.moveTo(0, -r * at); ctx.lineTo(r * len, -r * (at + len));
+            }
+        };
+        const shapes = {
+            dot: (r) => { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); },
+            flake: (r) => {
+                ctx.beginPath();
+                for (let k = 0; k < 6; k++) { arm(r, [[0.55, 0.28]]); ctx.rotate(Math.PI / 3); }
+                ctx.lineWidth = Math.max(1, r / 4); ctx.stroke();
+            },
+            crystal: (r) => {
+                ctx.beginPath();
+                for (let k = 0; k < 6; k++) { arm(r, [[0.35, 0.22], [0.65, 0.18]]); ctx.rotate(Math.PI / 3); }
+                ctx.lineWidth = Math.max(1, r / 5); ctx.stroke();
+                ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2); ctx.fill();
+            },
+            star: (r) => {
+                ctx.beginPath();
+                for (let k = 0; k < 10; k++) {
+                    const rr = k % 2 ? r * 0.45 : r;
+                    const t = (k * Math.PI) / 5 - Math.PI / 2;
+                    ctx.lineTo(Math.cos(t) * rr, Math.sin(t) * rr);
+                }
+                ctx.closePath(); ctx.fill();
+            },
+            heart: (r) => {
+                ctx.beginPath();
+                ctx.moveTo(0, r * 0.9);
+                ctx.bezierCurveTo(-r * 1.2, 0, -r * 0.7, -r, 0, -r * 0.4);
+                ctx.bezierCurveTo(r * 0.7, -r, r * 1.2, 0, 0, r * 0.9);
+                ctx.fill();
+            },
+            leaf: (r) => {
+                ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha *= 0.5; ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.lineWidth = Math.max(1, r / 8); ctx.stroke();
+            },
+        };
+        const resize = () => {
+            w = box ? canvas.clientWidth : window.innerWidth;
+            h = box ? canvas.clientHeight : window.innerHeight;
+            canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+            const n = Math.round(cfg.count * (phone ? 0.5 : 1) * Math.min(1, w / 1400 + 0.3));
+            while (parts.length < n) parts.push(make(false));
+            parts.length = n;
+        };
+        const draw = () => {
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = cfg.color; ctx.strokeStyle = cfg.color; ctx.lineCap = 'round';
+            for (const p of parts) {
+                p.sway += 0.01 + p.r * 0.002;
+                p.y += p.vy * (0.6 + Math.min(p.r, 8) * 0.25);
+                p.x += cfg.wind * (0.5 + Math.min(p.r, 8) * 0.15) + Math.sin(p.sway) * 0.35;
+                p.rot += p.vr;
+                if (p.y - p.r * 2 > h) Object.assign(p, make(true), { y: -p.r * 2 });
+                if (p.x > w + p.r * 2) p.x = -p.r * 2; else if (p.x < -p.r * 2) p.x = w + p.r * 2;
+                ctx.setTransform(dpr, 0, 0, dpr, p.x * dpr, p.y * dpr);
+                if (p.rot) ctx.rotate(p.rot);
+                ctx.globalAlpha = p.a;
+                if (p.shape === 'custom') {
+                    if (p.img?.complete && p.img.naturalWidth) {
+                        const k = (p.r * 2) / Math.max(p.img.naturalWidth, p.img.naturalHeight);
+                        const iw = p.img.naturalWidth * k;
+                        const ih = p.img.naturalHeight * k;
+                        ctx.drawImage(p.img, -iw / 2, -ih / 2, iw, ih);
+                    }
+                } else (shapes[p.shape] || shapes.dot)(p.r);
+            }
+            raf = window.requestAnimationFrame(draw);
+        };
+        resize();
+        const onResize = () => resize();
+        window.addEventListener('resize', onResize);
+        return {
+            start: () => { if (!raf) raf = window.requestAnimationFrame(draw); },
+            stop: () => { window.cancelAnimationFrame(raf); raf = 0; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); },
+            destroy() { this.stop(); window.removeEventListener('resize', onResize); },
+        };
+    };
+
+    // On the site: nothing for visitors who ask for less motion; phones get about half (or none, by the admin); a player
+    // may switch it off (kept in this browser). A hidden tab does not draw.
     (() => {
         const canvas = document.querySelector('canvas.snow[data-snow]');
         if (!canvas) return;
@@ -2077,64 +2183,51 @@
         try { cfg = JSON.parse(canvas.dataset.snow); } catch (err) { return; }
         const toggle = document.querySelector('[data-snow-toggle]');
         const phone = window.matchMedia('(max-width: 767px)').matches;
-        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (calm || (phone && !cfg.phones)) { canvas.remove(); toggle?.remove(); return; }
-        const ctx = canvas.getContext('2d');
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || (phone && !cfg.phones)) { canvas.remove(); toggle?.remove(); return; }
         let off = false;
         try { off = localStorage.getItem('sam.snow') === 'off'; } catch (err) { off = false; }
-        let flakes = [];
-        let raf = 0;
-        let w = 0;
-        let h = 0;
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
-        const rnd = (a, b) => a + Math.random() * (b - a);
-        const make = (top) => ({
-            x: rnd(0, w), y: top ? rnd(-h, 0) : rnd(0, h), r: rnd(cfg.min, cfg.max) / 2,
-            vy: rnd(0.5, 1.2) * cfg.speed, sway: rnd(0, Math.PI * 2), a: rnd(0.55, 1) * cfg.opacity,
-        });
-        const resize = () => {
-            w = window.innerWidth; h = window.innerHeight;
-            canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            const n = Math.round(cfg.count * (phone ? 0.5 : 1) * Math.min(1, w / 1400 + 0.3));
-            while (flakes.length < n) flakes.push(make(false));
-            flakes.length = n;
-        };
-        const draw = () => {
-            ctx.clearRect(0, 0, w, h);
-            ctx.fillStyle = cfg.color;
-            for (const f of flakes) {
-                f.sway += 0.01 + f.r * 0.002;
-                f.y += f.vy * (0.6 + f.r * 0.25);
-                f.x += cfg.wind * (0.5 + f.r * 0.15) + Math.sin(f.sway) * 0.35;
-                if (f.y - f.r > h) Object.assign(f, make(true), { y: -f.r });
-                if (f.x > w + 5) f.x = -5; else if (f.x < -5) f.x = w + 5;
-                ctx.globalAlpha = f.a;
-                ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
-            }
-            raf = window.requestAnimationFrame(draw);
-        };
-        const start = () => { if (raf || off) return; canvas.hidden = false; raf = window.requestAnimationFrame(draw); };
-        const stop = () => { window.cancelAnimationFrame(raf); raf = 0; ctx.clearRect(0, 0, w, h); };
+        const fx = fall(canvas, cfg, false);
         const showToggle = () => {
             if (!toggle) return;
             const label = off ? toggle.dataset.off : toggle.dataset.on;
             toggle.title = label; toggle.setAttribute('aria-label', label); toggle.classList.toggle('is-off', off);
         };
-        resize();
-        window.addEventListener('resize', resize);
-        // A hidden tab does not need to draw.
-        document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+        document.addEventListener('visibilitychange', () => { if (document.hidden || off) fx.stop(); else fx.start(); });
         toggle?.addEventListener('click', () => {
             off = !off;
             try { localStorage.setItem('sam.snow', off ? 'off' : 'on'); } catch (err) { /* no storage */ }
-            if (off) { stop(); canvas.hidden = true; } else start();
+            canvas.hidden = off;
+            if (off) fx.stop(); else fx.start();
             showToggle();
         });
         showToggle();
-        if (off) canvas.hidden = true; else start();
+        canvas.hidden = off;
+        if (!off) fx.start();
     })();
 
+    // Admin → Ефекти: the preview follows the form before saving.
+    (() => {
+        const canvas = document.querySelector('[data-fx-preview]');
+        const form = document.querySelector('[data-fx-form]');
+        if (!canvas || !form) return;
+        let images = [];
+        try { images = JSON.parse(canvas.dataset.images || '[]'); } catch (err) { images = []; }
+        let fx = null;
+        const read = () => {
+            const v = (n) => form.elements[n]?.value;
+            const shape = form.querySelector('input[name="shape"]:checked')?.value || 'dot';
+            return {
+                shape: shape === 'custom' && !images.length ? 'dot' : shape, spin: form.elements.spin?.checked, images,
+                count: Math.max(5, Math.min(400, Number(v('count')) || 80)) * 0.6, min: Number(v('size_min')) || 2,
+                max: Math.max(Number(v('size_min')) || 2, Number(v('size_max')) || 5), speed: Number(v('speed')) || 1,
+                wind: Number(v('wind')) || 0, opacity: Number(v('opacity')) || 0.8, color: v('color') || '#ffffff',
+            };
+        };
+        const restart = () => { fx?.destroy(); fx = fall(canvas, read(), true); fx.start(); };
+        form.addEventListener('input', restart);
+        form.addEventListener('change', restart);
+        restart();
+    })();
     // Coming back with the browser's Back button must not leave buttons locked.
     window.addEventListener('pageshow', (e) => {
         if (e.persisted) document.querySelectorAll('button[data-locked]').forEach((b) => { b.disabled = false; delete b.dataset.locked; });

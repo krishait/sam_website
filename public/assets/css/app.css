@@ -3200,3 +3200,17 @@ body:has(.tabbar) .snow-toggle { bottom: calc(76px + env(safe-area-inset-bottom)
 body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: the page bar is at the bottom */.snow-admin__pair { display: flex; align-items: center; gap: 8px; }
 .snow-admin__pair .input { width: 90px; }
 .snow-admin__color { width: 64px; height: 40px; padding: 4px; }
+/* Admin → Ефекти: preview box, shape choice, own pictures */
+.fx-preview { position: relative; height: 200px; margin: 0 0 14px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line);
+    background: radial-gradient(ellipse at 50% 120%, #1d2a44, #0b0d14 70%); }
+.fx-preview__canvas { display: block; width: 100%; height: 100%; }
+.fx-preview__label { position: absolute; left: 10px; top: 8px; font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
+.fx-shapes { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
+.fx-shapes legend { margin-bottom: 6px; }
+.fx-shape { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+.fx-shape:has(input:checked) { border-color: var(--gold); color: var(--gold-2); background: rgba(226, 181, 90, .08); }
+.fx-images { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.fx-images__item { display: grid; justify-items: center; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); }
+.fx-images__item img { width: 48px; height: 48px; object-fit: contain; }
+.fx-upload { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fx-upload .input { max-width: 320px; }

@@ -52,7 +52,13 @@ final class AdminController
     }
 
     /** Admin → Сайт → Техпідтримка чату: who answers the support conversations. */
-    /** POST /admin/site/snow: the falling snow (SnowSettings). */
+    /** GET /admin/effects: falling particles (SnowSettings). */
+    public function effects(Request $request): void
+    {
+        render('admin/effects', ['title' => t('fx.title')]);
+    }
+
+    /** POST /admin/effects: the settings of the falling particles. */
     public function snowSave(Request $request): void
     {
         try {
@@ -61,7 +67,25 @@ final class AdminController
         } catch (\Throwable $e) {
             $this->failed($e);
         }
-        redirect('/admin/site#snow');
+        redirect('/admin/effects');
+    }
+
+    /** POST /admin/effects/image: do=upload (a picture for the shape «own pictures») or remove. */
+    public function effectsImage(Request $request): void
+    {
+        try {
+            if ($request->input('do') === 'remove') {
+                \Sam\Repo\SnowSettings::removeImage($request->input('id'));
+                Audit::log('snow_image', null, ['do' => 'remove', 'id' => $request->input('id')]);
+            } else {
+                Audit::log('snow_image', null, ['do' => 'upload', 'id' => \Sam\Repo\SnowSettings::upload($_FILES['image'] ?? [])]);
+            }
+            Session::flash('success', t('admin.done'));
+        } catch (\RuntimeException $e) {
+            $m = $e->getMessage();
+            Session::flash('error', $m === 'limit' ? t('snow.err_limit', ['n' => \Sam\Repo\SnowSettings::MAX_IMAGES]) : (in_array($m, ['upload', 'size', 'type', 'not_found'], true) ? t('bg.err_' . $m, ['n' => 1]) : t('admin.action_failed', ['error' => mb_substr($m, 0, 200)])));
+        }
+        redirect('/admin/effects#fx-images');
     }
 
     public function chatSupportSave(Request $request): void
