@@ -16,24 +16,30 @@
             <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
         </div>
     </form>
-    <form class="toolbar inline-form" method="post" action="/admin/shop/settings">
+    <?php $sv = \Sam\Repo\ShopSettings::views(); $ppMin = \Sam\Repo\ShopSettings::PER_PAGE_MIN; $ppMinM = \Sam\Repo\ShopSettings::PER_PAGE_MOBILE_MIN; $ppMax = \Sam\Repo\ShopSettings::PER_PAGE_MAX; ?>
+    <form class="shop-admin-settings" method="post" action="/admin/shop/settings">
         <?= csrf_field() ?>
-        <label class="search">
-            <span class="field__label"><?= e(t('admin.shop_per_page', ['min' => \Sam\Repo\ShopSettings::PER_PAGE_MIN, 'max' => \Sam\Repo\ShopSettings::PER_PAGE_MAX])) ?></span>
-            <input class="input" type="number" name="per_page" value="<?= (int) $perPage ?>" min="<?= \Sam\Repo\ShopSettings::PER_PAGE_MIN ?>" max="<?= \Sam\Repo\ShopSettings::PER_PAGE_MAX ?>" required inputmode="numeric" style="max-width: 100px" title="<?= e(t('admin.shop_per_page_pc')) ?>" aria-label="<?= e(t('admin.shop_per_page_pc')) ?>">
-            <span class="field__label">&#128241; <?= e(t('admin.shop_per_page_phone', ['min' => \Sam\Repo\ShopSettings::PER_PAGE_MOBILE_MIN])) ?></span>
-            <input class="input" type="number" name="per_page_mobile" value="<?= \Sam\Repo\ShopSettings::perPageMobile() ?>" min="<?= \Sam\Repo\ShopSettings::PER_PAGE_MOBILE_MIN ?>" max="<?= \Sam\Repo\ShopSettings::PER_PAGE_MAX ?>" required inputmode="numeric" style="max-width: 100px" aria-label="<?= e(t('admin.shop_per_page_phone', ['min' => \Sam\Repo\ShopSettings::PER_PAGE_MOBILE_MIN])) ?>">
-            <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('settings.save')) ?></button>
-        </label>
-        <p class="field__hint"><?= e(t('admin.shop_per_page_rows')) ?></p>
-        <?php $sv = \Sam\Repo\ShopSettings::views(); ?>
-        <fieldset class="field shop-views-admin"><legend class="field__label"><?= e(t('shopview.admin')) ?></legend>
-            <label class="field"><span class="field__label"><?= e(t('shopview.admin_default')) ?></span>
-                <select class="input input--select" name="view"><?php foreach (\Sam\Repo\ShopSettings::VIEWS as $vw): ?><option value="<?= $vw ?>" <?= $sv['default'] === $vw ? 'selected' : '' ?>><?= e(t('shopview.' . $vw)) ?></option><?php endforeach; ?></select></label>
-            <span class="field__label"><?= e(t('shopview.admin_allowed')) ?></span>
-            <?php foreach (\Sam\Repo\ShopSettings::VIEWS as $vw): ?><label class="check"><input type="checkbox" name="views[]" value="<?= $vw ?>" <?= in_array($vw, $sv['allowed'], true) ? 'checked' : '' ?>> <span><?= e(t('shopview.' . $vw)) ?></span></label><?php endforeach; ?>
-            <span class="field__hint"><?= e(t('shopview.admin_hint')) ?></span>
-        </fieldset>
+        <div class="shop-admin-settings__grid">
+            <fieldset class="field shop-views-admin"><legend class="field__label"><?= e(t('admin.shop_per_page_box')) ?></legend>
+                <div class="shop-pp">
+                    <label class="field"><span class="field__label">&#128187; <?= e(t('admin.shop_per_page_pc')) ?></span>
+                        <input class="input" type="number" name="per_page" value="<?= (int) $perPage ?>" min="<?= $ppMin ?>" max="<?= $ppMax ?>" required inputmode="numeric">
+                        <span class="field__hint"><?= e(t('admin.shop_per_page_range', ['min' => $ppMin, 'max' => $ppMax])) ?></span></label>
+                    <label class="field"><span class="field__label">&#128241; <?= e(t('admin.shop_per_page_ph')) ?></span>
+                        <input class="input" type="number" name="per_page_mobile" value="<?= \Sam\Repo\ShopSettings::perPageMobile() ?>" min="<?= $ppMinM ?>" max="<?= $ppMax ?>" required inputmode="numeric">
+                        <span class="field__hint"><?= e(t('admin.shop_per_page_range', ['min' => $ppMinM, 'max' => $ppMax])) ?></span></label>
+                </div>
+                <span class="field__hint"><?= e(t('admin.shop_per_page_rows')) ?></span>
+            </fieldset>
+            <fieldset class="field shop-views-admin"><legend class="field__label"><?= e(t('shopview.admin')) ?></legend>
+                <label class="field"><span class="field__label"><?= e(t('shopview.admin_default')) ?></span>
+                    <select class="input input--select" name="view"><?php foreach (\Sam\Repo\ShopSettings::VIEWS as $vw): ?><option value="<?= $vw ?>" <?= $sv['default'] === $vw ? 'selected' : '' ?>><?= e(t('shopview.' . $vw)) ?></option><?php endforeach; ?></select></label>
+                <span class="field__label"><?= e(t('shopview.admin_allowed')) ?></span>
+                <div class="shop-views-admin__checks"><?php foreach (\Sam\Repo\ShopSettings::VIEWS as $vw): ?><label class="check"><input type="checkbox" name="views[]" value="<?= $vw ?>" <?= in_array($vw, $sv['allowed'], true) ? 'checked' : '' ?>> <span><?= e(t('shopview.' . $vw)) ?></span></label><?php endforeach; ?></div>
+                <span class="field__hint"><?= e(t('shopview.admin_hint')) ?></span>
+            </fieldset>
+        </div>
+        <button class="btn btn--primary btn--sm" type="submit"><?= e(t('settings.save')) ?></button>
     </form>
     <form method="post" action="/admin/shop/bulk" class="card bulk-bar" id="bulk-form" data-bulk>
         <?= csrf_field() ?>

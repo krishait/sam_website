@@ -2971,7 +2971,7 @@ tr.is-muted td { opacity: .5; }
 .shop-search { width: min(94vw, 460px); }
 .shop-search .search { margin-top: 18px; }
 @media (max-width: 767px) {
-    .store > .toolbar { display: none; } /* the search and sort are in the tools row (search window, sort list) */
+    .store:not(.admin) > .toolbar { display: none; } /* the search and sort are in the tools row (search window, sort list) */
     .shop-tools__m { display: flex; }
     .shop-tools { flex-wrap: nowrap; }
     /* the category strip stays under the top bar while scrolling */
@@ -3133,3 +3133,11 @@ tr.is-muted td { opacity: .5; }
 .user-drop__langs a.is-active { color: #0b0d14; background: var(--gold); border-color: var(--gold); }
 .user-drop form { margin: 4px 0 0; padding-top: 4px; border-top: 1px solid var(--line); }
 .user-drop__out:hover { color: var(--danger); }
+/* Admin → Shop: items per page and item views, two boxes side by side on wide screens */
+.shop-admin-settings { display: grid; gap: 10px; justify-items: start; margin: 0 0 16px; }
+.shop-admin-settings__grid { display: grid; gap: 14px; width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.shop-admin-settings .shop-views-admin { margin: 0; display: grid; gap: 8px; align-content: start; }
+.shop-pp { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.shop-pp .field { flex: 1 1 130px; max-width: 200px; margin: 0; display: grid; gap: 4px; }
+.shop-pp .input { width: 100%; }
+.shop-views-admin__checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }

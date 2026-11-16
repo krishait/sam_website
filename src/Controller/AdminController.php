@@ -314,7 +314,12 @@ final class AdminController
             $nm = \Sam\Repo\ShopSettings::savePerPageMobile((int) $request->input('per_page_mobile'));
             $v = \Sam\Repo\ShopSettings::saveViews($request->input('view'), (array) ($_POST['views'] ?? []));
             Audit::log('shop_settings', null, ['per_page' => $n, 'per_page_mobile' => $nm, 'view' => $v['default'], 'views' => implode(',', $v['allowed'])]);
-            Session::flash('success', t('admin.done'));
+            // Out-of-range numbers are pulled into the bounds: say so, with what was actually saved.
+            if ($n !== (int) $request->input('per_page') || $nm !== (int) $request->input('per_page_mobile')) {
+                Session::flash('warn', t('admin.shop_per_page_clamped', ['pc' => $n, 'ph' => $nm]));
+            } else {
+                Session::flash('success', t('admin.done'));
+            }
         } catch (\Throwable $e) {
             $this->failed($e);
         }
