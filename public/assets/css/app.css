@@ -2808,7 +2808,10 @@ tr.is-muted td { opacity: .5; }
 .gw__list li::before { counter-increment: gw; content: counter(gw) "."; flex: none; min-width: 20px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Social post bonus (cabinet/social.php, admin/social.php) */
-.social-form { display: grid; gap: 10px; margin-bottom: 20px; }
+.social-form { display: grid; gap: 10px; margin-bottom: 20px; padding: 20px 22px; }
+.social-form .treasury__title { margin: 0 0 4px; }
+.social-form__form select.input, .social-form__form input.input { height: 46px; }
+@media (max-width: 560px) { .social-form { padding: 14px; } }
 .social-form__text { margin: 0; color: var(--text); }
 .social-form__form { display: grid; gap: 10px; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); align-items: end; }
 .social-form__wide { grid-column: 1 / -1; }
