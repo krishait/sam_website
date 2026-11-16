@@ -3083,4 +3083,5 @@ tr.is-muted td { opacity: .5; }
 .topup-info-btn { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface);
     color: var(--gold-2); font: 700 15px/1 Georgia, serif; font-style: italic; cursor: pointer; }
 .topup-info-btn:hover { border-color: var(--gold-3); }
-.rules-card__form { align-items: center; }
+.rules-card__form { align-items: center; }/* Pages in .store: on phones the same top gap as the cabinet (16 px), not 28 */
+@media (max-width: 560px) { .store { padding-top: 16px; } }

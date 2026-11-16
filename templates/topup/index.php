@@ -17,11 +17,7 @@ $note = static fn (string $m) => ($t = trim((string) Config::get("topup.$m.note"
 $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('topup.accept_first')) . '</a></span></p>';
 ?>
 <div class="container store">
-    <header class="store__head">
-        <div>
-            <h1 class="sr-only"><?= e(t('topup.title')) ?></h1>
-        </div>
-    </header>
+    <h1 class="sr-only"><?= e(t('topup.title')) ?></h1>
 
     <?php if ($intro !== ''): ?>
         <div class="card topup-intro"><p><?= nl2br(e($intro), false) ?></p></div>

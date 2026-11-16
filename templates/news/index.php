@@ -1,7 +1,5 @@
 <div class="container store">
-    <header class="store__head">
-        <h1 class="sr-only"><?= e(t('news.title')) ?></h1>
-    </header>
+    <h1 class="sr-only"><?= e(t('news.title')) ?></h1>
     <?php if (!$posts): ?>
         <div class="empty card"><p><?= e(t('news.empty')) ?></p></div>
     <?php else: ?>
