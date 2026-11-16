@@ -135,7 +135,7 @@ if ($me) {
             <div class="nav__spacer"></div>
 
             <?php $langNames = ['uk' => 'Українська', 'en' => 'English', 'ru' => 'Русский']; ?>
-            <details class="lang-drop" data-nav-drop>
+            <details class="lang-drop<?= $me ? ' nav__classic' : '' ?>" data-nav-drop>
                 <summary class="lang-drop__current" aria-label="<?= e(t('nav.language')) ?>"><span aria-hidden="true">&#127760;</span> <?= e(strtoupper(Lang::locale())) ?> <span aria-hidden="true">&#9662;</span></summary>
                 <div class="lang-drop__menu">
                     <?php foreach (Config::get('app.langs', []) as $code): ?>
@@ -147,15 +147,36 @@ if ($me) {
             </details>
 
             <?php if ($me): ?>
-                <a href="/settings" class="nav__user <?= str_starts_with($current, '/settings') ? 'is-active' : '' ?>" title="<?= e(t('nav.settings')) ?>">
+                <a href="/settings" class="nav__user nav__classic <?= str_starts_with($current, '/settings') ? 'is-active' : '' ?>" title="<?= e(t('nav.settings')) ?>">
                     <img class="avatar avatar--sm avatar--img" src="<?= e(\Sam\Domain\Account::avatarOrDefault($me)) ?>" alt="" width="28" height="28" data-my-avatar>
                     <span class="nav__username"><?= e(($me['realName'] ?? '') ?: $me['username']) ?></span>
                     <span class="nav__gear" aria-hidden="true">&#9881;</span>
                 </a>
-                <form method="post" action="/logout" class="inline-form">
+                <form method="post" action="/logout" class="inline-form nav__classic">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('nav.logout')) ?></button>
                 </form>
+                <?php /* Computers: one avatar button; its menu holds the name, settings, language and logout (the phone menu keeps the items above). */ ?>
+                <details class="user-drop" data-nav-drop>
+                    <summary class="user-drop__btn <?= str_starts_with($current, '/settings') ? 'is-active' : '' ?>" aria-label="<?= e(t('nav.account')) ?>" title="<?= e(t('nav.account')) ?>">
+                        <img class="avatar avatar--sm avatar--img" src="<?= e(\Sam\Domain\Account::avatarOrDefault($me)) ?>" alt="" width="30" height="30" data-my-avatar>
+                        <span class="user-drop__caret" aria-hidden="true">&#9662;</span>
+                    </summary>
+                    <div class="user-drop__menu">
+                        <div class="user-drop__head">
+                            <img class="avatar avatar--img" src="<?= e(\Sam\Domain\Account::avatarOrDefault($me)) ?>" alt="" width="40" height="40" data-my-avatar>
+                            <span><b><?= e(($me['realName'] ?? '') ?: $me['username']) ?></b><small>@<?= e($me['username']) ?></small></span>
+                        </div>
+                        <a class="user-drop__item <?= str_starts_with($current, '/settings') ? 'is-active' : '' ?>" href="/settings"><span aria-hidden="true">&#9881;</span> <?= e(t('nav.settings')) ?></a>
+                        <div class="user-drop__langs" role="group" aria-label="<?= e(t('nav.language')) ?>"><span aria-hidden="true">&#127760;</span>
+                            <?php foreach (Config::get('app.langs', []) as $code): ?><a href="/lang/<?= e($code) ?>?back=<?= e(rawurlencode($current)) ?>" class="<?= Lang::locale() === $code ? 'is-active' : '' ?>" hreflang="<?= e($code) ?>" lang="<?= e($code) ?>" title="<?= e($langNames[$code] ?? $code) ?>"><?= e(strtoupper($code)) ?></a><?php endforeach; ?>
+                        </div>
+                        <form method="post" action="/logout">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="user-drop__item user-drop__out"><span aria-hidden="true">&#8618;</span> <?= e(t('nav.logout')) ?></button>
+                        </form>
+                    </div>
+                </details>
             <?php else: ?>
                 <a href="/login" class="btn btn--ghost btn--sm"><?= e(t('nav.login')) ?></a>
                 <a href="/register" class="btn btn--primary btn--sm"><?= e(t('nav.register')) ?></a>

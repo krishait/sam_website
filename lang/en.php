@@ -257,6 +257,7 @@ return [
     'treasury.for' => 'For character',
     'treasury.for_hint' => 'The item is bound to this character: it can be sent only to them.',
     'treasury.err_character' => 'Pick your character that may take from the treasury.',
+    'nav.account' => 'Account',
     'shop.sort_new' => 'Newest',
     'shop.categories' => 'Categories',
     'shop.found' => ':n found for ":q"',

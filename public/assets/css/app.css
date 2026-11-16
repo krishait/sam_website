@@ -3087,3 +3087,49 @@ tr.is-muted td { opacity: .5; }
 .topup-info-btn:hover { border-color: var(--gold-3); }
 .rules-card__form { align-items: center; }/* Pages in .store: on phones the same top gap as the cabinet (16 px), not 28 */
 @media (max-width: 560px) { .store { padding-top: 16px; } }
+
+/* Compact desktop top bar: GC + BC in one pill, the avatar opens a menu with name, settings, language and logout.
+   Phones / narrow screens (≤ 1180 px) keep the burger menu with the separate items. */
+.user-drop { display: none; }
+@media (min-width: 1181px) {
+    .topbar__inner { min-height: 58px; }
+    .topbar__inner.container { gap: clamp(6px, 0.7vw, 12px); }
+    .topbar .brand__logo { width: 96px; height: auto; }
+    .nav__link { padding: 6px clamp(5px, 0.55vw, 9px); }
+    .nav__link .nav__badge { margin-left: 3px; min-width: 18px; padding: 0 5px; font-size: 10.5px; }
+    .nav__classic { display: none !important; }
+    .topbar__inner > .nav-wallet { flex-direction: row; align-items: center; gap: 0; height: 34px; padding: 0 2px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); }
+    .topbar__inner > .nav-wallet .nav-wallet__item { height: auto; padding: 0 8px 0 6px; border: 0; border-radius: 0; background: none; font-size: 12.5px; line-height: 1; gap: 3px; }
+    .topbar__inner > .nav-wallet .nav-wallet__item--b { border-left: 1px solid var(--line-2); }
+    .topbar__inner > .nav-wallet .coin { width: 15px; height: 15px; }
+    .topbar__inner > .nav-wallet:hover { border-color: var(--gold-3); }
+    .topbar__inner > .bell { width: 34px; height: 34px; border-radius: 999px; }
+    .topbar__inner > .bell svg { width: 18px; height: 18px; }
+    .topbar__inner .nav > .user-drop { order: 6; display: block; position: relative; }
+    .topbar__inner .nav > .lang-drop .lang-drop__current { height: 34px; }
+}
+@media (min-width: 1181px) and (max-width: 1499px) { /* undo the older stacked balances: the single pill fits */
+    .topbar__inner > .nav-wallet .nav-wallet__tag { display: none; }
+}
+.user-drop > summary { list-style: none; cursor: pointer; }
+.user-drop > summary::-webkit-details-marker { display: none; }
+.user-drop__btn { display: flex; align-items: center; gap: 3px; height: 34px; padding: 0 6px 0 2px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--faint); }
+.user-drop__btn .avatar { width: 28px; height: 28px; }
+.user-drop__caret { font-size: 10px; }
+.user-drop__btn:hover, .user-drop[open] .user-drop__btn, .user-drop__btn.is-active { border-color: var(--gold-3); color: var(--gold-2); }
+.user-drop__menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 240px; display: grid; gap: 2px; padding: 8px; border-radius: 14px;
+    border: 1px solid var(--line-2); background: var(--bg-2); box-shadow: var(--shadow); }
+.user-drop__head { display: flex; align-items: center; gap: 10px; padding: 4px 6px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); min-width: 0; }
+.user-drop__head > span { display: grid; min-width: 0; }
+.user-drop__head b, .user-drop__head small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-drop__head small { color: var(--faint); font-size: 12px; }
+.user-drop__item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 14px; text-align: left; cursor: pointer; text-decoration: none; }
+.user-drop__item:hover { background: rgba(255, 255, 255, .05); color: var(--text); }
+.user-drop__item.is-active { color: var(--gold-2); }
+.user-drop__langs { display: flex; align-items: center; gap: 4px; padding: 6px 10px; color: var(--muted); font-size: 14px; }
+.user-drop__langs > span { margin-right: 4px; }
+.user-drop__langs a { padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; text-decoration: none; }
+.user-drop__langs a:hover { color: var(--text); border-color: var(--line-2); }
+.user-drop__langs a.is-active { color: #0b0d14; background: var(--gold); border-color: var(--gold); }
+.user-drop form { margin: 4px 0 0; padding-top: 4px; border-top: 1px solid var(--line); }
+.user-drop__out:hover { color: var(--danger); }
