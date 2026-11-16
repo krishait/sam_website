@@ -3069,7 +3069,7 @@ tr.is-muted td { opacity: .5; }
     .page-dock__arrow { display: grid; place-items: center; width: 40px; height: 38px; border-radius: 10px; border: 1px solid var(--line); color: var(--gold-2); font-size: 22px; line-height: 1; text-decoration: none; }
     .page-dock__arrow.is-off { color: var(--faint); opacity: .5; }
     .page-dock__pick .input { height: 38px; min-width: 104px; padding: 0 28px 0 12px; font-weight: 700; text-align: center; }
-    .shop-main:has(> .page-dock) { padding-bottom: 64px; } /* the last items stay above the bar */
+    body.is-game .shop-main:has(> .page-dock) { padding-bottom: 64px; } /* game web view (no footer): the last items stay above the bar */
     body:has(.page-dock) .to-top { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 820px) { /* the phone tab bar is shown (not in the game web view): the bar sits above it */
