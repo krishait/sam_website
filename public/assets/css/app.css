@@ -2971,7 +2971,6 @@ tr.is-muted td { opacity: .5; }
 .shop-search { width: min(94vw, 460px); }
 .shop-search .search { margin-top: 18px; }
 @media (max-width: 767px) {
-    .store:not(.admin) > .toolbar { display: none; } /* the search and sort are in the tools row (search window, sort list) */
     .shop-tools__m { display: flex; }
     .shop-tools { flex-wrap: nowrap; }
     /* the category strip stays under the top bar while scrolling */
