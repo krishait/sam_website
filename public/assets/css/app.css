@@ -3166,3 +3166,10 @@ tr.is-muted td { opacity: .5; }
     .tabs { scrollbar-width: none; -ms-overflow-style: none; }
     .tabs::-webkit-scrollbar { display: none; }
 }
+
+/* Phones: page containers (cabinet, shop, settings, admin ...) with a small 5 px gap on every side; the home page
+   blocks keep their own layout, the shop / inventory strips stay right under the top bar */
+@media (max-width: 560px) {
+    .main .container:not(.hero__inner):not(.home-block__inner) { padding: 5px; }
+    .main .container.store:has(> .shop-layout) { padding-top: 0; }
+}
