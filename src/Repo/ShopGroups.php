@@ -24,6 +24,8 @@ final class ShopGroups
         'material', 'minion_material', 'enhance_item', 'lucky_stone', 'military_medal', 'task_dice', 'mount_card', 'gift_bag',
         'skill_matter', 'random'];
     public const SITE = 'site';
+    /** Game currencies sent as letter attachments (GameCurrency). */
+    public const CURRENCY = 'currency';
     /** Groups the admin gets to start with (not assigned to any item until the admin does it). */
     private const STARTER = ['skins' => ['uk' => 'Скіни', 'en' => 'Skins', 'ru' => 'Скины'],
         'runes' => ['uk' => 'Руни', 'en' => 'Runes', 'ru' => 'Руны'], 'estates' => ['uk' => 'Маєтки', 'en' => 'Estates', 'ru' => 'Поместья']];
@@ -40,7 +42,7 @@ final class ShopGroups
                 $s = ['custom' => array_keys(self::STARTER), 'labels' => self::STARTER];
             }
             $custom = array_values(array_unique(array_filter((array) ($s['custom'] ?? []), static fn ($k) => is_string($k) && self::validKey($k))));
-            $all = [...self::GAME, ...$custom, self::SITE];
+            $all = [...self::GAME, self::CURRENCY, ...$custom, self::SITE];
             $order = array_values(array_intersect((array) ($s['order'] ?? []), $all));
             $order = array_values(array_unique([...$order, ...$all]));
             $labels = [];
@@ -81,7 +83,8 @@ final class ShopGroups
         if ($own !== '' && self::exists($own)) {
             return $own;
         }
-        return self::gameGroup((string) ($item['itemid'] ?? '')) ?? self::SITE;
+        $itemid = (string) ($item['itemid'] ?? '');
+        return self::gameGroup($itemid) ?? (\Sam\Domain\GameCurrency::is($itemid) ? self::CURRENCY : self::SITE);
     }
 
     /** The game's type of an itemid, or null for site items. */
@@ -150,7 +153,7 @@ final class ShopGroups
 
     public static function validKey(string $k): bool
     {
-        return (bool) preg_match('/^[a-z][a-z0-9_]{1,29}$/', $k) && !in_array($k, [...self::GAME, self::SITE], true);
+        return (bool) preg_match('/^[a-z][a-z0-9_]{1,29}$/', $k) && !in_array($k, [...self::GAME, self::CURRENCY, self::SITE], true);
     }
 
     /** Admin form: names and order of every group. */

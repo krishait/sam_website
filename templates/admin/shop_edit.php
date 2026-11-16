@@ -57,9 +57,12 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
 
         <div class="form-grid">
             <?php $gameItem = ctype_digit((string) $it['itemid']) ? \Sam\Repo\GameItems::find((int) $it['itemid']) : null; ?>
-            <label class="field"><span class="field__label">itemid (<?= e(t('admin.in_game')) ?>)</span><input class="input" name="itemid" value="<?= e($it['itemid']) ?>" required pattern="-?[0-9]{1,10}|premium:[0-9]{1,4}" data-item-pick placeholder="<?= e(t('admin.item_pick_hint')) ?>">
+            <label class="field"><span class="field__label">itemid (<?= e(t('admin.in_game')) ?>)</span><input class="input" name="itemid" value="<?= e($it['itemid']) ?>" required pattern="-?[0-9]{1,10}|premium:[0-9]{1,4}|(money|cash|bindcash|exp|vipexp):[0-9]{1,10}" data-item-pick placeholder="<?= e(t('admin.item_pick_hint')) ?>">
                 <?php if ($gameItem): ?><span class="field__hint"><?= e(t('admin.game_name')) ?>: <?= e($gameItem['name']) ?> · <?= e(t('rarity.' . $gameItem['rarity'])) ?> · ×<?= (int) $gameItem['stack'] ?></span><?php endif; ?>
                 <span class="field__hint"><?= e(t('shopx.premium_item_hint')) ?></span>
+                <span class="field__hint"><?= e(t('gcur.hint')) ?></span>
+                <span class="gcur-fill"><?php foreach (array_keys(\Sam\Domain\GameCurrency::KINDS) as $k): ?><button type="button" class="chip" data-itemid-fill="<?= $k ?>:1000"><?= e(t('gcur.' . $k)) ?></button><?php endforeach; ?></span>
+                <?php if ($gc = \Sam\Domain\GameCurrency::parse((string) $it['itemid'])): ?><span class="field__hint"><?= e(t('gcur.is', ['what' => \Sam\Domain\GameCurrency::label($gc['kind'], $gc['amount']), 'n' => number(\Sam\Domain\GameCurrency::perLetter($gc))])) ?></span><?php endif; ?>
                 <span class="field__hint"><?= e(t('admin.game_fill_hint')) ?> <button type="button" class="btn btn--ghost btn--sm" data-game-fill <?= $gameItem ? '' : 'hidden' ?>><?= e(t('admin.game_fill')) ?></button></span></label>
             <label class="field"><span class="field__label">name_key</span><input class="input" name="name_key" value="<?= e($it['name_key']) ?>" pattern="[A-Za-z0-9_.\-]{1,50}" <?= $it['id'] ? 'required' : 'placeholder="' . e(t('admin.key_auto')) . '"' ?>></label>
             <label class="field"><span class="field__label">description_key</span><input class="input" name="description_key" value="<?= e($it['description_key']) ?>" pattern="[A-Za-z0-9_.\-]{0,100}" placeholder="<?= e(t('admin.key_auto')) ?>"></label>
@@ -72,7 +75,7 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
             </div>
             <label class="field"><span class="field__label"><?= e(t('shop.categories')) ?></span>
                 <select class="input input--select input--full" name="category"><?php foreach (\Sam\Repo\ShopCategories::keys() as $c): ?><option value="<?= e($c) ?>" <?= $c === $it['category'] ? 'selected' : '' ?>><?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?></select></label>
-            <?php $autoGrp = \Sam\Repo\ShopGroups::gameGroup((string) ($it['itemid'] ?? '')) ?? \Sam\Repo\ShopGroups::SITE; ?>
+            <?php $autoGrp = \Sam\Repo\ShopGroups::gameGroup((string) ($it['itemid'] ?? '')) ?? (\Sam\Domain\GameCurrency::is((string) ($it['itemid'] ?? '')) ? \Sam\Repo\ShopGroups::CURRENCY : \Sam\Repo\ShopGroups::SITE); ?>
             <label class="field"><span class="field__label"><?= e(t('grp.own')) ?></span>
                 <?php if (ShopRepo::hasGroups()): $own = (string) ($it['item_group'] ?? ''); ?>
                     <select class="input input--select input--full" name="item_group">

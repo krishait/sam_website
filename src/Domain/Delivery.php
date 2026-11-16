@@ -75,10 +75,11 @@ final class Delivery
             if ($slot === null) {
                 throw new ShopException('not_found');
             }
-            if ((int) $slot['can_be_sent_to_char'] !== 1 || !preg_match('/^\d{1,10}$/', (string) $slot['itemid'])) {
+            $cur = GameCurrency::parse((string) $slot['itemid']); // a game currency: gold, diamonds ... as an attachment
+            if ((int) $slot['can_be_sent_to_char'] !== 1 || ($cur === null && !preg_match('/^\d{1,10}$/', (string) $slot['itemid']))) {
                 throw new ShopException('not_sendable');
             }
-            $stack = max(1, (int) $slot['max_stack']);
+            $stack = $cur !== null ? GameCurrency::perLetter($cur) : max(1, (int) $slot['max_stack']);
             $max = min((int) $slot['quantity'], $stack * $maxBatches);
             if ($qty < 1 || $qty > $max) {
                 throw new ShopException('bad_quantity', ['max' => $max]);
@@ -94,7 +95,8 @@ final class Delivery
         });
 
         // ---- 2. deliver ----
-        $stack = max(1, (int) $slot['max_stack']);
+        $cur = GameCurrency::parse((string) $slot['itemid']);
+        $stack = $cur !== null ? GameCurrency::perLetter($cur) : max(1, (int) $slot['max_stack']);
         $sent = 0;
         $uncertain = 0;
         $status = Iweb::OK;
@@ -102,7 +104,10 @@ final class Delivery
         try {
             while ($sent < $qty) {
                 $batch = min($stack, $qty - $sent);
-                $r = Iweb::mailItem(
+                $r = $cur !== null
+                    ? Iweb::mail($cluster, $characterId, (string) Config::get('shop.mail_title', 'Sword and Magic'),
+                        (string) Config::get('shop.mail_text', 'Item from the website inventory'), [$cur['attr'] => $batch * $cur['amount']])
+                    : Iweb::mailItem(
                     $cluster,
                     $characterId,
                     (string) $slot['itemid'],

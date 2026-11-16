@@ -115,8 +115,9 @@ final class ShopAdmin
             $badge = (string) ($in['new_badge'] ?? '');
             $v['new_badge'] = $badge === '1' || $badge === '0' ? (int) $badge : null;
         }
-        // itemid: the game's item id, or "premium:<days>" for a site item that activates premium (InventoryController::premium).
-        if (!preg_match('/^(-?\d{1,10}|premium:\d{1,4})$/', $v['itemid']) || !preg_match('/^[\w.\-]{1,50}$/', $v['name_key'])
+        // itemid: the game's item id, "premium:<days>" for a site item that activates premium (InventoryController::premium),
+        // or a game currency "<money|cash|bindcash|exp|vipexp>:<amount>" sent as a letter attachment (GameCurrency).
+        if (!(preg_match('/^(-?\d{1,10}|premium:\d{1,4})$/', $v['itemid']) || \Sam\Domain\GameCurrency::is($v['itemid'])) || !preg_match('/^[\w.\-]{1,50}$/', $v['name_key'])
             || !preg_match('/^[\w.\-]{0,100}$/', $v['description_key'])
             || !in_array($v['category'], \Sam\Repo\ShopCategories::keys(), true) || !in_array($v['rarity'], self::RARITIES, true)
             || $v['price'] < 0 || $v['price'] > 10_000_000 || $v['icon'] === ''

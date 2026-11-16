@@ -3217,3 +3217,7 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 /* News / guides shown as an automatic translation */
 .article__tr { margin: -4px 0 14px; font-size: 13px; color: var(--muted); }
 .article__tr:empty { display: none; }
+
+/* Admin item form: game currency quick fill */
+.gcur-fill { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.gcur-fill .chip { cursor: pointer; background: none; font: inherit; font-size: 12px; }

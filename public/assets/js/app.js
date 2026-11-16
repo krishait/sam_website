@@ -2247,6 +2247,15 @@
         });
     });
 
+    // Admin item form: the game currency buttons put "<kind>:1000" into itemid (the amount is then edited there).
+    document.querySelectorAll('[data-itemid-fill]').forEach((b) => b.addEventListener('click', () => {
+        const input = b.closest('.field')?.querySelector('input[name="itemid"]');
+        if (!input) return;
+        input.value = b.dataset.itemidFill;
+        input.focus();
+        input.setSelectionRange(input.value.indexOf(':') + 1, input.value.length);
+    }));
+
     // Coming back with the browser's Back button must not leave buttons locked.
     window.addEventListener('pageshow', (e) => {
         if (e.persisted) document.querySelectorAll('button[data-locked]').forEach((b) => { b.disabled = false; delete b.dataset.locked; });
