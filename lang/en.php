@@ -304,6 +304,7 @@ return [
     'shop.send_failed_kept' => 'The items stay in the site inventory — you can send them from there.',
     'shop.bought_short' => 'Bought :n pcs (:cost).',
     'shop.not_sent' => 'Could not send them to the character.',
+    'bp.r_bcoins_bonus' => 'B-Coins of the player\'s bonus server',
     'shop.sort_new' => 'Newest',
     'shop.categories' => 'Categories',
     'shop.found' => ':n found for ":q"',

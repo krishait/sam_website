@@ -304,6 +304,7 @@ return [
     'shop.send_failed_kept' => 'Предметы остались в инвентаре сайта — их можно отправить оттуда.',
     'shop.bought_short' => 'Куплено :n шт. (:cost).',
     'shop.not_sent' => 'Отправить персонажу не удалось.',
+    'bp.r_bcoins_bonus' => 'B-Coins бонусного сервера игрока',
     'shop.sort_new' => 'Новинки',
     'shop.categories' => 'Категории',
     'shop.found' => 'Найдено :n по запросу «:q»',

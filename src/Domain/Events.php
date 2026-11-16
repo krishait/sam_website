@@ -119,7 +119,7 @@ final class Events
         $prize = self::roll($event['params']['prizes']);
         VipRewards::grant($db, $userId, [$prize]);
         $currency = $balance === null ? null : 'goldcoins';
-        $prizeCurrency = BattlePass::rewardCurrency((string) $prize['type']);
+        $prizeCurrency = BattlePass::rewardCurrency((string) $prize['type'], $userId);
         if ($prizeCurrency !== null) { // G-Coins or B-Coins won: show that wallet's new balance
             $currency = $prizeCurrency;
             $balance = (int) $db->value('SELECT balance FROM user_balances WHERE user_id = ? AND currency_type = ?', [$userId, $prizeCurrency]);
