@@ -3160,3 +3160,9 @@ tr.is-muted td { opacity: .5; }
     .shop-layout--side > .shop-cats .shop-subs .tab.is-active { background: none; box-shadow: none; color: var(--gold-2); font-weight: 600; }
 }.shop-subs .tab { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .shop-subs .tab .tab__count { flex: none; }
+
+/* Phones and tablets: the category / group strips (and other tab strips) scroll without the scrollbar line */
+@media (max-width: 1023px) {
+    .tabs { scrollbar-width: none; -ms-overflow-style: none; }
+    .tabs::-webkit-scrollbar { display: none; }
+}
