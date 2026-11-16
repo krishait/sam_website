@@ -18,7 +18,7 @@ final class HomeController
         // The hero video may be a direct https URL (Admin → Налаштування сайту → Фон).
         csp_header(['img-src' => "'self' data: https://i.ytimg.com", 'frame-src' => 'https://www.youtube-nocookie.com', 'media-src' => "'self' https:"]);
         \Sam\Domain\ServerLaunch::notifyDue(30); // launch notices in case cron/launch.php does not run
-        render('home', ['title' => Config::get('app.name'), 'news' => \Sam\Repo\NewsRepo::page(1, 3)]);
+        render('home', ['title' => Config::get('app.name'), 'news' => \Sam\Domain\ContentTranslate::forList('news', \Sam\Repo\NewsRepo::page(1, 3), \Sam\Core\Lang::locale())[0]]);
     }
 
     /** GET /status - servers and lines from the cron cache (cron/online.php); never asks the game itself. */

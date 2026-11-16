@@ -317,10 +317,13 @@ final class AdminController
         if ($id > 0) {
             NewsRepo::update($id, $title, $html);
             Audit::log('news_update', null, ['post' => $id, 'title' => $title]);
+            \Sam\Domain\ContentTranslate::forget('news', $id);
         } else {
             $id = NewsRepo::create($title, $html, (string) Auth::user()['username']);
             Audit::log('news_create', null, ['post' => $id, 'title' => $title]);
         }
+        // Translations into every site language now, so readers never wait for them.
+        \Sam\Domain\ContentTranslate::warm('news', NewsRepo::find($id) ?? ['id' => $id, 'title' => $title, 'content' => $html]);
         Session::flash('success', t('admin.done'));
         redirect('/admin/news');
     }
@@ -329,6 +332,7 @@ final class AdminController
     {
         $id = (int) $request->input('id');
         NewsRepo::delete($id);
+        \Sam\Domain\ContentTranslate::forget('news', $id);
         Audit::log('news_delete', null, ['post' => $id]);
         Session::flash('success', t('admin.done'));
         redirect('/admin/news');

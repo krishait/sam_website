@@ -15,13 +15,14 @@ $staff = in_array((int) (Auth::user()['usertype'] ?? 0), [2, 4], true);
     <?php if (!$guides): ?>
         <div class="empty card"><p><?= e(t('guides.empty')) ?></p></div>
     <?php else: ?>
+        <?php if (!empty($trMissing)): ?><span hidden data-tr-warm="guide" data-ids="<?= e(implode(',', $trMissing)) ?>" data-csrf="<?= e(csrf_token()) ?>"></span><?php endif; ?>
         <div class="guide-grid">
             <?php foreach ($guides as $g): $id = (int) $g['id']; ?>
-                <a class="guide-card card" href="/guides/<?= $id ?>">
+                <a class="guide-card card" href="/guides/<?= $id ?>" data-tr-item="<?= $id ?>">
                     <span class="guide-card__cover"><?php if ($g['cover']): ?><img src="<?= e($g['cover']) ?>" alt="" loading="lazy"><?php else: ?><span aria-hidden="true">&#128214;</span><?php endif; ?></span>
                     <span class="guide-card__body">
-                        <strong class="guide-card__title"><?= e($g['title'] ?: t('news.untitled')) ?></strong>
-                        <span class="guide-card__text"><?= e($g['excerpt']) ?></span>
+                        <strong class="guide-card__title" data-tr-title><?= e($g['title'] ?: t('news.untitled')) ?></strong>
+                        <span class="guide-card__text" data-tr-excerpt><?= e($g['excerpt']) ?></span>
                         <span class="guide-card__meta">
                             <?= ltime(strtotime((string) $g['created_at']), 'd.m.Y') ?> · <?= e(person((string) ($g['username'] ?: 'Admin'))['name']) ?>
                             · &#10084; <?= (int) ($likes[$id] ?? 0) ?> · &#128172; <?= (int) ($comments[$id] ?? 0) ?>

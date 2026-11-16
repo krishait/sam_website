@@ -17,7 +17,8 @@ final class NewsController
         $page = min($pages, max(1, (int) $request->query('page', '1')));
         render('news/index', [
             'title' => t('news.title'),
-            'posts' => NewsRepo::page($page, self::PER_PAGE),
+            'posts' => ($tr = \Sam\Domain\ContentTranslate::forList('news', NewsRepo::page($page, self::PER_PAGE), \Sam\Core\Lang::locale()))[0],
+            'trMissing' => $tr[1],
             'page' => $page,
             'pages' => $pages,
         ]);
@@ -29,6 +30,11 @@ final class NewsController
         if ($post === null) {
             throw new HttpException(404);
         }
-        render('news/show', ['title' => $post['title'] ?: t('news.title'), 'post' => $post]);
+        // In the page language (translated once, cached); ?orig=1 shows the text as written.
+        $orig = $request->query('orig') === '1';
+        if (!$orig) {
+            $post = NewsRepo::prepare(\Sam\Domain\ContentTranslate::apply('news', $post, \Sam\Core\Lang::locale(), true));
+        }
+        render('news/show', ['title' => $post['title'] ?: t('news.title'), 'post' => $post, 'orig' => $orig]);
     }
 }

@@ -47,7 +47,7 @@ final class NewsRepo
         Db::get()->exec('DELETE FROM posts WHERE id = ?', [$id]);
     }
 
-    private static function prepare(array $row): array
+    public static function prepare(array $row): array
     {
         // Old posts were stored unfiltered, so everything is cleaned again before display.
         $row['html'] = HtmlSanitizer::clean((string) $row['content']);

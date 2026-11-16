@@ -45,7 +45,7 @@ final class GuideRepo
         Db::get()->exec('DELETE FROM guids WHERE id = ?', [$id]);
     }
 
-    private static function prepare(array $row): array
+    public static function prepare(array $row): array
     {
         $row['html'] = LegacyMedia::rewriteHtml(HtmlSanitizer::clean((string) $row['content']));
         $plain = preg_replace('#<(/?(p|h[1-6]|li|ul|ol|blockquote|tr|td|th|pre|div)|br)\b[^>]*>#i', ' ', $row['html']) ?? '';

@@ -2228,6 +2228,25 @@
         form.addEventListener('change', restart);
         restart();
     })();
+    // News / guides lists: items without a translation into the page language yet are translated on the server (then
+    // cached there for everybody) and put in place.
+    document.querySelectorAll('[data-tr-warm]').forEach(async (el) => {
+        const body = new FormData();
+        body.append('_csrf', el.dataset.csrf || '');
+        body.append('kind', el.dataset.trWarm);
+        body.append('ids', el.dataset.ids || '');
+        const r = await fetch('/content/translate', { method: 'POST', body, headers: { Accept: 'application/json' }, credentials: 'same-origin' }).catch(() => null);
+        const data = r && r.ok ? await r.json().catch(() => null) : null;
+        Object.entries(data?.items || {}).forEach(([id, t]) => {
+            const item = document.querySelector(`[data-tr-item="${id}"]`);
+            if (!item) return;
+            const title = item.querySelector('[data-tr-title]');
+            const excerpt = item.querySelector('[data-tr-excerpt]');
+            if (title && t.title) title.textContent = t.title;
+            if (excerpt) excerpt.textContent = t.excerpt;
+        });
+    });
+
     // Coming back with the browser's Back button must not leave buttons locked.
     window.addEventListener('pageshow', (e) => {
         if (e.persisted) document.querySelectorAll('button[data-locked]').forEach((b) => { b.disabled = false; delete b.dataset.locked; });

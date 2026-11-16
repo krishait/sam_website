@@ -3214,3 +3214,6 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .fx-images__item img { width: 48px; height: 48px; object-fit: contain; }
 .fx-upload { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fx-upload .input { max-width: 320px; }
+/* News / guides shown as an automatic translation */
+.article__tr { margin: -4px 0 14px; font-size: 13px; color: var(--muted); }
+.article__tr:empty { display: none; }
