@@ -3172,3 +3172,10 @@ tr.is-muted td { opacity: .5; }
     .main .container:not(.hero__inner):not(.home-block__inner) { padding: 5px; }
     .main .container.store:has(> .shop-layout) { padding-top: 0; }
 }
+
+/* Battle pass cells: the label never pushes the claim button out — two lines at most; item names on one line with «…»
+   and the amount in full under them */
+.pass__label { max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.pass__label--item { display: grid; justify-items: center; -webkit-line-clamp: unset; }
+.pass__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pass__qty { font-weight: 700; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }

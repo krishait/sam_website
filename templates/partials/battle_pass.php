@@ -23,7 +23,15 @@ $cell = static function (int $lvl, string $track, ?array $r, array $def) use ($p
     $sym = reward_symbol($r);
     $html = '<div class="pass__reward pass__reward--' . e($r['type']) . ($claimed ? ' is-claimed' : ($reached && !$locked ? ' is-ready' : '')) . ($locked ? ' is-locked' : '') . '">';
     $html .= '<span class="pass__icon">' . ($icon ? '<img src="' . e($icon) . '" alt="" width="36" height="36" loading="lazy">' : $sym) . '</span>';
-    $html .= '<span class="pass__label">' . e(BattlePassController::rewardLabel($r)) . '</span>';
+    // Item names can be long: one line cut with «…» (the whole name on hover), the amount on its own line in full, so the
+    // claim button keeps its place. Coins and premium are short: up to two lines.
+    $full = BattlePassController::rewardLabel($r);
+    if ($r['type'] === 'item') {
+        $name = \Sam\Core\Lang::item((string) (BattlePassController::item((int) $r['item'])['name_key'] ?? '?'));
+        $html .= '<span class="pass__label pass__label--item" title="' . e($full) . '"><span class="pass__name">' . e($name) . '</span><b class="pass__qty">&times;' . e(number((int) $r['amount'])) . '</b></span>';
+    } else {
+        $html .= '<span class="pass__label" title="' . e($full) . '">' . e($full) . '</span>';
+    }
     if ($claimed) {
         $html .= '<span class="pass__state pass__state--claimed" title="' . e(t('bp.got')) . '" role="img" aria-label="' . e(t('bp.got')) . '">&#10004;</span>';
     } elseif ($locked) {
