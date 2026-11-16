@@ -16,13 +16,16 @@ final class ShopAdmin
     private const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'overlord'];
 
     /** @return list<array<string, mixed>> */
-    public static function items(string $q, string $cat): array
+    public static function items(string $q, string $cat, string $grp = ''): array
     {
         $rows = Db::get()->all('SELECT * FROM shop_items ORDER BY category, price');
         $out = [];
         foreach ($rows as $r) {
             $r['name'] = Lang::item((string) $r['name_key']);
             if ($cat !== '' && $r['category'] !== $cat) {
+                continue;
+            }
+            if ($grp !== '' && \Sam\Repo\ShopGroups::of($r) !== $grp) {
                 continue;
             }
             if ($q !== '' && mb_stripos($r['name'] . ' ' . $r['name_key'] . ' ' . $r['itemid'], $q) === false) {
@@ -49,6 +52,8 @@ final class ShopAdmin
             'show' => ['UPDATE shop_items SET is_visible_in_shop = 1 WHERE id IN (' . $in . ')', $ids],
             'hide' => ['UPDATE shop_items SET is_visible_in_shop = 0 WHERE id IN (' . $in . ')', $ids],
             'category' => in_array($value, \Sam\Repo\ShopCategories::keys(), true) ? ['UPDATE shop_items SET category = ? WHERE id IN (' . $in . ')', [$value, ...$ids]] : throw new AccountException('admin_item'),
+            // '' = automatic again (the game type); a group that the item has anyway is stored as automatic too
+            'group' => ShopRepo::hasGroups() && ($value === '' || \Sam\Repo\ShopGroups::exists($value)) ? ['UPDATE shop_items SET item_group = ? WHERE id IN (' . $in . ')', [$value === '' ? null : $value, ...$ids]] : throw new AccountException('admin_item'),
             'discount' => ShopRepo::hasDiscounts() ? ['UPDATE shop_items SET discount = ? WHERE id IN (' . $in . ')', [max(0, min(ShopRepo::MAX_DISCOUNT, (int) $value)), ...$ids]] : throw new AccountException('admin_item'),
             'vip_on', 'vip_off' => ShopRepo::hasDiscounts() ? ['UPDATE shop_items SET vip_discount = ? WHERE id IN (' . $in . ')', [$action === 'vip_on' ? 1 : 0, ...$ids]] : throw new AccountException('admin_item'),
             'delete' => ['', []],
@@ -101,6 +106,10 @@ final class ShopAdmin
         if (ShopRepo::hasDiscounts()) {
             $v['vip_discount'] = !empty($in['vip_discount']) ? 1 : 0;
             $v['discount'] = max(0, min(ShopRepo::MAX_DISCOUNT, (int) ($in['discount'] ?? 0)));
+        }
+        if (ShopRepo::hasGroups()) { // '' = by the game type; the game type itself is stored as '' too (follows the game)
+            $g = (string) ($in['item_group'] ?? '');
+            $v['item_group'] = $g === '' || !\Sam\Repo\ShopGroups::exists($g) || $g === \Sam\Repo\ShopGroups::gameGroup($v['itemid']) ? null : $g;
         }
         if (ShopRepo::hasNewBadge()) {
             $badge = (string) ($in['new_badge'] ?? '');

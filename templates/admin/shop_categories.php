@@ -62,4 +62,45 @@ $counts = array_map('intval', array_column(\Sam\Core\Db::get()->all('SELECT cate
             </form>
         <?php endif; ?>
     </section>
+    <section class="card admin-box" id="groups">
+        <h2 class="admin-box__title"><?= e(t('grp.title')) ?></h2>
+        <p class="field__hint"><?= e(t('grp.hint')) ?></p>
+        <?php if (!\Sam\Repo\ShopGroups::overridable()): ?><div class="alert alert--warn"><span><?= e(t('grp.need_sql')) ?></span></div><?php endif; ?>
+        <?php $gCounts = \Sam\Repo\ShopGroups::count(\Sam\Core\Db::get()->all('SELECT id, itemid FROM shop_items')); ?>
+        <form method="post" action="/admin/shop/groups" id="shopgrp-form"><?= csrf_field() ?><input type="hidden" name="do" value="save"></form>
+        <div class="table-wrap">
+            <table class="table table--compact gcat">
+                <thead><tr><th><?= e(t('gcat.pos')) ?></th><th><?= e(t('shopcat.key')) ?></th><th>UA</th><th>EN</th><th>RU</th><th><?= e(t('shopcat.items')) ?></th><th></th></tr></thead>
+                <tbody>
+                <?php foreach (\Sam\Repo\ShopGroups::keys() as $i => $g): $own = \Sam\Repo\ShopGroups::isCustom($g); ?>
+                    <tr>
+                        <td><input class="input input--xs" type="number" name="pos[<?= e($g) ?>]" value="<?= $i + 1 ?>" min="1" max="99" form="shopgrp-form" aria-label="<?= e(t('gcat.pos')) ?>"></td>
+                        <td><code><?= e($g) ?></code><br><small class="muted"><?= e($own ? t('grp.custom') : t('grp.game')) ?><?= !$own ? ' · ' . e(t('grp.' . $g)) : '' ?></small></td>
+                        <?php foreach (['uk', 'en', 'ru'] as $l): ?>
+                            <td><input class="input" name="labels[<?= e($g) ?>][<?= $l ?>]" value="<?= e(\Sam\Repo\ShopGroups::ownLabel($g, $l)) ?>" maxlength="40" form="shopgrp-form" aria-label="<?= e($g . ' ' . strtoupper($l)) ?>"></td>
+                        <?php endforeach; ?>
+                        <td class="num"><?php if (($gCounts[$g] ?? 0) > 0): ?><a href="/admin/shop?grp=<?= e(rawurlencode($g)) ?>"><?= (int) $gCounts[$g] ?></a><?php else: ?>0<?php endif; ?></td>
+                        <td><?php if ($own && (int) ($gCounts[$g] ?? 0) === 0): ?>
+                            <form method="post" action="/admin/shop/groups" class="inline-form" data-confirm="<?= e(t('admin.sure')) ?>"><?= csrf_field() ?>
+                                <input type="hidden" name="do" value="remove"><input type="hidden" name="key" value="<?= e($g) ?>">
+                                <button type="submit" class="btn btn--ghost btn--sm btn--danger"><?= e(t('admin.delete')) ?></button></form>
+                        <?php endif; ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <div><button type="submit" class="btn btn--primary btn--sm" form="shopgrp-form"><?= e(t('settings.save')) ?></button></div>
+        <form method="post" action="/admin/shop/groups" class="form" style="margin-top: 16px">
+            <?= csrf_field() ?><input type="hidden" name="do" value="add">
+            <h3 class="admin-box__title"><?= e(t('grp.add')) ?></h3>
+            <div class="form-grid">
+                <label class="field"><span class="field__label"><?= e(t('shopcat.key')) ?></span><input class="input" name="key" required pattern="[a-z][a-z0-9_]{1,29}" placeholder="pets"><span class="field__hint"><?= e(t('grp.err_key')) ?></span></label>
+                <?php foreach (['uk' => 'UA', 'en' => 'EN', 'ru' => 'RU'] as $l => $ln): ?>
+                    <label class="field"><span class="field__label"><?= e(t('shopcat.name')) ?> <?= $ln ?></span><input class="input" name="labels[<?= $l ?>]" maxlength="40" <?= $l === 'uk' ? 'required' : '' ?>></label>
+                <?php endforeach; ?>
+            </div>
+            <button type="submit" class="btn btn--primary btn--sm">+ <?= e(t('grp.add')) ?></button>
+        </form>
+    </section>
 </div>

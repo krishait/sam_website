@@ -245,6 +245,7 @@ return static function (Router $r): void {
     $r->post('/admin/shop/settings', [AdminController::class, 'shopSettings'], ['admin']);
     $r->post('/admin/shop/bulk', [AdminController::class, 'shopBulk'], ['admin']);
     $r->post('/admin/shop/categories', [AdminController::class, 'shopCategoriesSave'], ['admin']);
+    $r->post('/admin/shop/groups', [AdminController::class, 'shopGroupsSave'], ['admin']);
     $r->get('/admin/deliveries', [AdminController::class, 'deliveries'], ['admin']);
     $r->post('/admin/deliveries', [AdminController::class, 'resolveDelivery'], ['admin']);
     $r->get('/admin/site', [AdminController::class, 'site'], ['admin']);

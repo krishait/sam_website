@@ -13,6 +13,10 @@
                 <option value=""><?= e(t('inventory.all')) ?></option>
                 <?php foreach (\Sam\Repo\ShopCategories::keys() as $c): ?><option value="<?= e($c) ?>" <?= $c === $cat ? 'selected' : '' ?>><?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?>
             </select>
+            <select class="input input--select" name="grp" aria-label="<?= e(t('grp.own')) ?>">
+                <option value=""><?= e(t('grp.groups')) ?>: <?= e(t('grp.all')) ?></option>
+                <?php foreach (\Sam\Repo\ShopGroups::keys() as $g): ?><option value="<?= e($g) ?>" <?= $g === $grp ? 'selected' : '' ?>><?= e(\Sam\Repo\ShopGroups::label($g)) ?></option><?php endforeach; ?>
+            </select>
             <button class="btn btn--ghost btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
         </div>
     </form>
@@ -49,10 +53,12 @@
             <option value="show"><?= e(t('shopx.a_show')) ?></option>
             <option value="hide"><?= e(t('shopx.a_hide')) ?></option>
             <option value="category"><?= e(t('shopx.a_category')) ?></option>
+            <?php if (ShopRepo::hasGroups()): ?><option value="group"><?= e(t('shopx.a_group')) ?></option><?php endif; ?>
             <?php if (ShopRepo::hasDiscounts()): ?><option value="discount"><?= e(t('shopx.a_discount')) ?></option><option value="vip_on"><?= e(t('shopx.a_vip_on')) ?></option><option value="vip_off"><?= e(t('shopx.a_vip_off')) ?></option><?php endif; ?>
             <option value="delete"><?= e(t('shopx.a_delete')) ?></option>
         </select>
         <select class="input input--select" name="category" data-bulk-for="category" hidden aria-label="<?= e(t('shop.categories')) ?>"><?php foreach (\Sam\Repo\ShopCategories::keys() as $c): ?><option value="<?= e($c) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?></select>
+        <?php if (ShopRepo::hasGroups()): ?><select class="input input--select" name="group" data-bulk-for="group" hidden aria-label="<?= e(t('grp.own')) ?>"><option value=""><?= e(t('grp.auto')) ?></option><?php foreach (\Sam\Repo\ShopGroups::keys() as $g): ?><option value="<?= e($g) ?>"><?= e(\Sam\Repo\ShopGroups::label($g)) ?></option><?php endforeach; ?></select><?php endif; ?>
         <input class="input input--xs" type="number" name="discount" min="0" max="<?= ShopRepo::MAX_DISCOUNT ?>" value="0" data-bulk-for="discount" hidden aria-label="%">
         <button type="submit" class="btn btn--primary btn--sm" data-bulk-submit disabled data-confirm-delete="<?= e(t('shopx.confirm_delete')) ?>"><?= e(t('shopx.apply')) ?></button>
         <span class="field__hint"><?= e(t('shopx.delete_hint')) ?></span>
@@ -67,7 +73,7 @@
                     <td><img src="<?= e(ShopRepo::iconUrl($it['icon'])) ?>" alt="" width="32" height="32" loading="lazy"></td>
                     <td><code><?= e($it['itemid']) ?></code></td>
                     <td><a href="/admin/shop/<?= (int) $it['id'] ?>"><?= e($it['name']) ?></a></td>
-                    <td><?= e(\Sam\Repo\ShopCategories::label((string) $it['category'])) ?></td>
+                    <td><?= e(\Sam\Repo\ShopCategories::label((string) $it['category'])) ?><br><small class="muted"><?= e(\Sam\Repo\ShopGroups::label(\Sam\Repo\ShopGroups::of($it))) ?><?= (\Sam\Repo\ShopGroups::overrides()[(int) $it['id']] ?? '') !== '' ? ' ✎' : '' ?></small></td>
                     <td class="num"><?= e(number($it['price'])) ?><?= isset($it['price_b']) && (int) $it['price_b'] > 0 ? ' · B ' . e(number((int) $it['price_b'])) : '' ?><?= (int) $it['quantity_per_price'] > 1 ? ' / ×' . (int) $it['quantity_per_price'] : '' ?></td>
                     <td class="nowrap">
                         <?= (int) $it['is_visible_in_shop'] ? '<span class="tag tag--magic">shop</span>' : '<span class="tag">hidden</span>' ?>

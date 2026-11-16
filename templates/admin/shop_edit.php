@@ -72,6 +72,17 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
             </div>
             <label class="field"><span class="field__label"><?= e(t('shop.categories')) ?></span>
                 <select class="input input--select input--full" name="category"><?php foreach (\Sam\Repo\ShopCategories::keys() as $c): ?><option value="<?= e($c) ?>" <?= $c === $it['category'] ? 'selected' : '' ?>><?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?></select></label>
+            <?php $autoGrp = \Sam\Repo\ShopGroups::gameGroup((string) ($it['itemid'] ?? '')) ?? \Sam\Repo\ShopGroups::SITE; ?>
+            <label class="field"><span class="field__label"><?= e(t('grp.own')) ?></span>
+                <?php if (ShopRepo::hasGroups()): $own = (string) ($it['item_group'] ?? ''); ?>
+                    <select class="input input--select input--full" name="item_group">
+                        <option value=""><?= e(t('grp.auto_is', ['g' => \Sam\Repo\ShopGroups::label($autoGrp)])) ?></option>
+                        <?php foreach (\Sam\Repo\ShopGroups::keys() as $g): if ($g === $autoGrp) { continue; } ?><option value="<?= e($g) ?>" <?= $g === $own ? 'selected' : '' ?>><?= e(\Sam\Repo\ShopGroups::label($g)) ?></option><?php endforeach; ?>
+                    </select>
+                    <span class="field__hint"><?= e(t('grp.own_hint')) ?></span>
+                <?php else: ?>
+                    <input class="input" value="<?= e(\Sam\Repo\ShopGroups::label($autoGrp)) ?>" disabled><span class="field__hint"><?= e(t('grp.need_sql')) ?></span>
+                <?php endif; ?></label>
             <label class="field"><span class="field__label"><?= e(t('admin.rarity')) ?></span>
                 <select class="input input--select input--full" name="rarity" data-rarity-select><?php foreach (['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'overlord'] as $r): ?><option value="<?= $r ?>" <?= $r === $it['rarity'] ? 'selected' : '' ?>><?= e(t('rarity.' . $r)) ?></option><?php endforeach; ?></select></label>
             <label class="field"><span class="field__label"><?= e(t('shop.price_pack')) ?> (0 = <?= e(t('shop.free')) ?>)</span><input class="input" type="number" name="price" value="<?= (int) $it['price'] ?>" min="0"></label>
