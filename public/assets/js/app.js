@@ -968,6 +968,13 @@
                 if (saved && [...currency.options].some((o) => o.value === saved)) currency.value = saved;
                 currency.addEventListener('change', () => pref.set('currency', currency.value));
             }
+            // Where to put the items (site inventory / a character): the last choice, if that character is still offered.
+            const buyTo = box.querySelector('[data-buy-to]');
+            if (buyTo) {
+                const savedTo = pref.get('buyTo');
+                if (savedTo && [...buyTo.options].some((o) => o.value === savedTo)) buyTo.value = savedTo;
+                buyTo.addEventListener('change', () => pref.set('buyTo', buyTo.value));
+            }
             const update = () => {
                 const n = Math.max(1, Number(packs.value) || 1);
                 // An item may have its own B-Coin price: each currency option carries its price.

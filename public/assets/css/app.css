@@ -3179,3 +3179,8 @@ tr.is-muted td { opacity: .5; }
 .pass__label--item { display: grid; justify-items: center; -webkit-line-clamp: unset; }
 .pass__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pass__qty { font-weight: 700; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Item window: "where to" (site inventory / a character) on its own line above the pay + buy row, pinned with it */
+.buy-form__bar--to { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.buy-form__to { grid-column: 1 / -1; display: flex; min-width: 0; }
+.buy-form__to + .buy-form__btn { grid-column: 1 / -1; } /* free items: no currency, the button takes the row */
+.buy-form__to .input { width: 100%; min-width: 0; }

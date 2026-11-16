@@ -73,7 +73,18 @@ $desc = Lang::item((string) $item['description_key']);
         </form>
             <?php /* One row pinned to the bottom of the item window: what to pay with, and the buy button with the total.
                      Outside the form (form="…" keeps them in it) so it can stay at the bottom while the whole window scrolls. */ ?>
-            <div class="buy-form__bar" data-buy-bar>
+            <div class="buy-form__bar <?= !empty($characters) ? 'buy-form__bar--to' : '' ?>" data-buy-bar>
+            <?php if (!empty($characters)): /* where the items go: the site inventory or a character (remembered) */ ?>
+                <label class="buy-form__to">
+                    <span class="sr-only"><?= e(t('shop.buy_to')) ?></span>
+                    <select class="input input--select" name="to" form="<?= $fid ?>" data-buy-to title="<?= e(t('shop.buy_to')) ?>">
+                        <option value="inventory">&#127890; <?= e(t('shop.to_inventory')) ?></option>
+                        <?php foreach ($characters as $c): ?>
+                            <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>">&#129485; <?= e(t('shop.to_char', ['name' => ($c['HostPlayerName'] ?: $c['CharacterName']) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])])) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            <?php endif; ?>
             <?php if ($price > 0): ?>
                 <label class="buy-form__pay">
                     <span class="sr-only"><?= e(t('shop.pay_with')) ?></span>

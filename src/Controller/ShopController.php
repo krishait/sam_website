@@ -110,6 +110,11 @@ final class ShopController
             'item' => $item,
             'discount' => Vip::info(Vip::totalDonated((string) $user['username']))['discount'],
             'bought' => ShopRepo::boughtToday((int) $user['id'])[(int) $item['id']] ?? 0,
+            // "Buy to": the site inventory or straight to a character (items that can go into the game; servers we can reach)
+            'characters' => (int) $item['can_be_sent_to_char'] === 1 ? array_values(array_filter(
+                \Sam\Repo\CharacterRepo::forAccount((string) $user['userId']),
+                static fn ($c) => \Sam\Game\Iweb::server((int) $c['ServerClusterId']) !== null
+            )) : [],
             'balances' => BalanceRepo::forUser((int) $user['id']),
             'back' => $this->safeBack($request->query('back')),
         ];
@@ -123,15 +128,45 @@ final class ShopController
     public function buy(Request $request): void
     {
         $back = $this->safeBack($request->input('back'));
+        $to = $request->input('to'); // '' / 'inventory' = the site inventory, else a character ("cluster:roleId")
+        $itemId = (int) $request->input('item_id');
         try {
-            $r = Shop::buy(Auth::user(), (int) $request->input('item_id'), (int) $request->input('packs', '1'), $request->input('currency'));
+            $r = Shop::buy(Auth::user(), $itemId, (int) $request->input('packs', '1'), $request->input('currency'));
             \Sam\Domain\BattlePass::addXp(Auth::user(), 'shop'); // battle pass XP
-            Session::flash('success', $r['cost'] > 0
-                ? t('shop.bought', ['n' => $r['items'], 'cost' => number($r['cost']), 'cur' => currency_label($r['currency'])])
-                : t('shop.bought_free', ['n' => $r['items']]));
         } catch (ShopException $e) {
             Session::flash('error', t('shop.err_' . $e->getMessage(), $e->params));
+            redirect($back);
         }
+        $bought = $r['cost'] > 0
+            ? t('shop.bought', ['n' => $r['items'], 'cost' => number($r['cost']), 'cur' => currency_label($r['currency'])])
+            : t('shop.bought_free', ['n' => $r['items']]);
+        if ($to === '' || $to === 'inventory') {
+            Session::flash('success', $bought);
+            redirect($back);
+        }
+
+        // Straight to a character: the bought items are in the inventory now, the same delivery as Inventory → Send takes
+        // them from there. Whatever does not arrive stays in the inventory (Delivery puts it back), and the player is told.
+        $user = Auth::user();
+        $slotId = (int) \Sam\Core\Db::get()->value('SELECT id FROM user_inventory WHERE user_id = ? AND item_id = ? AND currency_type = ?', [(int) $user['id'], $itemId, $r['currency']]);
+        ignore_user_abort(true);
+        set_time_limit(120);
+        session_write_close();
+        try {
+            $head = t('shop.bought_short', ['n' => $r['items'], 'cost' => $r['cost'] > 0 ? number($r['cost']) . ' ' . currency_label($r['currency']) : t('shop.free')]);
+            $d = \Sam\Domain\Delivery::send($user, $slotId, (int) $r['items'], $to, 'inventory');
+            [$type, $msg] = match (true) {
+                $d['sent'] === $d['requested'] => ['success', t('shop.bought_sent', ['n' => $d['sent'], 'cost' => $r['cost'] > 0 ? number($r['cost']) . ' ' . currency_label($r['currency']) : t('shop.free')])],
+                $d['uncertain'] > 0 => ['warn', $head . ' ' . t('inventory.uncertain', ['n' => $d['sent'], 'check' => $d['uncertain'], 'back' => $d['returned']])],
+                $d['status'] === \Sam\Game\Iweb::MAILBOX_FULL => ['error', $head . ' ' . t('inventory.mailbox_full', ['n' => $d['sent'], 'back' => $d['returned']])],
+                $d['sent'] > 0 => ['warn', $head . ' ' . t('inventory.partial', ['n' => $d['sent'], 'total' => $d['requested'], 'back' => $d['returned']])],
+                default => ['error', $head . ' ' . t('shop.not_sent') . ' ' . t('shop.send_failed_kept')],
+            };
+        } catch (ShopException $e) {
+            [$type, $msg] = ['error', t('shop.bought_short', ['n' => $r['items'], 'cost' => $r['cost'] > 0 ? number($r['cost']) . ' ' . currency_label($r['currency']) : t('shop.free')]) . ' ' . t('shop.not_sent') . ' ' . t('shop.err_' . $e->getMessage(), $e->params) . ' ' . t('shop.send_failed_kept')];
+        }
+        session_start();
+        Session::flash($type, $msg);
         redirect($back);
     }
 
