@@ -29,6 +29,7 @@ $groups = [
     'game' => [['/admin/game', t('game.admin_title'), 'admin']],
     'log' => [['/admin/audit', t('admin.audit'), 'admin']],
 ];
+$attention = \Sam\Admin\AdminAttention::forMe(); // href => what waits there (approvals, stuck letters, unread ...)
 $visible = static fn (string $who): bool => $isAdmin || $who === 'all' || ($who !== 'admin' && ModPerms::allowed($who));
 // The current item: the longest matching href ("/admin" only for the dashboard itself)
 $current = '';
@@ -56,9 +57,10 @@ foreach (\Sam\Admin\ServerAlerts::active() as $al): ?>
     <nav>
         <?php foreach ($groups as $key => $items): $items = array_values(array_filter($items, static fn ($i) => $visible($i[2]))); if (!$items) { continue; } ?>
             <details class="admin-side__group" data-group="<?= e($key) ?>" open>
-                <summary><?= e(t('anav.' . $key)) ?></summary>
-                <?php foreach ($items as [$href, $label]): $on = $href === $current; ?>
-                    <a class="admin-side__link<?= $on ? ' is-active' : '' ?>" href="<?= e($href) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+                <?php $groupN = array_sum(array_map(static fn ($i) => $attention[$i[0]] ?? 0, $items)); ?>
+                <summary><?= e(t('anav.' . $key)) ?><?php if ($groupN > 0): ?> <span class="anav-count" title="<?= e(t('anav.attention')) ?>"><?= $groupN > 99 ? '99+' : $groupN ?></span><?php endif; ?></summary>
+                <?php foreach ($items as [$href, $label]): $on = $href === $current; $n = $attention[$href] ?? 0; ?>
+                    <a class="admin-side__link<?= $on ? ' is-active' : '' ?>" href="<?= e($href) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= e($label) ?><?php if ($n > 0): ?> <span class="anav-count" title="<?= e(t('anav.attention')) ?>"><?= $n > 99 ? '99+' : $n ?></span><?php endif; ?></a>
                 <?php endforeach; ?>
             </details>
         <?php endforeach; ?>

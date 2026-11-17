@@ -128,7 +128,7 @@ if ($me) {
                 <a href="/inventory" class="nav__link <?= str_starts_with($current, '/inventory') ? 'is-active' : '' ?>"><?= e(t('nav.inventory')) ?></a>
                 <a href="/topup" class="nav__link <?= str_starts_with($current, '/topup') ? 'is-active' : '' ?>"><?= e(t('nav.topup')) ?></a>
                 <?php if (in_array((int) $me['usertype'], [2, 4], true)): /* staff: the admin panel right after the page links */ ?>
-                    <a href="/admin" class="nav__link nav__link--admin <?= str_starts_with($current, '/admin') ? 'is-active' : '' ?>"><?= e(t('nav.admin')) ?></a>
+                    <a href="/admin" class="nav__link nav__link--admin <?= str_starts_with($current, '/admin') ? 'is-active' : '' ?>"><?= e(t('nav.admin')) ?><?php if (($adminN = \Sam\Admin\AdminAttention::total()) > 0): ?><span class="nav__badge" title="<?= e(t('anav.attention')) ?>"><?= $adminN > 99 ? '99+' : $adminN ?></span><?php endif; ?></a>
                 <?php endif; ?>
             <?php endif; ?>
 

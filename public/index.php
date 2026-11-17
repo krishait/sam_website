@@ -28,6 +28,10 @@ if (Auth::check()) {
     \Sam\Domain\LoginStreak::touch(Auth::user()); // the day's first visit counts the login streak
 }
 
+if ($request->method === 'POST' && preg_match('#^/(admin|chat)(/|$)#', (string) $request->path) && in_array((int) (Auth::user()['usertype'] ?? 0), [2, 4], true)) {
+    \Sam\Admin\AdminAttention::refresh(); // the admin menu counters (what waits for the staff) are counted again
+}
+
 $router = new Router();
 (require BASE_PATH . '/routes.php')($router);
 $router->dispatch($request);

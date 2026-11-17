@@ -357,6 +357,7 @@ return [
     'gcur.hint' => 'Game currency: an itemid like cash:1000 — one item = 1000 diamonds, which come to the character in a letter. Kinds: money — gold, cash — diamonds, bindcash — bound diamonds, exp — experience, vipexp — VIP experience. Turn on «can be sent to the game».',
     'gcur.is' => 'One item = :what. Up to :n per letter.',
     'grp.currency' => 'Game currency',
+    'anav.attention' => 'Needs attention',
     'shop.sort_new' => 'Newest',
     'shop.categories' => 'Categories',
     'shop.found' => ':n found for ":q"',
