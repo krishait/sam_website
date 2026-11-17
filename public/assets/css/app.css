@@ -3270,3 +3270,22 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .shop-layout:not(.shop-layout--side) > .shop-cats > .grp-switch, .shop-cats > .grp-switch:first-child { position: sticky; left: 0; z-index: 2; background: rgb(11, 13, 20); box-shadow: 8px 0 10px -6px rgb(11, 13, 20); }
 @media (min-width: 1024px) { .shop-layout--side > .shop-cats > .grp-switch { position: static; box-shadow: none; background: none; margin: 0 0 4px; border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; padding-bottom: 8px; width: 100%; } }
 @media (orientation: landscape) and (min-width: 640px) and (max-width: 1023px) { .shop-layout--side > .shop-cats > .grp-switch { position: static; box-shadow: none; background: none; margin: 0 0 4px; border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; padding-bottom: 8px; width: 100%; } }
+
+/* Inventory: split by sub-categories / shops / not at all (above the menu; on phones pinned at the strip's left edge) */
+.inv-split { display: inline-flex; flex: none; gap: 2px; padding: 3px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); }
+.inv-split__opt { padding: 5px 9px; border-radius: 7px; color: var(--muted); font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.inv-split__opt:hover { color: var(--text); }
+.inv-split__opt.is-active { color: #1a1206; background: var(--gold); }
+.shop-cats > .inv-split:first-child { position: sticky; left: 0; z-index: 2; background: rgb(11, 13, 20); box-shadow: 8px 0 10px -6px rgb(11, 13, 20); align-self: center; }
+@media (min-width: 1024px) { .shop-layout--side > .shop-cats > .inv-split { position: static; box-shadow: none; display: flex; margin: 0 0 6px; } .shop-layout--side > .shop-cats > .inv-split .inv-split__opt { flex: 1; text-align: center; } }
+@media (orientation: landscape) and (min-width: 640px) and (max-width: 1023px) { .shop-layout--side > .shop-cats > .inv-split { position: static; box-shadow: none; display: flex; margin: 0 0 6px; } .shop-layout--side > .shop-cats > .inv-split .inv-split__opt { flex: 1; text-align: center; padding-inline: 4px; } }.inv-split__opt { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.inv-split__i { display: none; font-size: 14px; line-height: 1; }
+/* the narrow side menu: smaller text so all three fit */
+.shop-layout--side > .shop-cats > .inv-split .inv-split__opt { padding: 5px 3px; font-size: 11px; min-width: 0; }
+/* phones (the strip): icons only, the names in the tooltips */
+@media (max-width: 1023px) and (orientation: portrait), (max-width: 639px) {
+    .shop-cats > .inv-split .inv-split__i { display: inline; }
+    .shop-cats > .inv-split .inv-split__t { display: none; }
+    .shop-cats > .inv-split .inv-split__opt { padding: 5px 8px; }
+}
+.shop-layout--side > .shop-cats > .inv-split .inv-split__opt { flex: 1 1 auto; }

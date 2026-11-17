@@ -23,16 +23,26 @@ final class InventoryController
     {
         $user = Auth::user();
         $slots = InventoryRepo::forUser((int) $user['id']);
-        // Grouped by what the items are (ShopGroups: the admin's group, else the game type, else site items), not by the
-        // shop they came from. Old ?cat= links just open everything.
-        $groups = groups_off('inventory') ? [] : \Sam\Repo\ShopGroups::count($slots, 'quantity');
+        // Split as the player chose (inventory_split()): by sub-category (ShopGroups: the admin's group, else the game type,
+        // else site items), by the shop the item is sold in (ShopCategories), or not at all. ?grp= is the key in that split.
+        $by = inventory_split();
+        $keyOf = $by === 'shop' ? static fn (array $s): string => (string) $s['category'] : static fn (array $s): string => \Sam\Repo\ShopGroups::of($s);
+        if ($by === 'shop') {
+            $n = [];
+            foreach ($slots as $s) {
+                $n[$s['category']] = ($n[$s['category']] ?? 0) + (int) $s['quantity'];
+            }
+            $groups = array_intersect_key(array_replace(array_flip(\Sam\Repo\ShopCategories::keys()), $n), $n);
+        } else {
+            $groups = $by === 'grp' ? \Sam\Repo\ShopGroups::count($slots, 'quantity') : [];
+        }
         $cat = $request->query('grp');
         if (!isset($groups[$cat])) {
             $cat = 'all';
         }
 
         // A page at a time (smart pager): big inventories no longer render every slot at once.
-        $shown = $cat === 'all' ? $slots : array_values(array_filter($slots, static fn ($s) => \Sam\Repo\ShopGroups::of($s) === $cat));
+        $shown = $cat === 'all' ? $slots : array_values(array_filter($slots, static fn ($s) => $keyOf($s) === $cat));
         // Search by name or item id (inside the chosen category; "all" = the whole inventory).
         $q = mb_substr(trim($request->query('q')), 0, 50);
         if ($q !== '') {
@@ -46,7 +56,8 @@ final class InventoryController
         render('inventory/index', [
             'title' => t('inventory.title'),
             'slots' => array_slice($shown, ($page - 1) * $perPage, $perPage),
-            'categories' => array_keys($groups),
+            'categories' => array_map('strval', array_keys($groups)),
+            'splitBy' => $by,
             // Items per group (quantities), shown next to the group names; '' = all.
             'catCounts' => $groups + ['' => array_sum($groups)],
             'cat' => $cat,

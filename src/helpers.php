@@ -550,3 +550,26 @@ function groups_switch(string $scope, string $back): string
     return '<a class="grp-switch' . ($off ? '' : ' is-on') . '" href="' . e($href) . '" rel="nofollow" role="switch" aria-checked="' . ($off ? 'false' : 'true') . '" title="'
         . e(t($off ? 'grp.switch_on' : 'grp.switch_off')) . '"><span class="grp-switch__track" aria-hidden="true"></span>' . e(t('grp.switch')) . '</a>';
 }
+/**
+ * Inventory: how the items are split — 'grp' by sub-category (ShopGroups), 'shop' by the shop they are sold in
+ * (ShopCategories), 'none' = everything at once. The player's choice (sam_inv_by cookie); an older «sub-categories off»
+ * (sam_nogrp_inventory) means 'none'.
+ */
+function inventory_split(): string
+{
+    $by = (string) ($_COOKIE['sam_inv_by'] ?? '');
+    return in_array($by, ['grp', 'shop', 'none'], true) ? $by : (groups_off('inventory') ? 'none' : 'grp');
+}
+
+/** The three-way switch above the inventory menu (Підкатегорії · Магазини · Усе); keeps the search. */
+function inventory_split_switch(string $q): string
+{
+    $cur = inventory_split();
+    $back = '/inventory' . ($q !== '' ? '?' . http_build_query(['q' => $q]) : '');
+    $out = '<span class="inv-split" role="group" aria-label="' . e(t('invsplit.label')) . '">';
+    foreach (['grp' => ['invsplit.grp', '&#128450;'], 'shop' => ['invsplit.shop', '&#127978;'], 'none' => ['invsplit.none', '&#9776;']] as $by => [$key, $icon]) {
+        $out .= '<a class="inv-split__opt' . ($by === $cur ? ' is-active' : '') . '" href="' . e('/prefs/inventory?' . http_build_query(['by' => $by, 'back' => $back]))
+            . '" rel="nofollow" title="' . e(t($key)) . '"' . ($by === $cur ? ' aria-current="true"' : '') . '><span class="inv-split__i" aria-hidden="true">' . $icon . '</span><span class="inv-split__t">' . e(t($key)) . '</span></a>';
+    }
+    return $out . '</span>';
+}

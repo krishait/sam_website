@@ -56,6 +56,7 @@ return static function (Router $r): void {
     $r->get('/rating', [RatingController::class, 'index']);
     $r->post('/content/translate', [\Sam\Controller\TranslateController::class, 'items']);
     $r->get('/prefs/groups', [\Sam\Controller\PrefsController::class, 'groups']);
+    $r->get('/prefs/inventory', [\Sam\Controller\PrefsController::class, 'inventory']);
     $r->get('/contests', [ContestController::class, 'index']);
     $r->get('/predictions', [PredictionController::class, 'index']);
     $r->get('/art-contests', [ArtContestController::class, 'index']);
