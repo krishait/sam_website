@@ -78,9 +78,9 @@ if ($boundChar !== null) {
             <label class="field">
                 <span class="field__label"><?= e(t('inventory.qty_max', ['n' => $actMax])) ?></span>
                 <span class="stepper">
-                    <button type="button" class="stepper__btn stepper__btn--edge" data-step="min" title="Min">Min</button><button type="button" class="stepper__btn" data-step="-1" aria-label="-1">&minus;</button>
+                    <button type="button" class="stepper__btn" data-step="-1" aria-label="-1" title="<?= e(t('stepper.minus')) ?>">&minus;</button>
                     <input class="input" type="number" name="qty" value="1" min="1" max="<?= $actMax ?>" required inputmode="numeric">
-                    <button type="button" class="stepper__btn" data-step="1" aria-label="+1">+</button><button type="button" class="stepper__btn stepper__btn--edge" data-step="max" title="Max">Max</button>
+                    <button type="button" class="stepper__btn" data-step="1" aria-label="+1" title="<?= e(t('stepper.plus')) ?>">+</button>
                 </span>
             </label>
             <?php if ($sendOk): ?><p class="field__hint"><?= e(t('inventory.send_hint', ['n' => $stack])) ?><?= $canSell && $sendMax < $qty ? ' ' . e(t('inventory.send_limit', ['n' => $sendMax])) : '' ?></p><?php endif; ?>

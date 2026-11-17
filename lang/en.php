@@ -360,6 +360,8 @@ return [
     'anav.attention' => 'Needs attention',
     'inventory.sell_confirm' => 'Sell :n pcs for :sum :cur? This cannot be undone.',
     'inventory.send_limit' => 'Up to :n pcs can be sent at a time.',
+    'stepper.minus' => '−1 · hold — to the minimum',
+    'stepper.plus' => '+1 · hold — to the maximum',
     'shop.sort_new' => 'Newest',
     'shop.categories' => 'Categories',
     'shop.found' => ':n found for ":q"',

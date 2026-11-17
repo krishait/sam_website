@@ -928,24 +928,38 @@
 
     function enhance(root) {
         rememberCharacter(root);
-        // +/- buttons around number inputs
+        // − / + around number inputs: a tap steps by one, holding the button (half a second) goes to the minimum / maximum.
         root.querySelectorAll('.stepper').forEach((st) => {
             const input = st.querySelector('input');
+            const set = (step) => {
+                const min = Number(input.min || 1);
+                let max = Number(input.max || 999999);
+                // Buying: the maximum is also what the chosen balance can pay for.
+                const product = st.closest('.product');
+                const buy = st.closest('[data-buy-form]') || product?.querySelector('[data-buy-form]');
+                const price = buy ? Number(buy.dataset.price) : 0;
+                const cur = (product || buy)?.querySelector('[name="currency"]')?.selectedOptions[0];
+                if (step === 'max' && price > 0 && cur) max = Math.max(min, Math.min(max, Math.floor(Number(cur.dataset.balance) / price)));
+                const v = step === 'min' ? min : step === 'max' ? max
+                    : Math.min(max, Math.max(min, (Number(input.value) || min) + Number(step)));
+                input.value = v;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            };
             st.querySelectorAll('[data-step]').forEach((b) => {
-                b.addEventListener('click', () => {
-                    const min = Number(input.min || 1);
-                    let max = Number(input.max || 999999);
-                    // Buying: "Max" is also limited by what the chosen balance can pay for.
-                    const product = st.closest('.product');
-                    const buy = st.closest('[data-buy-form]') || product?.querySelector('[data-buy-form]');
-                    const price = buy ? Number(buy.dataset.price) : 0;
-                    const cur = (product || buy)?.querySelector('[name="currency"]')?.selectedOptions[0];
-                    if (b.dataset.step === 'max' && price > 0 && cur) max = Math.max(min, Math.min(max, Math.floor(Number(cur.dataset.balance) / price)));
-                    const step = b.dataset.step;
-                    const v = step === 'min' ? min : step === 'max' ? max
-                        : Math.min(max, Math.max(min, (Number(input.value) || min) + Number(step)));
-                    input.value = v;
-                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                let timer = 0;
+                let held = false;
+                const stop = () => { clearTimeout(timer); timer = 0; };
+                b.addEventListener('pointerdown', (e) => {
+                    if (e.button !== 0 || !['-1', '1'].includes(b.dataset.step)) return;
+                    held = false;
+                    stop();
+                    timer = setTimeout(() => { held = true; set(b.dataset.step === '1' ? 'max' : 'min'); navigator.vibrate?.(15); }, 500);
+                });
+                ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, stop));
+                b.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press on a phone must not open a menu
+                b.addEventListener('click', (e) => {
+                    if (held) { held = false; e.preventDefault(); return; } // the hold already went to min / max
+                    set(b.dataset.step);
                 });
             });
         });

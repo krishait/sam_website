@@ -78,9 +78,9 @@ $desc = Lang::item((string) $item['description_key']);
                 </label>
             <?php endif; ?>
                 <span class="stepper buy-form__qty" title="<?= e(t('shop.packs')) ?>">
-                    <button type="button" class="stepper__btn stepper__btn--edge" data-step="min" title="Min">Min</button><button type="button" class="stepper__btn" data-step="-1" aria-label="-1">&minus;</button>
+                    <button type="button" class="stepper__btn" data-step="-1" aria-label="-1" title="<?= e(t('stepper.minus')) ?>">&minus;</button>
                     <input class="input" type="number" name="packs" form="<?= $fid ?>" value="1" min="1" max="<?= (int) min($maxPacks, 999) ?>" required inputmode="numeric" aria-label="<?= e(t('shop.packs')) ?>">
-                    <button type="button" class="stepper__btn" data-step="1" aria-label="+1">+</button><button type="button" class="stepper__btn stepper__btn--edge" data-step="max" title="Max">Max</button>
+                    <button type="button" class="stepper__btn" data-step="1" aria-label="+1" title="<?= e(t('stepper.plus')) ?>">+</button>
                 </span>
             </div>
             <div class="buy-form__row">

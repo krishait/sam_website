@@ -360,6 +360,8 @@ return [
     'anav.attention' => 'Требует внимания',
     'inventory.sell_confirm' => 'Продать :n шт. за :sum :cur? Это действие нельзя отменить.',
     'inventory.send_limit' => 'За один раз можно отправить до :n шт.',
+    'stepper.minus' => '−1 · зажми — до минимума',
+    'stepper.plus' => '+1 · зажми — до максимума',
     'shop.sort_new' => 'Новинки',
     'shop.categories' => 'Категории',
     'shop.found' => 'Найдено :n по запросу «:q»',
