@@ -533,3 +533,20 @@ function pager_dock(int $page, int $pages, callable $url): string
         . '<label class="page-dock__pick"><span class="sr-only">' . e(t('shop.pages')) . '</span><select class="input input--select" data-nav-select>' . $opts . '</select></label>'
         . $arrow($page + 1, '&rsaquo;', t('pager.next'), $page < $pages) . '</nav></div>';
 }
+/**
+ * Shop / inventory: the player may turn the groups (sub-categories) off; then a shop shows all its items and the
+ * inventory everything at once. Kept in a cookie per page (sam_nogrp_shop / sam_nogrp_inventory).
+ */
+function groups_off(string $scope): bool
+{
+    return ($_COOKIE['sam_nogrp_' . $scope] ?? '') === '1';
+}
+
+/** The switch above the category menu: turns the groups on / off and comes back to the page (without a group). */
+function groups_switch(string $scope, string $back): string
+{
+    $off = groups_off($scope);
+    $href = '/prefs/groups?' . http_build_query(['scope' => $scope, 'on' => $off ? '1' : '0', 'back' => $back]);
+    return '<a class="grp-switch' . ($off ? '' : ' is-on') . '" href="' . e($href) . '" rel="nofollow" role="switch" aria-checked="' . ($off ? 'false' : 'true') . '" title="'
+        . e(t($off ? 'grp.switch_on' : 'grp.switch_off')) . '"><span class="grp-switch__track" aria-hidden="true"></span>' . e(t('grp.switch')) . '</a>';
+}

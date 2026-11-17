@@ -2,9 +2,12 @@
 <div class="container store">
     <h1 class="sr-only"><?= e(t('inventory.title')) ?></h1>
 
-    <div class="shop-layout <?= $categories ? 'shop-layout--side' : '' ?>">
-    <?php if ($categories): ?>
+    <div class="shop-layout <?= $categories || groups_off('inventory') ? 'shop-layout--side' : '' ?>">
+    <?php if (groups_off('inventory') && $slots): ?>
+        <nav class="tabs shop-cats" aria-label="<?= e(t('grp.groups')) ?>"><?= groups_switch('inventory', '/inventory' . ($q !== '' ? '?' . http_build_query(['q' => $q]) : '')) ?></nav>
+    <?php elseif ($categories): ?>
         <nav class="tabs shop-cats" aria-label="<?= e(t('grp.groups')) ?>">
+            <?= groups_switch('inventory', '/inventory' . ($q !== '' ? '?' . http_build_query(['q' => $q]) : '')) ?>
             <a class="tab <?= $cat === 'all' ? 'is-active' : '' ?>" href="/inventory"><?= e(t('inventory.all')) ?> <span class="tab__count"><?= e(number_short((int) ($catCounts[''] ?? 0))) ?></span></a>
             <?php foreach ($categories as $c): ?>
                 <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="/inventory?grp=<?= e(rawurlencode($c)) ?>"><?= e(\Sam\Repo\ShopGroups::label($c)) ?> <span class="tab__count" title="<?= e(number((int) ($catCounts[$c] ?? 0))) ?>"><?= e(number_short((int) ($catCounts[$c] ?? 0))) ?></span></a>

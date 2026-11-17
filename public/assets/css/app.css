@@ -3257,3 +3257,16 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 /* Steppers: − / + only (holding goes to min / max); no text selection or callout on a long press */
 .stepper__btn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .stepper:not(:has(.stepper__btn--edge)) .input { flex: 1 1 auto; }
+
+/* Shop / inventory: the «Підкатегорії» switch above the category menu */
+.grp-switch { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 6px 10px; border-radius: 8px; color: var(--muted); font-size: 12px;
+    font-weight: 600; text-decoration: none; white-space: nowrap; }
+.grp-switch:hover { color: var(--text); }
+.grp-switch__track { position: relative; width: 30px; height: 17px; flex: none; border-radius: 999px; background: rgba(255, 255, 255, .14); transition: background .15s; }
+.grp-switch__track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #cfd6e4; transition: transform .15s; }
+.grp-switch.is-on .grp-switch__track { background: var(--gold); }
+.grp-switch.is-on .grp-switch__track::after { transform: translateX(13px); background: #1a1206; }
+@media (max-width: 1023px) { .shop-layout:not(.shop-layout--side) > .shop-cats > .grp-switch, .shop-cats > .grp-switch { align-self: center; } }/* phones (the strip): the switch stays at the left edge while the shops scroll under it */
+.shop-layout:not(.shop-layout--side) > .shop-cats > .grp-switch, .shop-cats > .grp-switch:first-child { position: sticky; left: 0; z-index: 2; background: rgb(11, 13, 20); box-shadow: 8px 0 10px -6px rgb(11, 13, 20); }
+@media (min-width: 1024px) { .shop-layout--side > .shop-cats > .grp-switch { position: static; box-shadow: none; background: none; margin: 0 0 4px; border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; padding-bottom: 8px; width: 100%; } }
+@media (orientation: landscape) and (min-width: 640px) and (max-width: 1023px) { .shop-layout--side > .shop-cats > .grp-switch { position: static; box-shadow: none; background: none; margin: 0 0 4px; border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; padding-bottom: 8px; width: 100%; } }

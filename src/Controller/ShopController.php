@@ -47,7 +47,7 @@ final class ShopController
         $items = array_values(array_filter($all, static fn (array $i): bool => $q !== ''
             ? mb_stripos((string) $i['name'], $q) !== false
             : $i['category'] === $cat));
-        $groups = $q === '' ? \Sam\Repo\ShopGroups::count($items) : [];
+        $groups = $q === '' && !groups_off('shop') ? \Sam\Repo\ShopGroups::count($items) : [];
         $grp = $request->query('grp');
         if (!isset($groups[$grp])) {
             $grp = '';

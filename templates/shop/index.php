@@ -25,6 +25,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
             }
         } ?>
         <nav class="tabs shop-cats" aria-label="<?= e(t('shop.categories')) ?>">
+            <?= groups_switch('shop', $qs(['grp' => null, 'page' => null])) ?>
             <?php foreach ($categories as $c): ?>
                 <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="<?= e($qs(['cat' => $c, 'grp' => null, 'page' => null])) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?><?php if (\Sam\Repo\ShopCategories::restricted($c)): ?> <span class="tab__lock" title="<?= e(t('shopcat.need', ['need' => \Sam\Repo\ShopCategories::requirement($c)])) ?>">&#128274;</span><?php endif; ?><?php if (isset($newIn[$c])): ?><span class="tab__new" title="<?= e(t('shop.new_in_category')) ?>"><span class="sr-only"><?= e(t('shop.new_in_category')) ?></span></span><?php endif; ?></a>
                 <?php if ($c === $cat && $grpLinks !== ''): ?><div class="shop-subs" role="group" aria-label="<?= e(t('grp.groups')) ?>"><?= $grpLinks ?></div><?php endif; ?>

@@ -25,7 +25,7 @@ final class InventoryController
         $slots = InventoryRepo::forUser((int) $user['id']);
         // Grouped by what the items are (ShopGroups: the admin's group, else the game type, else site items), not by the
         // shop they came from. Old ?cat= links just open everything.
-        $groups = \Sam\Repo\ShopGroups::count($slots, 'quantity');
+        $groups = groups_off('inventory') ? [] : \Sam\Repo\ShopGroups::count($slots, 'quantity');
         $cat = $request->query('grp');
         if (!isset($groups[$cat])) {
             $cat = 'all';
