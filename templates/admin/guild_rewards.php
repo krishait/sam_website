@@ -137,4 +137,34 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
         <p class="field__hint"><?= e(t('treasury.admin_rules')) ?></p>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
+
+    <?php if ($treasuryReady): ?>
+    <section class="card admin-box" id="treasury-loophole">
+        <h3 class="admin-box__title">&#128269; <?= e(t('treasury.loop_title')) ?></h3>
+        <p class="muted"><?= e(t('treasury.loop_hint')) ?></p>
+        <?php if ($loophole === null): ?>
+            <a class="btn btn--ghost btn--sm" href="/admin/guild-rewards?loophole=1#treasury-loophole"><?= e(t('treasury.loop_show')) ?></a>
+        <?php elseif ($loophole === []): ?>
+            <p class="alert alert--success"><span><?= e(t('treasury.loop_none')) ?></span></p>
+        <?php else: ?>
+            <p><?= e(t('treasury.loop_found', ['n' => count($loophole)])) ?></p>
+            <div class="table-wrap">
+                <table class="table table--compact">
+                    <thead><tr><th><?= e(t('admin.users')) ?></th><th><?= e(t('treasury.loop_take')) ?></th><th><?= e(t('treasury.loop_sent_to')) ?></th><th class="num"><?= e(t('treasury.loop_suspect')) ?></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($loophole as $u): foreach ($u['takes'] as $i => $tk): ?>
+                        <tr>
+                            <?php if ($i === 0): ?><td rowspan="<?= count($u['takes']) ?>"><a href="/admin/users/<?= (int) $u['user_id'] ?>"><?= e($u['username']) ?></a><br><small class="muted"><?= e(t('treasury.loop_total', ['n' => number($u['suspect']), 'of' => number($u['taken'])])) ?></small></td><?php endif; ?>
+                            <td><?= ltime(strtotime((string) $tk['created_at']), 'd.m.Y H:i') ?> · <?= e($tk['item']) ?> ×<?= (int) $tk['quantity'] ?><br>
+                                <small class="muted"><?= e(t('treasury.loop_for', ['name' => $tk['character_name'] !== '' ? $tk['character_name'] : '#' . $tk['character_id']])) ?> · S<?= (int) $tk['server_id'] ?> · <?= e(t('treasury.loop_guild')) ?> <?= e($tk['league_id']) ?></small></td>
+                            <td><?php foreach ($tk['sends'] as $s): ?><?= e(($s['name'] ?? '') !== '' ? (string) $s['name'] : '#' . $s['character_id']) ?><?= $s['cluster'] ? ' · S' . (int) $s['cluster'] : '' ?> — ×<?= (int) $s['qty'] ?> <small class="muted">(<?= ltime(strtotime((string) $s['first_at']), 'd.m.Y') ?>)</small><br><?php endforeach; ?></td>
+                            <td class="num"><?= number(min((int) $tk['quantity'], (int) $tk['sent'])) ?></td>
+                        </tr>
+                    <?php endforeach; endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+    <?php endif; ?>
 </div>

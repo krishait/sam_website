@@ -434,6 +434,47 @@ final class GuildTreasury
         return [$char, $m];
     }
 
+    /**
+     * Admin: possible use of the loophole closed on 16.11.2026 (until then a taken item went to the account's common
+     * 'free' stack and could be sent to any character). For every take: sends of the same item from a 'free' stack, after
+     * the take, to another character than the one it was taken for. The 'free' stack can also hold the same item from
+     * rewards or gifts, so a row is a possibility, not proof; «suspect» = at most what was taken.
+     * @return list<array{user_id: int, username: string, takes: list<array>, taken: int, suspect: int}>
+     */
+    public static function loopholeReport(int $limit = 300): array
+    {
+        if (!self::ready()) {
+            return [];
+        }
+        $db = Db::get();
+        $users = [];
+        foreach ($db->all(
+            "SELECT l.id, l.user_id, u.username, l.server_id, l.league_id, l.character_id, l.character_name, l.item_id, l.quantity, l.created_at, si.name_key
+               FROM guild_treasury_log l LEFT JOIN user u ON u.id = l.user_id LEFT JOIN shop_items si ON si.id = l.item_id
+              WHERE l.action = 'take' ORDER BY l.created_at DESC LIMIT " . max(1, min(5000, $limit * 10))
+        ) as $t) {
+            $sends = $db->all(
+                "SELECT t.character_id, SUM(t.quantity) AS qty, MIN(t.transaction_date) AS first_at, MAX(c.CharacterName) AS name, MAX(c.ServerClusterId) AS cluster
+                   FROM transaction_logs t LEFT JOIN characters c ON c.CharacterId = t.character_id
+                  WHERE t.user_id = ? AND t.item_id = ? AND t.action_type = 'send_to_char' AND t.currency_used = 'free'
+                    AND t.quantity > 0 AND t.transaction_date >= ? AND t.character_id <> ?
+                  GROUP BY t.character_id",
+                [(int) $t['user_id'], (int) $t['item_id'], (string) $t['created_at'], (string) $t['character_id']]
+            );
+            if ($sends === []) {
+                continue;
+            }
+            $sent = array_sum(array_map(static fn ($s) => (int) $s['qty'], $sends));
+            $uid = (int) $t['user_id'];
+            $users[$uid] ??= ['user_id' => $uid, 'username' => (string) ($t['username'] ?? '#' . $uid), 'takes' => [], 'taken' => 0, 'suspect' => 0];
+            $users[$uid]['takes'][] = $t + ['item' => \Sam\Core\Lang::item((string) ($t['name_key'] ?? '')), 'sends' => $sends, 'sent' => $sent];
+            $users[$uid]['taken'] += (int) $t['quantity'];
+            $users[$uid]['suspect'] += min((int) $t['quantity'], $sent);
+        }
+        usort($users, static fn ($a, $b) => $b['suspect'] <=> $a['suspect']);
+        return array_slice(array_values($users), 0, $limit);
+    }
+
     private static function log(Db $db, int $lotId, int $server, string $league, string $action, int $userId, array $char, string $name, int $donor, int $itemId, int $qty): void
     {
         $db->exec(

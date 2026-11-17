@@ -10,12 +10,7 @@ $link = static fn (string $c, string $label, string $extra = '', int $badge = 0)
 $isCreator = $ch['type'] === 'group' && ((int) $access['group']['creator_id'] === (int) $me['id'] || Chat::isStaff($me));
 ?>
 <div class="container store chat-page">
-    <header class="store__head">
-        <div>
-            <h1 class="sr-only"><?= e(t('chat.title')) ?></h1>
-            <p class="page-sub"><?= e(t('chat.subtitle')) ?></p>
-        </div>
-    </header>
+    <h1 class="sr-only"><?= e(t('chat.title')) ?></h1>
 
     <?php /* Phones show one pane: /chat = the list of chats, /chat/{c} = that conversation (with a back arrow). */ ?>
     <div class="chat <?= $opened ? 'chat--open' : 'chat--list' ?>">

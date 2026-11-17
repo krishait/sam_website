@@ -153,6 +153,8 @@ final class GuildRewardController
             'ready' => GuildRewards::ready(),
             'treasury' => GuildTreasury::settings(),
             'treasuryReady' => GuildTreasury::ready(),
+            // ?loophole=1: who may have sent treasury items to another character before the fix (counted on request only)
+            'loophole' => $request->query('loophole') === '1' ? GuildTreasury::loopholeReport() : null,
             'goals' => GuildGoals::settings(),
             'goalsReady' => GuildGoals::ready(),
             // Same item list as the VIP / battle pass editors: every site item but the 'test' category.
