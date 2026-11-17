@@ -18,7 +18,11 @@ $desc = Lang::item((string) $item['description_key']);
 
 <div class="product rarity--<?= e($item['rarity']) ?>">
     <div class="product__head">
-        <span class="item__icon item__icon--lg"><img src="<?= e(ShopRepo::iconUrl($item['icon'])) ?>" alt="" width="80" height="80"></span>
+        <?php $off = $price > 0 && $price < $base ? ShopRepo::discountFor($item, $discount) : 0; ?>
+        <span class="item__icon item__icon--lg product__icon"><img src="<?= e(ShopRepo::iconUrl($item['icon'])) ?>" alt="" width="80" height="80">
+            <?php if ($perPack > 1): ?><span class="item__pack" title="<?= e(t('shop.pack') . ': ' . number($perPack)) ?>">&times;<?= e($perPack > 999 ? number_short($perPack) : (string) $perPack) ?></span><?php endif; ?>
+            <?php if ($off > 0): ?><span class="item__sale product__sale" title="<?= e(t('shop.discount')) ?><?= (int) ($item['vip_discount'] ?? 1) === 1 && $discount > 0 && $off === $discount ? ' · VIP' : '' ?>">&minus;<?= $off ?>%</span><?php endif; ?>
+        </span>
         <div>
             <h2 class="product__name"><?= e($item['name']) ?></h2>
             <p class="product__meta">
@@ -32,11 +36,7 @@ $desc = Lang::item((string) $item['description_key']);
     <?php endif; ?>
 
     <ul class="facts">
-        <li><span><?= e(t('shop.pack')) ?></span><strong>&times;<?= $perPack ?></strong></li>
         <li><span><?= e(t('shop.price_pack')) ?></span><strong><?= $price === 0 ? e(t('shop.free')) : e(number($price)) . coin_img($currencies[0] ?? 'coins', 16, 'js-pay-coin') . '<small class="cur-tag" data-pay-tag>' . currency_short($currencies[0] ?? 'coins') . '</small>' ?><?php if ($price > 0 && $price < $base): ?> <s><?= e(number($base)) ?></s><?php endif; ?></strong></li>
-        <?php if ($price > 0 && $price < $base): $off = ShopRepo::discountFor($item, $discount); ?>
-            <li><span><?= e(t('shop.discount')) ?></span><strong class="item__sale">&minus;<?= $off ?>%<?= (int) ($item['vip_discount'] ?? 1) === 1 && $discount > 0 && $off === $discount ? ' · VIP' : '' ?></strong></li>
-        <?php endif; ?>
         <?php if ($leftItems !== null): ?>
             <li><span><?= e(t('shop.limit')) ?></span><strong><?= e(t('shop.left_of', ['n' => $leftItems, 'max' => $limit])) ?></strong></li>
         <?php endif; ?>
@@ -55,15 +55,6 @@ $desc = Lang::item((string) $item['description_key']);
             <input type="hidden" name="item_id" value="<?= (int) $item['id'] ?>">
             <input type="hidden" name="back" value="<?= e($back) ?>">
 
-            <label class="field">
-                <span class="field__label"><?= e(t('shop.packs')) ?></span>
-                <span class="stepper">
-                    <button type="button" class="stepper__btn stepper__btn--edge" data-step="min" title="Min">Min</button><button type="button" class="stepper__btn" data-step="-1" aria-label="-1">&minus;</button>
-                    <input class="input" type="number" name="packs" value="1" min="1" max="<?= (int) min($maxPacks, 999) ?>" required inputmode="numeric">
-                    <button type="button" class="stepper__btn" data-step="1" aria-label="+1">+</button><button type="button" class="stepper__btn stepper__btn--edge" data-step="max" title="Max">Max</button>
-                </span>
-            </label>
-
             <p class="buy-form__total">
                 <?= e(t('shop.you_get')) ?> <strong data-total-items><?= $perPack ?></strong>
                 <?php if ($price > 0): ?> · <?= e(t('shop.total')) ?> <strong data-total-price><?= e(number($price)) ?></strong><?= coin_img($currencies[0] ?? 'coins', 16, 'js-pay-coin') ?><small class="cur-tag" data-pay-tag><?= currency_short($currencies[0] ?? 'coins') ?></small><?php endif; ?>
@@ -73,7 +64,8 @@ $desc = Lang::item((string) $item['description_key']);
         </form>
             <?php /* One row pinned to the bottom of the item window: what to pay with, and the buy button with the total.
                      Outside the form (form="…" keeps them in it) so it can stay at the bottom while the whole window scrolls. */ ?>
-            <div class="buy-form__bar <?= !empty($characters) ? 'buy-form__bar--to' : '' ?>" data-buy-bar>
+            <div class="buy-form__bar buy-form__bar--rows" data-buy-bar>
+            <div class="buy-form__row">
             <?php if (!empty($characters)): /* where the items go: the site inventory or a character (remembered) */ ?>
                 <label class="buy-form__to">
                     <span class="sr-only"><?= e(t('shop.buy_to')) ?></span>
@@ -85,6 +77,13 @@ $desc = Lang::item((string) $item['description_key']);
                     </select>
                 </label>
             <?php endif; ?>
+                <span class="stepper buy-form__qty" title="<?= e(t('shop.packs')) ?>">
+                    <button type="button" class="stepper__btn stepper__btn--edge" data-step="min" title="Min">Min</button><button type="button" class="stepper__btn" data-step="-1" aria-label="-1">&minus;</button>
+                    <input class="input" type="number" name="packs" form="<?= $fid ?>" value="1" min="1" max="<?= (int) min($maxPacks, 999) ?>" required inputmode="numeric" aria-label="<?= e(t('shop.packs')) ?>">
+                    <button type="button" class="stepper__btn" data-step="1" aria-label="+1">+</button><button type="button" class="stepper__btn stepper__btn--edge" data-step="max" title="Max">Max</button>
+                </span>
+            </div>
+            <div class="buy-form__row">
             <?php if ($price > 0): ?>
                 <label class="buy-form__pay">
                     <span class="sr-only"><?= e(t('shop.pay_with')) ?></span>
@@ -96,6 +95,7 @@ $desc = Lang::item((string) $item['description_key']);
                 </label>
             <?php endif; ?>
                 <button type="submit" form="<?= $fid ?>" class="btn btn--primary buy-form__btn"><span><?= e($price > 0 ? t('shop.buy') : t('shop.take_free')) ?></span><?php if ($price > 0): ?><span class="buy-form__btn-price"><span data-total-price><?= e(number($price)) ?></span><?= coin_img($currencies[0] ?? 'coins', 16, 'js-pay-coin') ?><small class="cur-tag" data-pay-tag><?= currency_short($currencies[0] ?? 'coins') ?></small></span><?php endif; ?></button>
+            </div>
             </div>
     <?php endif; ?>
 </div>

@@ -936,9 +936,10 @@
                     const min = Number(input.min || 1);
                     let max = Number(input.max || 999999);
                     // Buying: "Max" is also limited by what the chosen balance can pay for.
-                    const buy = st.closest('[data-buy-form]');
+                    const product = st.closest('.product');
+                    const buy = st.closest('[data-buy-form]') || product?.querySelector('[data-buy-form]');
                     const price = buy ? Number(buy.dataset.price) : 0;
-                    const cur = buy?.querySelector('[name="currency"]')?.selectedOptions[0];
+                    const cur = (product || buy)?.querySelector('[name="currency"]')?.selectedOptions[0];
                     if (b.dataset.step === 'max' && price > 0 && cur) max = Math.max(min, Math.min(max, Math.floor(Number(cur.dataset.balance) / price)));
                     const step = b.dataset.step;
                     const v = step === 'min' ? min : step === 'max' ? max
@@ -953,10 +954,10 @@
         root.querySelectorAll('[data-buy-form]').forEach((form) => {
             let price = Number(form.dataset.price);
             const perPack = Number(form.dataset.perPack);
-            const packs = form.querySelector('[name="packs"]');
-            const items = form.querySelector('[data-total-items]');
-            // The pay-with select and the buy button sit in the bar after the form (form="…"), so look in the whole item.
+            // The amount, the pay-with select and the buy button sit in the bar after the form (form="…"): look in the whole item.
             const box = form.closest('.product') || form;
+            const packs = box.querySelector('[name="packs"]');
+            const items = form.querySelector('[data-total-items]');
             const totals = box.querySelectorAll('[data-total-price]'); // the total line and the buy button
             const warn = form.querySelector('[data-no-funds]');
             const submit = [...form.elements].find((el) => el.type === 'submit');
@@ -1006,10 +1007,23 @@
 
         // Sending to the game can take a few seconds: say so
         root.querySelectorAll('[data-send-form]').forEach((form) => {
-            form.addEventListener('submit', () => {
-                const b = form.querySelector('[type="submit"]');
-                if (b.dataset.busyText) b.textContent = b.dataset.busyText;
-                setTimeout(() => { b.disabled = true; }, 0);
+            form.addEventListener('submit', (e) => {
+                const b = e.submitter || form.querySelector('[type="submit"]');
+                if (b?.dataset.busyText) b.textContent = b.dataset.busyText;
+            });
+        });
+
+        // Inventory item: one amount for sending and selling. Sending has its own limit per request; selling asks first.
+        root.querySelectorAll('.item-act').forEach((form) => {
+            const qty = form.querySelector('[name="qty"]');
+            form.querySelector('[data-send-limit]')?.addEventListener('click', (e) => {
+                if ((Number(qty.value) || 1) > Number(form.dataset.sendMax)) { e.preventDefault(); window.alert(e.currentTarget.dataset.sendLimit); }
+            });
+            form.querySelector('[data-sell-confirm]')?.addEventListener('click', (e) => {
+                const n = Math.max(1, Number(qty.value) || 1);
+                const sum = form.querySelector('[data-refund]')?.textContent || '';
+                const text = e.currentTarget.dataset.sellConfirm.replace(':n', String(n)).replace(':sum', sum);
+                if (!window.confirm(text)) e.preventDefault();
             });
         });
 

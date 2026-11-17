@@ -358,6 +358,8 @@ return [
     'gcur.is' => 'Один предмет = :what. В одном письме до :n шт.',
     'grp.currency' => 'Игровая валюта',
     'anav.attention' => 'Требует внимания',
+    'inventory.sell_confirm' => 'Продать :n шт. за :sum :cur? Это действие нельзя отменить.',
+    'inventory.send_limit' => 'За один раз можно отправить до :n шт.',
     'shop.sort_new' => 'Новинки',
     'shop.categories' => 'Категории',
     'shop.found' => 'Найдено :n по запросу «:q»',

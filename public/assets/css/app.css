@@ -3226,3 +3226,30 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .anav-count { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--danger); color: #fff;
     font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; letter-spacing: 0; text-transform: none; vertical-align: 1px; }
 .admin-side__link { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Inventory item: one form, «Відправити» with «Продати» as its right edge */
+.item-act__btns { display: flex; align-items: stretch; }
+.item-act__btns > .btn { margin: 0; }
+.item-act__send { flex: 1 1 auto; min-width: 0; }
+.item-act__send:has(+ .item-act__sell) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.item-act__sell { flex: none; padding-inline: 14px; border-top-left-radius: 0; border-bottom-left-radius: 0; border: 1px solid rgba(239, 107, 107, .55);
+    border-left-color: rgba(0, 0, 0, .35); background: rgba(239, 107, 107, .12); color: #f3a0a0; font-weight: 700; }
+.item-act__sell:hover { background: rgba(239, 107, 107, .22); color: #fff; }
+/* Item window: pack size and discount on the icon; the bar: [where to | amount] over [pay with | buy] */
+.product__icon { position: relative; }
+.product__icon .item__pack { top: 4px; right: 4px; }
+.product__sale { position: absolute; left: 4px; bottom: 4px; margin: 0; font-size: 12px; }
+.buy-form__bar--rows { display: flex; flex-direction: column; gap: 8px; }
+.buy-form__row { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+.buy-form__row:empty { display: none; }
+.buy-form__row > .buy-form__to { flex: 1 1 170px; min-width: 0; grid-column: auto; }
+.buy-form__row > .buy-form__qty { flex: 1 1 240px; margin: 0; }
+.buy-form__row > .buy-form__qty .input { min-width: 0; }
+.buy-form__row > .buy-form__pay { flex: 1 1 auto; }
+.buy-form__row > .buy-form__btn { flex: 0 0 auto; }
+.buy-form__row > .buy-form__btn:only-child { flex: 1 1 auto; }.buy-form__row { flex-wrap: nowrap; }
+.buy-form__row > .buy-form__to { flex: 1 1 auto; }
+.buy-form__row > .buy-form__qty { flex: 0 1 auto; }
+.buy-form__row > .buy-form__qty .input { width: 64px; text-align: center; }
+.buy-form__row > .buy-form__qty:only-child { flex: 1 1 auto; }
+.buy-form__row > .buy-form__qty:only-child .input { width: auto; flex: 1 1 auto; }
+@media (max-width: 560px) { .buy-form__row > .buy-form__qty:not(:only-child) .stepper__btn--edge { display: none; } }

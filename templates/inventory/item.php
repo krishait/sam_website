@@ -53,59 +53,45 @@ if ($boundChar !== null) {
         <a class="btn btn--primary btn--block" href="/cabinet#cases"><?= e(t('inventory.open_in_cabinet')) ?></a>
     <?php endif; ?>
 
-    <?php if ($canSend): ?>
-        <section class="action-box">
-            <h3 class="action-box__title"><?= e(t('inventory.send_title')) ?></h3>
-            <?php if (!$characters): ?>
-                <p class="muted"><?= e($bound !== null ? t('inventory.no_chars_on', ['server' => \Sam\Domain\ServerLaunch::serverName($bound)]) : t('inventory.no_chars')) ?></p>
-            <?php else: ?>
-                <form method="post" action="/inventory/send" class="form" data-send-form>
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="slot_id" value="<?= (int) $slot['slot_id'] ?>">
-                    <label class="field">
-                        <span class="field__label"><?= e(t('inventory.character')) ?></span>
-                        <select class="input input--select input--full" name="character" required>
-                            <?php foreach ($characters as $c): ?>
-                                <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>"><?= e(($c['HostPlayerName'] ?: $c['CharacterName']) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])) ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </label>
-                    <label class="field">
-                        <span class="field__label"><?= e(t('inventory.qty_max', ['n' => $sendMax])) ?></span>
-                        <span class="stepper">
-                            <button type="button" class="stepper__btn stepper__btn--edge" data-step="min" title="Min">Min</button><button type="button" class="stepper__btn" data-step="-1" aria-label="-1">&minus;</button>
-                            <input class="input" type="number" name="qty" value="1" min="1" max="<?= $sendMax ?>" required inputmode="numeric">
-                            <button type="button" class="stepper__btn" data-step="1" aria-label="+1">+</button><button type="button" class="stepper__btn stepper__btn--edge" data-step="max" title="Max">Max</button>
-                        </span>
-                    </label>
-                    <p class="field__hint"><?= e(t('inventory.send_hint', ['n' => $stack])) ?></p>
-                    <button type="submit" class="btn btn--primary btn--block" data-busy-text="<?= e(t('inventory.sending')) ?>"><?= e(t('inventory.send')) ?></button>
-                </form>
-            <?php endif; ?>
-        </section>
-    <?php elseif (!$isMystery && $premDays === 0): ?>
+    <?php
+    // One form for both: the amount once, «Відправити» with «Продати» as its edge (selling asks to confirm first).
+    $sendOk = $canSend && $characters;
+    if ($canSend && !$characters): ?>
+        <p class="muted"><?= e($bound !== null ? t('inventory.no_chars_on', ['server' => \Sam\Domain\ServerLaunch::serverName($bound)]) : t('inventory.no_chars')) ?></p>
+    <?php elseif (!$canSend && !$isMystery && $premDays === 0): ?>
         <p class="muted"><?= e(t('inventory.not_sendable')) ?></p>
     <?php endif; ?>
-
-    <?php if ($canSell): ?>
-        <section class="action-box action-box--sell">
-            <h3 class="action-box__title"><?= e(t('inventory.sell_title')) ?></h3>
-            <form method="post" action="/inventory/sell" class="form" data-sell-form data-unit="<?= e((string) $price) ?>">
-                <?= csrf_field() ?>
-                <input type="hidden" name="slot_id" value="<?= (int) $slot['slot_id'] ?>">
+    <?php if ($sendOk || $canSell): $actMax = $canSell ? $qty : $sendMax; ?>
+        <form method="post" action="<?= $sendOk ? '/inventory/send' : '/inventory/sell' ?>" class="form action-box item-act"<?= $sendOk ? ' data-send-form' : '' ?><?= $canSell ? ' data-sell-form data-unit="' . e((string) $price) . '"' : '' ?> data-send-max="<?= $sendMax ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="slot_id" value="<?= (int) $slot['slot_id'] ?>">
+            <?php if ($sendOk): ?>
                 <label class="field">
-                    <span class="field__label"><?= e(t('inventory.qty_max', ['n' => $qty])) ?></span>
-                    <span class="stepper">
-                        <button type="button" class="stepper__btn stepper__btn--edge" data-step="min" title="Min">Min</button><button type="button" class="stepper__btn" data-step="-1" aria-label="-1">&minus;</button>
-                        <input class="input" type="number" name="qty" value="1" min="1" max="<?= $qty ?>" required inputmode="numeric">
-                        <button type="button" class="stepper__btn" data-step="1" aria-label="+1">+</button><button type="button" class="stepper__btn stepper__btn--edge" data-step="max" title="Max">Max</button>
-                    </span>
+                    <span class="field__label"><?= e(t('inventory.character')) ?></span>
+                    <select class="input input--select input--full" name="character" required>
+                        <?php foreach ($characters as $c): ?>
+                            <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>"><?= e(($c['HostPlayerName'] ?: $c['CharacterName']) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])) ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </label>
-                <p class="buy-form__total"><?= e(t('inventory.refund')) ?> <strong data-refund><?= e(number(floor($price))) ?></strong> <?= e(currency_label($slot['currency_type'])) ?></p>
-                <button type="submit" class="btn btn--ghost btn--block btn--danger"><?= e(t('inventory.sell')) ?></button>
-            </form>
-        </section>
+            <?php endif; ?>
+            <label class="field">
+                <span class="field__label"><?= e(t('inventory.qty_max', ['n' => $actMax])) ?></span>
+                <span class="stepper">
+                    <button type="button" class="stepper__btn stepper__btn--edge" data-step="min" title="Min">Min</button><button type="button" class="stepper__btn" data-step="-1" aria-label="-1">&minus;</button>
+                    <input class="input" type="number" name="qty" value="1" min="1" max="<?= $actMax ?>" required inputmode="numeric">
+                    <button type="button" class="stepper__btn" data-step="1" aria-label="+1">+</button><button type="button" class="stepper__btn stepper__btn--edge" data-step="max" title="Max">Max</button>
+                </span>
+            </label>
+            <?php if ($sendOk): ?><p class="field__hint"><?= e(t('inventory.send_hint', ['n' => $stack])) ?><?= $canSell && $sendMax < $qty ? ' ' . e(t('inventory.send_limit', ['n' => $sendMax])) : '' ?></p><?php endif; ?>
+            <?php if ($canSell): ?><p class="buy-form__total"><?= e(t('inventory.refund')) ?> <strong data-refund><?= e(number(floor($price))) ?></strong> <?= e(currency_label($slot['currency_type'])) ?></p><?php endif; ?>
+            <div class="item-act__btns">
+                <?php if ($sendOk): ?><button type="submit" class="btn btn--primary item-act__send" data-busy-text="<?= e(t('inventory.sending')) ?>" data-send-limit="<?= e(t('inventory.send_limit', ['n' => $sendMax])) ?>">&#128238; <?= e(t('inventory.send')) ?></button><?php endif; ?>
+                <?php if ($canSell): ?><button type="submit" formaction="/inventory/sell" class="btn <?= $sendOk ? 'item-act__sell' : 'btn--ghost btn--danger btn--block' ?>" data-sell-confirm="<?= e(t('inventory.sell_confirm', ['cur' => currency_label($slot['currency_type'])])) ?>" title="<?= e(t('inventory.sell_title')) ?>"><?= e(t('inventory.sell')) ?></button><?php endif; ?>
+            </div>
+        </form>
     <?php endif; ?>
+
 </div>
 
 <?php if (!$partial): ?>

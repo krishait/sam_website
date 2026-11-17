@@ -358,6 +358,8 @@ return [
     'gcur.is' => 'One item = :what. Up to :n per letter.',
     'grp.currency' => 'Game currency',
     'anav.attention' => 'Needs attention',
+    'inventory.sell_confirm' => 'Sell :n pcs for :sum :cur? This cannot be undone.',
+    'inventory.send_limit' => 'Up to :n pcs can be sent at a time.',
     'shop.sort_new' => 'Newest',
     'shop.categories' => 'Categories',
     'shop.found' => ':n found for ":q"',
