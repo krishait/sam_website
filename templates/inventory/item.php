@@ -43,7 +43,7 @@ if ($boundChar !== null) {
 
     <?php if (($premDays = \Sam\Domain\Shop::premiumDays($slot)) > 0): ?>
         <form method="post" action="/inventory/premium" class="form action-box">
-            <?= csrf_field() ?><input type="hidden" name="slot_id" value="<?= (int) $slot['slot_id'] ?>">
+            <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back ?? '/inventory') ?>"><input type="hidden" name="slot_id" value="<?= (int) $slot['slot_id'] ?>">
             <h3 class="action-box__title">&#128081; <?= e(t('shopx.premium_title', ['n' => $premDays])) ?></h3>
             <label class="field"><span class="field__label"><?= e(t('inventory.qty_max', ['n' => $qty])) ?></span><input class="input" type="number" name="qty" value="1" min="1" max="<?= $qty ?>"></label>
             <button type="submit" class="btn btn--primary btn--block"><?= e(t('shopx.premium_activate')) ?></button>
@@ -63,7 +63,7 @@ if ($boundChar !== null) {
     <?php endif; ?>
     <?php if ($sendOk || $canSell): $actMax = $canSell ? $qty : $sendMax; ?>
         <form method="post" action="<?= $sendOk ? '/inventory/send' : '/inventory/sell' ?>" class="form action-box item-act"<?= $sendOk ? ' data-send-form' : '' ?><?= $canSell ? ' data-sell-form data-unit="' . e((string) $price) . '"' : '' ?> data-send-max="<?= $sendMax ?>">
-            <?= csrf_field() ?>
+            <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($back ?? '/inventory') ?>">
             <input type="hidden" name="slot_id" value="<?= (int) $slot['slot_id'] ?>">
             <?php if ($sendOk): ?>
                 <label class="field">
@@ -95,6 +95,6 @@ if ($boundChar !== null) {
 </div>
 
 <?php if (!$partial): ?>
-    <p class="sheet-page__back"><a href="/inventory">&larr; <?= e(t('inventory.back')) ?></a></p>
+    <p class="sheet-page__back"><a href="<?= e($back ?? '/inventory') ?>">&larr; <?= e(t('inventory.back')) ?></a></p>
 </div></div>
 <?php endif; ?>

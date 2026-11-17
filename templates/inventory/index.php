@@ -13,6 +13,7 @@
     <?php endif; ?>
 
     <div class="shop-main" id="items">
+    <?php $listUrl = '/inventory' . (($lp = array_filter(['grp' => $cat === 'all' ? null : $cat, 'q' => $q !== '' ? $q : null, 'page' => $page > 1 ? $page : null])) ? '?' . http_build_query($lp) : ''); /* where the item window returns to */ ?>
     <?php $invUrl = static fn (array $p): string => '/inventory' . (($p = array_filter($p, static fn ($v) => $v !== null && $v !== '')) ? '?' . http_build_query($p) : ''); ?>
     <div class="shop-tools">
         <?= \Sam\Core\View::partial('item_views', ['scope' => 'inventory']) ?>
@@ -51,7 +52,7 @@
     <?php else: ?>
         <div class="item-grid item-grid--<?= e(\Sam\Repo\ShopSettings::view('inventory')) ?>" data-view-grid="inventory" data-per-device="<?= \Sam\Repo\ShopSettings::isPhone() ? 'p' : 'd' ?>" data-per-cols="<?= \Sam\Repo\ShopSettings::columns() ?>" data-per-pages="<?= (int) $pages ?>">
             <?php foreach ($slots as $s): ?>
-                <a class="item rarity--<?= e($s['rarity']) ?>" href="/inventory/item/<?= (int) $s['slot_id'] ?>" data-modal>
+                <a class="item rarity--<?= e($s['rarity']) ?>" href="/inventory/item/<?= (int) $s['slot_id'] ?>?back=<?= e(rawurlencode($listUrl)) ?>" data-modal>
                     <span class="item__icon"><img src="<?= e(ShopRepo::iconUrl($s['icon'])) ?>" alt="" loading="lazy" width="64" height="64"></span>
                     <span class="item__qty">&times;<?= e(number($s['quantity'])) ?></span>
                     <span class="item__name"><?= e($s['name']) ?></span>

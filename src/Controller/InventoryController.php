@@ -68,6 +68,7 @@ final class InventoryController
         $data = [
             'title' => $slot['name'],
             'slot' => $slot,
+            'back' => preg_match('#^/inventory(\?[\w=&%.\-+]*)?$#', $request->query('back')) ? $request->query('back') : '/inventory',
             'isMystery' => (string) $slot['itemid'] === CaseRepo::MYSTERY_ITEM_ID,
             'characters' => array_values(array_filter(
                 CharacterRepo::forAccount((string) $user['userId']),
@@ -90,7 +91,7 @@ final class InventoryController
         } catch (ShopException $e) {
             Session::flash('error', t('shop.err_' . $e->getMessage(), $e->params));
         }
-        redirect('/inventory');
+        redirect($this->back($request));
     }
 
     public function sell(Request $request): void
@@ -101,7 +102,7 @@ final class InventoryController
         } catch (ShopException $e) {
             Session::flash('error', t('shop.err_' . $e->getMessage(), $e->params));
         }
-        redirect('/inventory');
+        redirect($this->back($request));
     }
 
     public function send(Request $request): void
@@ -125,6 +126,16 @@ final class InventoryController
         }
         session_start();
         Session::flash($type, $msg);
-        redirect('/inventory');
+        redirect($this->back($request));
+    }
+
+    /**
+     * Where to go after sending / selling / premium: the list the item window was opened from (group, search, page),
+     * when it is an inventory address; an emptied group or page falls back on its own (index()).
+     */
+    private function back(Request $request): string
+    {
+        $back = $request->input('back');
+        return preg_match('#^/inventory(\?[\w=&%.\-+]*)?$#', $back) ? $back : '/inventory';
     }
 }
