@@ -62,6 +62,7 @@ final class CabinetController
             if (\Sam\Domain\Comeback::offer($user)) {
                 $n++;
             }
+            $n += \Sam\Domain\ServerBonus::claimableCount($user); // server bonuses and the new player bonus
         } catch (\Throwable $e) {
             \Sam\Core\ErrorHandler::log($e);
         }

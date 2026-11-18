@@ -228,6 +228,36 @@ $gameCabinet = empty($gameBonus) && game_mode();
         </section>
     <?php endif; ?>
 
+    <?php // Server bonuses for this account now, and the new player bonus (Admin → Бонуси серверів)
+    $sbOffers = \Sam\Domain\ServerBonus::offers($user);
+    $sbNew = \Sam\Domain\ServerBonus::newbieOffer($user);
+    if ($sbOffers || $sbNew): $rewardRow = static fn (array $rs): string => implode('', array_map(static fn ($r) => '<li class="sbon__reward"><span class="sbon__icon">' . reward_symbol($r) . '</span>' . e(\Sam\Controller\BattlePassController::rewardLabel($r)) . '</li>', $rs)); ?>
+        <section class="card streak sbon" id="server-bonus">
+            <?php if ($sbNew): ?>
+                <div class="sbon__item">
+                    <div class="streak__head">
+                        <h2 class="treasury__title">&#127793; <?= e(t('sbon.newbie_title')) ?></h2>
+                        <span class="muted"><?= t_html('comeback.until', ['t' => ltime($sbNew['until'], 'd.m.Y H:i')]) ?></span>
+                    </div>
+                    <p class="muted"><?= e(t('sbon.newbie_text')) ?></p>
+                    <ul class="sbon__rewards"><?= $rewardRow($sbNew['rewards']) ?></ul>
+                    <form method="post" action="/cabinet/server-bonus"><?= csrf_field() ?><input type="hidden" name="id" value="newbie"><button type="submit" class="btn btn--primary btn--sm"><?= e(t('bp.claim')) ?></button></form>
+                </div>
+            <?php endif; ?>
+            <?php foreach ($sbOffers as $sb): ?>
+                <div class="sbon__item">
+                    <div class="streak__head">
+                        <h2 class="treasury__title">&#127873; <?= e(\Sam\Domain\ServerBonus::title($sb)) ?></h2>
+                        <span class="muted"><?= t_html('comeback.until', ['t' => ltime((int) $sb['ends_at'], 'd.m.Y H:i')]) ?></span>
+                    </div>
+                    <p class="muted"><?= e(t('sbon.for_server', ['server' => \Sam\Domain\ServerLaunch::serverName((int) $sb['server_id'])])) ?></p>
+                    <ul class="sbon__rewards"><?= $rewardRow($sb['rewards']) ?></ul>
+                    <form method="post" action="/cabinet/server-bonus"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $sb['id'] ?>"><button type="submit" class="btn btn--primary btn--sm"><?= e(t('bp.claim')) ?></button></form>
+                </div>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+
     <?php if ($back = \Sam\Domain\Comeback::offer($user)): ?>
         <section class="card streak comeback" id="comeback">
             <div class="streak__head">

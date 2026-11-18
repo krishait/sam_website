@@ -21,7 +21,7 @@ $groups = [
         ['/admin/contests', t('contest.admin_title'), 'contests'], ['/admin/art-contests', t('art.admin_title'), 'art'],
         ['/admin/predictions', t('pred.admin_title'), 'predictions'], ['/admin/badges', t('badge.admin_title'), 'badges'],
         ['/admin/mentor', t('mentor.admin_title'), 'mentor'], ['/admin/referrals', t('ref.admin_title'), 'referrals'], ['/admin/social', t('sbonus.admin_title'), 'social'],
-        ['/admin/guild-rewards', t('gbonus.admin_title'), 'guild']],
+        ['/admin/guild-rewards', t('gbonus.admin_title'), 'guild'], ['/admin/server-bonuses', t('sbon.admin_title'), 'admin']],
     'community' => [['/admin/elections', t('elect.admin_title'), 'admin'], ['/admin/moderators', t('modr.admin_title'), 'admin'],
         ['/admin/mod-perms', t('modperm.title'), 'admin'], ['/admin/site#chat-support', t('chatsup.admin_title'), 'admin']],
     'site' => [['/admin/site', t('admin.site'), 'admin'], ['/admin/effects', t('fx.title'), 'admin'], ['/admin/launch', t('launch.admin_title'), 'admin'], ['/admin/pages', t('info.admin_title'), 'admin'], ['/admin/news', t('admin.news'), 'admin'],
