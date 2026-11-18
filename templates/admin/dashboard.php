@@ -24,8 +24,8 @@
         <button class="btn btn--primary btn--sm" type="submit"><?= e(t('shop.search_btn')) ?></button>
     </form>
 
-    <?php if ($isAdmin): ?>
-        <section class="section">
+    <?php if (\Sam\Admin\ModPerms::allowed('mass_cases')): /* admins, and moderators with the section on (Права модераторів) */ ?>
+        <section class="section" id="mass-cases">
             <h2 class="section__title"><?= e(t('admin.mass_title')) ?></h2>
             <form method="post" action="/admin/mass-cases" class="card admin-form form--inline">
                 <?= csrf_field() ?>
@@ -38,7 +38,9 @@
                 <p class="field__hint admin-form__hint"><?= e(t('admin.mass_hint')) ?></p>
             </form>
         </section>
+    <?php endif; ?>
 
+    <?php if (\Sam\Admin\ModPerms::allowed('mass_credit')): ?>
         <section class="section" id="mass-credit">
             <h2 class="section__title"><?= e(t('admin.mc_title')) ?></h2>
             <?php if (!$mcReady): ?>
@@ -108,7 +110,7 @@
         </section>
     <?php endif; ?>
 
-    <?php if (!empty($watch)): ?><?= \Sam\Core\View::partial('admin_activity', ['report' => $watch]) ?><?php endif; ?>
+    <?php if (!empty($watch)): ?><div id="watch"><?= \Sam\Core\View::partial('admin_activity', ['report' => $watch]) ?></div><?php endif; ?>
 
     <section class="section">
         <h2 class="section__title"><?= e(t('admin.recent_actions')) ?></h2>

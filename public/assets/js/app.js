@@ -801,41 +801,94 @@
 
     // ---------- Admin → battle pass: "random rewards" fills the form (nothing is saved until "Save") ----------
     const bpForm = document.querySelector('[data-bp-form]');
-    bpForm?.querySelector('[data-bp-random]')?.addEventListener('click', () => {
-        // Same list as the item field (all site items); items hidden in the inventory are never picked at random.
-        const items = [...bpForm.querySelectorAll('#bp-items option:not([data-hidden])')].map((o) => ({ id: o.value, rarity: o.dataset.rarity || 'common' }));
-        const pool = (rarities) => { const p = items.filter((it) => rarities.includes(it.rarity)); return p.length ? p : items; };
-        const freePool = pool(['common', 'uncommon', 'rare']);
-        const paidPool = pool(['epic', 'legendary', 'mythic', 'overlord']);
-        const pick = (list) => list[Math.floor(Math.random() * list.length)];
-        const round10 = (n) => Math.max(10, Math.round(n / 10) * 10);
-        const field = (name) => bpForm.querySelector(`[name="${name}"]`);
-        const setReward = (i, track, type, amount, item) => {
-            field(`levels[${i}][${track}][type]`).value = type;
-            field(`levels[${i}][${track}][amount]`).value = amount ?? '';
-            field(`levels[${i}][${track}][item]`).value = item ?? '';
+    // Admin → Бойовий пропуск / VIP: reward autofill with settings (partials/reward_fill.php). Coins grow by a step and a
+    // percentage per level, items of the chosen rarities every N levels, premium every N levels; the battle pass's paid
+    // track is the free one × a multiplier with its own rarities. Nothing is saved until the form is.
+    document.querySelectorAll('[data-reward-fill]').forEach((panel) => {
+        const form = panel.closest('form');
+        const scope = panel.dataset.rewardFill;
+        const key = 'sam.rfill.' + scope;
+        const ps = [...panel.querySelectorAll('[data-p]')];
+        try { // the last settings of this browser
+            const saved = JSON.parse(localStorage.getItem(key) || 'null');
+            if (saved) ps.forEach((el) => {
+                if (el.type === 'checkbox' && el.value !== 'on') el.checked = (saved[el.dataset.p] || []).includes(el.value);
+                else if (el.type === 'checkbox') el.checked = !!saved[el.dataset.p];
+                else if (saved[el.dataset.p] !== undefined) el.value = saved[el.dataset.p];
+            });
+        } catch (err) { /* no storage */ }
+        const read = () => {
+            const o = {};
+            ps.forEach((el) => {
+                if (el.type === 'checkbox' && el.value !== 'on') { (o[el.dataset.p] ??= []); if (el.checked) o[el.dataset.p].push(el.value); }
+                else if (el.type === 'checkbox') o[el.dataset.p] = el.checked;
+                else o[el.dataset.p] = el.type === 'number' ? Number(el.value) : el.value;
+            });
+            return o;
         };
-        const rows = bpForm.querySelectorAll('input[name$="[xp]"]').length;
-        let prevXp = -1;
-        for (let i = 0; i < Math.min(rows, 20); i++) {
-            const lvl = i + 1;
-            const xp = field(`levels[${i}][xp]`);
-            // Keep an XP the admin typed if it still rises; otherwise ~60 per level (a month of check-ins + cases ≈ level 20).
-            if (xp.value === '' || Number(xp.value) <= prevXp) xp.value = Math.max(lvl * 60, prevXp + 60);
-            prevXp = Number(xp.value);
-            // Free track: G-Coins and common items, a premium day every 5th level.
-            if (lvl % 5 === 0) setReward(i, 'free', 'premium', 1);
-            else if (lvl % 2 === 0 || !items.length) setReward(i, 'free', 'coins', round10(20 + lvl * 15 + Math.random() * 20));
-            else setReward(i, 'free', 'item', 1 + Math.floor(Math.random() * 2), pick(freePool).id);
-            // Paid track: about three times richer, rare items, more premium.
-            if (lvl % 5 === 0) setReward(i, 'paid', 'premium', [1, 2, 3, 5][lvl / 5 - 1] || 3);
-            else if (lvl % 2 === 1 || !items.length) setReward(i, 'paid', 'coins', round10(80 + lvl * 45 + Math.random() * 50));
-            else setReward(i, 'paid', 'item', 1 + Math.floor(Math.random() * 2), pick(paidPool).id);
-        }
-        const note = bpForm.querySelector('[data-bp-random-note]');
-        if (note) note.hidden = false;
+        const listId = scope === 'bp' ? 'bp-items' : 'vip-items';
+        const items = [...document.querySelectorAll(`#${listId} option:not([data-hidden])`)].map((o) => ({ id: o.value, rarity: o.dataset.rarity || 'common' }));
+        const pool = (rars) => items.filter((it) => (rars || []).includes(it.rarity));
+        const pick = (list) => list[Math.floor(Math.random() * list.length)];
+        const round = (n) => (n >= 100 ? Math.round(n / 10) * 10 : Math.max(1, Math.round(n)));
+        const field = (name) => form.querySelector(`[name="${name}"]`);
+        const isEmpty = (base) => !field(`${base}[type]`) || field(`${base}[type]`).value === 'none';
+        const set = (base, type, amount, item) => {
+            if (!field(`${base}[type]`)) return;
+            field(`${base}[type]`).value = type;
+            field(`${base}[amount]`).value = amount ?? '';
+            field(`${base}[item]`).value = item ?? '';
+        };
+        panel.querySelector('[data-rf-run]').addEventListener('click', () => {
+            const p = read();
+            try { localStorage.setItem(key, JSON.stringify(p)); } catch (err) { /* no storage */ }
+            const rows = Number(panel.dataset.rows);
+            const from = Math.max(1, Math.min(rows, p.from || 1));
+            const to = Math.max(from, Math.min(rows, p.to || rows));
+            const coins = (lvl, mult = 1) => round((p.coin_base + p.coin_step * (lvl - from)) * (1 + (p.coin_growth || 0) / 100) ** (lvl - from) * mult);
+            const qty = () => Math.max(1, p.qty_min + Math.floor(Math.random() * (Math.max(p.qty_min, p.qty_max) - p.qty_min + 1)));
+            const itemFor = (rars) => { const list = pool(rars); return list.length ? pick(list) : null; };
+            let prevXp = -1;
+            for (let lvl = from; lvl <= to; lvl++) {
+                const i = lvl - 1;
+                const prem = p.prem_every > 0 && lvl % p.prem_every === 0;
+                const itemLvl = p.item_every > 0 && (lvl - from) % p.item_every === 0;
+                if (scope === 'bp') {
+                    const xp = field(`levels[${i}][xp]`);
+                    if (xp && (!p.only_empty || xp.value === '')) {
+                        if (xp.value === '' || Number(xp.value) <= prevXp || !p.only_empty) xp.value = Math.max(lvl * p.xp, prevXp + 1);
+                    }
+                    prevXp = Number(xp?.value || prevXp);
+                    const free = `levels[${i}][free]`;
+                    const paid = `levels[${i}][paid]`;
+                    const freeItem = itemLvl ? itemFor(p.rar) : null;
+                    // the paid track: an item where the free one has coins (and the other way round), when items are on
+                    const paidItem = !itemLvl && p.item_every > 0 ? itemFor(p.rar_paid) : null;
+                    if (!p.only_empty || isEmpty(free)) {
+                        if (prem) set(free, 'premium', p.prem_days);
+                        else if (freeItem) set(free, 'item', qty(), freeItem.id);
+                        else set(free, p.coin_type, coins(lvl));
+                    }
+                    if (!p.only_empty || isEmpty(paid)) {
+                        if (prem) set(paid, 'premium', p.paid_prem_days || p.prem_days);
+                        else if (paidItem) set(paid, 'item', qty(), paidItem.id);
+                        else set(paid, p.coin_type, coins(lvl, p.paid_mult || 1));
+                    }
+                } else {
+                    // VIP: reward 1 = coins, reward 2 = an item (every N levels), reward 3 = premium (every N levels)
+                    const r = (k) => `levels[${i}][rewards][${k}]`;
+                    if (!p.only_empty || isEmpty(r(0))) set(r(0), p.coin_type, coins(lvl));
+                    const it = itemLvl ? itemFor(p.rar) : null;
+                    if (it && (!p.only_empty || isEmpty(r(1)))) set(r(1), 'item', qty(), it.id);
+                    else if (!it && !p.only_empty) set(r(1), 'none'); // filling over: no item on this level
+                    if (prem && (!p.only_empty || isEmpty(r(2)))) set(r(2), 'premium', p.prem_days);
+                    else if (!prem && !p.only_empty) set(r(2), 'none');
+                }
+            }
+            const note = panel.querySelector('[data-rf-note]');
+            if (note) note.hidden = false;
+        });
     });
-
     // ---------- Avatar dialog (cabinet, settings): click your avatar ----------
     const avDialog = document.querySelector('[data-avatar-dialog]');
     if (avDialog && typeof avDialog.showModal === 'function') {
@@ -1121,13 +1174,13 @@
             const n = items.filter((i) => i.checked).length;
             count.textContent = String(n);
             submit.disabled = n === 0;
-            bulk.querySelectorAll('[data-bulk-for]').forEach((el) => { el.hidden = el.dataset.bulkFor !== action.value; });
+            bulk.querySelectorAll('[data-bulk-for]').forEach((el) => { el.hidden = el.dataset.bulkFor !== action?.value; });
         };
         items.forEach((i) => i.addEventListener('change', sync));
         all?.addEventListener('change', () => { items.forEach((i) => { i.checked = all.checked; }); sync(); });
-        action.addEventListener('change', sync);
+        action?.addEventListener('change', sync);
         bulk.addEventListener('submit', (e) => {
-            if (action.value === 'delete' && !window.confirm(submit.dataset.confirmDelete)) e.preventDefault();
+            if (action?.value === 'delete' && !window.confirm(submit.dataset.confirmDelete)) e.preventDefault();
         });
         sync();
     }

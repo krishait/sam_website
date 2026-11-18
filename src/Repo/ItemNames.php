@@ -88,6 +88,48 @@ final class ItemNames
         return true;
     }
 
+    /** Many names at once (key => [lang => text]), one locked write of the file (bulk import). */
+    public static function putMany(array $all): void
+    {
+        $file = self::customFile();
+        $dir = dirname($file);
+        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
+            throw new RuntimeException('Cannot create ' . $dir);
+        }
+        $lock = fopen($file . '.lock', 'c');
+        if ($lock === false || !flock($lock, LOCK_EX)) {
+            throw new RuntimeException('Cannot lock ' . $file);
+        }
+        try {
+            $custom = self::read($file);
+            foreach ($all as $key => $texts) {
+                if (!preg_match('/^[\w.\-]{1,100}$/', (string) $key)) {
+                    continue;
+                }
+                $clean = [];
+                foreach (self::LANGS as $lang) {
+                    $text = trim(mb_substr(preg_replace('/\p{C}/u', '', (string) ($texts[$lang] ?? '')) ?? '', 0, self::MAX_NAME));
+                    if ($text !== '') {
+                        $clean[$lang] = $text;
+                    }
+                }
+                if ($clean !== []) {
+                    $custom[$key] = $clean;
+                }
+            }
+            $tmp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
+            $json = json_encode($custom, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
+            if (file_put_contents($tmp, $json) === false || !rename($tmp, $file)) {
+                @unlink($tmp);
+                throw new RuntimeException('Cannot write ' . $file);
+            }
+        } finally {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+        self::$all = null;
+    }
+
     public static function customFile(): string
     {
         return BASE_PATH . '/storage/data/item_names.json';

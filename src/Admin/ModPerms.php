@@ -34,6 +34,10 @@ final class ModPerms
         'mentor' => ['mentor.admin_title', true, '/admin/mentor'],
         'referrals' => ['ref.admin_title', true, '/admin/referrals'],
         'social' => ['sbonus.admin_title', true, '/admin/social'], // reviewing posts; the settings stay admin-only
+        // Admin → Огляд blocks: cases for everybody, mass coin credit, the most active accounts and suspicious activity
+        'mass_cases' => ['admin.mass_title', true, '/admin#mass-cases'],
+        'mass_credit' => ['admin.mc_title', true, '/admin#mass-credit'],
+        'watch' => ['modperm.watch', true, '/admin#watch'],
     ];
 
     private static ?array $perms = null;

@@ -56,6 +56,7 @@ $rewardFields = static function (int $i, string $track, ?array $r) use ($itemLab
             <p class="field__hint"><?= e(t('bp.how_hint')) ?></p>
         </fieldset>
 
+        <?= \Sam\Core\View::partial('reward_fill', ['scope' => 'bp', 'rows' => $rows]) ?>
         <div class="bp-edit" role="table">
             <div class="bp-edit__row bp-edit__row--head" role="row">
                 <span>#</span><span><?= e(t('bp.f_level_xp')) ?></span><span><?= e(t('bp.free')) ?></span><span><?= e(t('bp.paid')) ?></span>
@@ -74,9 +75,8 @@ $rewardFields = static function (int $i, string $track, ?array $r) use ($itemLab
             <?php foreach ($items as $it): ?><option value="<?= e($itemLabel[(int) $it['id']]) ?>" data-rarity="<?= e((string) $it['rarity']) ?>" <?= (int) $it['is_visible_in_inventory'] === 1 ? '' : 'data-hidden' ?>></option><?php endforeach; ?>
         </datalist>
         <div class="bp-edit__actions">
-            <button type="button" class="btn btn--ghost" data-bp-random title="<?= e(t('bp.random_hint')) ?>">&#127922; <?= e(t('bp.random')) ?></button>
             <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
         </div>
-        <p class="field__hint" data-bp-random-note hidden><?= e(t('bp.random_note')) ?></p>
+
     </form>
 </div>

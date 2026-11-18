@@ -32,7 +32,7 @@ $rewardFields = static function (int $i, int $k, ?array $r) use ($itemLabel): st
     <details class="card vip-preview">
         <summary class="field__label"><?= e(t('vip.preview')) ?></summary>
         <div class="vip-preview__grid">
-            <?php foreach ([20, 21, 30, 31, 40, 41, 50, 51, 60, 61, 70, 71, 80, 81, 90, 91, 100] as $n): ?>
+            <?php foreach (range(1, Vip::MAX_LEVEL) as $n): ?>
                 <div class="vip-preview__cell">
                     <span class="vip-frame vip-frame--md <?= e(Vip::frameClass($n)) ?>"><img class="vip-photo" src="<?= e($avatar) ?>" alt="" width="84" height="84" loading="lazy"><span class="vip-badge">VIP <?= $n ?></span></span>
                     <span class="<?= e(Vip::frameClass($n)) ?>"><span class="vip-badge vip-badge--inline">VIP <?= $n ?></span></span>
@@ -56,6 +56,7 @@ $rewardFields = static function (int $i, int $k, ?array $r) use ($itemLabel): st
             <p class="field__hint"><?= e(t('vip.fill_hint')) ?> <?= e(t('vip.fill_chest_note')) ?></p>
         </fieldset>
 
+        <?= \Sam\Core\View::partial('reward_fill', ['scope' => 'vip', 'rows' => Vip::MAX_LEVEL]) ?>
         <div class="bp-edit vip-edit" role="table">
             <div class="bp-edit__row vip-edit__row bp-edit__row--head" role="row">
                 <span>VIP</span><span><?= e(t('vip.f_at')) ?></span><span><?= e(t('vip.f_discount')) ?></span><span title="<?= e(t('vip.chest_hint')) ?>"><?= e(t('vip.f_chest')) ?></span>
@@ -73,7 +74,7 @@ $rewardFields = static function (int $i, int $k, ?array $r) use ($itemLabel): st
         </div>
         <p class="field__hint"><?= e(t('vip.levels_hint')) ?></p>
         <datalist id="vip-items">
-            <?php foreach ($items as $it): ?><option value="<?= e($itemLabel[(int) $it['id']]) ?>"></option><?php endforeach; ?>
+            <?php foreach ($items as $it): ?><option value="<?= e($itemLabel[(int) $it['id']]) ?>" data-rarity="<?= e((string) $it['rarity']) ?>" <?= (int) $it['is_visible_in_inventory'] === 1 ? '' : 'data-hidden' ?>></option><?php endforeach; ?>
         </datalist>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>

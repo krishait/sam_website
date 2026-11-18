@@ -47,7 +47,7 @@ final class AdminController
             'mcJobs' => $mcReady ? MassCredit::jobs() : [],
             'servers' => Config::get('servers', []),
             // Top accounts and abnormal activity of the last 24 hours (admins only; counted at most every 5 minutes)
-            'watch' => $this->isAdmin() ? \Sam\Admin\ActivityWatch::report($request->query('watch') === 'fresh') : null,
+            'watch' => \Sam\Admin\ModPerms::allowed('watch') ? \Sam\Admin\ActivityWatch::report($request->query('watch') === 'fresh') : null,
         ]);
     }
 
@@ -346,6 +346,43 @@ final class AdminController
         $q = mb_substr($request->query('q'), 0, 50);
         $grp = \Sam\Repo\ShopGroups::exists($request->query('grp')) ? $request->query('grp') : '';
         render('admin/shop', ['title' => t('admin.shop'), 'items' => ShopAdmin::items($q, $cat, $grp), 'cat' => $cat, 'grp' => $grp, 'q' => $q, 'perPage' => \Sam\Repo\ShopSettings::perPage()]);
+    }
+
+    /** GET /admin/shop/import: game items to make shop items of (filter, a page at a time). */
+    public function shopImport(Request $request): void
+    {
+        $q = mb_substr(trim($request->query('q')), 0, 50);
+        $type = mb_substr($request->query('type'), 0, 30);
+        $rarity = mb_substr($request->query('rarity'), 0, 20);
+        $onlyNew = $request->query('all') !== '1';
+        $have = \Sam\Admin\GameImport::inShop();
+        $ids = \Sam\Admin\GameImport::matching($q, $type, $rarity, $onlyNew);
+        $page = max(1, (int) $request->query('page', '1'));
+        $pages = max(1, (int) ceil(count($ids) / 100));
+        $page = min($page, $pages);
+        render('admin/shop_import', [
+            'title' => t('gimp.title'), 'q' => $q, 'type' => $type, 'rarity' => $rarity, 'onlyNew' => $onlyNew,
+            'total' => count($ids), 'page' => $page, 'pages' => $pages, 'have' => $have, 'types' => \Sam\Repo\GameItems::types(),
+            'rows' => array_values(array_filter(array_map([\Sam\Repo\GameItems::class, 'find'], array_slice($ids, ($page - 1) * 100, 100)))),
+        ]);
+    }
+
+    /** POST /admin/shop/import: mode=selected (ids[]) or mode=filter (q, type, rarity: every game item that matches, not in the shop yet). */
+    public function shopImportSave(Request $request): void
+    {
+        set_time_limit(300);
+        $ids = $request->input('mode') === 'filter'
+            ? \Sam\Admin\GameImport::matching(mb_substr(trim($request->input('q')), 0, 50), mb_substr($request->input('type'), 0, 30), mb_substr($request->input('rarity'), 0, 20), true)
+            : (array) ($_POST['ids'] ?? []);
+        try {
+            $r = \Sam\Admin\GameImport::create($ids);
+            Audit::log('shop_import', null, $r);
+            Session::flash($r['created'] > 0 ? 'success' : 'warn', t('gimp.done', ['n' => $r['created'], 'skip' => $r['skipped']]));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        $back = $request->input('back');
+        redirect(preg_match('#^/admin/shop/import(\?[\w=&%.\-+]*)?$#', $back) ? $back : '/admin/shop/import');
     }
 
     public function shopSettings(Request $request): void

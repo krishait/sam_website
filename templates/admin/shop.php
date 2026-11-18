@@ -2,7 +2,7 @@
 <div class="container store admin">
     <header class="store__head">
         <h1 class="page-title"><?= e(t('admin.shop')) ?> <small class="muted">(<?= count($items) ?>)</small></h1>
-        <span class="store__actions"><a class="btn btn--ghost btn--sm" href="/admin/shop/categories">&#128193; <?= e(t('shopcat.title')) ?></a>
+        <span class="store__actions"><a class="btn btn--ghost btn--sm" href="/admin/shop/import">&#11015; <?= e(t('gimp.title')) ?></a> <a class="btn btn--ghost btn--sm" href="/admin/shop/categories">&#128193; <?= e(t('shopcat.title')) ?></a>
         <a class="btn btn--primary btn--sm" href="/admin/shop/new">+ <?= e(t('admin.item_new')) ?></a></span>
     </header>
     <?= \Sam\Core\View::partial('admin_nav') ?>

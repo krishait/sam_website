@@ -3302,3 +3302,17 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .sbon form { margin: 0; }
 .sbon-rewards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
 .sbon-rewards .bp-edit__reward { display: grid; gap: 6px; }
+/* Admin → Бойовий пропуск / VIP: reward autofill settings */
+.reward-fill { margin: 0 0 14px; padding: 12px 14px; }
+.reward-fill > summary { cursor: pointer; }
+.reward-fill[open] > summary { margin-bottom: 10px; }
+.rf__grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.rf__grid .field { margin: 0; }
+.rf__rars { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; }
+.rf__rars > .field__label { flex-basis: 100%; }
+.rf__rar { font-size: 13px; }
+.reward-fill .check { margin-top: 10px; }
+.vip-preview__grid { max-height: 70vh; overflow-y: auto; }
+/* Admin → Магазин → Предмети з гри */
+.gimp-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+#gimp-form .bulk-bar { position: sticky; bottom: 8px; z-index: 5; margin-top: 10px; }
