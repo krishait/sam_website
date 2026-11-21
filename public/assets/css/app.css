@@ -3368,3 +3368,17 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .event-banner--holiday { border-color: var(--hol); background-image: linear-gradient(90deg, var(--hol-2), transparent 70%); }
 /* Подарунок за перше поповнення (topup page) */
 .first-offer .x2-banner__badge { font-size: 30px; }
+/* День народження акаунта (cabinet card) і ціль сервера */
+.bday { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 18px 0; padding: 16px 18px; border-color: #c39bff;
+    background-image: linear-gradient(120deg, rgba(195, 155, 255, .16), rgba(226, 181, 90, .08) 60%, transparent); }
+.bday__cake { font-size: 44px; line-height: 1; animation: holiday-swing 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bday__cake { animation: none; } }
+.bday__body { flex: 1 1 260px; display: grid; gap: 6px; }
+.bday__title { margin: 0; font-size: 20px; color: #d9c2ff; }
+.bday__body p { margin: 0; }
+.bday__state { display: grid; justify-items: start; gap: 4px; }
+.bday__state form { margin: 0; }
+.event-banner--bday { border-color: #c39bff; }
+.server-goals__server { padding: 12px 14px; margin-bottom: 12px; }
+.server-goals__name { margin: 0 0 10px; font-size: 17px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.server-goals__name small { font-size: 13px; font-weight: 400; }

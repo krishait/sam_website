@@ -133,6 +133,8 @@ return static function (Router $r): void {
     $r->post('/notifications/delete', [NotificationController::class, 'delete'], ['auth']);
     $r->post('/notifications/clear', [NotificationController::class, 'clear'], ['auth']);
     $r->get('/cabinet/guild-rewards', [GuildRewardController::class, 'rewards'], ['auth']);
+    $r->post('/cabinet/birthday/claim', [\Sam\Controller\CommunityRewardController::class, 'birthdayClaim'], ['auth']);
+    $r->post('/cabinet/server-goals/claim', [\Sam\Controller\CommunityRewardController::class, 'goalClaim'], ['auth']);
     $r->post('/cabinet/holiday/take', [\Sam\Controller\HolidayController::class, 'take'], ['auth']);
     $r->post('/cabinet/holiday/buy', [\Sam\Controller\HolidayController::class, 'buy'], ['auth']);
     $r->post('/cabinet/holiday/grand', [\Sam\Controller\HolidayController::class, 'grand'], ['auth']);
@@ -289,6 +291,9 @@ return static function (Router $r): void {
     $r->get('/admin/guild-rewards', [GuildRewardController::class, 'admin'], ['perm:guild']);
     $r->post('/admin/guild-rewards', [GuildRewardController::class, 'adminSave'], ['perm:guild']);
     $r->post('/admin/guild-fund', [GuildRewardController::class, 'adminFundSave'], ['perm:guild']);
+    $r->get('/admin/community-rewards', [\Sam\Controller\CommunityRewardController::class, 'admin'], ['perm:events']);
+    $r->post('/admin/community-rewards/goals', [\Sam\Controller\CommunityRewardController::class, 'adminGoalsSave'], ['perm:events']);
+    $r->post('/admin/community-rewards/birthday', [\Sam\Controller\CommunityRewardController::class, 'adminBirthdaySave'], ['perm:events']);
     $r->get('/admin/holiday', [\Sam\Controller\HolidayController::class, 'admin'], ['perm:events']);
     $r->post('/admin/holiday', [\Sam\Controller\HolidayController::class, 'adminSave'], ['perm:events']);
     $r->get('/admin/rating-rewards', [\Sam\Controller\RatingRewardController::class, 'admin'], ['perm:rating']);

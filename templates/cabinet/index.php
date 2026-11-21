@@ -116,6 +116,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
     <?php endif; ?>
 
     <?= \Sam\Core\View::partial('holiday_calendar') /* Admin → Святковий календар, while it runs */ ?>
+    <?= \Sam\Core\View::partial('community_rewards') /* account birthday card, server goals */ ?>
 
     <?php if (!$gameCabinet): /* bonuses: in the game they are on /game/bonuses */ ?>
     <section class="section" id="cases">

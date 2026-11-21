@@ -63,6 +63,10 @@ final class CabinetController
                 $n++;
             }
             $n += \Sam\Domain\ServerBonus::claimableCount($user); // server bonuses and the new player bonus
+            if (\Sam\Domain\AccountBirthday::claimable($user)) { // the account's birthday gift
+                $n++;
+            }
+            $n += \Sam\Domain\ServerGoals::enabled() ? \Sam\Domain\ServerGoals::claimableCount($user) : 0;
             if (\Sam\Domain\HolidayCalendar::todayOpen($id)) { // today's holiday gift
                 $n++;
             }

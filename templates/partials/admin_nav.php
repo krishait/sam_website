@@ -17,7 +17,7 @@ $groups = [
         ['/admin/cases', t('casecfg.title'), 'admin'], ['/admin/vip', t('vip.admin_title'), 'vip'], ['/admin/battlepass', t('bp.admin_title'), 'battlepass']],
     'delivery' => [['/admin/deliveries', t('admin.deliveries'), 'admin'], ['/admin/resend', t('resend.title'), 'admin'],
         ['/admin/mail', t('admin.mail'), 'admin'], ['/admin/mass-mail', t('mass.title'), 'admin'], ['/admin/promos', t('promo.admin_title'), 'admin']],
-    'activities' => [['/admin/events', t('event.admin_title'), 'events'], ['/admin/holiday', t('hcal.admin_title'), 'events'], ['/admin/quests', t('quest.admin_title'), 'quests'],
+    'activities' => [['/admin/events', t('event.admin_title'), 'events'], ['/admin/holiday', t('hcal.admin_title'), 'events'], ['/admin/community-rewards', t('sgoal.admin_title'), 'events'], ['/admin/quests', t('quest.admin_title'), 'quests'],
         ['/admin/contests', t('contest.admin_title'), 'contests'], ['/admin/art-contests', t('art.admin_title'), 'art'],
         ['/admin/predictions', t('pred.admin_title'), 'predictions'], ['/admin/badges', t('badge.admin_title'), 'badges'],
         ['/admin/mentor', t('mentor.admin_title'), 'mentor'], ['/admin/referrals', t('ref.admin_title'), 'referrals'], ['/admin/social', t('sbonus.admin_title'), 'social'],
