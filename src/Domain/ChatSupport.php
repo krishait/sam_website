@@ -27,6 +27,7 @@ final class ChatSupport
                 'users' => array_values(array_unique(array_filter(array_map('intval', (array) ($s['users'] ?? [])), static fn ($i) => $i > 0))),
                 'admins' => (bool) ($s['admins'] ?? true),
                 'moderators' => (bool) ($s['moderators'] ?? false),
+                'main' => max(0, (int) ($s['main'] ?? 0)), // the main support account (0 = config chat.support_user_id)
             ];
         }
         return self::$settings;
@@ -61,7 +62,20 @@ final class ChatSupport
         return $ids === [] ? [] : Db::get()->all('SELECT id, username FROM user WHERE id IN (' . implode(',', $ids) . ') ORDER BY username');
     }
 
-    /** Admin form: users (logins separated by commas or spaces), admins, moderators. @return list<string> unknown logins */
+    /** The main support account chosen by the admin (players write to it), or null = config chat.support_user_id. */
+    public static function mainId(): ?int
+    {
+        $id = self::settings()['main'];
+        return $id > 0 ? $id : null;
+    }
+
+    /** Login of the main support account (for the admin form). */
+    public static function mainName(): string
+    {
+        return (string) (Db::get()->value('SELECT username FROM user WHERE id = ?', [Chat::supportUserId()]) ?? '#' . Chat::supportUserId());
+    }
+
+    /** Admin form: main (login of the main support account, empty = config), users (logins separated by commas or spaces), admins, moderators. @return list<string> unknown logins */
     public static function save(array $in): array
     {
         $names = preg_split('/[\s,;]+/', (string) ($in['users'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [];
@@ -71,10 +85,18 @@ final class ChatSupport
             $id = Db::get()->value('SELECT id FROM user WHERE username = ?', [$n]);
             $id === null ? $unknown[] = $n : $ids[] = (int) $id;
         }
+        $main = 0;
+        $mainName = trim((string) ($in['main'] ?? ''));
+        if ($mainName !== '') {
+            $main = (int) (Db::get()->value('SELECT id FROM user WHERE username = ?', [$mainName]) ?? 0);
+            if ($main === 0) {
+                $unknown[] = $mainName;
+            }
+        }
         if ($unknown) {
             return $unknown;
         }
-        $data = ['users' => array_values(array_unique($ids)), 'admins' => !empty($in['admins']), 'moderators' => !empty($in['moderators'])];
+        $data = ['users' => array_values(array_unique($ids)), 'admins' => !empty($in['admins']), 'moderators' => !empty($in['moderators']), 'main' => $main];
         $dir = dirname(self::file());
         if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
             throw new RuntimeException('Cannot create ' . $dir);

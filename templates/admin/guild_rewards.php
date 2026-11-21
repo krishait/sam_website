@@ -85,6 +85,33 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 
+    <h2 id="fund" class="page-title page-title--sub"><?= e(t('gfund.title')) ?></h2>
+    <form method="post" action="/admin/guild-fund" class="card admin-form form">
+        <?= csrf_field() ?>
+        <p class="muted"><?= e(t('gfund.admin_hint')) ?></p>
+        <div class="form--inline">
+            <label class="check"><input type="checkbox" name="on" value="1" <?= $fund['on'] ? 'checked' : '' ?>> <span><?= e(t('gfund.on')) ?></span></label>
+            <label class="field"><span class="field__label"><?= e(t('gfund.currency')) ?></span>
+                <select class="input input--select" name="currency">
+                    <option value="coins" <?= $fund['currency'] === 'coins' ? 'selected' : '' ?>>G-Coins</option>
+                    <option value="bcoins" <?= $fund['currency'] === 'bcoins' ? 'selected' : '' ?>><?= e(t('gfund.cur_bcoins')) ?></option>
+                </select></label>
+        </div>
+        <div class="table-wrap">
+            <table class="table table--compact gfund-table">
+                <thead><tr><th><?= e(t('gbonus.row')) ?></th><th><?= e(t('gfund.amount')) ?></th></tr></thead>
+                <tbody>
+                <?php foreach ($fund['amounts'] as $tk => $amount): ?>
+                    <tr><td><?= e(\Sam\Domain\Guilds::territoryName((int) $tk)) ?></td>
+                        <td><input class="input" type="number" min="0" max="<?= \Sam\Domain\GuildFund::MAX_AMOUNT ?>" name="amounts[<?= e((string) $tk) ?>]" value="<?= $amount ?: '' ?>" placeholder="0" aria-label="<?= e(t('gfund.amount')) ?>"></td></tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <p class="field__hint"><?= e(t('gfund.admin_rules')) ?></p>
+        <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+    </form>
+
     <h2 id="goals" class="page-title page-title--sub"><?= e(t('ggoal.title')) ?></h2>
     <?php if (!$goalsReady): ?>
         <div class="alert alert--warn"><span><?= e(t('ggoal.not_ready')) ?></span></div>

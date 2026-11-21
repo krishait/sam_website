@@ -42,7 +42,8 @@ final class Chat
 
     public static function supportUserId(): int
     {
-        return (int) Config::get('chat.support_user_id', 1);
+        // Admin → Сайт → Техпідтримка чату → «Основний акаунт техпідтримки»; else config chat.support_user_id
+        return ChatSupport::mainId() ?? (int) Config::get('chat.support_user_id', 1);
     }
 
     public static function chatBanned(array $user): bool

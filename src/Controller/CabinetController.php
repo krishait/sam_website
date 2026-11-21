@@ -48,7 +48,7 @@ final class CabinetController
                 $n++;
             }
             $n += \Sam\Domain\VipRewards::claimableCount($user, $vipLevel);
-            $n += \Sam\Domain\GuildRewards::claimableCount($user) + \Sam\Domain\GuildGoals::claimableCount($user);
+            $n += \Sam\Domain\GuildRewards::claimableCount($user) + \Sam\Domain\GuildGoals::claimableCount($user) + \Sam\Domain\GuildFund::claimableCount($user);
             if (\Sam\Domain\Quests::enabled()) {
                 $n += \Sam\Domain\Quests::claimableCount($user);
             }
@@ -101,7 +101,7 @@ final class CabinetController
             'vipCooldown' => CaseRepo::vipCooldownLeft($cases['vip_last_opened']),
             'vip' => $vip,
             'vipGifts' => \Sam\Domain\VipRewards::claimableCount($user, (int) $vip['level']),
-            'guildGifts' => \Sam\Domain\GuildRewards::claimableCount($user) + \Sam\Domain\GuildGoals::claimableCount($user),
+            'guildGifts' => \Sam\Domain\GuildRewards::claimableCount($user) + \Sam\Domain\GuildGoals::claimableCount($user) + \Sam\Domain\GuildFund::claimableCount($user),
             'questsOn' => \Sam\Domain\Quests::enabled() || \Sam\Domain\CheckinCalendar::enabled(),
             'badgesOn' => $badgesOn,
             'questsDone' => \Sam\Domain\Quests::claimableCount($user),

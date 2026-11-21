@@ -96,7 +96,7 @@ final class AdminController
                 Session::flash('error', t('chatsup.unknown', ['names' => implode(', ', array_slice($unknown, 0, 10))]));
             } else {
                 $s = \Sam\Domain\ChatSupport::settings();
-                Audit::log('chat_support', null, ['admins' => $s['admins'], 'moderators' => $s['moderators'], 'users' => implode(', ', array_column(\Sam\Domain\ChatSupport::chosen(), 'username'))]);
+                Audit::log('chat_support', null, ['main' => \Sam\Domain\ChatSupport::mainName(), 'admins' => $s['admins'], 'moderators' => $s['moderators'], 'users' => implode(', ', array_column(\Sam\Domain\ChatSupport::chosen(), 'username'))]);
                 Session::flash('success', t('chatsup.saved'));
             }
         } catch (\Throwable $e) {

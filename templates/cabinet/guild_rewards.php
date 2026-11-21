@@ -71,6 +71,46 @@ $icon = static function (array $r): string {
     <?php endif; ?>
     <p class="field__hint"><?= t_html('gbonus.hint', ['t' => ltime($reset, 'd.m.Y H:i')]) ?></p>
 
+    <?php if ($fund): ?>
+        <section id="fund" class="treasury">
+            <h2 class="treasury__title">&#129689; <?= e(t('gfund.title')) ?></h2>
+            <p class="page-sub"><?= e(t('gfund.sub')) ?></p>
+            <?php foreach ($fund as $f): $server = (string) (Config::get('servers.' . $f['server']) ?? '#' . $f['server']); $unit = ['type' => $f['reward']['type'], 'amount' => $f['share']]; ?>
+                <article class="card treasury__guild gfund">
+                    <header class="treasury__head">
+                        <div>
+                            <h3 class="treasury__name"><a href="/guild/<?= (int) $f['server'] ?>/<?= e((string) $f['guild']['id']) ?>"><?= e($f['guild']['name']) ?></a></h3>
+                            <span class="muted"><?= e($server) ?></span>
+                        </div>
+                    </header>
+                    <dl class="gfund__nums">
+                        <div><dt><?= e(t('gfund.pool')) ?></dt><dd><?= reward_symbol($f['reward']) ?> <?= e(BattlePassController::rewardLabel(['type' => $f['reward']['type'], 'amount' => $f['pool']])) ?></dd></div>
+                        <div><dt><?= e(t('gfund.members')) ?></dt><dd><?= number($f['members']) ?></dd></div>
+                        <div><dt><?= e(t('gfund.share')) ?></dt><dd><?= e(BattlePassController::rewardLabel($unit)) ?></dd></div>
+                    </dl>
+                    <div class="gfund__state">
+                        <?php if ($f['claimed'] !== null): ?>
+                            <span class="badge badge--ok" title="<?= e(ltime_text((string) $f['claimed'])) ?>">&#10004; <?= e(t('vip.claimed_badge')) ?></span>
+                        <?php elseif ($f['chars'] && $f['amount'] > 0): ?>
+                            <form method="post" action="/cabinet/guild-rewards/fund" class="gbonus__form">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="character" value="<?= e(CharacterRepo::ref($f['chars'][0])) ?>">
+                                <button type="submit" class="btn btn--primary btn--sm"><?= e(t('gfund.take', ['reward' => BattlePassController::rewardLabel($f['reward'])])) ?></button>
+                            </form>
+                            <?php if (count($f['chars']) > 1): ?><small class="muted"><?= e(t('gfund.chars', ['n' => count($f['chars']), 'names' => implode(', ', array_map('char_name', $f['chars']))])) ?></small><?php endif; ?>
+                        <?php elseif ($f['chars']): ?>
+                            <span class="muted"><?= e(t('gfund.small')) ?></span>
+                        <?php else: $w = $f['waiting'][0] ?? null; ?>
+                            <span class="muted">&#128274; <?= e(isset($w['why']['level'])
+                                ? t('gbonus.wait_level', ['name' => char_name($w), 'n' => $w['why']['level']])
+                                : t('gbonus.wait_days', ['name' => char_name($w), 'n' => $w['why']['days'] ?? 0])) ?></span>
+                        <?php endif; ?>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+
     <?php if ($goals): ?>
         <section id="goals" class="treasury">
             <h2 class="treasury__title">&#127919; <?= e(t('ggoal.title')) ?></h2>

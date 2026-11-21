@@ -232,8 +232,8 @@ final class GuildRewards
         return ['rewards' => $rewards, 'character' => $char, 'name' => self::rowName($rowKey)] + VipRewards::deliver($user, $char, $rewards, 'guild');
     }
 
-    /** true, or why not yet: ['days' => n left] / ['level' => needed]. */
-    private static function qualifies(array $member): array|bool
+    /** true, or why not yet: ['days' => n left] / ['level' => needed]. Also used by the guild fund (GuildFund). */
+    public static function qualifies(array $member): array|bool
     {
         $s = self::settings();
         if ($s['min_level'] > 0 && (int) ($member['l'] ?? 0) < $s['min_level']) {

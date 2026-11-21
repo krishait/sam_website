@@ -3331,3 +3331,12 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .flinks-table td:last-child { width: 100%; min-width: 110px; }
 .flinks-table th, .flinks-table td { padding-left: 6px; padding-right: 6px; }
 .flinks-table td:last-child .input { width: 100%; min-width: 0; }
+/* Cabinet → Бонуси гільдії → Фонд гільдії */
+.gfund__nums { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 10px 0; }
+.gfund__nums div { display: flex; flex-direction: column; gap: 2px; }
+.gfund__nums dt { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.gfund__nums dd { margin: 0; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.gfund__nums dd .coin { width: 20px; height: 20px; }
+.gfund__state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.gfund-table td:last-child { width: 160px; }
+.gfund-table td:last-child .input { width: 100%; min-width: 0; }

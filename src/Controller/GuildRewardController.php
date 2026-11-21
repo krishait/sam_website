@@ -24,6 +24,7 @@ final class GuildRewardController
         render('cabinet/guild_rewards', [
             'title' => t('gbonus.title'),
             'rows' => GuildRewards::overview(Auth::user()),
+            'fund' => \Sam\Domain\GuildFund::overview(Auth::user()),
             'settings' => GuildRewards::settings(),
             'ready' => GuildRewards::ready(),
             'reset' => GuildRewards::nextReset(),
@@ -62,6 +63,38 @@ final class GuildRewardController
             Session::flash('error', t('balance.balance_integrity'));
         }
         redirect('/cabinet/guild-rewards');
+    }
+
+    /** POST /cabinet/guild-rewards/fund: the account's part of its guild's fund. */
+    public function fundClaim(Request $request): void
+    {
+        try {
+            $r = \Sam\Domain\GuildFund::claim(Auth::user(), $request->input('character'));
+            Session::flash('success', t('gfund.claimed', ['reward' => BattlePassController::rewardLabel($r['reward']), 'guild' => $r['guild']]));
+        } catch (GuildRewardException $e) {
+            Session::flash('error', t('gbonus.err_' . $e->getMessage()));
+        } catch (BalanceException) {
+            Session::flash('error', t('balance.balance_integrity'));
+        }
+        redirect('/cabinet/guild-rewards#fund');
+    }
+
+    /** POST /admin/guild-fund: on/off, currency, coins per territory. */
+    public function adminFundSave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Domain\GuildFund::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', array_slice($bad, 0, 10))]));
+            } else {
+                Audit::log('guild_fund', null, \Sam\Domain\GuildFund::settings());
+                Session::flash('success', t('gbonus.saved'));
+            }
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/guild-rewards#fund');
     }
 
     // ---- guild goals ----
@@ -156,6 +189,7 @@ final class GuildRewardController
             // ?loophole=1: who may have sent treasury items to another character before the fix (counted on request only)
             'loophole' => $request->query('loophole') === '1' ? GuildTreasury::loopholeReport() : null,
             'goals' => GuildGoals::settings(),
+            'fund' => \Sam\Domain\GuildFund::settings(),
             'goalsReady' => GuildGoals::ready(),
             // Same item list as the VIP / battle pass editors: every site item but the 'test' category.
             'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity, is_visible_in_inventory FROM shop_items WHERE category <> 'test' ORDER BY id"),

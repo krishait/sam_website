@@ -60,6 +60,9 @@ $field = static fn (string $key, string $placeholder = '') =>
         <?php $sup = \Sam\Domain\ChatSupport::settings(); ?>
         <form method="post" action="/admin/site/chat-support" class="form">
             <?= csrf_field() ?>
+            <label class="field"><span class="field__label">&#11088; <?= e(t('chatsup.main')) ?></span>
+                <input class="input" type="text" name="main" maxlength="60" value="<?= e(\Sam\Domain\ChatSupport::mainName()) ?>" placeholder="login" autocomplete="off" required>
+                <span class="field__hint"><?= e(t('chatsup.main_hint')) ?></span></label>
             <label class="check"><input type="checkbox" name="admins" value="1" <?= $sup['admins'] ? 'checked' : '' ?>> <span><?= e(t('chatsup.admins')) ?></span></label>
             <label class="check"><input type="checkbox" name="moderators" value="1" <?= $sup['moderators'] ? 'checked' : '' ?>> <span><?= e(t('chatsup.moderators')) ?></span></label>
             <label class="field"><span class="field__label"><?= e(t('chatsup.users')) ?></span>
