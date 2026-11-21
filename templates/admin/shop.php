@@ -53,11 +53,12 @@
             <option value="show"><?= e(t('shopx.a_show')) ?></option>
             <option value="hide"><?= e(t('shopx.a_hide')) ?></option>
             <option value="category"><?= e(t('shopx.a_category')) ?></option>
+            <option value="copy"><?= e(t('shopx.a_copy')) ?></option>
             <?php if (ShopRepo::hasGroups()): ?><option value="group"><?= e(t('shopx.a_group')) ?></option><?php endif; ?>
             <?php if (ShopRepo::hasDiscounts()): ?><option value="discount"><?= e(t('shopx.a_discount')) ?></option><option value="vip_on"><?= e(t('shopx.a_vip_on')) ?></option><option value="vip_off"><?= e(t('shopx.a_vip_off')) ?></option><?php endif; ?>
             <option value="delete"><?= e(t('shopx.a_delete')) ?></option>
         </select>
-        <select class="input input--select" name="category" data-bulk-for="category" hidden aria-label="<?= e(t('shop.categories')) ?>"><?php foreach (\Sam\Repo\ShopCategories::keys() as $c): ?><option value="<?= e($c) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?></select>
+        <select class="input input--select" name="category" data-bulk-for="category copy" hidden aria-label="<?= e(t('shop.categories')) ?>"><?php foreach (\Sam\Repo\ShopCategories::keys() as $c): ?><option value="<?= e($c) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?></select>
         <?php if (ShopRepo::hasGroups()): ?><select class="input input--select" name="group" data-bulk-for="group" hidden aria-label="<?= e(t('grp.own')) ?>"><option value=""><?= e(t('grp.auto')) ?></option><?php foreach (\Sam\Repo\ShopGroups::keys() as $g): ?><option value="<?= e($g) ?>"><?= e(\Sam\Repo\ShopGroups::label($g)) ?></option><?php endforeach; ?></select><?php endif; ?>
         <input class="input input--xs" type="number" name="discount" min="0" max="<?= ShopRepo::MAX_DISCOUNT ?>" value="0" data-bulk-for="discount" hidden aria-label="%">
         <button type="submit" class="btn btn--primary btn--sm" data-bulk-submit disabled data-confirm-delete="<?= e(t('shopx.confirm_delete')) ?>"><?= e(t('shopx.apply')) ?></button>

@@ -1,6 +1,6 @@
 <?php
 /** Admin → Магазин → Предмети з гри: make shop items (category «test») of game items, ticked ones or all that match. */
-$qs = static fn (array $p): string => '/admin/shop/import' . (($p = array_filter(array_merge(['q' => $q, 'type' => $type, 'rarity' => $rarity, 'all' => $onlyNew ? null : '1'], $p), static fn ($v) => $v !== null && $v !== '')) ? '?' . http_build_query($p) : '');
+$qs = static fn (array $p): string => '/admin/shop/import' . (($p = array_filter(array_merge(['cat' => $cat === 'test' ? null : $cat, 'q' => $q, 'type' => $type, 'rarity' => $rarity, 'all' => $onlyNew ? null : '1'], $p), static fn ($v) => $v !== null && $v !== '')) ? '?' . http_build_query($p) : '');
 $back = $qs(['page' => $page > 1 ? $page : null]);
 ?>
 <div class="container store admin">
@@ -12,6 +12,7 @@ $back = $qs(['page' => $page > 1 ? $page : null]);
     <p class="muted"><?= e(t('gimp.hint')) ?></p>
     <form class="toolbar" method="get" action="/admin/shop/import">
         <div class="search">
+            <select class="input input--select" name="cat" title="<?= e(t('gimp.into')) ?>"><?php foreach (\Sam\Repo\ShopCategories::keys() as $c): ?><option value="<?= e($c) ?>" <?= $c === $cat ? 'selected' : '' ?>><?= e(t('gimp.into')) ?>: <?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?></select>
             <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('gimp.search')) ?>">
             <select class="input input--select" name="type"><option value=""><?= e(t('gimp.all_types')) ?></option><?php foreach ($types as $tp => $n): ?><option value="<?= e($tp) ?>" <?= $tp === $type ? 'selected' : '' ?>><?= e(\Sam\Repo\ShopGroups::label($tp)) ?> (<?= (int) $n ?>)</option><?php endforeach; ?></select>
             <select class="input input--select" name="rarity"><option value=""><?= e(t('gimp.all_rarities')) ?></option><?php foreach (['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'overlord'] as $r): ?><option value="<?= $r ?>" <?= $r === $rarity ? 'selected' : '' ?>><?= e(t('rarity.' . $r)) ?></option><?php endforeach; ?></select>
@@ -20,8 +21,8 @@ $back = $qs(['page' => $page > 1 ? $page : null]);
         </div>
     </form>
 
-    <form method="post" action="/admin/shop/import" class="card admin-box gimp-filter" data-confirm="<?= e(t('gimp.confirm_all', ['n' => $total])) ?>">
-        <?= csrf_field() ?><input type="hidden" name="mode" value="filter"><input type="hidden" name="back" value="<?= e($back) ?>">
+    <form method="post" action="/admin/shop/import" class="card admin-box gimp-filter" data-confirm="<?= e(t('gimp.confirm_all', ['n' => $total, 'shop' => \Sam\Repo\ShopCategories::label($cat)])) ?>">
+        <?= csrf_field() ?><input type="hidden" name="mode" value="filter"><input type="hidden" name="back" value="<?= e($back) ?>"><input type="hidden" name="cat" value="<?= e($cat) ?>">
         <input type="hidden" name="q" value="<?= e($q) ?>"><input type="hidden" name="type" value="<?= e($type) ?>"><input type="hidden" name="rarity" value="<?= e($rarity) ?>">
         <span><?= e(t('gimp.found', ['n' => number($total)])) ?></span>
         <button type="submit" class="btn btn--primary btn--sm" <?= $total === 0 ? 'disabled' : '' ?>><?= e(t('gimp.create_all')) ?></button>
@@ -29,7 +30,7 @@ $back = $qs(['page' => $page > 1 ? $page : null]);
 
     <?php if ($rows): ?>
     <form method="post" action="/admin/shop/import" id="gimp-form" data-bulk>
-        <?= csrf_field() ?><input type="hidden" name="mode" value="selected"><input type="hidden" name="back" value="<?= e($back) ?>">
+        <?= csrf_field() ?><input type="hidden" name="mode" value="selected"><input type="hidden" name="back" value="<?= e($back) ?>"><input type="hidden" name="cat" value="<?= e($cat) ?>">
         <div class="card table-card">
             <table class="table table--compact">
                 <thead><tr><th><input type="checkbox" data-bulk-all aria-label="<?= e(t('shopx.select_all')) ?>"></th><th></th><th>itemid</th><th><?= e(t('rating.name')) ?></th><th><?= e(t('gimp.type')) ?></th><th><?= e(t('admin.rarity')) ?></th><th>×</th></tr></thead>

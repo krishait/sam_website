@@ -111,6 +111,10 @@ $gameCabinet = empty($gameBonus) && game_mode();
         <div class="alert alert--warn" role="alert"><span>&#9888; <?= e($coinLabel($currency)) ?>: <?= e(t('cabinet.balance_invalid')) ?> — <?= e(t('cabinet.balance_invalid_hint')) ?></span></div>
     <?php endif; endforeach; ?>
 
+    <?php if (($webUrl = \Sam\Repo\HeroSettings::webUrl()) !== '' && !game_mode()): /* play in the browser (Admin → Сайт → Головна сторінка) */ ?>
+        <p class="cabinet-play"><a class="btn btn--play" href="<?= e($webUrl) ?>" target="_blank" rel="noopener">&#9654; <?= e(t('home.cta_play_web')) ?></a> <span class="muted"><?= e(t('cabinet.play_web_hint')) ?></span></p>
+    <?php endif; ?>
+
     <?php if (!$gameCabinet): /* bonuses: in the game they are on /game/bonuses */ ?>
     <section class="section" id="cases">
         <div class="section__head">

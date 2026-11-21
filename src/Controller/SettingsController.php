@@ -64,6 +64,27 @@ final class SettingsController
         }, 'settings.saved', '#profile');
     }
 
+    /** POST /settings/email: a new e-mail (with the password, when the account has one): a link goes to the new address. */
+    public function email(Request $request): void
+    {
+        $this->run(function () use ($request): void {
+            $this->requirePassword($request);
+            \Sam\Domain\EmailChange::request(Auth::user(), $request->input('email'));
+        }, 'emailchg.sent', '#email');
+    }
+
+    /** GET /settings/email/confirm?token=…: the link from the letter (works signed in or not). */
+    public function emailConfirm(Request $request): void
+    {
+        try {
+            $r = \Sam\Domain\EmailChange::confirm($request->query('token'));
+            Session::flash('success', t('emailchg.done', ['email' => $r['new']]));
+        } catch (AccountException $e) {
+            Session::flash('error', t('account.err_' . $e->getMessage()));
+        }
+        redirect(Auth::check() ? '/settings#email' : '/login');
+    }
+
     public function password(Request $request): void
     {
         $this->run(function () use ($request): void {

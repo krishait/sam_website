@@ -3316,3 +3316,18 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 /* Admin → Магазин → Предмети з гри */
 .gimp-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
 #gimp-form .bulk-bar { position: sticky; bottom: 8px; z-index: 5; margin-top: 10px; }
+
+/* «Грати в браузері»: the game's web version (home page hero, cabinet) */
+.btn--play { color: #06231f; background: linear-gradient(180deg, #8ff0e2, #4fc9b8); border: 1px solid rgba(111, 220, 207, .8); font-weight: 800;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .2), 0 6px 20px rgba(79, 201, 184, .35); }
+.btn--play:hover { filter: brightness(1.07); color: #031512; }
+.cabinet-play { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 18px 0 0; }
+.cabinet-play .muted { font-size: 13px; }
+/* Admin item page: copy into another shop */
+.shop-copy { margin-top: 14px; align-items: end; flex-wrap: wrap; }
+.shop-copy .field__hint { flex-basis: 100%; margin: 0; }
+
+/* Admin → Сайт → Посилання у футері */
+.flinks-table td:last-child { width: 100%; min-width: 110px; }
+.flinks-table th, .flinks-table td { padding-left: 6px; padding-right: 6px; }
+.flinks-table td:last-child .input { width: 100%; min-width: 0; }

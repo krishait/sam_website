@@ -30,7 +30,7 @@ final class HeroSettings
     public const HEADER_MODES = ['default', 'hero', 'own'];
     public const HEADER_MAX = 2 * 1024 * 1024;
     private const DEFAULTS = ['logo' => '', 'logo_show' => true, 'logo_pos' => 'center', 'pos_h' => '', 'pos_v' => '', 'logo_size' => 'm', 'chars' => true, 'full' => true,
-        'header' => 'default', 'header_logo' => ''];
+        'header' => 'default', 'header_logo' => '', 'web_url' => 'https://play.snmo.fun'];
 
     private static ?array $cache = null;
 
@@ -51,6 +51,8 @@ final class HeroSettings
                 'chars' => (bool) $s['chars'],
                 'full' => (bool) $s['full'],
                 'header' => in_array($s['header'], self::HEADER_MODES, true) ? (string) $s['header'] : 'default',
+                // The game's web version («Грати в браузері» on the home page and in the cabinet); '' = no button
+                'web_url' => self::cleanUrl((string) $s['web_url']),
                 'header_logo' => preg_match('/^hlogo_[a-f0-9]{16}\.(webp|png)$/', (string) $s['header_logo']) && is_file(self::dir() . '/' . $s['header_logo']) ? (string) $s['header_logo'] : '',
             ];
         }
@@ -136,7 +138,20 @@ final class HeroSettings
             'logo_size' => in_array($in['logo_size'] ?? '', self::SIZES, true) ? (string) $in['logo_size'] : 'm',
             'chars' => !empty($in['chars']),
             'full' => !empty($in['full']),
+            'web_url' => self::cleanUrl(trim((string) ($in['web_url'] ?? ''))),
         ]);
+    }
+
+    /** The game's web version, or '' when the admin left it empty. */
+    public static function webUrl(): string
+    {
+        return self::settings()['web_url'];
+    }
+
+    /** An http(s) address only (anything else = no button). */
+    private static function cleanUrl(string $url): string
+    {
+        return preg_match('#^https?://[^\s"<>]{3,300}$#i', $url) ? $url : '';
     }
 
     /** PNG or WebP only (a logo needs transparency); the previous uploaded logo is removed. @return string file name */

@@ -1174,7 +1174,7 @@
             const n = items.filter((i) => i.checked).length;
             count.textContent = String(n);
             submit.disabled = n === 0;
-            bulk.querySelectorAll('[data-bulk-for]').forEach((el) => { el.hidden = el.dataset.bulkFor !== action?.value; });
+            bulk.querySelectorAll('[data-bulk-for]').forEach((el) => { el.hidden = !el.dataset.bulkFor.split(' ').includes(action?.value); });
         };
         items.forEach((i) => i.addEventListener('change', sync));
         all?.addEventListener('change', () => { items.forEach((i) => { i.checked = all.checked; }); sync(); });

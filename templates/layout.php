@@ -205,7 +205,7 @@ if ($me) {
 <footer class="footer">
     <div class="container footer__inner">
         <ul class="footer__links">
-            <?php foreach (Config::get('links', []) as $name => $href): ?>
+            <?php foreach (\Sam\Repo\FooterLinks::shown() as $name => $href): /* Admin → Сайт → Посилання у футері */ ?>
                 <li><a href="<?= e($href) ?>" rel="noopener" target="_blank"><?= e(t('links.' . $name)) ?></a></li>
             <?php endforeach; ?>
         </ul>

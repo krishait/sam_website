@@ -17,18 +17,19 @@ use Sam\Repo\ShopRepo;
 final class GameImport
 {
     /** itemids already in the shop. @return array<string, true> */
-    public static function inShop(): array
+    public static function inShop(string $category = ''): array
     {
-        return array_fill_keys(array_map('strval', array_column(Db::get()->all('SELECT DISTINCT itemid FROM shop_items'), 'itemid')), true);
+        $rows = $category === '' ? Db::get()->all('SELECT DISTINCT itemid FROM shop_items') : Db::get()->all('SELECT DISTINCT itemid FROM shop_items WHERE category = ?', [$category]);
+        return array_fill_keys(array_map('strval', array_column($rows, 'itemid')), true);
     }
 
     /**
      * Ids of the game items matching a filter (for «all that match»), optionally only those not in the shop yet.
      * @return list<int>
      */
-    public static function matching(string $q, string $type, string $rarity, bool $onlyNew): array
+    public static function matching(string $q, string $type, string $rarity, bool $onlyNew, string $category = 'test'): array
     {
-        $have = $onlyNew ? self::inShop() : [];
+        $have = $onlyNew ? self::inShop($category) : [];
         $r = GameItems::browse($q, $type, $rarity, false, 0, 100000);
         $ids = [];
         foreach ($r['items'] as $it) {
@@ -39,11 +40,12 @@ final class GameImport
         return $ids;
     }
 
-    /** Creates shop items for these game item ids. @return array{created: int, skipped: int} */
-    public static function create(array $ids): array
+    /** Creates shop items for these game item ids in a shop (default «test»). @return array{created: int, skipped: int} */
+    public static function create(array $ids, string $category = 'test'): array
     {
+        $category = in_array($category, \Sam\Repo\ShopCategories::keys(), true) ? $category : 'test';
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn ($i) => $i > 0)));
-        $have = self::inShop();
+        $have = self::inShop($category); // the same game item may be in other shops
         $default = ShopRepo::iconPath('items/default.png') ?? 'items/default.png';
         $rows = [];
         $names = [];
@@ -56,7 +58,7 @@ final class GameImport
             }
             $key = 'game_' . $id;
             $names[$key] = $g['names'];
-            $rows[] = [(string) $id, $key, '', $g['icon_path'] ?? $default, 1, max(1, min(1_000_000, (int) $g['stack'])), 'test', (string) $g['rarity'], 1, 0, 'goldcoins', 1, 1, 1, 1, 0];
+            $rows[] = [(string) $id, $key, '', $g['icon_path'] ?? $default, 1, max(1, min(1_000_000, (int) $g['stack'])), $category, (string) $g['rarity'], 1, 0, 'goldcoins', 1, $category === 'test' ? 1 : 0, 1, 1, 0]; // a real shop: hidden until the admin sets the price
         }
         if ($rows) {
             ItemNames::putMany($names); // one write of the names file for all of them

@@ -218,6 +218,8 @@ return static function (Router $r): void {
     $r->get('/settings', [SettingsController::class, 'index'], ['auth']);
     $r->post('/settings/profile', [SettingsController::class, 'profile'], ['auth']);
     $r->post('/settings/password', [SettingsController::class, 'password'], ['auth']);
+    $r->post('/settings/email', [SettingsController::class, 'email'], ['auth']);
+    $r->get('/settings/email/confirm', [SettingsController::class, 'emailConfirm']);
     $r->post('/settings/avatar', [SettingsController::class, 'avatar'], ['auth']);
     $r->post('/settings/avatar/pick', [SettingsController::class, 'pickAvatar'], ['auth']);
     $r->get('/admin/avatars', [AvatarController::class, 'admin'], ['staff']);
@@ -260,6 +262,7 @@ return static function (Router $r): void {
     $r->post('/admin/site/hero', [AdminController::class, 'heroSave'], ['admin']);
     $r->post('/admin/site/favicon', [AdminController::class, 'faviconSave'], ['admin']);
     $r->post('/admin/site/community', [AdminController::class, 'communitySave'], ['admin']);
+    $r->post('/admin/site/footer-links', [AdminController::class, 'footerLinksSave'], ['admin']);
     $r->post('/admin/site/buttons', [AdminController::class, 'buttonsSave'], ['admin']);
     $r->post('/admin/site/chat-support', [AdminController::class, 'chatSupportSave'], ['admin']);
     $r->get('/admin/effects', [AdminController::class, 'effects'], ['admin']);

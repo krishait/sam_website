@@ -27,6 +27,9 @@ $hero = \Sam\Repo\HeroSettings::settings();
         <p class="eyebrow"><?= e(t('home.eyebrow')) ?></p>
         <p class="hero__lead"><?= e(t('home.lead')) ?></p>
         <div class="hero__actions">
+            <?php if (($webUrl = \Sam\Repo\HeroSettings::webUrl()) !== '' && !game_mode()): /* the game's web version */ ?>
+                <a href="<?= e($webUrl) ?>" class="btn btn--play btn--lg" target="_blank" rel="noopener">&#9654; <?= e(t('home.cta_play_web')) ?></a>
+            <?php endif; ?>
             <?php if (Auth::check()): ?>
                 <a href="/cabinet" class="btn btn--primary btn--lg"><?= e(t('home.cta_cabinet')) ?></a>
                 <a href="/shop" class="btn btn--ghost btn--lg"><?= e(t('nav.shop')) ?></a>

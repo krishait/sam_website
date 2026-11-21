@@ -43,6 +43,25 @@ $method = (int) $user['two_factor_method'];
             </form>
         </section>
 
+        <section class="card settings-card" id="email">
+            <h2 class="settings-card__title"><?= e(t('emailchg.title')) ?></h2>
+            <p class="muted"><?= e(t('emailchg.current')) ?>: <strong><?= e((string) ($user['email'] ?? '') !== '' ? (string) $user['email'] : '—') ?></strong></p>
+            <?php if ($pendingEmail = \Sam\Domain\EmailChange::pending((int) $user['id'])): ?>
+                <p class="alert alert--info"><span><?= e(t('emailchg.pending', ['email' => $pendingEmail])) ?></span></p>
+            <?php endif; ?>
+            <form method="post" action="/settings/email" class="form">
+                <?= csrf_field() ?>
+                <label class="field"><span class="field__label"><?= e(t('emailchg.new')) ?></span>
+                    <input class="input" type="email" name="email" required maxlength="100" autocomplete="email"></label>
+                <?php if ($hasPassword): ?>
+                    <label class="field"><span class="field__label"><?= e(t('settings.current_password')) ?></span>
+                        <input class="input" type="password" name="password" autocomplete="current-password" required maxlength="72"></label>
+                <?php endif; ?>
+                <p class="field__hint"><?= e(t('emailchg.hint')) ?></p>
+                <button type="submit" class="btn btn--primary btn--sm"><?= e(t('emailchg.send')) ?></button>
+            </form>
+        </section>
+
         <section class="card settings-card" id="password">
             <h2 class="settings-card__title"><?= e($hasPassword ? t('settings.change_password') : t('settings.set_password')) ?></h2>
             <?php if (!$hasPassword): ?><p class="muted"><?= e(t('settings.no_password_hint')) ?></p><?php endif; ?>

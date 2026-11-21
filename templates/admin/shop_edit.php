@@ -124,6 +124,17 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 
+    <?php if ($it['id']): /* the same game item in another shop: a copy of this one there */ ?>
+        <form method="post" action="/admin/shop/bulk" class="card admin-box form--inline shop-copy">
+            <?= csrf_field() ?><input type="hidden" name="action" value="copy"><input type="hidden" name="open" value="1">
+            <input type="hidden" name="ids[]" value="<?= (int) $it['id'] ?>"><input type="hidden" name="back" value="/admin/shop/<?= (int) $it['id'] ?>">
+            <label class="field"><span class="field__label">&#128203; <?= e(t('shopx.copy_title')) ?></span>
+                <select class="input input--select" name="category"><?php foreach (\Sam\Repo\ShopCategories::keys() as $c): if ($c === $it['category']) { continue; } ?><option value="<?= e($c) ?>"><?= e(\Sam\Repo\ShopCategories::label($c)) ?></option><?php endforeach; ?></select></label>
+            <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('shopx.copy_btn')) ?></button>
+            <p class="field__hint"><?= e(t('shopx.copy_hint')) ?></p>
+        </form>
+    <?php endif; ?>
+
     <dialog class="sheet icon-picker" data-icon-picker aria-label="<?= e(t('admin.icon_pick')) ?>">
         <button type="button" class="sheet__close" data-icon-picker-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
         <h2 class="settings-card__title"><?= e(t('admin.icon_pick')) ?></h2>

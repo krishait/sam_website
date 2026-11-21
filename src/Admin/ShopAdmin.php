@@ -37,6 +37,41 @@ final class ShopAdmin
     }
 
     /**
+     * Copies shop items into another shop (category): the same game item, texts, price and settings, a new shop item.
+     * An item whose itemid is already in that shop is skipped. @return array{created: int, skipped: int, last: int}
+     */
+    public static function copyTo(array $ids, string $category): array
+    {
+        if (!in_array($category, \Sam\Repo\ShopCategories::keys(), true)) {
+            throw new AccountException('admin_item');
+        }
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn ($i) => $i > 0)));
+        if ($ids === []) {
+            throw new AccountException('admin_bulk_none');
+        }
+        $db = Db::get();
+        $there = array_fill_keys(array_map('strval', array_column($db->all('SELECT itemid FROM shop_items WHERE category = ?', [$category]), 'itemid')), true);
+        $created = 0;
+        $skipped = 0;
+        $last = 0;
+        foreach ($db->all('SELECT * FROM shop_items WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids) as $row) {
+            if (isset($there[(string) $row['itemid']])) {
+                $skipped++;
+                continue;
+            }
+            unset($row['id'], $row['created_at']);
+            $row['category'] = $category;
+            $cols = array_keys($row);
+            $db->exec('INSERT INTO shop_items (' . implode(', ', $cols) . ') VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ')', array_values($row));
+            $last = $db->lastId();
+            $there[(string) $row['itemid']] = true;
+            $created++;
+        }
+        Audit::log('shop_copy', null, ['items' => $ids, 'to' => $category, 'created' => $created, 'skipped' => $skipped]);
+        return ['created' => $created, 'skipped' => $skipped, 'last' => $last];
+    }
+
+    /**
      * Bulk change of the ticked items (Admin → Магазин): show / hide in the shop, category, own discount, VIP discount
      * on / off, delete (only items no player holds in the site inventory). @return array{done: int, skipped: int}
      */

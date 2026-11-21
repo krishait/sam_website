@@ -355,13 +355,14 @@ final class AdminController
         $type = mb_substr($request->query('type'), 0, 30);
         $rarity = mb_substr($request->query('rarity'), 0, 20);
         $onlyNew = $request->query('all') !== '1';
-        $have = \Sam\Admin\GameImport::inShop();
-        $ids = \Sam\Admin\GameImport::matching($q, $type, $rarity, $onlyNew);
+        $cat = in_array($request->query('cat'), \Sam\Repo\ShopCategories::keys(), true) ? $request->query('cat') : 'test'; // the shop to put them in
+        $have = \Sam\Admin\GameImport::inShop($cat);
+        $ids = \Sam\Admin\GameImport::matching($q, $type, $rarity, $onlyNew, $cat);
         $page = max(1, (int) $request->query('page', '1'));
         $pages = max(1, (int) ceil(count($ids) / 100));
         $page = min($page, $pages);
         render('admin/shop_import', [
-            'title' => t('gimp.title'), 'q' => $q, 'type' => $type, 'rarity' => $rarity, 'onlyNew' => $onlyNew,
+            'title' => t('gimp.title'), 'cat' => $cat, 'q' => $q, 'type' => $type, 'rarity' => $rarity, 'onlyNew' => $onlyNew,
             'total' => count($ids), 'page' => $page, 'pages' => $pages, 'have' => $have, 'types' => \Sam\Repo\GameItems::types(),
             'rows' => array_values(array_filter(array_map([\Sam\Repo\GameItems::class, 'find'], array_slice($ids, ($page - 1) * 100, 100)))),
         ]);
@@ -371,13 +372,14 @@ final class AdminController
     public function shopImportSave(Request $request): void
     {
         set_time_limit(300);
+        $cat = in_array($request->input('cat'), \Sam\Repo\ShopCategories::keys(), true) ? $request->input('cat') : 'test';
         $ids = $request->input('mode') === 'filter'
-            ? \Sam\Admin\GameImport::matching(mb_substr(trim($request->input('q')), 0, 50), mb_substr($request->input('type'), 0, 30), mb_substr($request->input('rarity'), 0, 20), true)
+            ? \Sam\Admin\GameImport::matching(mb_substr(trim($request->input('q')), 0, 50), mb_substr($request->input('type'), 0, 30), mb_substr($request->input('rarity'), 0, 20), true, $cat)
             : (array) ($_POST['ids'] ?? []);
         try {
-            $r = \Sam\Admin\GameImport::create($ids);
+            $r = \Sam\Admin\GameImport::create($ids, $cat);
             Audit::log('shop_import', null, $r);
-            Session::flash($r['created'] > 0 ? 'success' : 'warn', t('gimp.done', ['n' => $r['created'], 'skip' => $r['skipped']]));
+            Session::flash($r['created'] > 0 ? 'success' : 'warn', t('gimp.done', ['n' => $r['created'], 'skip' => $r['skipped'], 'shop' => \Sam\Repo\ShopCategories::label($cat)]));
         } catch (\Throwable $e) {
             $this->failed($e);
         }
@@ -419,6 +421,11 @@ final class AdminController
         $back = preg_match('#^/admin/shop(\?[\w=&%.\-+]*)?$#', $request->input('back')) ? $request->input('back') : '/admin/shop';
         try {
             $action = $request->input('action');
+            if ($action === 'copy') { // into another shop: the same game item as a new shop item there
+                $r = \Sam\Admin\ShopAdmin::copyTo((array) ($_POST['ids'] ?? []), $request->input('category'));
+                Session::flash($r['created'] > 0 ? 'success' : 'warn', t('shopx.copied', ['n' => $r['created'], 'skip' => $r['skipped'], 'shop' => \Sam\Repo\ShopCategories::label($request->input('category'))]));
+                redirect($r['created'] === 1 && count((array) ($_POST['ids'] ?? [])) === 1 && $request->input('open') === '1' ? '/admin/shop/' . $r['last'] : $back);
+            }
             $value = match ($action) { 'category' => $request->input('category'), 'group' => $request->input('group'), default => $request->input('discount') };
             $r = \Sam\Admin\ShopAdmin::bulk((array) ($_POST['ids'] ?? []), $action, (string) $value);
             Session::flash($r['skipped'] > 0 ? 'warn' : 'success', t('shopx.done', ['n' => $r['done']]) . ($r['skipped'] > 0 ? ' ' . t('shopx.skipped_held', ['n' => $r['skipped']]) : ''));
@@ -842,6 +849,20 @@ final class AdminController
             $this->failed($e);
         }
         redirect('/admin/site#community');
+    }
+
+    /** POST /admin/site/footer-links: the footer's social / download buttons (address + on/off). */
+    public function footerLinksSave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Repo\FooterLinks::save((array) ($_POST['links'] ?? []));
+            Audit::log('footer_links', null, \Sam\Repo\FooterLinks::all());
+            $bad ? Session::flash('error', t('flinks.bad', ['list' => implode(', ', array_map(static fn ($k) => t('links.' . $k), $bad))]))
+                 : Session::flash('success', t('admin.done'));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/site#footer-links');
     }
 
     /** POST /admin/site/favicon: upload (PNG / WebP / ICO → 16, 32, 48, 180 PNG + .ico) or reset to /favicon.svg. */

@@ -97,6 +97,29 @@ $field = static fn (string $key, string $placeholder = '') =>
         </form>
     </section>
 
+    <section class="card admin-box" id="footer-links">
+        <h2 class="admin-box__title">&#128279; <?= e(t('flinks.admin_title')) ?></h2>
+        <p class="muted"><?= e(t('flinks.admin_hint')) ?></p>
+        <form method="post" action="/admin/site/footer-links" class="form">
+            <?= csrf_field() ?>
+            <div class="table-wrap">
+                <table class="table table--compact flinks-table">
+                    <thead><tr><th><?= e(t('flinks.button')) ?></th><th><?= e(t('pbtn.shown')) ?></th><th><?= e(t('flinks.url')) ?></th></tr></thead>
+                    <tbody>
+                    <?php foreach (\Sam\Repo\FooterLinks::all() as $lk => $lv): ?>
+                        <tr>
+                            <td><?= e(t('links.' . $lk)) ?></td>
+                            <td><input type="checkbox" name="links[<?= $lk ?>][on]" value="1" <?= $lv['on'] ? 'checked' : '' ?> aria-label="<?= e(t('pbtn.shown')) ?>"></td>
+                            <td><input class="input" type="url" name="links[<?= $lk ?>][url]" value="<?= e($lv['url']) ?>" maxlength="300" placeholder="https://" aria-label="<?= e(t('flinks.url')) ?>"></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+        </form>
+    </section>
+
     <section class="card admin-box" id="community">
         <h2 class="admin-box__title"><?= e(t('community.admin_title')) ?></h2>
         <p class="muted"><?= e(t('community.admin_hint')) ?></p>
@@ -135,6 +158,9 @@ $field = static fn (string $key, string $placeholder = '') =>
                     <select class="input input--select" name="logo_size"><?php foreach (\Sam\Repo\HeroSettings::SIZES as $z): ?><option value="<?= $z ?>" <?= $hero['logo_size'] === $z ? 'selected' : '' ?>><?= e(t('hero.size_' . $z)) ?></option><?php endforeach; ?></select></label>
             </div>
             <p class="field__hint"><?= e(t('hero.mobile_hint')) ?></p>
+            <label class="field"><span class="field__label">&#9654; <?= e(t('hero.web_url')) ?></span>
+                <input class="input" type="url" name="web_url" value="<?= e($hero['web_url']) ?>" placeholder="https://play.snmo.fun" maxlength="300">
+                <span class="field__hint"><?= e(t('hero.web_url_hint')) ?></span></label>
             <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
         </form>
 

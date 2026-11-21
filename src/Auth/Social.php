@@ -176,13 +176,17 @@ final class Social
     // ---------- Account resolution ----------
 
     /**
-     * @return array{action: string, user?: array} action: login | 2fa | linked | created | blocked | taken | email_exists
+     * @return array{action: string, user?: array} action: login | autolinked | 2fa | linked | created | blocked | taken | email_exists
      */
     public static function resolve(string $provider, array $profile, Request $request): array
     {
         $column = self::COLUMN[$provider];
         $db = Db::get();
         $linkedId = $db->value("SELECT id FROM user WHERE $column = ? LIMIT 1", [$profile['id']]);
+        $autoLinked = false;
+        if ($linkedId === null && !Auth::check() && ($linkedId = self::autoLink($provider, $profile)) !== null) {
+            $autoLinked = true;
+        }
 
         // Logged in: this is "link my account" from Settings.
         if (Auth::check()) {
@@ -202,7 +206,7 @@ final class Social
             $status = Auth::statusWithoutPassword($user);
             if ($status === Auth::OK) {
                 Auth::login($user, false, $request);
-                return ['action' => 'login', 'user' => $user];
+                return ['action' => $autoLinked ? 'autolinked' : 'login', 'user' => $user];
             }
             return ['action' => $status === Auth::NEEDS_2FA ? '2fa' : 'blocked', 'user' => $user];
         }
@@ -226,7 +230,7 @@ final class Social
     public static function resolveForGame(string $provider, array $profile): array
     {
         $column = self::COLUMN[$provider];
-        $linkedId = Db::get()->value("SELECT id FROM user WHERE $column = ? LIMIT 1", [$profile['id']]);
+        $linkedId = Db::get()->value("SELECT id FROM user WHERE $column = ? LIMIT 1", [$profile['id']]) ?? self::autoLink($provider, $profile);
         if ($linkedId !== null) {
             $user = UserRepo::find((int) $linkedId);
             if ($user === null) {
@@ -244,6 +248,27 @@ final class Social
         }
         $user = UserRepo::find(self::createAccount($provider, $profile));
         return $user === null ? ['action' => 'failed'] : ['action' => 'ok', 'user' => $user, 'created' => true];
+    }
+
+    /**
+     * The first Google sign-in of someone who registered with the same e-mail: Google has confirmed the address belongs to
+     * them, so their Google is linked to that account (and the e-mail counts as verified) instead of «log in and link».
+     * Only when exactly one account has the e-mail and it has no other Google linked. Returns the account id or null.
+     */
+    private static function autoLink(string $provider, array $profile): ?int
+    {
+        if ($provider !== 'google' || empty($profile['email'])) { // Telegram gives no e-mail; Google's is verified (googleProfile)
+            return null;
+        }
+        $column = self::COLUMN[$provider];
+        $db = Db::get();
+        $rows = $db->all("SELECT id, $column AS linked FROM user WHERE LOWER(email) = ? LIMIT 2", [mb_strtolower((string) $profile['email'])]);
+        if (count($rows) !== 1 || (string) ($rows[0]['linked'] ?? '') !== '') {
+            return null;
+        }
+        $id = (int) $rows[0]['id'];
+        $db->exec("UPDATE user SET $column = ?, verified = 1 WHERE id = ? AND ($column IS NULL OR $column = '')", [$profile['id'], $id]);
+        return $id;
     }
 
     public static function unlink(array $user, string $provider): bool
