@@ -45,7 +45,19 @@ final class TopUpController
             'monoCode' => Monobank::codeFor((int) $user['id']),
             'history' => TopUp::history((string) $user['username']),
             'x2' => TopUp::x2(),
+            'firstOffer' => \Sam\Domain\FirstTopUp::eligible((int) $user['id']) ? \Sam\Domain\FirstTopUp::settings() : null,
         ]);
+    }
+
+    /** " Подарунок за перше поповнення: +N GC, …" for the success message ('' when not given). */
+    private static function firstText(array $r): string
+    {
+        $f = $r['first'] ?? ['coins' => 0, 'rewards' => []];
+        $parts = $f['coins'] > 0 ? ['+' . number($f['coins']) . ' GC'] : [];
+        foreach ($f['rewards'] as $rw) {
+            $parts[] = BattlePassController::rewardLabel($rw);
+        }
+        return $parts ? ' ' . t('first.credited', ['list' => implode(', ', $parts)]) : '';
     }
 
     public function agree(Request $request): void
@@ -60,7 +72,7 @@ final class TopUpController
     {
         try {
             $r = FunPay::claim(Auth::user(), $request->input('order_id'));
-            Session::flash('success', t('topup.credited', ['n' => number($r['coins'])]) . (($r['bonus'] ?? 0) > 0 ? ' ' . t('topup.bonus_credited', ['n' => number($r['bonus'])]) : '') . ($r['premium'] ? ' ' . t('topup.premium_bonus') : ''));
+            Session::flash('success', t('topup.credited', ['n' => number($r['coins'])]) . (($r['bonus'] ?? 0) > 0 ? ' ' . t('topup.bonus_credited', ['n' => number($r['bonus'])]) : '') . ($r['premium'] ? ' ' . t('topup.premium_bonus') : '') . self::firstText($r));
         } catch (PaymentException $e) {
             Session::withOld(['order_id' => $request->input('order_id')]);
             Session::flash('error', t('topup.err_' . $e->getMessage(), $e->params));
@@ -118,7 +130,7 @@ final class TopUpController
     {
         try {
             $r = PayPal::capture(Auth::user(), $request->query('token'));
-            Session::flash('success', t('topup.credited', ['n' => number($r['coins'])]) . (($r['bonus'] ?? 0) > 0 ? ' ' . t('topup.bonus_credited', ['n' => number($r['bonus'])]) : '') . ($r['premium'] ? ' ' . t('topup.premium_bonus') : ''));
+            Session::flash('success', t('topup.credited', ['n' => number($r['coins'])]) . (($r['bonus'] ?? 0) > 0 ? ' ' . t('topup.bonus_credited', ['n' => number($r['bonus'])]) : '') . ($r['premium'] ? ' ' . t('topup.premium_bonus') : '') . self::firstText($r));
         } catch (PaymentException $e) {
             Session::flash('error', t('topup.err_' . $e->getMessage(), $e->params));
         } catch (BalanceException) {

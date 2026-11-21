@@ -107,4 +107,25 @@ $secret = static fn (string $key) => (string) Config::get($key, '') !== '';
             <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
         </form>
     <?php endif; ?>
+    <?php $ft = \Sam\Domain\FirstTopUp::settings(); $ftOpts = reward_options(); ?>
+    <form method="post" action="/admin/payments/first" class="card admin-form form" id="first">
+        <?= csrf_field() ?>
+        <h2 class="admin-box__title">&#127873; <?= e(t('first.title')) ?></h2>
+        <p class="muted"><?= e(t('first.admin_hint', ['n' => \Sam\Domain\FirstTopUp::given()])) ?></p>
+        <label class="check"><input type="checkbox" name="on" value="1" <?= $ft['on'] ? 'checked' : '' ?>> <span><?= e(t('first.on')) ?></span></label>
+        <div class="form-grid">
+            <label class="field"><span class="field__label"><?= e(t('first.percent', ['max' => \Sam\Domain\FirstTopUp::MAX_PERCENT])) ?></span><input class="input" type="number" name="percent" min="0" max="<?= \Sam\Domain\FirstTopUp::MAX_PERCENT ?>" value="<?= (int) $ft['percent'] ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('first.min')) ?></span><input class="input" type="number" name="min" min="0" value="<?= (int) $ft['min'] ?>"></label>
+        </div>
+        <?php for ($k = 0; $k < \Sam\Domain\FirstTopUp::MAX_REWARDS; $k++): $fr = $ft['rewards'][$k] ?? null; $ftype = $fr['type'] ?? 'none'; ?>
+            <span class="field__label"><?= e(t('first.gift_n', ['n' => $k + 1])) ?></span>
+            <div class="bp-edit__reward">
+                <select class="input input--select" name="rewards[<?= $k ?>][type]" aria-label="<?= e(t('first.gift_n', ['n' => $k + 1])) ?>"><?php foreach ($ftOpts as $key => $label): ?><option value="<?= $key ?>" <?= $ftype === $key ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+                <input class="input" type="number" min="1" name="rewards[<?= $k ?>][amount]" value="<?= e((string) ($fr['amount'] ?? '')) ?>" placeholder="<?= e(t('bp.r_amount')) ?>">
+                <input class="input" type="text" name="rewards[<?= $k ?>][item]" value="<?= e((string) ($fr['item'] ?? '')) ?>" placeholder="<?= e(t('bp.r_item_id')) ?>" autocomplete="off">
+            </div>
+        <?php endfor; ?>
+        <p class="field__hint"><?= e(t('first.admin_rules')) ?></p>
+        <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+    </form>
 </div>

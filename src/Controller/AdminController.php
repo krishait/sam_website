@@ -1019,6 +1019,23 @@ final class AdminController
         redirect('/admin/cases#mystery');
     }
 
+    /** POST /admin/payments/first: the gift for the first top-up. */
+    public function firstTopUpSave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Domain\FirstTopUp::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', array_slice($bad, 0, 10))]));
+            } else {
+                Audit::log('first_topup', null, \Sam\Domain\FirstTopUp::settings());
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/payments#first');
+    }
+
     /** POST /admin/payments/giveaway: the running giveaway's end, prize pool and places. */
     public function giveawaySave(Request $request): void
     {

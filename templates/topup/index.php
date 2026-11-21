@@ -2,7 +2,7 @@
 use Sam\Core\Config;
 use Sam\Core\Session;
 
-$labels = ['funpay_claim' => 'FunPay', 'paypal_topup' => 'PayPal', 'monobank_jar' => 'Monobank', 'add' => t('topup.src_admin'), 'admin_add' => t('topup.src_admin'), \Sam\Domain\TopUp::X2_ACTION => t('topup.src_x2'), \Sam\Domain\TopUp::HAPPY_ACTION => t('topup.src_happy'), \Sam\Domain\Referrals::SHARE_ACTION => t('topup.src_ref')];
+$labels = ['funpay_claim' => 'FunPay', 'paypal_topup' => 'PayPal', 'monobank_jar' => 'Monobank', 'add' => t('topup.src_admin'), 'admin_add' => t('topup.src_admin'), \Sam\Domain\TopUp::X2_ACTION => t('topup.src_x2'), \Sam\Domain\TopUp::HAPPY_ACTION => t('topup.src_happy'), \Sam\Domain\FirstTopUp::ACTION => t('first.src'), \Sam\Domain\Referrals::SHARE_ACTION => t('topup.src_ref')];
 // Page settings (Admin → Оплата → Сторінка поповнення); missing = shown, as before these settings.
 $showFinance = (bool) Config::get('topup.page.show_finance', true);
 $showHistory = (bool) Config::get('topup.page.show_history', true);
@@ -21,6 +21,18 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
 
     <?php if ($intro !== ''): ?>
         <div class="card topup-intro"><p><?= nl2br(e($intro), false) ?></p></div>
+    <?php endif; ?>
+
+    <?php if (!empty($firstOffer)): /* the account never topped up: the first top-up gift */ ?>
+        <section class="card x2-banner is-on first-offer" id="first">
+            <span class="x2-banner__badge" aria-hidden="true">&#127873;</span>
+            <div class="x2-banner__body">
+                <h2 class="x2-banner__title"><?= e(t('first.title')) ?></h2>
+                <p class="x2-banner__text"><?= e(implode(' + ', array_merge($firstOffer['percent'] > 0 ? [t('first.offer_percent', ['n' => $firstOffer['percent']])] : [],
+                    array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $firstOffer['rewards'])))) ?></p>
+                <p class="x2-banner__when"><?= e($firstOffer['min'] > 0 ? t('first.offer_min', ['n' => number($firstOffer['min'])]) : t('first.offer_any')) ?></p>
+            </div>
+        </section>
     <?php endif; ?>
 
     <?php if (!empty($x2) && time() < $x2['end']): $x2on = time() >= $x2['start']; $x2left = $x2on ? $x2['end'] - time() : $x2['start'] - time(); ?>

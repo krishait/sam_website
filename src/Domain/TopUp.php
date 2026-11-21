@@ -37,7 +37,7 @@ final class TopUp
     public const HAPPY_ACTION = 'topup_happy_bonus';
 
     /** The player's top-up history: what was paid plus the x2 / happy hours bonuses. */
-    public const HISTORY_ACTIONS = [...self::DONATED_ACTIONS, self::X2_ACTION, self::HAPPY_ACTION, Referrals::SHARE_ACTION];
+    public const HISTORY_ACTIONS = [...self::DONATED_ACTIONS, self::X2_ACTION, self::HAPPY_ACTION, FirstTopUp::ACTION, Referrals::SHARE_ACTION];
 
     /** The x2 event as set in the admin (null = off or not set): unix start / end. @return array{start: int, end: int}|null */
     public static function x2(): ?array
@@ -65,7 +65,8 @@ final class TopUp
 
     /**
      * @param ?callable(Db): void $alsoInTx more writes that must succeed or fail with the credit (Monobank's bonus code)
-     * @return array{coins: int, premium: bool, bonus: int} bonus: the x2 event's extra coins (0 when it does not run)
+     * @return array{coins: int, premium: bool, bonus: int, first: array{coins: int, rewards: list<array>}} bonus: the x2 / happy hours
+     *   extra coins (0 when none runs); first: the first top-up gift (FirstTopUp)
      */
     public static function credit(array $user, int $coins, string $action, string $paymentId, ?callable $alsoInTx = null): array
     {
@@ -76,6 +77,8 @@ final class TopUp
                 throw new PaymentException('already_used');
             }
             $userId = (int) $user['id'];
+            // Before this payment's row: is it the account's first top-up? (Admin → Оплата → Подарунок за перше поповнення)
+            $first = FirstTopUp::applyInTx($db, $user, $coins, $paymentId);
             BalanceRepo::change($db, $userId, 'goldcoins', $coins);
 
             $premium = false;
@@ -115,7 +118,7 @@ final class TopUp
             if ($alsoInTx !== null) {
                 $alsoInTx($db);
             }
-            return ['coins' => $coins, 'premium' => $premium, 'bonus' => $bonus];
+            return ['coins' => $coins, 'premium' => $premium, 'bonus' => $bonus, 'first' => $first];
         });
         // A new VIP level (and its gifts) goes to the notification center: the player may not be on the site (Monobank cron).
         $vipAfter = Vip::info(Vip::totalDonated((string) $user['username']))['level'];

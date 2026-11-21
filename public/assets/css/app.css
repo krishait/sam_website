@@ -3366,3 +3366,5 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .holiday .calendar__day.is-today { border-color: var(--hol); box-shadow: 0 0 16px color-mix(in srgb, var(--hol) 45%, transparent); }
 .holiday .calendar__num { font-size: 11px; }
 .event-banner--holiday { border-color: var(--hol); background-image: linear-gradient(90deg, var(--hol-2), transparent 70%); }
+/* Подарунок за перше поповнення (topup page) */
+.first-offer .x2-banner__badge { font-size: 30px; }
