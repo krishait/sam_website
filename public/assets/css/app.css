@@ -3350,3 +3350,19 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .rrew-edit { margin: 12px 0; }
 .rrew-edit__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 8px; }
 .rrew-edit__to { width: 110px; margin: 0; }
+/* Святковий календар (partials/holiday_calendar.php, banner): the theme colours the frame and today's day */
+.holiday { --hol: #e2b55a; --hol-2: rgba(226, 181, 90, .14); border-color: var(--hol); background-image: linear-gradient(160deg, var(--hol-2), transparent 55%); }
+.holiday--newyear { --hol: #6fdccf; --hol-2: rgba(192, 57, 43, .18); }
+.holiday--winter { --hol: #9fd3ff; --hol-2: rgba(159, 211, 255, .14); }
+.holiday--halloween { --hol: #ff8c2a; --hol-2: rgba(120, 50, 160, .2); }
+.holiday--valentine { --hol: #ff6f9c; --hol-2: rgba(255, 111, 156, .15); }
+.holiday--easter { --hol: #8fdc6f; --hol-2: rgba(255, 214, 110, .14); }
+.holiday--summer { --hol: #ffd23f; --hol-2: rgba(255, 210, 63, .14); }
+.holiday--birthday { --hol: #c39bff; --hol-2: rgba(195, 155, 255, .15); }
+.holiday .treasury__title { color: var(--hol); }
+.holiday__icon { display: inline-block; animation: holiday-swing 2.4s ease-in-out infinite; }
+@keyframes holiday-swing { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .holiday__icon { animation: none; } }
+.holiday .calendar__day.is-today { border-color: var(--hol); box-shadow: 0 0 16px color-mix(in srgb, var(--hol) 45%, transparent); }
+.holiday .calendar__num { font-size: 11px; }
+.event-banner--holiday { border-color: var(--hol); background-image: linear-gradient(90deg, var(--hol-2), transparent 70%); }

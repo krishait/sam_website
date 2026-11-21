@@ -115,6 +115,8 @@ $gameCabinet = empty($gameBonus) && game_mode();
         <p class="cabinet-play"><a class="btn btn--play" href="<?= e($webUrl) ?>" target="_blank" rel="noopener">&#9654; <?= e(t('home.cta_play_web')) ?></a> <span class="muted"><?= e(t('cabinet.play_web_hint')) ?></span></p>
     <?php endif; ?>
 
+    <?= \Sam\Core\View::partial('holiday_calendar') /* Admin → Святковий календар, while it runs */ ?>
+
     <?php if (!$gameCabinet): /* bonuses: in the game they are on /game/bonuses */ ?>
     <section class="section" id="cases">
         <div class="section__head">
