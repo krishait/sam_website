@@ -35,50 +35,13 @@ final class CabinetController
      */
     public static function bonusCount(array $user): int
     {
-        $id = (int) $user['id'];
-        $n = 0;
         try {
-            $cases = CaseRepo::summary($id);
-            if ((int) $user['bonus_svr'] >= 1) {
-                $n += $cases['daily'] + $cases['weekly'] + ((int) $user['premium'] === 1 ? $cases['premium'] : 0);
-            }
-            $n += $cases['mystery'];
-            $vipLevel = (int) Vip::info(Vip::totalDonated((string) $user['username']))['level'];
-            if ($vipLevel > 0 && CaseRepo::vipCooldownLeft($cases['vip_last_opened']) === 0) {
-                $n++;
-            }
-            $n += \Sam\Domain\VipRewards::claimableCount($user, $vipLevel);
-            $n += \Sam\Domain\GuildRewards::claimableCount($user) + \Sam\Domain\GuildGoals::claimableCount($user) + \Sam\Domain\GuildFund::claimableCount($user);
-            if (\Sam\Domain\Quests::enabled()) {
-                $n += \Sam\Domain\Quests::claimableCount($user);
-            }
-            if (\Sam\Domain\BattlePass::enabled() && !\Sam\Domain\BattlePass::state($user)['checked_in']) {
-                $n++;
-            }
-            $mod = \Sam\Domain\ModRewards::state($user);
-            if ($mod && !$mod['claimed']) {
-                $n++;
-            }
-            if (\Sam\Domain\Comeback::offer($user)) {
-                $n++;
-            }
-            $n += \Sam\Domain\ServerBonus::claimableCount($user); // server bonuses and the new player bonus
-            if (\Sam\Domain\AccountBirthday::claimable($user)) { // the account's birthday gift
-                $n++;
-            }
-            $n += \Sam\Domain\ServerGoals::enabled() ? \Sam\Domain\ServerGoals::claimableCount($user) : 0;
-            if (\Sam\Domain\HolidayCalendar::todayOpen($id)) { // today's holiday gift
-                $n++;
-            }
-            if (\Sam\Domain\RatingRewards::enabled()) {
-                $n += \Sam\Domain\RatingRewards::claimableCount($user);
-            }
+            return \Sam\Domain\BonusCenter::count($user); // every mechanic, the same list as /bonuses
         } catch (\Throwable $e) {
             \Sam\Core\ErrorHandler::log($e);
+            return 0;
         }
-        return $n;
     }
-
     private function data(array $user): array
     {
         $id = (int) $user['id'];
@@ -118,6 +81,7 @@ final class CabinetController
             'ratingGifts' => \Sam\Domain\RatingRewards::enabled() ? \Sam\Domain\RatingRewards::claimableCount($user) : 0,
             'pass' => \Sam\Domain\BattlePass::enabled() ? \Sam\Domain\BattlePass::state($user) : null,
             'logins' => UserRepo::recentLogins($id, 5),
+            'bonusTotal' => self::bonusCount($user),
         ];
     }
 

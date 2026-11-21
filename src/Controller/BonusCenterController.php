@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Controller;
+
+use Sam\Auth\Auth;
+use Sam\Core\Request;
+use Sam\Core\Session;
+use Sam\Domain\BonusCenter;
+
+/** /bonuses: the bonus center — everything to take now, one by one or «Забрати все». */
+final class BonusCenterController
+{
+    public function index(Request $request): void
+    {
+        render('bonuses/index', [
+            'title' => t('bcenter.title'),
+            'entries' => BonusCenter::entries(Auth::user()),
+            'summary' => Session::pull('bonus_summary'),
+        ]);
+    }
+
+    public function claim(Request $request): void
+    {
+        ignore_user_abort(true); // items of a guild bonus go to the character: finish even when the tab closes
+        set_time_limit(120);
+        $r = BonusCenter::claim(Auth::user(), $request->input('id'));
+        Session::flash($r['ok'] ? 'success' : 'error', $r['ok']
+            ? t('bcenter.claimed_one', ['title' => $r['title'], 'reward' => self::labels($r['rewards'])])
+            : t('bcenter.failed_one', ['title' => $r['title'], 'why' => self::why($r['error'])]));
+        redirect('/bonuses');
+    }
+
+    public function claimAll(Request $request): void
+    {
+        ignore_user_abort(true);
+        set_time_limit(300);
+        $results = BonusCenter::claimAll(Auth::user());
+        Session::put('bonus_summary', array_map(static fn ($r) => ['ok' => $r['ok'], 'title' => $r['title'],
+            'text' => $r['ok'] ? self::labels($r['rewards']) : self::why($r['error'])], $results));
+        $ok = count(array_filter($results, static fn ($r) => $r['ok']));
+        Session::flash($ok > 0 ? 'success' : 'warn', $results === [] ? t('bcenter.nothing') : t('bcenter.claimed_all', ['n' => $ok, 'of' => count($results)]));
+        redirect('/bonuses');
+    }
+
+    /** "100 GC, Преміум 3 дн." or "✔" when the reward has nothing to list (check-in XP). */
+    public static function labels(array $rewards): string
+    {
+        return $rewards ? implode(', ', array_map([BattlePassController::class, 'rewardLabel'], $rewards)) : '✔';
+    }
+
+    /** A short reason from a mechanic's error code. */
+    private static function why(?string $code): string
+    {
+        return match ($code) {
+            'claimed', 'already' => t('bcenter.why_claimed'),
+            'gone' => t('bcenter.err_gone'),
+            'no_funds', 'not_enough_funds' => t('bcenter.why_funds'),
+            'balance_integrity', 'balance' => t('balance.balance_integrity'),
+            null, '' => t('bcenter.why_other'),
+            default => t('bcenter.why_code', ['code' => $code]),
+        };
+    }
+}

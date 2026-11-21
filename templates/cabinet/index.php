@@ -62,9 +62,9 @@ $gameCabinet = empty($gameBonus) && game_mode();
             $available = ['settings' => true, 'password' => true] + ($gameCabinet ? [] : [
                 'vip' => true, 'guild' => true, 'contests' => \Sam\Domain\Contests::enabled(), 'elections' => \Sam\Domain\Elections::list() !== [],
                 'predictions' => \Sam\Domain\Predictions::enabled(), 'referrals' => \Sam\Domain\Referrals::enabled(), 'mentor' => \Sam\Domain\Mentorship::enabled(),
-                'badges' => $badgesOn, 'quests' => $questsOn, 'social_bonus' => \Sam\Domain\SocialBonus::enabled(), 'rating_rewards' => \Sam\Domain\RatingRewards::enabled(),
+                'badges' => $badgesOn, 'quests' => $questsOn, 'social_bonus' => \Sam\Domain\SocialBonus::enabled(), 'rating_rewards' => \Sam\Domain\RatingRewards::enabled(), 'bonus_center' => true,
             ]);
-            $badgeOf = ['vip' => $vipGifts, 'guild' => $guildGifts, 'quests' => $questsDone, 'rating_rewards' => $ratingGifts ?? 0];
+            $badgeOf = ['bonus_center' => $bonusTotal ?? 0, 'vip' => $vipGifts, 'guild' => $guildGifts, 'quests' => $questsDone, 'rating_rewards' => $ratingGifts ?? 0];
             ?>
             <div class="profile__rows">
                 <?php foreach (\Sam\Repo\ProfileButtons::rows($available) as $cat => $buttons): ?>
@@ -115,6 +115,13 @@ $gameCabinet = empty($gameBonus) && game_mode();
         <p class="cabinet-play"><a class="btn btn--play" href="<?= e($webUrl) ?>" target="_blank" rel="noopener">&#9654; <?= e(t('home.cta_play_web')) ?></a> <span class="muted"><?= e(t('cabinet.play_web_hint')) ?></span></p>
     <?php endif; ?>
 
+    <?php if (!$gameCabinet && ($bonusTotal ?? 0) > 0): /* the bonus center: everything to take now */ ?>
+        <a class="card bcenter-cta" href="/bonuses">
+            <span class="bcenter-cta__icon" aria-hidden="true">&#127873;</span>
+            <span class="bcenter-cta__text"><strong><?= e(t('bcenter.title')) ?></strong><span class="muted"><?= e(t('bcenter.cta', ['n' => $bonusTotal])) ?></span></span>
+            <span class="nav__badge nav__badge--ok"><?= (int) $bonusTotal ?></span>
+        </a>
+    <?php endif; ?>
     <?= \Sam\Core\View::partial('holiday_calendar') /* Admin → Святковий календар, while it runs */ ?>
     <?= \Sam\Core\View::partial('community_rewards') /* account birthday card, server goals */ ?>
 

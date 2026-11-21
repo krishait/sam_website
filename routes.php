@@ -133,6 +133,9 @@ return static function (Router $r): void {
     $r->post('/notifications/delete', [NotificationController::class, 'delete'], ['auth']);
     $r->post('/notifications/clear', [NotificationController::class, 'clear'], ['auth']);
     $r->get('/cabinet/guild-rewards', [GuildRewardController::class, 'rewards'], ['auth']);
+    $r->get('/bonuses', [\Sam\Controller\BonusCenterController::class, 'index'], ['auth']);
+    $r->post('/bonuses/claim', [\Sam\Controller\BonusCenterController::class, 'claim'], ['auth']);
+    $r->post('/bonuses/claim-all', [\Sam\Controller\BonusCenterController::class, 'claimAll'], ['auth']);
     $r->post('/cabinet/birthday/claim', [\Sam\Controller\CommunityRewardController::class, 'birthdayClaim'], ['auth']);
     $r->post('/cabinet/server-goals/claim', [\Sam\Controller\CommunityRewardController::class, 'goalClaim'], ['auth']);
     $r->post('/cabinet/holiday/take', [\Sam\Controller\HolidayController::class, 'take'], ['auth']);
