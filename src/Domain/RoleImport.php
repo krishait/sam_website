@@ -141,6 +141,7 @@ final class RoleImport
         try {
             $stats['snapshots'] = Snapshots::record($cluster, $csv); // progress for quests, contests and guild goals
             Contests::freezeDue(); // the first import of a new week freezes last week's contest results
+            RatingRewards::freezeDue(); // and last week's rating standings (rating rewards)
         } catch (\Throwable $e) {
             error_log('snapshots cluster ' . $cluster . ': ' . $e->getMessage());
         }

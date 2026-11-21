@@ -60,7 +60,7 @@ final class TopUpController
     {
         try {
             $r = FunPay::claim(Auth::user(), $request->input('order_id'));
-            Session::flash('success', t('topup.credited', ['n' => number($r['coins'])]) . (($r['bonus'] ?? 0) > 0 ? ' ' . t('topup.x2_credited', ['n' => number($r['bonus'])]) : '') . ($r['premium'] ? ' ' . t('topup.premium_bonus') : ''));
+            Session::flash('success', t('topup.credited', ['n' => number($r['coins'])]) . (($r['bonus'] ?? 0) > 0 ? ' ' . t('topup.bonus_credited', ['n' => number($r['bonus'])]) : '') . ($r['premium'] ? ' ' . t('topup.premium_bonus') : ''));
         } catch (PaymentException $e) {
             Session::withOld(['order_id' => $request->input('order_id')]);
             Session::flash('error', t('topup.err_' . $e->getMessage(), $e->params));
@@ -118,7 +118,7 @@ final class TopUpController
     {
         try {
             $r = PayPal::capture(Auth::user(), $request->query('token'));
-            Session::flash('success', t('topup.credited', ['n' => number($r['coins'])]) . (($r['bonus'] ?? 0) > 0 ? ' ' . t('topup.x2_credited', ['n' => number($r['bonus'])]) : '') . ($r['premium'] ? ' ' . t('topup.premium_bonus') : ''));
+            Session::flash('success', t('topup.credited', ['n' => number($r['coins'])]) . (($r['bonus'] ?? 0) > 0 ? ' ' . t('topup.bonus_credited', ['n' => number($r['bonus'])]) : '') . ($r['premium'] ? ' ' . t('topup.premium_bonus') : ''));
         } catch (PaymentException $e) {
             Session::flash('error', t('topup.err_' . $e->getMessage(), $e->params));
         } catch (BalanceException) {

@@ -25,6 +25,7 @@ final class ModPerms
         'events' => ['event.admin_title', true, '/admin/events'],
         'quests' => ['quest.admin_title', true, '/admin/quests'],
         'guild' => ['gbonus.admin_title', true, '/admin/guild-rewards'],
+        'rating' => ['rrew.admin_title', true, '/admin/rating-rewards'],
         'vip' => ['vip.admin_title', true, '/admin/vip'],
         'battlepass' => ['bp.admin_title', true, '/admin/battlepass'],
         'contests' => ['contest.admin_title', true, '/admin/contests'],

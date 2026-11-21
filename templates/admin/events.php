@@ -22,18 +22,21 @@ if (is_array($form)) {
     $v += match ($edit['type']) {
         'xp' => ['mult' => $edit['params']['mult']],
         'discount' => ['percent' => $edit['params']['percent']],
+        'topup' => ['topup_percent' => $edit['params']['percent'], 'days' => $edit['params']['days'], 'from' => $edit['params']['from'], 'to' => $edit['params']['to']],
         default => ['limit' => $edit['params']['limit'], 'price' => $edit['params']['price']],
-    } + ['mult' => 2, 'percent' => 20, 'limit' => 1, 'price' => 0];
+    } + ['mult' => 2, 'percent' => 20, 'limit' => 1, 'price' => 0, 'topup_percent' => 20];
 } else {
-    $v = ['type' => 'xp', 'starts_at' => date('Y-m-d\T18:00', strtotime('+1 day')), 'ends_at' => date('Y-m-d\T23:59', strtotime('+1 day')), 'enabled' => 1, 'mult' => 2, 'percent' => 20, 'limit' => 1, 'price' => 0];
+    $v = ['type' => 'xp', 'starts_at' => date('Y-m-d\T18:00', strtotime('+1 day')), 'ends_at' => date('Y-m-d\T23:59', strtotime('+1 day')), 'enabled' => 1, 'mult' => 2, 'percent' => 20, 'limit' => 1, 'price' => 0, 'topup_percent' => 20];
 }
-$v += ['id' => 0, 'title_uk' => '', 'title_en' => '', 'title_ru' => '', 'categories' => [], 'prizes' => [], 'mult' => '', 'percent' => '', 'limit' => '', 'price' => 0, 'enabled' => 0];
+$v += ['id' => 0, 'title_uk' => '', 'title_en' => '', 'title_ru' => '', 'categories' => [], 'prizes' => [], 'mult' => '', 'percent' => '', 'limit' => '', 'price' => 0, 'enabled' => 0, 'topup_percent' => '', 'days' => [], 'from' => '', 'to' => ''];
+$dayNames = static fn (array $days): string => $days ? implode(', ', array_map(static fn ($d) => t('event.day_' . $d), $days)) : t('event.every_day');
 $now = time();
 $status = static fn (array $e) => !(int) $e['enabled'] ? 'off' : ($e['end'] <= $now ? 'over' : ($e['start'] > $now ? 'soon' : 'live'));
-$describe = static function (array $e): string {
+$describe = static function (array $e) use ($dayNames): string {
     $p = $e['params'];
     return match ($e['type']) {
         'xp' => t('event.xp_short', ['m' => rtrim(rtrim(number_format((float) $p['mult'], 2, '.', ''), '0'), '.')]),
+        'topup' => t('event.topup_short', ['n' => (int) $p['percent']]) . ' · ' . ($p['days'] || $p['from'] !== '' ? $dayNames($p['days']) . ($p['from'] !== '' ? ' ' . $p['from'] . '–' . $p['to'] : '') : t('event.all_period')),
         'discount' => t('event.discount_short', ['n' => (int) $p['percent']]) . ($p['categories'] ? ' (' . implode(', ', array_map(static fn ($c) => \Sam\Repo\ShopCategories::label($c), $p['categories'])) . ')' : ''),
         'case' => t('event.case_short', ['n' => (int) $p['limit'], 'price' => (int) $p['price'] > 0 ? number((int) $p['price']) . ' GC' : t('shop.free')])
             . ': ' . implode(', ', array_map(static fn ($c) => BattlePassController::rewardLabel($c['prize']) . ' ' . $c['chance'] . '%', Events::chances($e))),
@@ -81,7 +84,7 @@ $describe = static function (array $e): string {
             <label class="check"><input type="checkbox" name="enabled" value="1" <?= (int) $v['enabled'] ? 'checked' : '' ?>> <span><?= e(t('event.enabled')) ?></span></label>
             <div class="form-grid">
                 <label class="field"><span class="field__label"><?= e(t('event.type')) ?></span>
-                    <select class="input input--select input--full" name="type" data-event-type><?php foreach (Events::TYPES as $t): ?><option value="<?= $t ?>" <?= $v['type'] === $t ? 'selected' : '' ?>><?= e(t('event.t_' . $t)) ?></option><?php endforeach; ?></select></label>
+                    <select class="input input--select input--full" name="type" data-event-type><?php foreach (Events::types() as $t): ?><option value="<?= $t ?>" <?= $v['type'] === $t ? 'selected' : '' ?>><?= e(t('event.t_' . $t)) ?></option><?php endforeach; ?></select></label>
                 <label class="field"><span class="field__label"><?= e(t('event.starts')) ?></span><input class="input" type="datetime-local" name="starts_at" value="<?= e((string) $v['starts_at']) ?>" required></label>
                 <label class="field"><span class="field__label"><?= e(t('event.ends')) ?></span><input class="input" type="datetime-local" name="ends_at" value="<?= e((string) $v['ends_at']) ?>" required></label>
             </div>
@@ -100,6 +103,17 @@ $describe = static function (array $e): string {
                 <label class="field"><span class="field__label"><?= e(t('event.percent', ['max' => ShopRepo::MAX_DISCOUNT])) ?></span><input class="input" type="number" name="percent" min="1" max="<?= ShopRepo::MAX_DISCOUNT ?>" value="<?= e((string) $v['percent']) ?>"></label>
                 <div class="event-cats"><?php foreach (array_diff(\Sam\Repo\ShopCategories::keys(), ['test', 'siteitem']) as $c): ?><label class="check"><input type="checkbox" name="categories[]" value="<?= $c ?>" <?= in_array($c, (array) $v['categories'], true) ? 'checked' : '' ?>> <span><?= e(\Sam\Repo\ShopCategories::label($c)) ?></span></label><?php endforeach; ?></div>
                 <p class="field__hint"><?= e(t('event.discount_hint')) ?></p>
+            </fieldset>
+
+            <fieldset class="field event-params" data-event-params="topup"><legend class="field__label">&#128176; <?= e(t('event.t_topup')) ?></legend>
+                <label class="field"><span class="field__label"><?= e(t('event.topup_percent', ['max' => Events::MAX_TOPUP])) ?></span><input class="input" type="number" name="topup_percent" min="1" max="<?= Events::MAX_TOPUP ?>" value="<?= e((string) $v['topup_percent']) ?>"></label>
+                <span class="field__label"><?= e(t('event.days')) ?></span>
+                <div class="event-cats"><?php for ($d = 1; $d <= 7; $d++): ?><label class="check"><input type="checkbox" name="days[]" value="<?= $d ?>" <?= in_array($d, array_map('intval', (array) $v['days']), true) ? 'checked' : '' ?>> <span><?= e(t('event.day_' . $d)) ?></span></label><?php endfor; ?></div>
+                <div class="form-grid">
+                    <label class="field"><span class="field__label"><?= e(t('event.from')) ?></span><input class="input" type="time" name="from" value="<?= e((string) $v['from']) ?>"></label>
+                    <label class="field"><span class="field__label"><?= e(t('event.to')) ?></span><input class="input" type="time" name="to" value="<?= e((string) $v['to']) ?>"></label>
+                </div>
+                <p class="field__hint"><?= e(t('event.topup_hint')) ?></p>
             </fieldset>
 
             <fieldset class="field event-params" data-event-params="case"><legend class="field__label"><?= e(t('event.t_case')) ?></legend>

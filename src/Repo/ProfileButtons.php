@@ -20,6 +20,7 @@ final class ProfileButtons
         'password' => ['/settings#password', '&#128274;', 'settings.change_password', 'account'],
         'vip' => ['/cabinet/vip-rewards', '&#127873;', 'vip.rewards_title', 'rewards'],
         'guild' => ['/cabinet/guild-rewards', '&#9873;', 'gbonus.title', 'rewards'],
+        'rating_rewards' => ['/cabinet/rating-rewards', '&#127894;', 'rrew.title', 'rewards'],
         'quests' => ['/cabinet/quests', '&#127919;', 'quest.title', 'rewards'],
         'badges' => ['/cabinet/badges', '&#127941;', 'badge.title', 'rewards'],
         'contests' => ['/contests', '&#127942;', 'pbtn.contests', 'events'],

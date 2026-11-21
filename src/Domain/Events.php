@@ -14,13 +14,17 @@ use Sam\Repo\ShopRepo;
  *  - discount: a shop discount for some categories (or all), only on items that allow the VIP discount; like the VIP
  *    and the item's own discount it is never added to them: the largest one counts, capped as before (ShopRepo);
  *  - case: a limited case in the cabinet, N opens per account, optional G-Coins price, prizes by weight given like the
- *    VIP rewards (G-Coins, premium days, items to the unsellable free stack).
+ *    VIP rewards (G-Coins, premium days, items to the unsellable free stack);
+ *  - topup («Щасливі години»): +percent G-Coins to every real top-up (TopUp::credit), optionally only on some days of the
+ *    week and between two times (e.g. Fri–Sun 18:00–22:00 for the whole month); the banner then counts down to the
+ *    current / next window. Needs sql_rewards_v2.sql (the type in the ENUM).
  * Overlapping events of one type: the largest multiplier / discount counts. A banner with a countdown shows on every
  * page. Tables: sql_events.sql.
  */
 final class Events
 {
-    public const TYPES = ['xp', 'discount', 'case'];
+    public const TYPES = ['xp', 'discount', 'case', 'topup'];
+    public const MAX_TOPUP = 200;
     public const MAX_PRIZES = 8;
     public const MAX_XP = 10.0;
     /** Upcoming events show in the banner this long before they start. */
@@ -32,6 +36,66 @@ final class Events
         return $ready ??= Db::get()->value(
             "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('site_events', 'site_event_opens')"
         ) == 2;
+    }
+
+    /** Types the table accepts: 'topup' only after sql_rewards_v2.sql. @return list<string> */
+    public static function types(): array
+    {
+        static $types = null;
+        if ($types === null) {
+            $col = (string) (self::ready() ? Db::get()->value(
+                "SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'site_events' AND COLUMN_NAME = 'type'"
+            ) : '');
+            $types = array_values(array_filter(self::TYPES, static fn ($t) => $t !== 'topup' || str_contains($col, "'topup'")));
+        }
+        return $types;
+    }
+
+    /**
+     * The happy-hours window of a topup event that runs now or comes next (inside the event's period), or null.
+     * No days and no times = the whole period. A window that ends past midnight (22:00–02:00) belongs to its first day.
+     * @return array{0: int, 1: int}|null
+     */
+    public static function window(array $e, ?int $now = null): ?array
+    {
+        $now ??= time();
+        $p = $e['params'];
+        if ($p['days'] === [] && $p['from'] === '') {
+            return $e['end'] > $now ? [$e['start'], $e['end']] : null;
+        }
+        $tz = app_tz();
+        $day = (new \DateTimeImmutable('@' . max($now, $e['start'])))->setTimezone($tz)->setTime(0, 0)->modify('-1 day');
+        for ($i = 0; $i < 10; $i++, $day = $day->modify('+1 day')) {
+            if ($p['days'] !== [] && !in_array((int) $day->format('N'), $p['days'], true)) {
+                continue;
+            }
+            [$fh, $fm] = $p['from'] !== '' ? array_map('intval', explode(':', $p['from'])) : [0, 0];
+            [$th, $tm] = $p['to'] !== '' ? array_map('intval', explode(':', $p['to'])) : [0, 0];
+            $start = $day->setTime($fh, $fm)->getTimestamp();
+            $end = $day->setTime($th, $tm)->getTimestamp();
+            if ($end <= $start) {
+                $end = $day->modify('+1 day')->setTime($th, $tm)->getTimestamp();
+            }
+            $start = max($start, $e['start']);
+            $end = min($end, $e['end']);
+            if ($end > $start && $end > $now) {
+                return [$start, $end];
+            }
+        }
+        return null;
+    }
+
+    /** The running happy-hours bonus (%) for a top-up: the largest of the events whose window is open now; 0 = none. */
+    public static function topupPercent(?int $now = null): int
+    {
+        $now ??= time();
+        $best = 0;
+        foreach (self::active() as $e) {
+            if ($e['type'] === 'topup' && $e['start'] <= $now && $e['end'] > $now) {
+                $best = max($best, (int) $e['params']['percent']);
+            }
+        }
+        return min(self::MAX_TOPUP, $best);
     }
 
     /** @var list<array>|null enabled events not finished yet, for this request */
@@ -49,7 +113,18 @@ final class Events
             }
         }
         $now = time();
-        return array_values(array_filter(self::$current, static fn ($e) => $e['start'] <= $now ? $e['end'] > $now : $soon && $e['start'] - $now <= self::SOON));
+        $list = [];
+        foreach (self::$current as $e) {
+            if ($e['type'] === 'topup') { // happy hours: the open (or next) window instead of the whole period
+                $w = self::window($e, $now);
+                if ($w === null) {
+                    continue;
+                }
+                $e = ['period_start' => $e['start'], 'period_end' => $e['end'], 'start' => $w[0], 'end' => $w[1]] + $e;
+            }
+            $list[] = $e;
+        }
+        return array_values(array_filter($list, static fn ($e) => $e['start'] <= $now ? $e['end'] > $now : $soon && $e['start'] - $now <= self::SOON));
     }
 
     /** Battle pass XP after the running XP events (the largest multiplier). */
@@ -194,7 +269,7 @@ final class Events
         if ($id > 0 && $old === null) {
             return [0, [t('event.not_found')]];
         }
-        if (!in_array($type, self::TYPES, true)) {
+        if (!in_array($type, self::types(), true)) {
             $bad[] = t('event.type');
         }
         if ($old !== null && $old['type'] === 'case' && $type !== 'case' && (int) Db::get()->value('SELECT COUNT(*) FROM site_event_opens WHERE event_id = ?', [$id]) > 0) {
@@ -225,6 +300,20 @@ final class Events
                 $bad[] = t('event.percent', ['max' => ShopRepo::MAX_DISCOUNT]);
             }
             $params = ['percent' => $percent, 'categories' => array_values(array_intersect(\Sam\Repo\ShopCategories::keys(), array_map('strval', (array) ($in['categories'] ?? []))))];
+        } elseif ($type === 'topup') {
+            $percent = (int) ($in['topup_percent'] ?? 0);
+            if ($percent < 1 || $percent > self::MAX_TOPUP) {
+                $bad[] = t('event.topup_percent', ['max' => self::MAX_TOPUP]);
+            }
+            $days = array_values(array_unique(array_filter(array_map('intval', (array) ($in['days'] ?? [])), static fn ($d) => $d >= 1 && $d <= 7)));
+            sort($days);
+            $from = trim((string) ($in['from'] ?? ''));
+            $to = trim((string) ($in['to'] ?? ''));
+            $hm = '/^([01]\d|2[0-3]):[0-5]\d$/';
+            if (($from === '') !== ($to === '') || ($from !== '' && (!preg_match($hm, $from) || !preg_match($hm, $to) || $from === $to))) {
+                $bad[] = t('event.hours');
+            }
+            $params = ['percent' => $percent, 'days' => count($days) === 7 ? [] : $days, 'from' => $from, 'to' => $to];
         } elseif ($type === 'case') {
             $prizes = [];
             foreach (array_slice(array_values(array_filter((array) ($in['prizes'] ?? []), 'is_array')), 0, self::MAX_PRIZES) as $i => $p) {
@@ -292,7 +381,8 @@ final class Events
     {
         $p = json_decode((string) $e['params'], true);
         $p = is_array($p) ? $p : [];
-        $p += ['mult' => 1, 'percent' => 0, 'categories' => [], 'prizes' => [], 'limit' => 0, 'price' => 0];
+        $p += ['mult' => 1, 'percent' => 0, 'categories' => [], 'prizes' => [], 'limit' => 0, 'price' => 0, 'days' => [], 'from' => '', 'to' => ''];
+        $p['days'] = array_map('intval', (array) $p['days']);
         $e['params'] = $p;
         $e['start'] = (int) strtotime((string) $e['starts_at']);
         $e['end'] = (int) strtotime((string) $e['ends_at']);

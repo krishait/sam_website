@@ -31,6 +31,10 @@ $faction = static fn (?string $f): array => match ($f) {
             <?php endforeach; ?>
         </div>
     </div>
+    <?php $rrew = \Sam\Domain\RatingRewards::enabled() ? (\Sam\Domain\RatingRewards::settings()['boards'][$sort] ?? null) : null; ?>
+    <?php if ($rrew && $rrew['on'] && $rrew['tiers']): /* weekly rewards for the top of this rating */ ?>
+        <p class="rrew-note"><a href="/cabinet/rating-rewards">&#127894; <?= e(t('rrew.rating_note', ['n' => max(array_column($rrew['tiers'], 'to'))])) ?> &rarr;</a></p>
+    <?php endif; ?>
 
     <?php if (!$rows): ?>
         <div class="empty card"><p><?= e(t('rating.empty')) ?></p></div>

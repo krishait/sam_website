@@ -63,6 +63,9 @@ final class CabinetController
                 $n++;
             }
             $n += \Sam\Domain\ServerBonus::claimableCount($user); // server bonuses and the new player bonus
+            if (\Sam\Domain\RatingRewards::enabled()) {
+                $n += \Sam\Domain\RatingRewards::claimableCount($user);
+            }
         } catch (\Throwable $e) {
             \Sam\Core\ErrorHandler::log($e);
         }
@@ -105,6 +108,7 @@ final class CabinetController
             'questsOn' => \Sam\Domain\Quests::enabled() || \Sam\Domain\CheckinCalendar::enabled(),
             'badgesOn' => $badgesOn,
             'questsDone' => \Sam\Domain\Quests::claimableCount($user),
+            'ratingGifts' => \Sam\Domain\RatingRewards::enabled() ? \Sam\Domain\RatingRewards::claimableCount($user) : 0,
             'pass' => \Sam\Domain\BattlePass::enabled() ? \Sam\Domain\BattlePass::state($user) : null,
             'logins' => UserRepo::recentLogins($id, 5),
         ];

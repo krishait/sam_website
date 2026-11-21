@@ -16,6 +16,8 @@ use Sam\Repo\BalanceRepo;
  *    payments row (action topup_x2_bonus, order id <payment>:x2) in the same transaction, so it is audited separately,
  *    does not count as money paid (VIP, ratings, giveaway, finances) and can never be added twice: the payment id
  *    itself is credited only once.
+ *  - happy hours (Admin → Події → Щасливі години): +X% the same way (action topup_happy_bonus, order id <payment>:hh);
+ *    never together with x2: the larger bonus counts.
  */
 final class TopUp
 {
@@ -31,8 +33,11 @@ final class TopUp
     /** The x2 event's bonus row in payments. */
     public const X2_ACTION = 'topup_x2_bonus';
 
-    /** The player's top-up history: what was paid plus the x2 bonuses. */
-    public const HISTORY_ACTIONS = [...self::DONATED_ACTIONS, self::X2_ACTION, Referrals::SHARE_ACTION];
+    /** The happy hours' bonus row in payments (Events type topup: +X% while a window is open). */
+    public const HAPPY_ACTION = 'topup_happy_bonus';
+
+    /** The player's top-up history: what was paid plus the x2 / happy hours bonuses. */
+    public const HISTORY_ACTIONS = [...self::DONATED_ACTIONS, self::X2_ACTION, self::HAPPY_ACTION, Referrals::SHARE_ACTION];
 
     /** The x2 event as set in the admin (null = off or not set): unix start / end. @return array{start: int, end: int}|null */
     public static function x2(): ?array
@@ -90,12 +95,19 @@ final class TopUp
                 [$userId, (string) $user['username'], $coins, $action, $paymentId]
             );
             $bonus = 0;
-            if ($coins > 0 && self::x2Active()) {
+            $happy = $coins > 0 ? Events::topupPercent() : 0;
+            if ($coins > 0 && self::x2Active() && $happy <= 100) {
                 $bonus = $coins;
                 BalanceRepo::change($db, $userId, 'goldcoins', $bonus);
                 $db->exec(
                     'INSERT INTO payments (user_id, username, amount, action, order_id, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
                     [$userId, (string) $user['username'], $bonus, self::X2_ACTION, mb_substr($paymentId, 0, 96) . ':x2']
+                );
+            } elseif ($happy > 0 && ($bonus = intdiv($coins * $happy, 100)) > 0) {
+                BalanceRepo::change($db, $userId, 'goldcoins', $bonus);
+                $db->exec(
+                    'INSERT INTO payments (user_id, username, amount, action, order_id, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
+                    [$userId, (string) $user['username'], $bonus, self::HAPPY_ACTION, mb_substr($paymentId, 0, 96) . ':hh']
                 );
             }
             // The inviter's share of this purchase (Referrals, from the paid coins only); the buyer keeps everything.

@@ -3340,3 +3340,13 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .gfund__state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .gfund-table td:last-child { width: 160px; }
 .gfund-table td:last-child .input { width: 100%; min-width: 0; }
+/* Нагороди за рейтинг (cabinet, rating page, admin) */
+.rrew-boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.rrew-board__title { margin: 0 0 8px; font-size: 17px; }
+.rrew-tiers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rrew-tiers li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rrew-tiers__place { min-width: 74px; font-weight: 700; color: var(--gold-2); }
+.rrew-note { margin: 10px 0 0; font-size: 14px; }
+.rrew-edit { margin: 12px 0; }
+.rrew-edit__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: 8px; }
+.rrew-edit__to { width: 110px; margin: 0; }
