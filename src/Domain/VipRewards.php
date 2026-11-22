@@ -109,6 +109,7 @@ final class VipRewards
         foreach ($rewards as $r) {
             $amount = (int) $r['amount'];
             $currency = BattlePass::rewardCurrency((string) $r['type'], $userId);
+            BonusLedger::record($db, $userId, $r, $currency); // Admin → Статистика бонусів
             if ($currency !== null) { // 'coins' = G-Coins, 'bcoins<N>' = B-Coins of server N, 'bcoins' = of the bonus server
                 BalanceRepo::change($db, $userId, $currency, $amount);
                 continue;

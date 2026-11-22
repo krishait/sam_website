@@ -35,6 +35,8 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
         </section>
     <?php endif; ?>
 
+    <?= \Sam\Core\View::partial('topup_ladder') /* Admin → Оплата → Накопичувальне поповнення */ ?>
+
     <?php if (!empty($x2) && time() < $x2['end']): $x2on = time() >= $x2['start']; $x2left = $x2on ? $x2['end'] - time() : $x2['start'] - time(); ?>
         <section class="card x2-banner<?= $x2on ? ' is-on' : '' ?>" id="x2">
             <span class="x2-banner__badge" aria-hidden="true">x2</span>

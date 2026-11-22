@@ -133,6 +133,7 @@ return static function (Router $r): void {
     $r->post('/notifications/delete', [NotificationController::class, 'delete'], ['auth']);
     $r->post('/notifications/clear', [NotificationController::class, 'clear'], ['auth']);
     $r->get('/cabinet/guild-rewards', [GuildRewardController::class, 'rewards'], ['auth']);
+    $r->post('/topup/ladder', [\Sam\Controller\BonusStatsController::class, 'ladderClaim'], ['auth']);
     $r->get('/bonuses', [\Sam\Controller\BonusCenterController::class, 'index'], ['auth']);
     $r->post('/bonuses/claim', [\Sam\Controller\BonusCenterController::class, 'claim'], ['auth']);
     $r->post('/bonuses/claim-all', [\Sam\Controller\BonusCenterController::class, 'claimAll'], ['auth']);
@@ -350,6 +351,8 @@ return static function (Router $r): void {
     $r->post('/admin/vip', [VipController::class, 'adminSave'], ['perm:vip']);
     $r->post('/admin/payments', [AdminController::class, 'paymentsSave'], ['admin']);
     $r->post('/admin/payments/giveaway', [AdminController::class, 'giveawaySave'], ['admin']);
+    $r->post('/admin/payments/ladder', [\Sam\Controller\BonusStatsController::class, 'adminLadderSave'], ['admin']);
+    $r->get('/admin/bonus-stats', [\Sam\Controller\BonusStatsController::class, 'admin'], ['admin']);
     $r->post('/admin/payments/first', [AdminController::class, 'firstTopUpSave'], ['admin']);
     $r->get('/admin/mail', [AdminController::class, 'mail'], ['admin']);
     $r->post('/admin/mail', [AdminController::class, 'mailSend'], ['admin']);

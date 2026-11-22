@@ -24,7 +24,7 @@ final class BonusCenter
         $out = [];
         foreach ([
             'cases', 'calendar', 'holiday', 'birthday', 'pass', 'quests', 'vip', 'mod', 'comeback', 'serverBonus', 'launch',
-            'guild', 'serverGoals', 'rating',
+            'guild', 'serverGoals', 'rating', 'ladder',
         ] as $source) {
             try {
                 array_push($out, ...self::$source($user));
@@ -310,6 +310,22 @@ final class BonusCenter
                     $out[] = self::entry('sgoal:' . $server . ':' . $gid, 'bcenter.g_progress', '&#127757;', \Sam\Controller\CommunityRewardController::goalTitle($g), $g['rewards'],
                         '/cabinet#server-goals', static fn () => ServerGoals::claim($user, $server, $gid)['rewards']);
                 }
+            }
+        }
+        return $out;
+    }
+
+    private static function ladder(array $user): array
+    {
+        if (!TopUpLadder::enabled()) {
+            return [];
+        }
+        $out = [];
+        foreach (TopUpLadder::state((int) $user['id'])['steps'] as $s) {
+            if ($s['reached'] && $s['claimed'] === null) {
+                $amount = (int) $s['amount'];
+                $out[] = self::entry('ladder:' . $amount, 'bcenter.g_special', '&#128200;', t('ladder.title') . ' · ' . t('ladder.from', ['n' => number($amount)]), $s['rewards'],
+                    '/topup#ladder', static fn () => TopUpLadder::claim($user, $amount));
             }
         }
         return $out;

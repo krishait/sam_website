@@ -3403,3 +3403,19 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .bcenter__summary .is-ok { color: var(--ok); }
 .bcenter__summary .is-fail { color: #e88; }
 .bcenter__summary strong { color: var(--text); }
+/* Накопичувальне поповнення (topup page) і статистика бонусів (admin) */
+.ladder { padding: 14px 16px; display: grid; gap: 10px; margin-bottom: 18px; }
+.ladder__bar .progress { width: 100%; }
+.ladder__steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ladder__step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.ladder__step form { margin: 0; }
+.ladder__step.is-ready { border-color: var(--gold); box-shadow: 0 0 12px rgba(226, 181, 90, .25); }
+.ladder__step.is-claimed { opacity: .65; }
+.ladder__amount { min-width: 110px; color: var(--gold-2); }
+.bstat-totals { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 16px; }
+.bstat-totals .card { padding: 10px 14px; display: grid; gap: 4px; }
+.bstat-totals strong { font-size: 20px; }
+.bstat-days { padding: 10px 14px; display: grid; gap: 6px; }
+.bstat-day { display: grid; grid-template-columns: 48px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+.bstat-day__bar { width: 100%; }
+.bstat-day__n { white-space: nowrap; color: var(--muted); }

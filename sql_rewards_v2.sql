@@ -1,6 +1,6 @@
 -- sam_v3: happy hours (Admin → Події → «Щасливі години»: +X% to every top-up on a schedule), the weekly rating rewards
 -- (Admin → Нагороди за рейтинг), the holiday calendar (Admin → Святковий календар), the server goals and the account
--- birthday gifts (Admin → Ціль сервера і день народження). Run on the site database (jymf); safe to run more than once.
+-- birthday gifts (Admin → Ціль сервера і день народження), the monthly top-up ladder and the bonus statistics. Run on the site database (jymf); safe to run more than once.
 
 -- Events: the new type 'topup' (happy hours).
 ALTER TABLE site_events MODIFY type ENUM('xp', 'discount', 'case', 'topup') NOT NULL;
@@ -44,4 +44,27 @@ CREATE TABLE IF NOT EXISTS account_birthday_claims (
     years SMALLINT NOT NULL,
     claimed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, years)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Monthly top-up ladder: one claim per account, month and step (its G-Coins amount).
+CREATE TABLE IF NOT EXISTS topup_ladder_claims (
+    user_id INT NOT NULL,
+    month CHAR(7) NOT NULL,
+    step INT NOT NULL,
+    claimed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, month, step)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Bonus statistics: every reward given through the shared reward code (VipRewards::grant), one row per reward.
+CREATE TABLE IF NOT EXISTS bonus_ledger (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    source VARCHAR(32) NOT NULL,
+    type ENUM('gc', 'bc', 'premium', 'item') NOT NULL,
+    amount INT NOT NULL,
+    item_id INT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY created (created_at),
+    KEY source_created (source, created_at),
+    KEY user_created (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

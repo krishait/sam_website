@@ -128,4 +128,26 @@ $secret = static fn (string $key) => (string) Config::get($key, '') !== '';
         <p class="field__hint"><?= e(t('first.admin_rules')) ?></p>
         <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
     </form>
+    <?php $ld = \Sam\Domain\TopUpLadder::settings(); ?>
+    <form method="post" action="/admin/payments/ladder" class="card admin-form form" id="ladder">
+        <?= csrf_field() ?>
+        <h2 class="admin-box__title">&#128200; <?= e(t('ladder.title')) ?></h2>
+        <p class="muted"><?= e(t('ladder.admin_hint')) ?></p>
+        <?php if (!\Sam\Domain\TopUpLadder::ready()): ?><div class="alert alert--warn"><span><?= e(t('rrew.not_ready')) ?></span></div><?php endif; ?>
+        <label class="check"><input type="checkbox" name="on" value="1" <?= $ld['on'] ? 'checked' : '' ?>> <span><?= e(t('ladder.on')) ?></span></label>
+        <?php for ($i = 0; $i < \Sam\Domain\TopUpLadder::MAX_STEPS; $i++): $st = $ld['steps'][$i] ?? null; ?>
+            <div class="rrew-edit__row">
+                <label class="field rrew-edit__to"><span class="field__label"><?= e(t('ladder.amount')) ?></span><input class="input" type="number" min="1" name="steps[<?= $i ?>][amount]" value="<?= e((string) ($st['amount'] ?? '')) ?>"></label>
+                <?php for ($k = 0; $k < \Sam\Domain\TopUpLadder::MAX_REWARDS; $k++): $lr = $st['rewards'][$k] ?? null; $ltype = $lr['type'] ?? 'none'; ?>
+                    <div class="bp-edit__reward">
+                        <select class="input input--select" name="steps[<?= $i ?>][rewards][<?= $k ?>][type]" aria-label="<?= e(t('rrew.reward')) ?>"><?php foreach (reward_options() as $key => $label): ?><option value="<?= $key ?>" <?= $ltype === $key ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
+                        <input class="input" type="number" min="1" name="steps[<?= $i ?>][rewards][<?= $k ?>][amount]" value="<?= e((string) ($lr['amount'] ?? '')) ?>" placeholder="<?= e(t('bp.r_amount')) ?>">
+                        <input class="input" type="text" name="steps[<?= $i ?>][rewards][<?= $k ?>][item]" value="<?= e((string) ($lr['item'] ?? '')) ?>" placeholder="<?= e(t('bp.r_item_id')) ?>" autocomplete="off">
+                    </div>
+                <?php endfor; ?>
+            </div>
+        <?php endfor; ?>
+        <p class="field__hint"><?= e(t('ladder.admin_rules')) ?></p>
+        <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+    </form>
 </div>

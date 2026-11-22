@@ -13,7 +13,7 @@ $isAdmin = (int) (Auth::user()['usertype'] ?? 0) === 2;
 // [href, label, who]: 'all' = admins and moderators, 'admin' = admins only, a ModPerms section = admins + moderators with it
 $groups = [
     'overview' => [['/admin', t('admin.dashboard'), 'all'], ['/admin/users', t('admin.users'), 'all']],
-    'economy' => [['/admin/payments', t('pay.admin_title'), 'admin'], ['/admin/shop', t('admin.shop'), 'admin'],
+    'economy' => [['/admin/payments', t('pay.admin_title'), 'admin'], ['/admin/bonus-stats', t('bstat.title'), 'admin'], ['/admin/shop', t('admin.shop'), 'admin'],
         ['/admin/cases', t('casecfg.title'), 'admin'], ['/admin/vip', t('vip.admin_title'), 'vip'], ['/admin/battlepass', t('bp.admin_title'), 'battlepass']],
     'delivery' => [['/admin/deliveries', t('admin.deliveries'), 'admin'], ['/admin/resend', t('resend.title'), 'admin'],
         ['/admin/mail', t('admin.mail'), 'admin'], ['/admin/mass-mail', t('mass.title'), 'admin'], ['/admin/promos', t('promo.admin_title'), 'admin']],

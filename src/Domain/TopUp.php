@@ -125,6 +125,13 @@ final class TopUp
         if ($vipAfter > $vipBefore) {
             Notifications::notify((int) $user['id'], 'success', 'notif.ev_vip_level', ['n' => $vipAfter], '/cabinet/vip-rewards');
         }
+        try { // a step of the monthly top-up ladder reached by this payment
+            foreach (TopUpLadder::reachedBy((int) $user['id'], $coins) as $step) {
+                Notifications::notify((int) $user['id'], 'success', 'ladder.notify', ['n' => number($step)], '/topup#ladder');
+            }
+        } catch (\Throwable $e) {
+            \Sam\Core\ErrorHandler::log($e);
+        }
         return $r;
     }
 
