@@ -350,7 +350,7 @@ final class Predictions
                         \Sam\Repo\BalanceRepo::change($db, (int) $p['user_id'], $currency, $payout);
                     }
                     if ($status === 'won') {
-                        $winners[] = $p + ['payout' => $payout];
+                        $winners[] = ['won_payout' => $payout] + $p; // not 'payout': $p has that column (still 0 when it was read)
                     } elseif ($status === 'refunded') {
                         $refunds[] = $p;
                     }
@@ -368,8 +368,8 @@ final class Predictions
             Notifications::notify((int) $p['user_id'], 'info', 'pred.notify_refund', ['map' => Guilds::territoryName((int) $p['terr_key']), 'n' => number((int) $p['stake'])], '/predictions?server=' . $cluster);
         }
         foreach ($winners as $p) {
-            if (isset($p['payout'])) {
-                Notifications::notify((int) $p['user_id'], 'success', 'pred.notify_won_stake', ['map' => Guilds::territoryName((int) $p['terr_key']), 'n' => number((int) $p['payout'])], '/predictions?server=' . $cluster);
+            if (isset($p['won_payout'])) {
+                Notifications::notify((int) $p['user_id'], 'success', 'pred.notify_won_stake', ['map' => Guilds::territoryName((int) $p['terr_key']), 'n' => number((int) $p['won_payout'])], '/predictions?server=' . $cluster);
                 continue;
             }
             Notifications::notify((int) $p['user_id'], 'success', 'pred.notify_won', ['map' => Guilds::territoryName((int) $p['terr_key']),
