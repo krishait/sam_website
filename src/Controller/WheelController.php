@@ -22,6 +22,7 @@ final class WheelController
             'settings' => Wheel::settings(),
             'state' => Wheel::enabled() ? Wheel::state((int) Auth::id()) : null,
             'chances' => Wheel::chances(),
+            'history' => Wheel::enabled() ? Wheel::history((int) Auth::id()) : [],
         ]);
     }
 
@@ -36,8 +37,14 @@ final class WheelController
         }
         $text = $r['reward'] !== null ? t('wheel.won', ['reward' => BattlePassController::rewardLabel($r['reward'])]) : t('wheel.empty_won');
         if ($request->wantsJson()) {
+            // Spun by fetch the message is not a flash: kept in the notification center as read history (no toast).
+            \Sam\Domain\Notifications::storeFlashes((int) Auth::id(), [['type' => $r['reward'] !== null ? 'success' : 'info', 'message' => t('wheel.title') . ': ' . $text]]);
             json_response(['ok' => true, 'sector' => $r['sector'], 'text' => $text, 'won' => $r['reward'] !== null, 'state' => $r['state'],
-                'left' => self::leftText($r['state'])]);
+                'left' => self::leftText($r['state']),
+                // the new line of the history list (escaped here, inserted as HTML by app.js)
+                'row' => '<li class="' . ($r['reward'] !== null ? 'is-won' : '') . '"><span class="muted">' . e(date('d.m H:i')) . '</span> <strong>'
+                    . e($r['reward'] !== null ? BattlePassController::rewardLabel($r['reward']) : t('wheel.empty')) . '</strong> <span class="muted">'
+                    . e($r['paid'] > 0 ? t('bhist.paid', ['n' => $r['paid']]) : t('bhist.free')) . '</span></li>']);
             return;
         }
         Session::flash($r['reward'] !== null ? 'success' : 'info', $text);

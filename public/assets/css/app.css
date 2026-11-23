@@ -3468,3 +3468,8 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .wheel__odds ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .wheel__odds li { display: flex; justify-content: space-between; gap: 10px; }
 .wheel__odds summary { cursor: pointer; color: var(--muted); }
+/* Wheel of fortune: the player's spins */
+.wheel-history__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.wheel-history__list li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+.wheel-history__list li.is-won strong { color: var(--ok); }
+.wheel-history__list li strong { flex: 1; }

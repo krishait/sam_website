@@ -33,6 +33,8 @@ final class CaseController
         \Sam\Domain\BattlePass::addXp(Auth::user(), 'case'); // battle pass XP (never breaks the case)
         $prize = $this->describe($result);
         if ($request->wantsJson()) {
+            // opened by fetch: no flash, so the notification center keeps it as read history here
+            \Sam\Domain\Notifications::storeFlashes((int) Auth::id(), [['type' => 'success', 'message' => t('cases.won', ['prize' => $prize['title']])]]);
             json_response(['ok' => true, 'type' => $type, 'prize' => $prize, 'remaining' => $result['remaining'], 'balance' => $result['balance'] ?? null, 'currency' => $result['currency'] ?? null]);
             return;
         }
@@ -56,6 +58,7 @@ final class CaseController
         $prizes = array_map(fn ($r) => $this->describe($r), $results);
         $remaining = $results[count($results) - 1]['remaining'];
         if ($request->wantsJson()) {
+            \Sam\Domain\Notifications::storeFlashes((int) Auth::id(), [['type' => 'success', 'message' => t('cases.won', ['prize' => implode(', ', array_column($prizes, 'title'))])]]);
             json_response(['ok' => true, 'type' => 'mystery', 'prizes' => $prizes, 'remaining' => $remaining, 'balance' => null, 'currency' => null]);
             return;
         }

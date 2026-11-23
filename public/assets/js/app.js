@@ -2367,6 +2367,14 @@
                     result.textContent = data.text;
                     result.classList.add(data.won ? 'is-won' : 'is-empty');
                     left.textContent = data.left;
+                    const list = document.querySelector('.wheel-history__list');
+                    if (list && data.row) {
+                        list.insertAdjacentHTML('afterbegin', data.row);
+                    } else if (data.row) {
+                        const box = document.querySelector('.wheel-history');
+                        box?.querySelector('p.muted')?.remove();
+                        box?.insertAdjacentHTML('beforeend', `<ul class="wheel-history__list">${data.row}</ul>`);
+                    }
                     const st = data.state;
                     if (st.free > 0) { btn.textContent = btn.dataset.free; btn.disabled = false; }
                     else if (st.paid > 0) { btn.textContent = btn.dataset.paid; btn.disabled = false; }

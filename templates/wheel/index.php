@@ -67,5 +67,22 @@ $short = static function (?array $rw): string {
                 <p class="field__hint"><?= e(t('wheel.rules')) ?></p>
             </div>
         </section>
+
+        <section class="section wheel-history" id="history">
+            <h2 class="page-title page-title--sub"><?= e(t('wheel.history')) ?></h2>
+            <?php if (!$history): ?>
+                <p class="muted"><?= e(t('wheel.history_none')) ?></p>
+            <?php else: ?>
+                <ul class="wheel-history__list">
+                    <?php foreach ($history as $h): ?>
+                        <li class="<?= $h['reward'] !== null ? 'is-won' : '' ?>">
+                            <span class="muted"><?= ltime($h['at'], 'd.m H:i') ?></span>
+                            <strong><?= e($h['reward'] !== null ? BattlePassController::rewardLabel($h['reward']) : t('wheel.empty')) ?></strong>
+                            <span class="muted"><?= e($h['paid'] > 0 ? t('bhist.paid', ['n' => $h['paid']]) : t('bhist.free')) ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </section>
     <?php endif; ?>
 </div>

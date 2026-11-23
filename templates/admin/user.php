@@ -266,6 +266,40 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
         <?php endif; ?>
     </section>
 
+    <section class="section" id="bonuses">
+        <h2 class="section__title">&#127873; <?= e(t('bhist.title')) ?> <small class="muted">(<?= number($bonusHist['total']) ?>)</small></h2>
+        <?php $bUrl = static fn (array $q) => '/admin/users/' . (int) $u['id'] . '?' . http_build_query(array_filter($q, static fn ($v) => $v !== '' && $v !== 1)) . '#bonuses'; ?>
+        <?php if ($bonusHist['sources']): ?>
+            <div class="sorts" role="group">
+                <a class="chip <?= $bonusSrc === '' ? 'is-active' : '' ?>" href="<?= e($bUrl([])) ?>"><?= e(t('bhist.all')) ?></a>
+                <?php foreach ($bonusHist['sources'] as $src => $cnt): ?>
+                    <a class="chip <?= $bonusSrc === $src ? 'is-active' : '' ?>" href="<?= e($bUrl(['b_src' => $src])) ?>"><?= e(\Sam\Controller\BonusStatsController::sourceName($src)) ?> <small>(<?= (int) $cnt ?>)</small></a>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+        <?php if (!$bonusHist['rows']): ?>
+            <p class="muted">—</p>
+        <?php else: ?>
+            <div class="card table-card"><div class="table-wrap"><table class="table table--compact">
+                <thead><tr><th><?= e(t('bhist.when')) ?></th><th><?= e(t('bstat.source')) ?></th><th><?= e(t('bhist.detail')) ?></th><th><?= e(t('bhist.reward')) ?></th></tr></thead>
+                <tbody>
+                <?php foreach ($bonusHist['rows'] as $br): ?>
+                    <tr><td class="nowrap"><?= ltime($br['at'] ?: null, 'd.m.Y H:i') ?></td><td><?= e(\Sam\Controller\BonusStatsController::sourceName($br['source'])) ?></td>
+                        <td class="table__details"><?= e($br['detail']) ?></td><td><?= e(\Sam\Admin\BonusHistory::label($br['rewards'])) ?></td></tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table></div></div>
+            <?php $bPages = (int) ceil($bonusHist['total'] / \Sam\Admin\BonusHistory::PER_PAGE); if ($bPages > 1): ?>
+                <p class="pager">
+                    <?php if ($bonusPage > 1): ?><a class="btn btn--ghost btn--sm" href="<?= e($bUrl(['b_src' => $bonusSrc, 'b_page' => $bonusPage - 1])) ?>">&larr;</a><?php endif; ?>
+                    <span class="muted"><?= $bonusPage ?> / <?= $bPages ?></span>
+                    <?php if ($bonusPage < $bPages): ?><a class="btn btn--ghost btn--sm" href="<?= e($bUrl(['b_src' => $bonusSrc, 'b_page' => $bonusPage + 1])) ?>">&rarr;</a><?php endif; ?>
+                </p>
+            <?php endif; ?>
+        <?php endif; ?>
+        <p class="field__hint"><?= e(t('bhist.hint')) ?></p>
+    </section>
+
     <section class="section">
         <h2 class="section__title"><?= e(t('admin.recent_actions')) ?></h2>
         <?= \Sam\Core\View::partial('admin_audit', ['rows' => $d['audit']]) ?>

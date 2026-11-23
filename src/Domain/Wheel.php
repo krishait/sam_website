@@ -105,6 +105,14 @@ final class Wheel
         return $r + ['state' => self::state($userId)];
     }
 
+    /** The account's last spins (the wheel page). @return list<array{at: int, paid: int, reward: ?array}> */
+    public static function history(int $userId, int $limit = 20): array
+    {
+        return array_map(static fn ($r) => ['at' => (int) strtotime((string) $r['created_at']), 'paid' => (int) $r['paid'],
+            'reward' => $r['prize'] !== '' ? json_decode((string) $r['prize'], true) : null],
+            Db::get()->all('SELECT paid, prize, created_at FROM wheel_spins WHERE user_id = ? ORDER BY id DESC LIMIT ' . (int) $limit, [$userId]));
+    }
+
     /** Admin: today's spins and G-Coins paid for them. @return array{spins: int, accounts: int, paid: int} */
     public static function todayStats(): array
     {

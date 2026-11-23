@@ -130,6 +130,10 @@ final class AdminController
                 static fn ($r) => ($r['archived'] ? 'tlh:' : 'tl:') . $r['id'],
                 array_filter($txLog['rows'], static fn ($r) => $r['action_type'] === 'send_to_char' && (int) $r['id'] > 0)))) : null,
             'servers' => Config::get('servers', []),
+            // «Отримані бонуси»: every claim of every mechanic (b_src filter, b_page)
+            'bonusSrc' => preg_match('/^[A-Za-z]{1,32}$/', $request->query('b_src')) ? $request->query('b_src') : '',
+            'bonusHist' => \Sam\Admin\BonusHistory::forUser($u, preg_match('/^[A-Za-z]{1,32}$/', $request->query('b_src')) ? $request->query('b_src') : '', max(1, (int) $request->query('b_page'))),
+            'bonusPage' => max(1, (int) $request->query('b_page')),
             // Asks the game servers only on request: one round trip per character and kind.
             'gameBans' => $request->query('game') === '1' ? \Sam\Admin\GameBans::status($u) : null]);
     }
