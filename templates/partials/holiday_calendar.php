@@ -30,20 +30,23 @@ $need = HolidayCalendar::grandDays();
         <h2 class="treasury__title"><span class="holiday__icon" aria-hidden="true"><?= HolidayCalendar::icon() ?></span> <?= e(HolidayCalendar::title()) ?></h2>
         <span class="muted"><?= e(t('hcal.taken', ['n' => $st['count'], 'of' => $st['days']])) ?> · <?= t_html('hcal.until', ['t' => ltime(strtotime($s['end'] . ' 23:59'), 'd.m')]) ?></span>
     </div>
-    <ol class="calendar__grid">
+    <ol class="calendar__grid calendar__grid--weeks">
+        <?php for ($wd = 1; $wd <= 7; $wd++): ?><li class="calendar__wd <?= $wd >= 6 ? 'is-weekend' : '' ?>" aria-hidden="true"><?= e(t('event.day_' . $wd)) ?></li><?php endfor; ?>
+        <?php for ($i = 1; $i < (int) $start->format('N'); $i++): ?><li class="calendar__blank" aria-hidden="true"></li><?php endfor; ?>
         <?php for ($d = 1; $d <= $st['days']; $d++): $r = HolidayCalendar::reward($d); $kind = $st['taken'][$d] ?? null;
             $cls = $kind !== null ? 'is-marked' : ($d === $st['today'] ? 'is-today' : ($d < $st['today'] ? 'is-missed' : 'is-later')); ?>
             <li class="calendar__day <?= $cls ?>" title="<?= e($r !== null ? BattlePassController::rewardLabel($r) : '') ?>">
-                <span class="calendar__num"><?= e($start->modify('+' . ($d - 1) . ' day')->format('d.m')) ?></span>
+                <?php $date = $start->modify('+' . ($d - 1) . ' day'); ?>
+                <span class="calendar__num"><span class="calendar__btn-full"><?= e($date->format('d.m')) ?></span><span class="calendar__btn-short"><?= e($date->format('j')) ?></span></span>
                 <span class="calendar__icon"><?= $icon($r) ?></span>
                 <?php if ($r !== null): ?><span class="calendar__label"><?= e(BattlePassController::rewardLabel($r)) ?></span><?php endif; ?>
                 <?php if ($kind !== null): ?>
                     <span class="calendar__state">&#10004;<?= $kind === 'bought' ? ' ' . e(t('cal.bought')) : '' ?></span>
                 <?php elseif ($d === $st['today']): ?>
-                    <form method="post" action="/cabinet/holiday/take"><?= csrf_field() ?><button type="submit" class="btn btn--primary btn--sm"><?= e(t('hcal.take')) ?></button></form>
+                    <form method="post" action="/cabinet/holiday/take"><?= csrf_field() ?><button type="submit" class="btn btn--primary btn--sm" title="<?= e(t('hcal.take')) ?>"><span class="calendar__btn-full"><?= e(t('hcal.take')) ?></span><span class="calendar__btn-short" aria-hidden="true">&#127873;</span></button></form>
                 <?php elseif ($d < $st['today'] && $s['price'] > 0): ?>
                     <form method="post" action="/cabinet/holiday/buy" data-confirm="<?= e(t('cal.buy_confirm', ['n' => $s['price']])) ?>"><?= csrf_field() ?><input type="hidden" name="day" value="<?= $d ?>">
-                        <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('cal.buy', ['n' => $s['price']])) ?></button></form>
+                        <button type="submit" class="btn btn--ghost btn--sm" title="<?= e(t('cal.buy', ['n' => $s['price']])) ?>"><span class="calendar__btn-full"><?= e(t('cal.buy', ['n' => $s['price']])) ?></span><span class="calendar__btn-short" aria-hidden="true">&#8635;<?= (int) $s['price'] ?></span></button></form>
                 <?php endif; ?>
             </li>
         <?php endfor; ?>

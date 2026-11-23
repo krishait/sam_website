@@ -3419,3 +3419,26 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .bstat-day { display: grid; grid-template-columns: 48px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
 .bstat-day__bar { width: 100%; }
 .bstat-day__n { white-space: nowrap; color: var(--muted); }
+/* Calendars by weeks (month check-in, holiday): Monday to Sunday, weekday row, empty cells before the first day */
+.calendar__grid--weeks { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.calendar__wd { text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: 2px 0; }
+.calendar__wd.is-weekend { color: var(--gold-2); }
+.calendar__blank { min-height: 0; }
+.calendar__grid--weeks .calendar__day { min-height: 118px; padding: 22px 4px 8px; min-width: 0; }
+.calendar__grid--weeks .calendar__label { overflow-wrap: anywhere; }
+.calendar__grid--weeks .calendar__day .btn--sm { max-width: 100%; white-space: normal; line-height: 1.2; }
+.calendar__btn-short { display: none; }
+@media (max-width: 720px) {
+    .calendar__grid--weeks { gap: 4px; }
+    .calendar__grid--weeks .calendar__day { min-height: 64px; padding: 16px 1px 4px; gap: 2px; border-radius: 8px; }
+    .calendar__grid--weeks .calendar__num { top: 2px; left: 4px; font-size: 10px; }
+    .calendar__grid--weeks .calendar__icon { width: 24px; height: 24px; font-size: 15px; }
+    .calendar__grid--weeks .calendar__icon img, .calendar__grid--weeks .calendar__icon .coin { width: 22px; height: 22px; }
+    .calendar__grid--weeks .calendar__label { display: none; }
+    .calendar__grid--weeks .calendar__state { font-size: 11px; }
+    .calendar__grid--weeks .calendar__state { white-space: nowrap; overflow: hidden; max-width: 100%; }
+    .calendar__grid--weeks .calendar__day .btn--sm { padding: 2px 4px; font-size: 11px; min-height: 0; }
+    .calendar__grid--weeks .calendar__btn-full { display: none; }
+    .calendar__grid--weeks .calendar__btn-short { display: inline; }
+    .calendar__wd { font-size: 10px; letter-spacing: 0; }
+}
