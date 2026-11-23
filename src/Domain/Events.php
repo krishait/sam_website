@@ -192,7 +192,7 @@ final class Events
         $price = (int) $event['params']['price'];
         $balance = $price > 0 ? BalanceRepo::change($db, $userId, 'goldcoins', -$price) : null;
         $prize = self::roll($event['params']['prizes']);
-        VipRewards::grant($db, $userId, [$prize]);
+        $price > 0 ? BonusLedger::paid(static fn () => VipRewards::grant($db, $userId, [$prize])) : VipRewards::grant($db, $userId, [$prize]); // a bought open: not capped
         $currency = $balance === null ? null : 'goldcoins';
         $prizeCurrency = BattlePass::rewardCurrency((string) $prize['type'], $userId);
         if ($prizeCurrency !== null) { // G-Coins or B-Coins won: show that wallet's new balance

@@ -62,9 +62,9 @@ $gameCabinet = empty($gameBonus) && game_mode();
             $available = ['settings' => true, 'password' => true] + ($gameCabinet ? [] : [
                 'vip' => true, 'guild' => true, 'contests' => \Sam\Domain\Contests::enabled(), 'elections' => \Sam\Domain\Elections::list() !== [],
                 'predictions' => \Sam\Domain\Predictions::enabled(), 'referrals' => \Sam\Domain\Referrals::enabled(), 'mentor' => \Sam\Domain\Mentorship::enabled(),
-                'badges' => $badgesOn, 'quests' => $questsOn, 'social_bonus' => \Sam\Domain\SocialBonus::enabled(), 'rating_rewards' => \Sam\Domain\RatingRewards::enabled(), 'bonus_center' => true,
+                'badges' => $badgesOn, 'quests' => $questsOn, 'social_bonus' => \Sam\Domain\SocialBonus::enabled(), 'rating_rewards' => \Sam\Domain\RatingRewards::enabled(), 'bonus_center' => true, 'wheel' => \Sam\Domain\Wheel::enabled(),
             ]);
-            $badgeOf = ['bonus_center' => $bonusTotal ?? 0, 'vip' => $vipGifts, 'guild' => $guildGifts, 'quests' => $questsDone, 'rating_rewards' => $ratingGifts ?? 0];
+            $badgeOf = ['wheel' => \Sam\Domain\Wheel::enabled() ? \Sam\Domain\Wheel::state((int) $user['id'])['free'] : 0, 'bonus_center' => $bonusTotal ?? 0, 'vip' => $vipGifts, 'guild' => $guildGifts, 'quests' => $questsDone, 'rating_rewards' => $ratingGifts ?? 0];
             ?>
             <div class="profile__rows">
                 <?php foreach (\Sam\Repo\ProfileButtons::rows($available) as $cat => $buttons): ?>

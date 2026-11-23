@@ -22,8 +22,8 @@ final class BonusLedger
         ) !== null;
     }
 
-    /** One reward given (inside VipRewards::grant's transaction). $currency: the balance column for coins, else null. */
-    public static function record(Db $db, int $userId, array $reward, ?string $currency): void
+    /** One reward given (inside VipRewards::grant's transaction). $currency: the balance column for coins, else null. $source: when not called from grant. */
+    public static function record(Db $db, int $userId, array $reward, ?string $currency, ?string $source = null): void
     {
         if (!self::ready()) {
             return;
@@ -32,8 +32,99 @@ final class BonusLedger
         if (!in_array($type, ['gc', 'bc', 'premium', 'item'], true)) {
             return;
         }
-        $db->exec('INSERT INTO bonus_ledger (user_id, source, type, amount, item_id) VALUES (?, ?, ?, ?, ?)',
-            [$userId, self::source(), $type, (int) $reward['amount'], $type === 'item' ? (int) $reward['item'] : null]);
+        $db->exec('INSERT INTO bonus_ledger (user_id, source, type, amount, item_id, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+            [$userId, $source ?? self::source(), $type, (int) $reward['amount'], $type === 'item' ? (int) $reward['item'] : null, date('Y-m-d H:i:s')]);
+    }
+
+    // ---------- the daily cap of free G-Coins ----------
+
+    /** Set while a reward is paid for (a paid wheel spin, a bought case): the cap is about free G-Coins only. */
+    private static bool $paid = false;
+
+    /** Runs $fn with the cap off: the prize of something the player paid for. */
+    public static function paid(callable $fn): mixed
+    {
+        $before = self::$paid;
+        self::$paid = true;
+        try {
+            return $fn();
+        } finally {
+            self::$paid = $before;
+        }
+    }
+
+    /** G-Coins one account may get from all bonuses together per day (site time zone); 0 = no cap. */
+    public static function cap(): int
+    {
+        static $cap = null;
+        if ($cap === null) {
+            $s = json_decode((string) @file_get_contents(BASE_PATH . '/storage/data/bonus_cap.json'), true);
+            $cap = max(0, (int) ($s['gc'] ?? 0));
+        }
+        return $cap;
+    }
+
+    public static function saveCap(int $gc): void
+    {
+        $file = BASE_PATH . '/storage/data/bonus_cap.json';
+        if (!is_dir(dirname($file))) {
+            @mkdir(dirname($file), 0775, true);
+        }
+        if (@file_put_contents($file, json_encode(['gc' => max(0, $gc)]), LOCK_EX) === false) {
+            throw new \RuntimeException('Cannot write ' . $file);
+        }
+    }
+
+    /**
+     * Inside VipRewards::grant: how many of $amount free G-Coins the account may still get today. The user row is locked,
+     * so parallel claims cannot pass the cap together. A cut is written to storage/logs/bonus_cap.log and the player is told.
+     */
+    public static function capGc(Db $db, int $userId, int $amount): int
+    {
+        $cap = self::cap();
+        if ($cap <= 0 || $amount <= 0 || self::$paid || !self::ready()) {
+            return $amount;
+        }
+        $db->value('SELECT id FROM user WHERE id = ? FOR UPDATE', [$userId]);
+        $start = (new \DateTimeImmutable('today', app_tz()))->format('Y-m-d H:i:s');
+        $given = (int) $db->value("SELECT COALESCE(SUM(amount), 0) FROM bonus_ledger WHERE user_id = ? AND type = 'gc' AND created_at >= ?", [$userId, $start]);
+        $allowed = max(0, min($amount, $cap - $given));
+        if ($allowed < $amount) {
+            @file_put_contents(BASE_PATH . '/storage/logs/bonus_cap.log', json_encode(['at' => date('c'), 'user' => $userId, 'source' => self::source(),
+                'wanted' => $amount, 'given' => $allowed, 'today' => $given, 'cap' => $cap]) . "\n", FILE_APPEND | LOCK_EX);
+            Notifications::notify($userId, 'warn', 'bcap.notify', ['n' => number($allowed), 'of' => number($amount), 'cap' => number($cap)]);
+        }
+        return $allowed;
+    }
+
+    /** The cap for a reward given outside VipRewards::grant (the VIP chest): capped amount, also written to the ledger. */
+    public static function capAndRecord(Db $db, int $userId, int $amount, string $currency, string $source): int
+    {
+        if ($currency === 'goldcoins') {
+            $amount = self::capGc($db, $userId, $amount);
+        }
+        if ($amount > 0) {
+            self::record($db, $userId, ['type' => 'coins', 'amount' => $amount], $currency, $source);
+        }
+        return $amount;
+    }
+
+    /** Cuts by the cap today (Admin → Статистика бонусів). @return array{count: int, accounts: int, lost: int} */
+    public static function capHits(): array
+    {
+        $today = date('Y-m-d');
+        $count = 0;
+        $lost = 0;
+        $users = [];
+        foreach (@file(BASE_PATH . '/storage/logs/bonus_cap.log', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+            $d = json_decode($line, true);
+            if (is_array($d) && str_starts_with((string) ($d['at'] ?? ''), $today)) {
+                $count++;
+                $lost += (int) $d['wanted'] - (int) $d['given'];
+                $users[(int) $d['user']] = true;
+            }
+        }
+        return ['count' => $count, 'accounts' => count($users), 'lost' => $lost];
     }
 
     /** The mechanic that called VipRewards::grant: its class name (VipRewards itself for the VIP gifts). */

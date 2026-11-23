@@ -3442,3 +3442,29 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
     .calendar__grid--weeks .calendar__btn-short { display: inline; }
     .calendar__wd { font-size: 10px; letter-spacing: 0; }
 }
+/* Колесо фортуни (/wheel) */
+.wheel { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 32px; padding: 20px; }
+.wheel__stage { position: relative; flex: 0 1 420px; width: min(420px, 100%); aspect-ratio: 1; margin: 0 auto; }
+.wheel__svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 8px 26px rgba(0, 0, 0, .5)); }
+.wheel__disc { transform-origin: 0 0; transition: transform 4.2s cubic-bezier(.12, .7, .1, 1); }
+@media (prefers-reduced-motion: reduce) { .wheel__disc { transition-duration: .2s; } }
+.wheel__s { stroke: rgba(13, 15, 23, .7); stroke-width: .8; }
+.wheel__s--0 { fill: #3a2a5c; }
+.wheel__s--1 { fill: #1f4a52; }
+.wheel__s--2 { fill: #5c3a24; }
+.wheel__s--3 { fill: #24405c; }
+.wheel__s.is-empty { fill: #23252f; }
+.wheel__t { fill: #f3e3bd; font: 700 7px/1 var(--font, sans-serif); pointer-events: none; }
+.wheel__rim { fill: none; stroke: #e2b55a; stroke-width: 3; }
+.wheel__hub { fill: #e2b55a; stroke: #0d0f17; stroke-width: 2; }
+.wheel__pointer { position: absolute; top: -6px; left: 50%; z-index: 1; transform: translateX(-50%); width: 0; height: 0;
+    border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 26px solid #e2b55a; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)); }
+.wheel__side { flex: 1 1 260px; display: grid; gap: 12px; align-content: start; }
+.wheel__left { margin: 0; font-weight: 600; }
+.wheel__btn { width: 100%; }
+.wheel__result { margin: 0; min-height: 1.5em; font-size: 18px; font-weight: 800; }
+.wheel__result.is-won { color: var(--ok); }
+.wheel__result.is-empty { color: var(--muted); }
+.wheel__odds ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.wheel__odds li { display: flex; justify-content: space-between; gap: 10px; }
+.wheel__odds summary { cursor: pointer; color: var(--muted); }

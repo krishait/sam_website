@@ -24,6 +24,7 @@ final class ProfileButtons
         'rating_rewards' => ['/cabinet/rating-rewards', '&#127894;', 'rrew.title', 'rewards'],
         'quests' => ['/cabinet/quests', '&#127919;', 'quest.title', 'rewards'],
         'badges' => ['/cabinet/badges', '&#127941;', 'badge.title', 'rewards'],
+        'wheel' => ['/wheel', '&#127905;', 'wheel.title', 'events'],
         'contests' => ['/contests', '&#127942;', 'pbtn.contests', 'events'],
         'elections' => ['/elections', '&#128499;', 'elect.title', 'events'],
         'predictions' => ['/predictions', '&#128302;', 'pbtn.predictions', 'events'],

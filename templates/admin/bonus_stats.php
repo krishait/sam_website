@@ -17,6 +17,19 @@ $maxDay = max(1, ...array_map(static fn ($d) => $d['gc'], $stats['days'] ?: [['g
         <div class="alert alert--warn"><span><?= e(t('bstat.not_ready')) ?></span></div>
     <?php endif; ?>
 
+    <form method="post" action="/admin/bonus-stats/cap" class="card admin-form form" id="cap">
+        <?= csrf_field() ?>
+        <h2 class="admin-box__title">&#128737; <?= e(t('bcap.title')) ?></h2>
+        <div class="form--inline">
+            <label class="field"><span class="field__label"><?= e(t('bcap.field')) ?></span><input class="input" type="number" min="0" name="gc" value="<?= (int) $cap ?>"></label>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+        </div>
+        <p class="field__hint"><?= e(t('bcap.hint')) ?></p>
+        <?php if ($cap > 0 && $capHits['count'] > 0): ?>
+            <div class="alert alert--warn"><span><?= e(t('bcap.hits', ['n' => $capHits['count'], 'a' => $capHits['accounts'], 'lost' => number($capHits['lost'])])) ?></span></div>
+        <?php endif; ?>
+    </form>
+
     <div class="sorts" role="group">
         <?php foreach (array_keys(BonusStatsController::PERIODS) as $p): ?>
             <a class="chip <?= $period === (string) $p ? 'is-active' : '' ?>" href="/admin/bonus-stats?period=<?= e((string) $p) ?>"><?= e(t('bstat.p_' . $p)) ?></a>

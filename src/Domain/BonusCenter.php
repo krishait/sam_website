@@ -24,7 +24,7 @@ final class BonusCenter
         $out = [];
         foreach ([
             'cases', 'calendar', 'holiday', 'birthday', 'pass', 'quests', 'vip', 'mod', 'comeback', 'serverBonus', 'launch',
-            'guild', 'serverGoals', 'rating', 'ladder',
+            'guild', 'serverGoals', 'rating', 'ladder', 'wheel',
         ] as $source) {
             try {
                 array_push($out, ...self::$source($user));
@@ -313,6 +313,15 @@ final class BonusCenter
             }
         }
         return $out;
+    }
+
+    /** A free spin of the wheel of fortune today: a link (the spin is random and animated on its page). */
+    private static function wheel(array $user): array
+    {
+        if (!Wheel::enabled() || ($free = Wheel::state((int) $user['id'])['free']) < 1) {
+            return [];
+        }
+        return [self::entry('wheel', 'bcenter.g_daily', '&#127905;', t('wheel.free_spins', ['n' => $free]), null, '/wheel', null, false, t('wheel.center_note'), $free)];
     }
 
     private static function ladder(array $user): array

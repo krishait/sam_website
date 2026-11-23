@@ -48,6 +48,25 @@ final class BonusStatsController
         redirect('/admin/payments#ladder');
     }
 
+    /** POST /admin/bonus-stats/cap: the daily cap of free G-Coins per account (0 = none). */
+    public function capSave(Request $request): void
+    {
+        $gc = (int) $request->input('gc');
+        if ($gc < 0 || $gc > 100_000_000) {
+            Session::flash('error', t('admin.fields_bad', ['fields' => t('bcap.field')]));
+        } else {
+            try {
+                BonusLedger::saveCap($gc);
+                Audit::log('bonus_cap', null, ['gc' => $gc]);
+                Session::flash('success', t('admin.done'));
+            } catch (\Throwable $e) {
+                ErrorHandler::log($e);
+                Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+            }
+        }
+        redirect('/admin/bonus-stats#cap');
+    }
+
     /** GET /admin/bonus-stats?period=today|7|30|90|month */
     public function admin(Request $request): void
     {
@@ -68,6 +87,8 @@ final class BonusStatsController
             'ready' => BonusLedger::ready(),
             'stats' => BonusLedger::stats($from->getTimestamp(), $to->getTimestamp()),
             'top' => BonusLedger::top($from->getTimestamp(), $to->getTimestamp()),
+            'cap' => BonusLedger::cap(),
+            'capHits' => BonusLedger::capHits(),
         ]);
     }
 

@@ -109,6 +109,13 @@ final class VipRewards
         foreach ($rewards as $r) {
             $amount = (int) $r['amount'];
             $currency = BattlePass::rewardCurrency((string) $r['type'], $userId);
+            if ($currency === 'goldcoins') { // the daily cap of free G-Coins from all bonuses (Admin → Статистика бонусів)
+                $amount = BonusLedger::capGc($db, $userId, $amount);
+                $r['amount'] = $amount;
+                if ($amount <= 0) {
+                    continue;
+                }
+            }
             BonusLedger::record($db, $userId, $r, $currency); // Admin → Статистика бонусів
             if ($currency !== null) { // 'coins' = G-Coins, 'bcoins<N>' = B-Coins of server N, 'bcoins' = of the bonus server
                 BalanceRepo::change($db, $userId, $currency, $amount);

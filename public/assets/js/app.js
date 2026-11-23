@@ -2337,6 +2337,48 @@
         input.setSelectionRange(input.value.indexOf(':') + 1, input.value.length);
     }));
 
+    // ---------- Wheel of fortune (/wheel): the server rolls the sector, the disc spins to it ----------
+    document.querySelectorAll('[data-wheel]').forEach((wheel) => {
+        const form = wheel.querySelector('[data-wheel-form]');
+        const btn = wheel.querySelector('[data-wheel-btn]');
+        const disc = wheel.querySelector('[data-wheel-disc]');
+        const result = wheel.querySelector('[data-wheel-result]');
+        const left = wheel.querySelector('[data-wheel-left]');
+        const n = parseInt(wheel.dataset.sectors, 10) || 1;
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let angle = 0;
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (btn.disabled) return;
+            btn.disabled = true;
+            result.textContent = '';
+            result.classList.remove('is-won', 'is-empty');
+            try {
+                const r = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+                const data = await r.json().catch(() => null);
+                if (!data || !data.ok) throw new Error((data && data.error) || 'Error');
+                const step = 360 / n;
+                const center = data.sector * step + step / 2; // clockwise from the top
+                const jitter = (Math.random() - 0.5) * step * 0.6;
+                const target = (360 - center + jitter + 360) % 360;
+                angle += (reduce ? 360 : 360 * 6) + ((target - (angle % 360)) + 360) % 360;
+                disc.style.transform = `rotate(${angle}deg)`;
+                setTimeout(() => {
+                    result.textContent = data.text;
+                    result.classList.add(data.won ? 'is-won' : 'is-empty');
+                    left.textContent = data.left;
+                    const st = data.state;
+                    if (st.free > 0) { btn.textContent = btn.dataset.free; btn.disabled = false; }
+                    else if (st.paid > 0) { btn.textContent = btn.dataset.paid; btn.disabled = false; }
+                    else { btn.disabled = true; }
+                }, reduce ? 200 : 4300);
+            } catch (err) {
+                result.textContent = err.message;
+                result.classList.add('is-empty');
+                btn.disabled = false;
+            }
+        });
+    });
     // Coming back with the browser's Back button must not leave buttons locked.
     window.addEventListener('pageshow', (e) => {
         if (e.persisted) document.querySelectorAll('button[data-locked]').forEach((b) => { b.disabled = false; delete b.dataset.locked; });

@@ -98,6 +98,7 @@ final class CaseOpener
             'UPDATE user_case_status SET available_count = available_count - 1, last_opened_at = NOW() WHERE user_id = ? AND case_type = ?',
             [$userId, $type]
         );
+        BonusLedger::capAndRecord($db, $userId, $amount, $currency, 'CaseOpener'); // bonus statistics (B-Coins: not capped)
         $balance = BalanceRepo::change($db, $userId, $currency, $amount);
         self::logGift($db, (string) $user['username'], self::GIFT_TYPE[$type], $amount);
 
@@ -130,7 +131,8 @@ final class CaseOpener
 
         $amount = Vip::chestCoins($level); // Admin → VIP per level, default level × 100
         $db->exec("UPDATE user_case_status SET last_opened_at = NOW() WHERE user_id = ? AND case_type = 'vip_weekly'", [$userId]);
-        $balance = BalanceRepo::change($db, $userId, 'goldcoins', $amount);
+        $amount = BonusLedger::capAndRecord($db, $userId, $amount, 'goldcoins', 'CaseOpener'); // free G-Coins: the daily cap
+        $balance = $amount > 0 ? BalanceRepo::change($db, $userId, 'goldcoins', $amount) : (int) $db->value("SELECT balance FROM user_balances WHERE user_id = ? AND currency_type = 'goldcoins'", [$userId]);
         self::logGift($db, (string) $user['username'], self::GIFT_TYPE['vip'], $amount);
 
         return ['type' => 'vip', 'kind' => 'coins', 'amount' => $amount, 'currency' => 'goldcoins', 'balance' => $balance, 'remaining' => null];
@@ -161,7 +163,7 @@ final class CaseOpener
             } else {
                 $db->exec('DELETE FROM user_inventory WHERE id = ?', [(int) $stack['id']]);
             }
-            VipRewards::grant($db, $userId, [$reward]); // items into the free stack, coins / premium as every reward
+            BonusLedger::paid(static fn () => VipRewards::grant($db, $userId, [$reward])); // a bought case: its prize is not capped
             $itemRow = null;
             if ($reward['type'] === 'item') {
                 $itemRow = $db->one('SELECT id, itemid, name_key, description_key, icon, rarity FROM shop_items WHERE id = ?', [(int) $reward['item']]);

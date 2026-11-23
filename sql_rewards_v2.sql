@@ -1,6 +1,6 @@
 -- sam_v3: happy hours (Admin → Події → «Щасливі години»: +X% to every top-up on a schedule), the weekly rating rewards
 -- (Admin → Нагороди за рейтинг), the holiday calendar (Admin → Святковий календар), the server goals and the account
--- birthday gifts (Admin → Ціль сервера і день народження), the monthly top-up ladder and the bonus statistics. Run on the site database (jymf); safe to run more than once.
+-- birthday gifts (Admin → Ціль сервера і день народження), the monthly top-up ladder, the bonus statistics and the wheel of fortune. Run on the site database (jymf); safe to run more than once.
 
 -- Events: the new type 'topup' (happy hours).
 ALTER TABLE site_events MODIFY type ENUM('xp', 'discount', 'case', 'topup') NOT NULL;
@@ -67,4 +67,17 @@ CREATE TABLE IF NOT EXISTS bonus_ledger (
     KEY created (created_at),
     KEY source_created (source, created_at),
     KEY user_created (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Wheel of fortune: every spin (free: paid = 0) with its sector and prize.
+CREATE TABLE IF NOT EXISTS wheel_spins (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id INT NOT NULL,
+    day DATE NOT NULL,
+    paid INT NOT NULL DEFAULT 0,
+    sector TINYINT NOT NULL,
+    prize VARCHAR(300) NOT NULL DEFAULT '',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY user_day (user_id, day),
+    KEY day (day)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
