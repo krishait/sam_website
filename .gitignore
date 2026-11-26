@@ -23,3 +23,21 @@ Thumbs.db
 !/public/uploads/launch/.gitkeep
 /public/uploads/effects/*
 !/public/uploads/effects/.gitkeep
+
+# --- deploy safety (git-based updates) ---
+# Any config file with real values; only the example is tracked.
+/config/config*.php
+!/config/config.example.php
+# Local-only dev tools (fake IWEB, seed, schemas): never shipped to the server.
+/dev/
+# Runtime data: whatever PHP writes under storage/ and public/uploads/ stays out of git.
+/storage/**
+!/storage/*/
+!/storage/**/.gitkeep
+/public/uploads/**
+!/public/uploads/*/
+!/public/uploads/**/.gitkeep
+!/public/uploads/.htaccess
+# Big downloads and update archives.
+/public/assets/download/
+*.zip
