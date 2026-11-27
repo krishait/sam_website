@@ -21,6 +21,9 @@ use Sam\Repo\CharacterRepo;
  * Guilds::rebuild() on every game export (storage/data/guild_captures-<server>.json: map id => guild id => the time it
  * was first seen as the owner; 0 = it held the map before the record started, which never counts). Such claims are one
  * row per territory: row_key 'fund', period 'F<map>.<capture period>' (e.g. F52.26W48).
+ * «One reward per territory» (territory_once, implies first_only): once members of a guild have taken the fund of a
+ * territory on a server, no other guild gets anything for that territory there any more (the guild that got it can
+ * still finish taking its shares in its window). Only claims made with first captures count (the 'F…' rows).
  */
 final class GuildFund
 {
@@ -29,7 +32,7 @@ final class GuildFund
 
     private static ?array $settings = null;
 
-    /** @return array{on: bool, currency: string, first_only: bool, amounts: array<string, int>} amounts: territory map id => coins per period */
+    /** @return array{on: bool, currency: string, first_only: bool, territory_once: bool, amounts: array<string, int>} amounts: territory map id => coins per period */
     public static function settings(): array
     {
         if (self::$settings === null) {
@@ -40,7 +43,8 @@ final class GuildFund
                 $amounts[(string) $k] = max(0, min(self::MAX_AMOUNT, (int) ($s['amounts'][(string) $k] ?? 0)));
             }
             self::$settings = ['on' => (bool) ($s['on'] ?? false), 'currency' => ($s['currency'] ?? '') === 'bcoins' ? 'bcoins' : 'coins',
-                'first_only' => (bool) ($s['first_only'] ?? false), 'amounts' => $amounts];
+                'first_only' => (bool) ($s['first_only'] ?? false) || (bool) ($s['territory_once'] ?? false),
+                'territory_once' => (bool) ($s['territory_once'] ?? false), 'amounts' => $amounts];
         }
         return self::$settings;
     }
@@ -63,7 +67,8 @@ final class GuildFund
             return $bad;
         }
         $data = ['on' => !empty($in['on']), 'currency' => ($in['currency'] ?? '') === 'bcoins' ? 'bcoins' : 'coins',
-            'first_only' => !empty($in['first_only']), 'amounts' => $amounts];
+            'first_only' => !empty($in['first_only']) || !empty($in['territory_once']), 'territory_once' => !empty($in['territory_once']),
+            'amounts' => $amounts];
         $dir = dirname(self::file());
         if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
             throw new RuntimeException('Cannot create ' . $dir);
@@ -282,9 +287,13 @@ final class GuildFund
         $t = self::$captures[$server] ??= self::readCaptures($server);
         $now = new \DateTimeImmutable('now');
         $open = [GuildRewards::period($now), GuildRewards::period($now->modify(GuildRewards::settings()['period'] === 'daily' ? '-1 day' : '-7 days'))];
+        $rewarded = self::settings()['territory_once'] ? self::rewardedTerritories($server) : [];
         $out = [];
         foreach ($terrKeys as $k) {
             $ts = (int) ($t[(string) $k][$guildId] ?? 0);
+            if (isset($rewarded[(int) $k]) && !isset($rewarded[(int) $k][$guildId])) {
+                continue; // another guild has got this territory's reward already
+            }
             if ($ts > 0 && in_array(GuildRewards::period(new \DateTimeImmutable('@' . $ts)), $open, true)) {
                 $out[(int) $k] = $ts;
             }
@@ -296,6 +305,24 @@ final class GuildFund
     private static function captureKey(int $map, int $ts): string
     {
         return 'F' . $map . '.' . str_replace('-', '', substr(GuildRewards::period(new \DateTimeImmutable('@' . $ts)), 2));
+    }
+
+    /** @var array<int, array<int, array<string, true>>> */
+    private static array $rewarded = [];
+
+    /** Territories of a server whose first-capture fund someone has taken. @return array<int, array<string, true>> map id => guild ids */
+    private static function rewardedTerritories(int $server): array
+    {
+        if (!isset(self::$rewarded[$server])) {
+            self::$rewarded[$server] = [];
+            foreach (Db::get()->all("SELECT DISTINCT period, league_id FROM guild_reward_claims WHERE server_id = ? AND row_key = ? AND period LIKE 'F%'",
+                [$server, self::ROW]) as $r) {
+                if (preg_match('/^F(\d+)\./', (string) $r['period'], $m)) {
+                    self::$rewarded[$server][(int) $m[1]][(string) $r['league_id']] = true;
+                }
+            }
+        }
+        return self::$rewarded[$server];
     }
 
     /** @return array<int, array<string, string>> server => capture key => claimed_at */

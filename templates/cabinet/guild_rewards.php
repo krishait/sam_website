@@ -74,7 +74,7 @@ $icon = static function (array $r): string {
     <?php if ($fund): ?>
         <section id="fund" class="treasury">
             <h2 class="treasury__title">&#129689; <?= e(t('gfund.title')) ?></h2>
-            <p class="page-sub"><?= e(t(\Sam\Domain\GuildFund::settings()['first_only'] ? 'gfund.sub_first' : 'gfund.sub')) ?></p>
+            <p class="page-sub"><?= e(t(\Sam\Domain\GuildFund::settings()['territory_once'] ? 'gfund.sub_once' : (\Sam\Domain\GuildFund::settings()['first_only'] ? 'gfund.sub_first' : 'gfund.sub'))) ?></p>
             <?php foreach ($fund as $f): $server = (string) (Config::get('servers.' . $f['server']) ?? '#' . $f['server']); $unit = ['type' => $f['reward']['type'], 'amount' => $f['share']]; ?>
                 <article class="card treasury__guild gfund">
                     <header class="treasury__head">
