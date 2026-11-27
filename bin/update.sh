@@ -234,10 +234,17 @@ git log -1 --format='%H %ad %s' "$OLD" > "$BK/revision.txt"
 git diff --binary HEAD > "$BK/local_changes.diff" || true
 if [[ $NO_DUMP -eq 0 ]]; then
     say "Backing up database $DBNAME ..."
-    if ! mysqldump --defaults-extra-file="$MYCNF" --single-transaction --quick --routines --triggers \
-            --no-tablespaces "$DBNAME" | gzip > "$BK/db.sql.gz"; then
-        die "mysqldump failed, nothing was changed."
+    dump() { mysqldump --defaults-extra-file="$MYCNF" --single-transaction --quick --triggers --no-tablespaces "$@" "$DBNAME" | gzip > "$BK/db.sql.gz"; }
+    # Stored procedures need extra rights (SHOW CREATE PROCEDURE) the site's DB user often lacks: then tables only.
+    if ! dump --routines 2>"$BK/dump.err"; then
+        if grep -qi "privilege" "$BK/dump.err" && dump 2>"$BK/dump.err"; then
+            warn "No rights to dump stored procedures: tables and data are backed up, procedures are not (they do not change on updates)."
+        else
+            cat "$BK/dump.err" >&2
+            die "mysqldump failed, nothing was changed."
+        fi
     fi
+    rm -f "$BK/dump.err"
     say "Backup: $BK ($(du -h "$BK/db.sql.gz" | cut -f1))"
 else
     warn "--no-dump: database not backed up."
