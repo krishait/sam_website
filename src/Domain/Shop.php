@@ -64,7 +64,7 @@ final class Shop
                 $cost = $unit * $packs;
                 $balance = null;
                 if ($cost > 0) {
-                    if (!in_array($currency, ShopRepo::currencies($item), true)) {
+                    if (!in_array($currency, ShopRepo::currencies($item, $userId), true)) {
                         throw new ShopException('bad_currency');
                     }
                     $balance = BalanceRepo::change($db, $userId, $currency, -$cost);

@@ -7,7 +7,7 @@ use Sam\Repo\ShopRepo;
 $it = $item ?? [
     'id' => null, 'itemid' => '', 'name_key' => '', 'description_key' => '', 'icon' => 'items/default.png', 'price' => 100,
     'max_stack' => 1, 'category' => 'equipment', 'rarity' => 'common', 'quantity_per_price' => 1, 'daily_limit' => 0,
-    'allowed_currencies' => 'goldcoins,coins,coins2,coins3,coins4,coins5', 'is_visible' => 1, 'is_visible_in_shop' => 1,
+    'allowed_currencies' => ShopRepo::DEFAULT_CURRENCIES, 'is_visible' => 1, 'is_visible_in_shop' => 1,
     'is_visible_in_inventory' => 1, 'can_be_sent_to_char' => 1, 'can_sell' => 1, 'vip_discount' => 1, 'discount' => 0,
 ];
 $it += ['vip_discount' => 1, 'discount' => 0]; // columns from sql_vip_rewards.sql may not exist yet
@@ -101,7 +101,7 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
         </div>
         <fieldset class="field currency-pick">
             <legend class="field__label"><?= e(t('shop.pay_with')) ?></legend>
-            <?php foreach (BalanceRepo::CURRENCIES as $c): ?>
+            <?php foreach (ShopRepo::currencyOptions() as $c): ?>
                 <label class="currency-pick__opt"><input type="checkbox" name="allowed_currencies[]" value="<?= e($c) ?>" <?= in_array($c, $allowed, true) ? 'checked' : '' ?>><span><?= e(currency_label($c)) ?></span></label>
             <?php endforeach; ?>
         </fieldset>

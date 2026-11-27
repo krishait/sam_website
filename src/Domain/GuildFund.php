@@ -15,6 +15,12 @@ use Sam\Repo\CharacterRepo;
  * and level as the guild bonuses), so with every member taking it the guild gets the whole pool and never more.
  * Coins: G-Coins, or B-Coins of the guild's server. Settings: storage/data/guild_fund.json. Claims share the table and
  * the period of the guild bonuses (guild_reward_claims, row_key 'fund'): no new SQL.
+ *
+ * «Only the first capture» (first_only): a territory gives its amount to a guild only once, for the first time this
+ * guild takes it on the server, and only in the period of that capture and the next one. Captures are recorded by
+ * Guilds::rebuild() on every game export (storage/data/guild_captures-<server>.json: map id => guild id => the time it
+ * was first seen as the owner; 0 = it held the map before the record started, which never counts). Such claims are one
+ * row per territory: row_key 'fund', period 'F<map>.<capture period>' (e.g. F52.26W48).
  */
 final class GuildFund
 {
@@ -23,7 +29,7 @@ final class GuildFund
 
     private static ?array $settings = null;
 
-    /** @return array{on: bool, currency: string, amounts: array<string, int>} amounts: territory map id => coins per period */
+    /** @return array{on: bool, currency: string, first_only: bool, amounts: array<string, int>} amounts: territory map id => coins per period */
     public static function settings(): array
     {
         if (self::$settings === null) {
@@ -33,7 +39,8 @@ final class GuildFund
             foreach (array_keys(Guilds::TERRITORIES) as $k) {
                 $amounts[(string) $k] = max(0, min(self::MAX_AMOUNT, (int) ($s['amounts'][(string) $k] ?? 0)));
             }
-            self::$settings = ['on' => (bool) ($s['on'] ?? false), 'currency' => ($s['currency'] ?? '') === 'bcoins' ? 'bcoins' : 'coins', 'amounts' => $amounts];
+            self::$settings = ['on' => (bool) ($s['on'] ?? false), 'currency' => ($s['currency'] ?? '') === 'bcoins' ? 'bcoins' : 'coins',
+                'first_only' => (bool) ($s['first_only'] ?? false), 'amounts' => $amounts];
         }
         return self::$settings;
     }
@@ -55,7 +62,8 @@ final class GuildFund
         if ($bad) {
             return $bad;
         }
-        $data = ['on' => !empty($in['on']), 'currency' => ($in['currency'] ?? '') === 'bcoins' ? 'bcoins' : 'coins', 'amounts' => $amounts];
+        $data = ['on' => !empty($in['on']), 'currency' => ($in['currency'] ?? '') === 'bcoins' ? 'bcoins' : 'coins',
+            'first_only' => !empty($in['first_only']), 'amounts' => $amounts];
         $dir = dirname(self::file());
         if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
             throw new RuntimeException('Cannot create ' . $dir);
@@ -103,7 +111,8 @@ final class GuildFund
             if ($m === null || $m['guild']['terr_keys'] === []) {
                 continue;
             }
-            $pool = self::pool($m['guild']['terr_keys']);
+            $fresh = self::settings()['first_only'] ? self::freshCaptures($server, (string) $m['guild']['id'], $m['guild']['terr_keys']) : null;
+            $pool = self::pool($fresh === null ? $m['guild']['terr_keys'] : array_keys($fresh));
             if ($pool <= 0) {
                 continue;
             }
@@ -111,13 +120,33 @@ final class GuildFund
             if (!isset($out[$id])) {
                 $members = max(1, (int) (Guilds::find($server, $m['guild']['id'])['count'] ?? 1));
                 $out[$id] = ['server' => $server, 'guild' => $m['guild'], 'pool' => $pool, 'members' => $members, 'share' => intdiv($pool, $members),
-                    'chars' => [], 'waiting' => [], 'claimed' => $claimed[$server] ?? null];
+                    'chars' => [], 'waiting' => [], 'claimed' => $claimed[$server] ?? null, 'fresh' => $fresh, 'claim_keys' => []];
             }
             $entry = $c + ['member' => $m['member']];
             $ok = GuildRewards::qualifies($m['member']);
             $ok === true ? $out[$id]['chars'][] = $entry : $out[$id]['waiting'][] = $entry + ['why' => $ok];
         }
+        $taken = self::settings()['first_only'] && $out !== [] ? self::claimedCaptures((int) $user['id']) : [];
+        $amounts = self::settings()['amounts'];
         foreach ($out as &$g) {
+            if ($g['fresh'] !== null) { // first captures: a share for every territory not taken yet
+                $g['share'] = 0;
+                $g['claimed'] = null;
+                $last = null;
+                foreach ($g['fresh'] as $k => $ts) {
+                    $key = self::captureKey((int) $k, $ts);
+                    if (isset($taken[$g['server']][$key])) {
+                        $last = max((string) $last, $taken[$g['server']][$key]);
+                        continue;
+                    }
+                    $g['claim_keys'][] = $key;
+                    $g['share'] += intdiv($amounts[(string) $k] ?? 0, $g['members']);
+                }
+                if ($g['claim_keys'] === []) {
+                    $g['claimed'] = $last;
+                    $g['share'] = intdiv($g['pool'], $g['members']); // what it was, for the numbers on the card
+                }
+            }
             $g['amount'] = $g['share'] * count($g['chars']);
             $g['reward'] = ['type' => self::rewardType($g['server']), 'amount' => $g['amount']];
         }
@@ -158,6 +187,9 @@ final class GuildFund
         if ($g['chars'] === []) {
             throw new GuildRewardException('wait');
         }
+        if ($g['fresh'] !== null && $g['claim_keys'] === []) {
+            throw new GuildRewardException('claimed'); // every first capture of this guild is taken already
+        }
         if ($g['amount'] <= 0) {
             throw new GuildRewardException('small');
         }
@@ -165,10 +197,13 @@ final class GuildFund
         $reward = $g['reward'];
         Db::get()->transaction(static function (Db $db) use ($userId, $server, $char, $g, $reward): void {
             try {
-                $db->exec(
-                    'INSERT INTO guild_reward_claims (user_id, server_id, row_key, period, character_id, league_id) VALUES (?, ?, ?, ?, ?, ?)',
-                    [$userId, $server, self::ROW, GuildRewards::period(), (string) $char['CharacterId'], $g['guild']['id']]
-                );
+                // One row per period, or with first_only one per first capture (the key stops a second claim of it).
+                foreach ($g['fresh'] === null ? [GuildRewards::period()] : $g['claim_keys'] as $period) {
+                    $db->exec(
+                        'INSERT INTO guild_reward_claims (user_id, server_id, row_key, period, character_id, league_id) VALUES (?, ?, ?, ?, ?, ?)',
+                        [$userId, $server, self::ROW, $period, (string) $char['CharacterId'], $g['guild']['id']]
+                    );
+                }
             } catch (\mysqli_sql_exception $e) {
                 if ($e->getCode() === 1062) { // this period's part is taken (double click, two tabs)
                     throw new GuildRewardException('claimed');
@@ -189,6 +224,94 @@ final class GuildFund
             $out[(int) $r['server_id']] = (string) $r['claimed_at'];
         }
         return $out;
+    }
+
+    /**
+     * Called by Guilds::rebuild() with the owners of a server's territories (map id => guild id, guilds of the list only).
+     * The first record of a server is the baseline: today's owners and every guild that ever took a territory's guild
+     * bonus there are marked as "held before" (0), so turning first_only on never pays for old captures.
+     */
+    public static function noteOwners(int $cluster, array $owners): void
+    {
+        if ($owners === []) {
+            return; // no territory file, or it could not be read: nothing is known, nothing is recorded
+        }
+        $file = self::capturesFile($cluster);
+        $baseline = !is_file($file);
+        $t = $baseline ? [] : self::readCaptures($cluster);
+        $changed = $baseline;
+        foreach ($owners as $k => $guild) {
+            if (!isset($t[(string) $k][(string) $guild])) {
+                $t[(string) $k][(string) $guild] = $baseline ? 0 : time();
+                $changed = true;
+            }
+        }
+        if ($baseline && GuildRewards::ready()) {
+            foreach (Db::get()->all("SELECT DISTINCT row_key, league_id FROM guild_reward_claims WHERE server_id = ? AND row_key REGEXP '^[0-9]+$'", [$cluster]) as $r) {
+                $t[(string) $r['row_key']][(string) $r['league_id']] ??= 0;
+            }
+        }
+        if (!$changed) {
+            return;
+        }
+        $dir = dirname($file);
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+            throw new RuntimeException('Cannot create ' . $dir);
+        }
+        if (@file_put_contents($file, json_encode(['at' => time(), 'terr' => $t], JSON_PRETTY_PRINT), LOCK_EX) === false) {
+            throw new RuntimeException('Cannot write ' . $file);
+        }
+        self::$captures[$cluster] = $t;
+    }
+
+    /** @var array<int, array<string, array<string, int>>> server => map id => guild id => first seen */
+    private static array $captures = [];
+
+    private static function readCaptures(int $cluster): array
+    {
+        $d = json_decode((string) @file_get_contents(self::capturesFile($cluster)), true);
+        return is_array($d['terr'] ?? null) ? $d['terr'] : [];
+    }
+
+    /**
+     * Territories of $terrKeys this guild took for the first time in this period or the one before.
+     * @return array<int, int> map id => time of the capture
+     */
+    private static function freshCaptures(int $server, string $guildId, array $terrKeys): array
+    {
+        $t = self::$captures[$server] ??= self::readCaptures($server);
+        $now = new \DateTimeImmutable('now');
+        $open = [GuildRewards::period($now), GuildRewards::period($now->modify(GuildRewards::settings()['period'] === 'daily' ? '-1 day' : '-7 days'))];
+        $out = [];
+        foreach ($terrKeys as $k) {
+            $ts = (int) ($t[(string) $k][$guildId] ?? 0);
+            if ($ts > 0 && in_array(GuildRewards::period(new \DateTimeImmutable('@' . $ts)), $open, true)) {
+                $out[(int) $k] = $ts;
+            }
+        }
+        return $out;
+    }
+
+    /** Claim period of a first capture: "F<map>.<its period without the century and dashes>", at most 10 characters. */
+    private static function captureKey(int $map, int $ts): string
+    {
+        return 'F' . $map . '.' . str_replace('-', '', substr(GuildRewards::period(new \DateTimeImmutable('@' . $ts)), 2));
+    }
+
+    /** @return array<int, array<string, string>> server => capture key => claimed_at */
+    private static function claimedCaptures(int $userId): array
+    {
+        $out = [];
+        foreach (Db::get()->all("SELECT server_id, period, claimed_at FROM guild_reward_claims WHERE user_id = ? AND row_key = ? AND period LIKE 'F%'",
+            [$userId, self::ROW]) as $r) {
+            $out[(int) $r['server_id']][(string) $r['period']] = (string) $r['claimed_at'];
+        }
+        return $out;
+    }
+
+    private static function capturesFile(int $cluster): string
+    {
+        return BASE_PATH . '/storage/data/guild_captures-' . $cluster . '.json';
     }
 
     private static function file(): string

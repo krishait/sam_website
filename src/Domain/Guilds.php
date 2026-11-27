@@ -139,7 +139,13 @@ final class Guilds
             if (isset($out[$leagueId])) {
                 $out[$leagueId]['terr'][] = $name;
                 $out[$leagueId]['terr_keys'][] = (int) $key;
+                $held[(int) $key] = (string) $leagueId;
             }
+        }
+        try {
+            GuildFund::noteOwners($cluster, $held ?? []); // first captures for «Фонд гільдії» (only the first capture)
+        } catch (\Throwable $e) {
+            error_log('guild captures cluster ' . $cluster . ': ' . $e->getMessage());
         }
         self::write(self::file($cluster), ['at' => time(), 'guilds' => $out, 'territories' => $territories,
             'territories_at' => is_file($terrFile) ? (int) filemtime($terrFile) : 0]);

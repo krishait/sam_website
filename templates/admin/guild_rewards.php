@@ -97,6 +97,8 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
                     <option value="bcoins" <?= $fund['currency'] === 'bcoins' ? 'selected' : '' ?>><?= e(t('gfund.cur_bcoins')) ?></option>
                 </select></label>
         </div>
+        <label class="check"><input type="checkbox" name="first_only" value="1" <?= $fund['first_only'] ? 'checked' : '' ?>> <span><?= e(t('gfund.first_only')) ?></span></label>
+        <p class="field__hint"><?= e(t('gfund.first_only_hint')) ?></p>
         <div class="table-wrap">
             <table class="table table--compact gfund-table">
                 <thead><tr><th><?= e(t('gbonus.row')) ?></th><th><?= e(t('gfund.amount')) ?></th></tr></thead>

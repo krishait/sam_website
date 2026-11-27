@@ -58,7 +58,7 @@ final class GameImport
             }
             $key = 'game_' . $id;
             $names[$key] = $g['names'];
-            $rows[] = [(string) $id, $key, '', $g['icon_path'] ?? $default, 1, max(1, min(1_000_000, (int) $g['stack'])), $category, (string) $g['rarity'], 1, 0, 'goldcoins', 1, $category === 'test' ? 1 : 0, 1, 1, 0]; // a real shop: hidden until the admin sets the price
+            $rows[] = [(string) $id, $key, '', $g['icon_path'] ?? $default, 1, max(1, min(1_000_000, (int) $g['stack'])), $category, (string) $g['rarity'], 1, 0, \Sam\Repo\ShopRepo::DEFAULT_CURRENCIES, 1, $category === 'test' ? 1 : 0, 1, 1, 0]; // a real shop: hidden until the admin sets the price
         }
         if ($rows) {
             ItemNames::putMany($names); // one write of the names file for all of them

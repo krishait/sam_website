@@ -128,11 +128,38 @@ final class ShopRepo
         return $out;
     }
 
-    /** @return list<string> currencies this item may be bought with */
-    public static function currencies(array $item): array
+    /**
+     * Token in allowed_currencies: B-Coins of the buyer's selected server (Кабінет → Бонусний сервер), whichever it is
+     * at the moment of the purchase. Resolved by currencies() to that server's balance column.
+     */
+    public const SELECTED_BC = 'bcsel';
+
+    /** Every value the admin form accepts in allowed_currencies, in form order. @return list<string> */
+    public static function currencyOptions(): array
+    {
+        return ['goldcoins', self::SELECTED_BC, ...array_values(array_diff(BalanceRepo::CURRENCIES, ['goldcoins']))];
+    }
+
+    /** allowed_currencies of a new item (form and game import): G-Coins and B-Coins of the selected server. */
+    public const DEFAULT_CURRENCIES = 'goldcoins,' . self::SELECTED_BC;
+
+    /**
+     * @return list<string> balance columns this item may be bought with (GC first, then BC of the selected server, then
+     *   the servers ticked one by one). $userId: whose selected server 'bcsel' means; null = the signed-in player.
+     */
+    public static function currencies(array $item, ?int $userId = null): array
     {
         $list = array_map('trim', explode(',', (string) $item['allowed_currencies']));
-        return array_values(array_intersect(BalanceRepo::CURRENCIES, $list));
+        $out = in_array('goldcoins', $list, true) ? ['goldcoins'] : [];
+        if (in_array(self::SELECTED_BC, $list, true)) {
+            $out[] = \Sam\Domain\BattlePass::rewardCurrency('bcoins', $userId) ?? 'coins';
+        }
+        foreach (BalanceRepo::CURRENCIES as $c) {
+            if ($c !== 'goldcoins' && in_array($c, $list, true)) {
+                $out[] = $c;
+            }
+        }
+        return array_values(array_unique($out));
     }
 
     /**

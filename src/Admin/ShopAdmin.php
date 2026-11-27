@@ -115,7 +115,7 @@ final class ShopAdmin
     /** Validates the form; returns clean column => value. */
     public static function validate(array $in): array
     {
-        $currencies = array_values(array_intersect(BalanceRepo::CURRENCIES, (array) ($in['allowed_currencies'] ?? [])));
+        $currencies = array_values(array_intersect(ShopRepo::currencyOptions(), (array) ($in['allowed_currencies'] ?? [])));
         $v = [
             'itemid' => trim((string) ($in['itemid'] ?? '')),
             'name_key' => trim((string) ($in['name_key'] ?? '')),
