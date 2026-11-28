@@ -63,7 +63,7 @@ $icon = static function (array $r): string {
                 <select class="input input--select input--full" name="character">
                     <option value=""><?= e(t('vip.to_inventory')) ?></option>
                     <?php foreach ($characters as $c): ?>
-                        <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>"><?= e(char_name($c) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])) ?></option>
+                        <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>"<?= \Sam\Repo\MainCharacter::selected($c) ?>><?= e(char_name($c) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>

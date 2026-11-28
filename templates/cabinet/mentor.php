@@ -96,7 +96,7 @@ $milestones = static function (array $ms, string $side) use ($rewards, $form): s
                         <form method="post" action="/cabinet/mentor" class="treasury__donate">
                             <?= csrf_field() ?><input type="hidden" name="do" value="offer">
                             <select class="input input--select" name="character" aria-label="<?= e(t('inventory.character')) ?>">
-                                <?php foreach ($free as $c): ?><option value="<?= e(CharacterRepo::ref($c)) ?>"><?= e(char_name($c) . ' · ' . $server((int) $c['ServerClusterId'])) ?></option><?php endforeach; ?>
+                                <?php foreach ($free as $c): ?><option value="<?= e(CharacterRepo::ref($c)) ?>"<?= \Sam\Repo\MainCharacter::selected($c) ?>><?= e(char_name($c) . ' · ' . $server((int) $c['ServerClusterId'])) ?></option><?php endforeach; ?>
                             </select>
                             <button type="submit" class="btn btn--primary btn--sm"><?= e(t('mentor.offer')) ?></button>
                         </form>

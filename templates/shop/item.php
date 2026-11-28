@@ -72,7 +72,7 @@ $desc = Lang::item((string) $item['description_key']);
                     <select class="input input--select" name="to" form="<?= $fid ?>" data-buy-to title="<?= e(t('shop.buy_to')) ?>">
                         <option value="inventory">&#127890; <?= e(t('shop.to_inventory')) ?></option>
                         <?php foreach ($characters as $c): ?>
-                            <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>">&#129485; <?= e(t('shop.to_char', ['name' => ($c['HostPlayerName'] ?: $c['CharacterName']) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])])) ?></option>
+                            <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>"<?= \Sam\Repo\MainCharacter::selected($c) ?>>&#129485; <?= e(t('shop.to_char', ['name' => ($c['HostPlayerName'] ?: $c['CharacterName']) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])])) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>

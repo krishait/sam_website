@@ -54,7 +54,7 @@ $icon = static function (array $r): string {
                                 <input type="hidden" name="row" value="<?= e($r['key']) ?>">
                                 <select class="input input--select" name="character" aria-label="<?= e(t('vip.send_items_to')) ?>">
                                     <?php foreach ($r['chars'] as $c): ?>
-                                        <option value="<?= e(CharacterRepo::ref($c)) ?>"><?= e(char_name($c) . ' · ' . $c['guild']) ?></option>
+                                        <option value="<?= e(CharacterRepo::ref($c)) ?>"<?= \Sam\Repo\MainCharacter::selected($c) ?>><?= e(char_name($c) . ' · ' . $c['guild']) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                                 <button type="submit" class="btn btn--primary btn--sm" data-busy-text="<?= e(t('inventory.sending')) ?>"><?= e(t('bp.claim')) ?></button>
@@ -197,7 +197,7 @@ $icon = static function (array $r): string {
                             <?= csrf_field() ?>
                             <?php if (count($g['chars']) > 1): ?>
                                 <select class="input input--select" name="character" aria-label="<?= e(t('treasury.as_char')) ?>">
-                                    <?php foreach ($g['chars'] as $c): ?><option value="<?= e(CharacterRepo::ref($c)) ?>"><?= e(char_name($c)) ?></option><?php endforeach; ?>
+                                    <?php foreach ($g['chars'] as $c): ?><option value="<?= e(CharacterRepo::ref($c)) ?>"<?= \Sam\Repo\MainCharacter::selected($c) ?>><?= e(char_name($c)) ?></option><?php endforeach; ?>
                                 </select>
                             <?php else: ?>
                                 <input type="hidden" name="character" value="<?= e(CharacterRepo::ref($g['chars'][0])) ?>">

@@ -142,6 +142,19 @@ $gameCabinet = empty($gameBonus) && game_mode();
                 </select>
                 <button type="submit" class="btn btn--ghost btn--sm" data-autosubmit-fallback><?= e(t('cases.server_save')) ?></button>
             </form>
+            <?php if (!empty($characters) && \Sam\Repo\MainCharacter::ready()): $mainRef = \Sam\Repo\MainCharacter::get((int) $user['id']); /* one choice for the whole site */ ?>
+            <form method="post" action="/cabinet/main-character" class="server-pick" id="main-char">
+                <?= csrf_field() ?>
+                <label for="main_char" class="server-pick__label" title="<?= e(t('mainchar.hint')) ?>"><?= e(t('mainchar.label')) ?></label>
+                <select id="main_char" name="character" class="input input--select" data-autosubmit>
+                    <?php if ($mainRef === null): ?><option value="" selected disabled><?= e(t('mainchar.choose')) ?></option><?php endif; ?>
+                    <?php foreach ($characters as $c): ?>
+                        <option value="<?= e(CharacterRepo::ref($c)) ?>"<?= CharacterRepo::ref($c) === $mainRef ? ' selected' : '' ?>><?= e(char_name($c) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" class="btn btn--ghost btn--sm" data-autosubmit-fallback><?= e(t('cases.server_save')) ?></button>
+            </form>
+            <?php endif; ?>
         </div>
         <?php if (!$serverChosen): ?>
             <div class="alert alert--warn"><span><?= e(t('cases.server_required')) ?></span></div>

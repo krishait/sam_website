@@ -70,7 +70,7 @@ if ($boundChar !== null) {
                     <span class="field__label"><?= e(t('inventory.character')) ?></span>
                     <select class="input input--select input--full" name="character" required>
                         <?php foreach ($characters as $c): ?>
-                            <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>"><?= e(($c['HostPlayerName'] ?: $c['CharacterName']) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])) ?></option>
+                            <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>"<?= \Sam\Repo\MainCharacter::selected($c) ?>><?= e(($c['HostPlayerName'] ?: $c['CharacterName']) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>

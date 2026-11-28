@@ -79,6 +79,16 @@ final class CaseController
         redirect('/cabinet#cases');
     }
 
+    /** POST /cabinet/main-character: character = CharacterRepo::ref (also sets the bonus server to its server). */
+    public function selectMain(Request $request): void
+    {
+        $c = \Sam\Repo\MainCharacter::set(Auth::user(), $request->input('character'));
+        $c === null
+            ? Session::flash('error', t('mainchar.err'))
+            : Session::flash('success', t('mainchar.saved', ['name' => char_name($c), 'server' => (string) ($c['ServerName'] ?: '#' . $c['ServerClusterId'])]));
+        redirect('/cabinet#cases');
+    }
+
     /** @return array{title: string, subtitle: string, icon: string, rarity: string} */
     private function describe(array $result): array
     {

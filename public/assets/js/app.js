@@ -1040,7 +1040,9 @@
             const buyTo = box.querySelector('[data-buy-to]');
             if (buyTo) {
                 const savedTo = pref.get('buyTo');
-                if (savedTo && [...buyTo.options].some((o) => o.value === savedTo)) buyTo.value = savedTo;
+                // The main character (Кабінет → Головний персонаж) comes preselected from the server and wins.
+                const mainSet = [...buyTo.options].some((o) => o.defaultSelected && o.value !== 'inventory');
+                if (!mainSet && savedTo && [...buyTo.options].some((o) => o.value === savedTo)) buyTo.value = savedTo;
                 buyTo.addEventListener('change', () => pref.set('buyTo', buyTo.value));
             }
             const update = () => {
