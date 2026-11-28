@@ -16,7 +16,7 @@ use Sam\Security\ImageUpload;
 final class SiteIcon
 {
     public const MAX = 1024 * 1024;
-    public const SIZES = [16, 32, 48, 180];
+    public const SIZES = [16, 32, 48, 180, 192, 512]; // 192 and 512: the installed-site (PWA) icon
     private const DEFAULT = '/favicon.svg';
 
     private static ?string $cache = null;

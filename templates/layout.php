@@ -34,6 +34,9 @@ if ($me) {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
     <meta name="theme-color" content="#0b0d14">
+    <link rel="manifest" href="/manifest.webmanifest"><?php /* installable site: PwaController::manifest, public/sw.js */ ?>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <?php /* Same URL as the background in app.css / site-bg.css: fetched early, then reused from cache on every page. */ ?>
     <link rel="preload" as="image" href="<?= e(\Sam\Repo\SiteBackground::imageUrl()) ?>" fetchpriority="high">
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
@@ -41,7 +44,7 @@ if ($me) {
     <?php if ($gameUi): ?><link rel="stylesheet" href="<?= e(asset('css/game.css')) ?>"><?php endif; ?>
     <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 </head>
-<body<?= $me ? ' data-uid="' . (int) $me['id'] . '"' : '' ?><?= $gameUi ? ' class="is-game"' : '' ?>>
+<body<?= $me ? ' data-uid="' . (int) $me['id'] . '"' : '' ?><?= $me && \Sam\Domain\WebPush::ready() ? ' data-push-key="' . e(\Sam\Domain\WebPush::publicKey()) . '"' : '' ?><?= $gameUi ? ' class="is-game"' : '' ?>>
 <a class="skip-link" href="#main"><?= e(t('nav.skip')) ?></a>
 
 <?php if ($gameUi): ?>

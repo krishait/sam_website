@@ -57,6 +57,7 @@ final class Notifications
                 Lang::set($before);
             }
             self::insert($userId, $type, $text, $link, false);
+            WebPush::queue($userId); // the player's phones / browsers with push on (Settings), sent after the response
         } catch (\Throwable $e) {
             ErrorHandler::log($e);
         }

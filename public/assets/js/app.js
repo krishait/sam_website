@@ -2391,4 +2391,66 @@
     window.addEventListener('pageshow', (e) => {
         if (e.persisted) document.querySelectorAll('button[data-locked]').forEach((b) => { b.disabled = false; delete b.dataset.locked; });
     });
+
+    // Installable site + web push (public/sw.js caches nothing). Settings → «Сповіщення на телефоні» turns push on/off.
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    const pushBtn = document.querySelector('[data-push-toggle]');
+    if (pushBtn) {
+        const state = document.querySelector('[data-push-state]');
+        const key = document.body.dataset.pushKey || '';
+        const say = (text) => { if (state) { state.textContent = text; state.hidden = !text; } };
+        const keyBytes = () => {
+            const s = (key + '='.repeat((4 - key.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+            return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+        };
+        const post = (url, data) => {
+            const body = new FormData();
+            Object.entries(data).forEach(([k, v]) => body.append(k, v));
+            body.append('_csrf', pushBtn.dataset.csrf || '');
+            return fetch(url, { method: 'POST', body, credentials: 'same-origin' });
+        };
+        const show = (on) => {
+            pushBtn.hidden = false;
+            pushBtn.textContent = on ? pushBtn.dataset.off : pushBtn.dataset.on;
+            pushBtn.classList.toggle('btn--primary', !on);
+            pushBtn.classList.toggle('btn--ghost', on);
+            pushBtn.dataset.state = on ? 'on' : 'off';
+            say(on ? pushBtn.dataset.isOn : pushBtn.dataset.isOff);
+        };
+        if (!key || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+            say(pushBtn.dataset.unsupported);
+        } else {
+            navigator.serviceWorker.ready.then(async (reg) => {
+                show(!!(await reg.pushManager.getSubscription()) && Notification.permission === 'granted');
+                pushBtn.addEventListener('click', async () => {
+                    pushBtn.disabled = true;
+                    try {
+                        const sub = await reg.pushManager.getSubscription();
+                        if (pushBtn.dataset.state === 'on') {
+                            if (sub) {
+                                await post('/push/unsubscribe', { endpoint: sub.endpoint });
+                                await sub.unsubscribe();
+                            }
+                            show(false);
+                        } else {
+                            if (await Notification.requestPermission() !== 'granted') {
+                                say(pushBtn.dataset.denied);
+                                return;
+                            }
+                            const s = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes() });
+                            const j = s.toJSON();
+                            const r = await post('/push/subscribe', { endpoint: j.endpoint, p256dh: j.keys?.p256dh || '', auth: j.keys?.auth || '' });
+                            show(r.ok);
+                        }
+                    } catch (err) {
+                        say(pushBtn.dataset.unsupported);
+                    } finally {
+                        pushBtn.disabled = false;
+                    }
+                });
+            });
+        }
+    }
 })();

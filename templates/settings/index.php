@@ -161,6 +161,21 @@ $method = (int) $user['two_factor_method'];
             <?php endif; ?>
         </section>
 
+        <section class="card settings-card settings-card--wide" id="push">
+            <h2 class="settings-card__title">&#128241; <?= e(t('push.title')) ?></h2>
+            <p class="muted"><?= e(t('push.text')) ?></p>
+            <?php if (\Sam\Domain\WebPush::ready()): ?>
+                <p class="muted" data-push-state hidden></p>
+                <button type="button" class="btn btn--primary btn--sm" data-push-toggle data-csrf="<?= e(\Sam\Core\Csrf::token()) ?>"
+                        data-on="<?= e(t('push.turn_on')) ?>" data-off="<?= e(t('push.turn_off')) ?>"
+                        data-is-on="<?= e(t('push.is_on')) ?>" data-is-off="<?= e(t('push.is_off')) ?>"
+                        data-denied="<?= e(t('push.denied')) ?>" data-unsupported="<?= e(t('push.unsupported')) ?>" hidden><?= e(t('push.turn_on')) ?></button>
+            <?php else: ?>
+                <p class="muted"><?= e(t('push.off_site')) ?></p>
+            <?php endif; ?>
+            <p class="field__hint"><?= e(t('push.install_hint')) ?></p>
+        </section>
+
         <?php if (!$sessionsOn && (int) ($user['usertype'] ?? 0) === 2): ?>
         <section class="card settings-card settings-card--wide" id="sessions">
             <h2 class="settings-card__title"><?= e(t('sessions.title')) ?></h2>
