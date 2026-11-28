@@ -22,6 +22,9 @@ if ($request->isSecure()) {
 
 Session::start($request);
 Session::ageOldInput();
+if ($request->method === 'POST') {
+    unset($_SESSION['_bonus_n']); // a claim (or anything else) may change what can be taken: recount on the next page
+}
 Lang::boot($request);
 Auth::boot($request);
 if (Auth::check()) {

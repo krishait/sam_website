@@ -120,10 +120,12 @@ if ($me) {
                 $unread = \Sam\Domain\Chat::unreadCount((int) $me['id']);
                 $caseSum = \Sam\Repo\CaseRepo::summary((int) $me['id']);
                 $casesReady = $caseSum['daily'] + $caseSum['weekly'] + $caseSum['premium'] + $caseSum['mystery'];
+                // Everything the bonus center has to take (cases included; cached a minute), cases alone when it fails.
+                $casesReady = max($casesReady, \Sam\Controller\CabinetController::bonusCount($me));
                 $shopNew = \Sam\Repo\ShopRepo::hasNewItems();
                 ?>
                 <a href="/chat" class="nav__link <?= str_starts_with($current, '/chat') ? 'is-active' : '' ?>"><?= e(t('nav.chat')) ?><?php if ($unread > 0): ?><span class="nav__badge" title="<?= e(t('chat.unread')) ?>"><?= $unread > 99 ? '99+' : $unread ?></span><?php endif; ?></a>
-                <a href="/cabinet" class="nav__link <?= str_starts_with($current, '/cabinet') ? 'is-active' : '' ?>"><?= e(t('nav.cabinet')) ?><?php if ($casesReady > 0): ?><span class="nav__badge nav__badge--ok" title="<?= e(t('nav.bonuses')) ?>"><?= $casesReady > 99 ? '99+' : $casesReady ?></span><?php endif; ?></a>
+                <a href="/cabinet" class="nav__link <?= str_starts_with($current, '/cabinet') ? 'is-active' : '' ?>"><?= e(t('nav.cabinet')) ?><?php if ($casesReady > 0): ?><span class="nav__badge nav__badge--ok" title="<?= e(t('bcenter.cta', ['n' => $casesReady])) ?>"><?= $casesReady > 99 ? '99+' : $casesReady ?></span><?php endif; ?></a>
                 <a href="/shop" class="nav__link <?= str_starts_with($current, '/shop') ? 'is-active' : '' ?>"><?= e(t('nav.shop')) ?><?php if ($shopNew): ?><span class="nav__dot" title="<?= e(t('shop.new_in_category')) ?>"></span><?php endif; ?></a>
                 <a href="/inventory" class="nav__link <?= str_starts_with($current, '/inventory') ? 'is-active' : '' ?>"><?= e(t('nav.inventory')) ?></a>
                 <a href="/topup" class="nav__link <?= str_starts_with($current, '/topup') ? 'is-active' : '' ?>"><?= e(t('nav.topup')) ?></a>

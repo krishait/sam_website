@@ -35,8 +35,18 @@ final class CabinetController
      */
     public static function bonusCount(array $user): int
     {
+        // Kept a minute in the session (every page shows it); any POST drops it (public/index.php), so a claim is
+        // seen on the next page at once.
+        $cached = $_SESSION['_bonus_n'] ?? null;
+        if (is_array($cached) && ($cached['u'] ?? 0) === (int) $user['id'] && ($cached['at'] ?? 0) > time() - 60) {
+            return (int) $cached['n'];
+        }
         try {
-            return \Sam\Domain\BonusCenter::count($user); // every mechanic, the same list as /bonuses
+            $n = \Sam\Domain\BonusCenter::count($user); // every mechanic, the same list as /bonuses
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                $_SESSION['_bonus_n'] = ['u' => (int) $user['id'], 'at' => time(), 'n' => $n];
+            }
+            return $n;
         } catch (\Throwable $e) {
             \Sam\Core\ErrorHandler::log($e);
             return 0;
