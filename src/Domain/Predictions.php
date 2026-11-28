@@ -150,8 +150,10 @@ final class Predictions
         $mine = $userId === null ? [] : array_column($db->all('SELECT terr_key, league_id, status' . (self::stakesReady() ? ', stake, payout' : ', 0 AS stake, 0 AS payout') . ' FROM predictions WHERE user_id = ? AND server_id = ? AND week = ?',
             [$userId, $cluster, $round['week']]), null, 'terr_key');
         $votes = [];
-        foreach ($db->all('SELECT terr_key, league_id, COUNT(*) AS n FROM predictions WHERE server_id = ? AND week = ? GROUP BY terr_key, league_id', [$cluster, $round['week']]) as $v) {
+        $staked = []; // B-Coins staked on each guild (stakes mode), from the same query
+        foreach ($db->all('SELECT terr_key, league_id, COUNT(*) AS n, ' . (self::stakesReady() ? 'COALESCE(SUM(stake), 0)' : '0') . ' AS bc FROM predictions WHERE server_id = ? AND week = ? GROUP BY terr_key, league_id', [$cluster, $round['week']]) as $v) {
             $votes[(int) $v['terr_key']][(string) $v['league_id']] = (int) $v['n'];
+            $staked[(int) $v['terr_key']][(string) $v['league_id']] = (int) $v['bc'];
         }
         $lastWeek = (string) ($db->value('SELECT MAX(week) FROM prediction_results WHERE server_id = ?', [$cluster]) ?? '');
         $last = $lastWeek === '' ? [] : $db->all('SELECT terr_key, league_id FROM prediction_results WHERE server_id = ? AND week = ?', [$cluster, $lastWeek]);
@@ -165,7 +167,7 @@ final class Predictions
         }
         unset($t);
         $round['open'] = $round['open'] && !$round['resolved']; // resolved already (the close moved later): no more picks
-        return ['round' => $round, 'territories' => $terr, 'guilds' => $guilds, 'mine' => $mine, 'votes' => $votes,
+        return ['round' => $round, 'territories' => $terr, 'guilds' => $guilds, 'mine' => $mine, 'votes' => $votes, 'staked' => $staked,
             'last' => ['week' => $lastWeek, 'owners' => $last, 'mine' => $lastMine]];
     }
 

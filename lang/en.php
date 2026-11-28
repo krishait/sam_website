@@ -3491,4 +3491,5 @@ Start the game, log in or create an account.',
     'push.test_msg' => '🔔 Test notification: it works!',
     'push.test_sent' => 'A test message went to your devices with notifications on (:n). It should appear in a few seconds.',
     'push.test_none' => 'Notifications are not on for any device yet: tap «Turn notifications on» on your phone.',
+    'pred.staked_total' => 'Staked on this guild in total: :n BC',
 ];

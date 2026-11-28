@@ -71,7 +71,7 @@ $sub = $stakes ? t('pred.sub_stakes', ['min' => $settings['stake_min'], 'max' =>
                     <?php if ($votes): ?>
                         <ol class="contest__list">
                             <?php foreach (array_slice($votes, 0, 5, true) as $gid => $n): ?>
-                                <li class="contest__row contest__row--pct <?= $mine && (string) $mine['league_id'] === (string) $gid ? 'is-me' : '' ?>"><span class="contest__place"><?= (int) round($n * 100 / max(1, $total)) ?>%</span><span class="contest__name"><?= e($names[$gid] ?? '#' . $gid) ?></span><span class="contest__value muted"><?= (int) $n ?></span></li>
+                                <li class="contest__row contest__row--pct <?= $mine && (string) $mine['league_id'] === (string) $gid ? 'is-me' : '' ?>"><span class="contest__place"><?= (int) round($n * 100 / max(1, $total)) ?>%</span><span class="contest__name"><?= e($names[$gid] ?? '#' . $gid) ?></span><span class="contest__value muted"><?= (int) $n ?><?php if ($stakes && $cur !== null && ($bc = (int) ($b['staked'][$key][$gid] ?? 0)) > 0): ?> &middot; <span class="pred-staked" title="<?= e(t('pred.staked_total', ['n' => number($bc)])) ?>"><?= e(number_short($bc)) ?><?= coin_img($cur, 14) ?></span><?php endif; ?></span></li>
                             <?php endforeach; ?>
                         </ol>
                     <?php endif; ?>
