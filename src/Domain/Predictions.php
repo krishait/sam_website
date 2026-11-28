@@ -115,7 +115,21 @@ final class Predictions
         }
         return Db::get()->all('SELECT p.user_id, u.username, p.server_id, p.week, p.terr_key, p.league_id, p.stake, '
             . (self::oddsReady() ? 'p.multiplier' : 'NULL AS multiplier') . ', p.created_at
-            FROM predictions p JOIN user u ON u.id = p.user_id WHERE ' . implode(' AND ', $where) . ' ORDER BY p.created_at DESC LIMIT ' . max(1, $limit), $params);
+            FROM predictions p JOIN user u ON u.id = p.user_id WHERE ' . implode(' AND ', $where) . ' ORDER BY ' . self::stakeOrder((string) ($f['sort'] ?? ''), (string) ($f['dir'] ?? '')) . ' LIMIT ' . max(1, $limit), $params);
+    }
+
+    /** Columns «Ставки цього тижня» can be sorted by (whitelist: sort key => SQL). Default: time, newest first. */
+    public const STAKE_SORTS = ['player' => 'u.username', 'server' => 'p.server_id', 'terr' => 'p.terr_key', 'guild' => 'p.league_id',
+        'stake' => 'p.stake', 'x' => 'p.multiplier', 'time' => 'p.created_at'];
+
+    private static function stakeOrder(string $sort, string $dir): string
+    {
+        $col = self::STAKE_SORTS[$sort] ?? 'p.created_at';
+        if ($col === 'p.multiplier' && !self::oddsReady()) {
+            $col = 'p.created_at';
+        }
+        $d = isset(self::STAKE_SORTS[$sort]) ? ($dir === 'desc' ? 'DESC' : 'ASC') : 'DESC';
+        return $col . ' ' . $d . ', p.created_at DESC';
     }
 
     /**

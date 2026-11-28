@@ -72,6 +72,7 @@ $days = [1 => t('pred.d1'), 2 => t('pred.d2'), 3 => t('pred.d3'), 4 => t('pred.d
     <?php if ($stakesReady): $fmtX = static fn ($x) => $x === null || (float) $x <= 0 ? '×' . rtrim(rtrim(number_format((float) $settings['multiplier'], 2, '.', ''), '0'), '.') : '×' . rtrim(rtrim(number_format((float) $x, 2, '.', ''), '0'), '.'); ?>
         <h2 class="page-title page-title--sub" id="stakes"><?= e(t('pred.open_stakes', ['week' => $round['week']])) ?></h2>
         <form method="get" action="/admin/predictions#stakes" class="card form form--inline">
+            <?php if ($filter['sort'] !== ''): ?><input type="hidden" name="sort" value="<?= e($filter['sort']) ?>"><input type="hidden" name="dir" value="<?= e($filter['dir']) ?>"><?php endif; ?>
             <label class="field"><span class="field__label"><?= e(t('contest.servers')) ?></span>
                 <select class="input input--select" name="server"><option value=""><?= e(t('pred.all')) ?></option>
                     <?php foreach ($servers as $sid => $sname): ?><option value="<?= (int) $sid ?>" <?= $filter['server'] === (int) $sid ? 'selected' : '' ?>><?= e($sname) ?></option><?php endforeach; ?></select></label>
@@ -86,7 +87,16 @@ $days = [1 => t('pred.d1'), 2 => t('pred.d2'), 3 => t('pred.d3'), 4 => t('pred.d
             <p class="muted"><?= e(t('pred.no_open_stakes')) ?></p>
         <?php else: ?>
             <div class="card table-card"><table class="table table--compact">
-                <thead><tr><th><?= e(t('pred.player')) ?></th><th><?= e(t('contest.servers')) ?></th><th><?= e(t('pred.territory')) ?></th><th><?= e(t('pred.guild')) ?></th><th class="num">BC</th><th class="num">×</th><th><?= e(t('pred.time')) ?></th><th></th></tr></thead>
+                <?php // Sort links keep the filters; a second click on the same column reverses it. Default: time, newest first.
+                $sortTh = static function (string $key, string $label, string $cls = '') use ($filter): string {
+                    $cur = $filter['sort'] !== '' ? $filter['sort'] : 'time';
+                    $curDir = $filter['sort'] !== '' ? $filter['dir'] : 'desc';
+                    $dir = $cur === $key && $curDir === 'asc' ? 'desc' : ($cur === $key ? 'asc' : ($key === 'time' || $key === 'stake' || $key === 'x' ? 'desc' : 'asc'));
+                    $q = http_build_query(array_filter(['server' => $filter['server'] ?: null, 'terr' => $filter['terr'] ?: null, 'guild' => $filter['guild'], 'player' => $filter['player'], 'sort' => $key, 'dir' => $dir], static fn ($v) => $v !== null && $v !== ''));
+                    $arrow = $cur === $key ? ($curDir === 'asc' ? ' ▲' : ' ▼') : '';
+                    return '<th' . ($cls !== '' ? ' class="' . $cls . '"' : '') . ' aria-sort="' . ($cur === $key ? ($curDir === 'asc' ? 'ascending' : 'descending') : 'none') . '"><a href="/admin/predictions?' . e($q) . '#stakes">' . e($label) . $arrow . '</a></th>';
+                }; ?>
+                <thead><tr><?= $sortTh('player', t('pred.player')) ?><?= $sortTh('server', t('contest.servers')) ?><?= $sortTh('terr', t('pred.territory')) ?><?= $sortTh('guild', t('pred.guild')) ?><?= $sortTh('stake', 'BC', 'num') ?><?= $sortTh('x', '×', 'num') ?><?= $sortTh('time', t('pred.time')) ?><th></th></tr></thead>
                 <tbody>
                 <?php foreach ($openStakes as $p): $gname = \Sam\Domain\Guilds::find((int) $p['server_id'], (string) $p['league_id']); ?>
                     <tr>

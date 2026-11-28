@@ -65,7 +65,8 @@ final class PredictionController
             'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity, is_visible_in_inventory FROM shop_items WHERE category <> 'test' ORDER BY id"),
             // «Ставки цього тижня» with filters
             'filter' => $f = ['server' => (int) $request->query('server'), 'terr' => (int) $request->query('terr'),
-                'guild' => mb_substr($request->query('guild'), 0, 20), 'player' => mb_substr($request->query('player'), 0, 40)],
+                'guild' => mb_substr($request->query('guild'), 0, 20), 'player' => mb_substr($request->query('player'), 0, 40),
+                'sort' => isset(Predictions::STAKE_SORTS[$request->query('sort')]) ? $request->query('sort') : '', 'dir' => $request->query('dir') === 'desc' ? 'desc' : 'asc'],
             'openStakes' => Predictions::openStakes($f),
         ]);
     }
@@ -74,7 +75,7 @@ final class PredictionController
     public function adminCancel(Request $request): void
     {
         $back = '/admin/predictions?' . http_build_query(array_filter(['server' => $request->input('f_server'), 'terr' => $request->input('f_terr'),
-            'guild' => $request->input('f_guild'), 'player' => $request->input('f_player')])) . '#stakes';
+            'guild' => $request->input('f_guild'), 'player' => $request->input('f_player'), 'sort' => $request->input('f_sort'), 'dir' => $request->input('f_dir')])) . '#stakes';
         $reason = mb_substr(trim($request->input('reason')), 0, 200);
         try {
             $n = Predictions::adminCancel((int) $request->input('user'), (int) $request->input('server'), $request->input('week'), (int) $request->input('territory'), $reason);
