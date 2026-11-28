@@ -3558,4 +3558,7 @@ return [
     'mainchar.is_main' => 'Головний',
     'mainchar.make_main' => 'Зробити головним',
     'sendq.button' => 'Черга',
+    'home.step_done' => 'Готово',
+    'home.step_download' => 'Завантажити гру',
+    'home.step_bonus' => 'Забрати бонус новачка',
 ];

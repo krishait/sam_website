@@ -197,6 +197,10 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .steps__list li { counter-increment: s; display: grid; gap: 6px; padding-left: 52px; position: relative; color: var(--muted); }
 .steps__list li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; font: 700 16px/1 var(--font-display); color: #1a1206; background: linear-gradient(180deg, var(--gold-2), var(--gold-3)); }
 .steps__list strong { color: var(--text); }
+.steps__list li { grid-template-rows: auto auto 1fr; }
+.steps__btns { display: flex; flex-wrap: wrap; align-items: center; align-self: end; gap: 6px; margin-top: 6px; }
+.steps__list li.is-done::before { content: "\2714"; }
+.steps__list li.is-done strong { color: var(--muted); }
 
 /* ---------- Cabinet ---------- */
 .cabinet { padding-top: 28px; }
@@ -575,6 +579,10 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .news-card__title a:hover { color: var(--gold-2); }
 .news-card__excerpt { margin: 0; color: var(--muted); font-size: 14px; }
 .news-card__more { font-size: 13px; font-weight: 600; }
+.news-card--pic { padding-top: 0; overflow: hidden; }
+.news-card__pic { display: block; margin: 0 -22px 4px; aspect-ratio: 16 / 9; overflow: hidden; background: rgba(0, 0, 0, .25); }
+.news-card__pic img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+.news-card--pic:hover .news-card__pic img { transform: scale(1.04); }
 .article { padding: 30px 32px; box-shadow: none; }
 .article__meta { margin: 0 0 8px; font-size: 13px; color: var(--faint); }
 .article__title { font: 700 30px/1.2 var(--font-display); color: var(--gold-2); margin-bottom: 18px; }

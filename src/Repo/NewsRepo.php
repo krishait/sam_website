@@ -55,6 +55,8 @@ final class NewsRepo
         $plain = preg_replace('#<(/?(p|h[1-6]|li|ul|ol|blockquote|tr|td|th|pre)|br)\b[^>]*>#i', ' ', $row['html']) ?? '';
         $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($plain), ENT_QUOTES, 'UTF-8')) ?? '');
         $row['excerpt'] = mb_strlen($text) > 220 ? mb_substr($text, 0, 220) . '…' : $text;
+        // The first picture of the post (already sanitized: only allowed src), for the cards on the home page.
+        $row['image'] = preg_match('#<img\b[^>]*\ssrc="([^"]+)"#i', $row['html'], $m) ? html_entity_decode($m[1], ENT_QUOTES, 'UTF-8') : null;
         return $row;
     }
 }

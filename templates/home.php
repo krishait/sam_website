@@ -149,10 +149,26 @@ $blockNav = static function (string $id) use ($blocks, $ids): string {
         </div>
         <div class="steps home-block__end">
             <h2 class="section__title"><?= e(t('home.steps_title')) ?></h2>
+            <?php // Each step with its button; a signed-in player sees what is done (✓): account, a character in the game.
+            $me = Auth::user();
+            $hasChar = $me !== null && \Sam\Repo\CharacterRepo::forAccount((string) $me['userId']) !== [];
+            $playUrl = \Sam\Repo\HeroSettings::webUrl(); ?>
             <ol class="steps__list">
-                <li><strong><?= e(t('home.s1_title')) ?></strong><span><?= e(t('home.s1_text')) ?></span></li>
-                <li><strong><?= e(t('home.s2_title')) ?></strong><span><?= e(t('home.s2_text')) ?></span></li>
-                <li><strong><?= e(t('home.s3_title')) ?></strong><span><?= e(t('home.s3_text')) ?></span></li>
+                <li class="<?= $me ? 'is-done' : '' ?>"><strong><?= e(t('home.s1_title')) ?></strong><span><?= e(t('home.s1_text')) ?></span>
+                    <span class="steps__btns">
+                        <?php if ($me): ?><span class="badge badge--ok">&#10004; <?= e(t('home.step_done')) ?></span>
+                        <?php else: ?><a class="btn btn--primary btn--sm" href="/register"><?= e(t('home.cta_register')) ?></a><?php endif; ?>
+                    </span></li>
+                <li class="<?= $hasChar ? 'is-done' : '' ?>"><strong><?= e(t('home.s2_title')) ?></strong><span><?= e(t('home.s2_text')) ?></span>
+                    <span class="steps__btns">
+                        <?php if ($hasChar): ?><span class="badge badge--ok">&#10004; <?= e(t('home.step_done')) ?></span><?php endif; ?>
+                        <a class="btn btn--ghost btn--sm" href="#download-title">&#11015; <?= e(t('home.step_download')) ?></a>
+                        <?php if ($playUrl !== '' && !game_mode()): ?><a class="btn btn--play btn--sm" href="<?= e($playUrl) ?>" target="_blank" rel="noopener">&#9654; <?= e(t('home.cta_play_web')) ?></a><?php endif; ?>
+                    </span></li>
+                <li><strong><?= e(t('home.s3_title')) ?></strong><span><?= e(t('home.s3_text')) ?></span>
+                    <span class="steps__btns">
+                        <a class="btn btn--primary btn--sm" href="<?= $me ? '/bonuses' : '/login' ?>">&#127873; <?= e(t('home.step_bonus')) ?></a>
+                    </span></li>
             </ol>
         </div>
     </div>
@@ -274,7 +290,10 @@ $blockNav = static function (string $id) use ($blocks, $ids): string {
                 </div>
                 <div class="news-grid">
                     <?php foreach ($news as $p): ?>
-                        <article class="card news-card">
+                        <article class="card news-card <?= !empty($p['image']) && str_starts_with((string) $p['image'], '/') ? 'news-card--pic' : '' ?>">
+                            <?php if (!empty($p['image']) && str_starts_with((string) $p['image'], '/')): /* the post's first picture (own site only: CSP) */ ?>
+                                <a class="news-card__pic" href="/news/<?= (int) $p['id'] ?>" tabindex="-1" aria-hidden="true"><img src="<?= e((string) $p['image']) ?>" alt="" loading="lazy" decoding="async"></a>
+                            <?php endif; ?>
                             <time class="news-card__date"><?= ltime(strtotime((string) $p['created_at']), 'd.m.Y') ?></time>
                             <h3 class="news-card__title"><a href="/news/<?= (int) $p['id'] ?>"><?= e($p['title'] ?: t('news.untitled')) ?></a></h3>
                             <p class="news-card__excerpt"><?= e($p['excerpt']) ?></p>

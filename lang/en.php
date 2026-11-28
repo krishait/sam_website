@@ -3558,4 +3558,7 @@ Start the game, log in or create an account.',
     'mainchar.is_main' => 'Main',
     'mainchar.make_main' => 'Make main',
     'sendq.button' => 'Queue',
+    'home.step_done' => 'Done',
+    'home.step_download' => 'Download the game',
+    'home.step_bonus' => 'Take the newcomer bonus',
 ];
