@@ -79,7 +79,8 @@ final class PredictionController
         $reason = mb_substr(trim($request->input('reason')), 0, 200);
         try {
             $n = Predictions::adminCancel((int) $request->input('user'), (int) $request->input('server'), $request->input('week'), (int) $request->input('territory'), $reason);
-            Audit::log('prediction_cancel', (int) $request->input('user'), ['server' => (int) $request->input('server'), 'week' => $request->input('week'),
+            $uid = (int) $request->input('user');
+            Audit::log('prediction_cancel', ['id' => $uid, 'username' => (string) (\Sam\Repo\UserRepo::find($uid)['username'] ?? '?')], ['server' => (int) $request->input('server'), 'week' => $request->input('week'),
                 'territory' => (int) $request->input('territory'), 'refund' => $n, 'reason' => $reason]);
             Session::flash('success', t('pred.cancelled', ['n' => number($n)]));
         } catch (\Sam\Domain\PredictionException) {

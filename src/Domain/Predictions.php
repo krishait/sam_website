@@ -293,11 +293,11 @@ final class Predictions
         $terr = array_values(array_filter(Guilds::territories($cluster)['list'], static fn ($t) => (string) ($t['owner'] ?? '') !== ''));
         $guilds = array_map(static fn ($g) => ['id' => (string) $g['id'], 'name' => Guilds::label($g), 'power' => (int) ($g['power'] ?? 0), 'count' => (int) ($g['count'] ?? 0)], Guilds::top($cluster, self::GUILDS));
         $db = Db::get();
-        $mine = $userId === null ? [] : array_column($db->all('SELECT terr_key, league_id, status' . (self::stakesReady() ? ', stake, payout' : ', 0 AS stake, 0 AS payout') . (self::oddsReady() ? ', multiplier' : ', NULL AS multiplier') . ' FROM predictions WHERE user_id = ? AND server_id = ? AND week = ?',
+        $mine = $userId === null ? [] : array_column($db->all('SELECT terr_key, league_id, status' . (self::stakesReady() ? ', stake, payout' : ', 0 AS stake, 0 AS payout') . (self::oddsReady() ? ', multiplier' : ', NULL AS multiplier') . ' FROM predictions WHERE user_id = ? AND server_id = ? AND week = ? AND status <> \'refunded\'',
             [$userId, $cluster, $round['week']]), null, 'terr_key');
         $votes = [];
         $staked = []; // B-Coins staked on each guild (stakes mode), from the same query
-        foreach ($db->all('SELECT terr_key, league_id, COUNT(*) AS n, ' . (self::stakesReady() ? 'COALESCE(SUM(stake), 0)' : '0') . ' AS bc FROM predictions WHERE server_id = ? AND week = ? GROUP BY terr_key, league_id', [$cluster, $round['week']]) as $v) {
+        foreach ($db->all('SELECT terr_key, league_id, COUNT(*) AS n, ' . (self::stakesReady() ? 'COALESCE(SUM(stake), 0)' : '0') . ' AS bc FROM predictions WHERE server_id = ? AND week = ? AND status <> \'refunded\' GROUP BY terr_key, league_id', [$cluster, $round['week']]) as $v) {
             $votes[(int) $v['terr_key']][(string) $v['league_id']] = (int) $v['n'];
             $staked[(int) $v['terr_key']][(string) $v['league_id']] = (int) $v['bc'];
         }
@@ -369,10 +369,18 @@ final class Predictions
                             : $db->exec('INSERT INTO predictions (user_id, server_id, week, terr_key, league_id, stake) VALUES (?, ?, ?, ?, ?, ?)',
                                 [(int) $user['id'], $cluster, $round['week'], $terrKey, $leagueId, $stake]);
                     } catch (\mysqli_sql_exception $e) {
-                        if ($e->getCode() === 1062) {
+                        if ($e->getCode() !== 1062) {
+                            throw $e;
+                        }
+                        // The row of this territory and week exists. Cancelled by an admin (refunded before the results):
+                        // the player may stake again, the row becomes the new stake. Anything else: one stake only.
+                        $again = $db->exec("UPDATE predictions SET league_id = ?, stake = ?, payout = 0, status = 'open', created_at = NOW()"
+                            . (self::oddsReady() ? ', multiplier = ' . (float) self::multiplierFor($cluster, $terrKey, $leagueId) : '')
+                            . " WHERE user_id = ? AND server_id = ? AND week = ? AND terr_key = ? AND status = 'refunded'",
+                            [$leagueId, $stake, (int) $user['id'], $cluster, $round['week'], $terrKey]);
+                        if ($again !== 1) {
                             throw new PredictionException('staked');
                         }
-                        throw $e;
                     }
                     \Sam\Repo\BalanceRepo::change($db, (int) $user['id'], $currency, -$stake);
                 });
