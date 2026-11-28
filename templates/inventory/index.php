@@ -21,6 +21,7 @@
     <?php $invUrl = static fn (array $p): string => '/inventory' . (($p = array_filter($p, static fn ($v) => $v !== null && $v !== '')) ? '?' . http_build_query($p) : ''); ?>
     <div class="shop-tools">
         <?= \Sam\Core\View::partial('item_views', ['scope' => 'inventory']) ?>
+        <?= \Sam\Core\View::partial('send_queue_button') /* «Черга»: the bulk send queue in a window */ ?>
         <div class="shop-tools__d">
             <form class="search shop-tools__find" method="get" action="/inventory" role="search">
                 <?php if ($cat !== 'all'): ?><input type="hidden" name="grp" value="<?= e($cat) ?>"><?php endif; ?>
@@ -46,13 +47,6 @@
         <p class="page-sub"><?= e(t('inventory.found', ['n' => $found, 'q' => $q])) ?> · <a href="<?= e($invUrl(['grp' => $cat === 'all' ? null : $cat])) ?>"><?= e(t('shop.clear_search')) ?></a></p>
     <?php endif; ?>
 
-    <?php $activeQ = count(array_filter($queue ?? [], static fn ($r) => in_array($r['status'], \Sam\Domain\SendQueue::ACTIVE, true))); ?>
-    <?php if (!empty($bulk) && !empty($queue)): /* «Черга відправки»: live while something is queued / sending */ ?>
-        <section class="card sendq" id="send-queue" data-sendq data-active="<?= $activeQ ?>">
-            <h2 class="sendq__title">&#128230; <?= e(t('sendq.title')) ?><?php if ($activeQ > 0): ?> <span class="nav__badge" data-sendq-count><?= $activeQ ?></span><?php endif; ?></h2>
-            <div data-sendq-body><?= \Sam\Core\View::partial('send_queue', ['rows' => $queue]) ?></div>
-        </section>
-    <?php endif; ?>
     <?php if (!empty($bulk) && !empty($characters) && $slots): /* «Відправити вибране»: pick stacks, one character, background queue */ ?>
         <form method="post" action="/inventory/send-bulk" class="card bulk-send" id="bulk-send" data-bulk-send hidden>
             <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($listUrl) ?>">

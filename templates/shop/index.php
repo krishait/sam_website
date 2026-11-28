@@ -39,6 +39,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
     <?php endif; ?>
     <div class="shop-tools">
         <?= \Sam\Core\View::partial('item_views', ['scope' => 'shop']) ?>
+        <?= \Sam\Core\View::partial('send_queue_button') /* «Черга»: the bulk send queue in a window */ ?>
         <?php /* Computers: the search field and the sort buttons in the row of the view switch. */ ?>
         <div class="shop-tools__d">
             <form class="search shop-tools__find" method="get" action="/shop" role="search">

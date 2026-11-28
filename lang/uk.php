@@ -3557,4 +3557,5 @@ return [
     'mainchar.no_chars' => 'Персонажів ще немає',
     'mainchar.is_main' => 'Головний',
     'mainchar.make_main' => 'Зробити головним',
+    'sendq.button' => 'Черга',
 ];

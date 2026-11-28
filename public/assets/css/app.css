@@ -3528,3 +3528,6 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
     .profile__char .profile__vip-next { grid-column: 1; }
     .profile__char .btn { grid-column: 2; grid-row: 2 / span 3; }
 }
+.sendq-btn { display: inline-flex; align-items: center; gap: 6px; }
+.sendq-dialog { width: min(640px, 100vw - 24px); }
+@media (max-width: 560px) { .sendq-btn__label { display: none; } }

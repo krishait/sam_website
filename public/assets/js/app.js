@@ -2450,23 +2450,31 @@
         }, true);
         bulkSend.addEventListener('submit', () => { bsSubmit.disabled = true; });
     }
-    const sendQueuePanel = document.querySelector('[data-sendq]');
-    if (sendQueuePanel && Number(sendQueuePanel.dataset.active) > 0) {
-        const body = sendQueuePanel.querySelector('[data-sendq-body]');
-        const tick = async () => {
+    // «Черга» (shop / inventory toolbar): the bulk send queue in a window. The badge = stacks still queued or being sent
+    // (hidden at 0); refreshed every few seconds while something runs or the window is open. #send-queue opens it.
+    const sqBtn = document.querySelector('[data-sendq-open]');
+    const sqDlg = document.querySelector('[data-sendq-dialog]');
+    if (sqBtn && sqDlg && typeof sqDlg.showModal === 'function') {
+        const sqBody = sqDlg.querySelector('[data-sendq-body]');
+        const sqBadge = sqBtn.querySelector('[data-sendq-count]');
+        let sqTimer = 0;
+        const sqLoad = async () => {
+            clearTimeout(sqTimer);
             try {
                 const r = await fetch('/inventory/queue', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
                 if (!r.ok) return;
                 const d = await r.json();
-                body.innerHTML = d.html;
-                const badge = sendQueuePanel.querySelector('[data-sendq-count]');
-                if (badge) { badge.textContent = d.active; badge.hidden = d.active === 0; }
-                if (d.active > 0) setTimeout(tick, 4000);
-            } catch (err) { setTimeout(tick, 10000); }
+                sqBody.innerHTML = d.html;
+                sqBadge.textContent = d.active;
+                sqBadge.hidden = d.active === 0;
+                if (d.active > 0 || sqDlg.open) sqTimer = setTimeout(sqLoad, d.active > 0 ? 4000 : 15000);
+            } catch (err) { sqTimer = setTimeout(sqLoad, 10000); }
         };
-        setTimeout(tick, 3000);
+        sqBtn.addEventListener('click', () => { sqBody.innerHTML = '<p class="sheet__loading">…</p>'; sqDlg.showModal(); sqLoad(); });
+        sqDlg.addEventListener('click', (e) => { if (e.target === sqDlg) sqDlg.close(); });
+        if (location.hash === '#send-queue') { sqDlg.showModal(); sqLoad(); }
+        else if (Number(sqBtn.dataset.active) > 0) sqTimer = setTimeout(sqLoad, 4000);
     }
-
     // Installable site + web push (public/sw.js caches nothing). Settings → «Сповіщення на телефоні» turns push on/off.
     if ('serviceWorker' in navigator && window.isSecureContext) {
         navigator.serviceWorker.register('/sw.js').catch(() => {});

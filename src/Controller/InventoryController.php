@@ -72,7 +72,6 @@ final class InventoryController
                 CharacterRepo::forAccount((string) $user['userId']),
                 static fn ($c) => Iweb::server((int) $c['ServerClusterId']) !== null
             )) : [],
-            'queue' => \Sam\Domain\SendQueue::rows((int) $user['id']),
         ]);
     }
 

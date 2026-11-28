@@ -125,7 +125,12 @@ final class SendQueue
 
     public static function activeCount(int $userId): int
     {
-        return self::ready() ? (int) Db::get()->value("SELECT COUNT(*) FROM send_queue WHERE user_id = ? AND status IN ('queued', 'sending')", [$userId]) : 0;
+        try {
+            return self::ready() ? (int) Db::get()->value("SELECT COUNT(*) FROM send_queue WHERE user_id = ? AND status IN ('queued', 'sending')", [$userId]) : 0;
+        } catch (\Throwable $e) {
+            \Sam\Core\ErrorHandler::log($e);
+            return 0; // a badge must never break the shop page
+        }
     }
 
     /**

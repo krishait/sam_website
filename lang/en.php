@@ -3557,4 +3557,5 @@ Start the game, log in or create an account.',
     'mainchar.no_chars' => 'No characters yet',
     'mainchar.is_main' => 'Main',
     'mainchar.make_main' => 'Make main',
+    'sendq.button' => 'Queue',
 ];
