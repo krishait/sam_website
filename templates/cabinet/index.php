@@ -89,29 +89,6 @@ $gameCabinet = empty($gameBonus) && game_mode();
         }
         $mprof = (int) ($mainC['Profession'] ?? 0);
         $mclass = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'archer', 6 => 'blade'][$mprof] ?? null; ?>
-        <div class="profile__char" id="main-character">
-            <span class="profile__vip-label">&#9733; <?= e(t('mainchar.label')) ?></span>
-            <?php if ($mainC !== null): $mcl = (int) $mainC['ServerClusterId']; ?>
-                <div class="profile__char-head">
-                    <?php if ($mclass !== null): ?>
-                        <img class="profile__char-icon" src="<?= e(asset('img/class/icon-' . $mprof . '.webp')) ?>" alt="<?= e(t('class.' . $mclass)) ?>" title="<?= e(t('class.' . $mclass)) ?>" width="40" height="40">
-                    <?php else: ?>
-                        <span class="profile__char-icon profile__char-icon--none" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.8-4 3.6-6.5 7-6.5s6.2 2.5 7 6.5"/></svg></span>
-                    <?php endif; ?>
-                    <a class="profile__char-name" href="/character/<?= $mcl ?>/<?= e((string) $mainC['CharacterId']) ?>"><?= e(char_name($mainC)) ?></a>
-                </div>
-                <span class="profile__vip-next"><?= e(implode(' · ', array_filter([
-                    $mclass !== null ? t('class.' . $mclass) : '',
-                    t('cabinet.level') . ' ' . (($mainC['HostPlayerLevel'] ?: $mainC['Level']) ?: '—'),
-                    (int) $mainC['HostPlayerFightPower'] > 0 ? t('cabinet.power') . ' ' . number((int) $mainC['HostPlayerFightPower']) : '',
-                ]))) ?></span>
-                <span class="profile__vip-next"><?= e((string) ($mainC['ServerName'] ?: $serverName($mcl))) ?></span>
-                <a class="btn btn--ghost btn--sm" href="/cabinet/characters"><?= e(t('mainchar.change')) ?></a>
-            <?php else: ?>
-                <span class="profile__vip-next"><?= e(t($characters ? 'mainchar.pick_prompt' : 'mainchar.no_chars')) ?></span>
-                <a class="btn btn--ghost btn--sm" href="/cabinet/characters"><?= e(t($characters ? 'mainchar.choose' : 'cabinet.characters')) ?></a>
-            <?php endif; ?>
-        </div>
         <div class="profile__vip">
             <span class="profile__vip-label"><?= e(t('cabinet.donated')) ?></span>
             <strong class="profile__vip-total"><?= e(number($vip['total'])) ?></strong>
@@ -125,6 +102,31 @@ $gameCabinet = empty($gameBonus) && game_mode();
                 <span class="profile__vip-next"><?= e(t('cabinet.vip_max')) ?></span>
             <?php endif; ?>
             <a class="btn btn--primary btn--sm profile__vip-link" href="/cabinet/vip-rewards">&#127873; <?= e(t('vip.gift_btn')) ?><?php if ($vipGifts > 0): ?> <span class="nav__badge"><?= (int) $vipGifts ?></span><?php endif; ?></a>
+        </div>
+        <div class="profile__char" id="main-character">
+            <span class="profile__vip-label">&#9733; <?= e(t('mainchar.label')) ?></span>
+            <?php if ($mainC !== null): $mcl = (int) $mainC['ServerClusterId']; ?>
+                <div class="profile__char-head">
+                    <?php if ($mclass !== null): ?>
+                        <img class="profile__char-icon" src="<?= e(asset('img/class/icon-' . $mprof . '.webp')) ?>" alt="<?= e(t('class.' . $mclass)) ?>" title="<?= e(t('class.' . $mclass)) ?>" width="32" height="32">
+                    <?php else: ?>
+                        <span class="profile__char-icon profile__char-icon--none" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.8-4 3.6-6.5 7-6.5s6.2 2.5 7 6.5"/></svg></span>
+                    <?php endif; ?>
+                    <a class="profile__char-name" href="/character/<?= $mcl ?>/<?= e((string) $mainC['CharacterId']) ?>"><?= e(char_name($mainC)) ?></a>
+                    <a class="btn btn--ghost btn--xs profile__char-change" href="/cabinet/characters"><?= e(t('mainchar.change')) ?></a>
+                </div>
+                <span class="profile__vip-next profile__char-meta"><?= e(implode(' · ', array_filter([
+                    $mclass !== null ? t('class.' . $mclass) : '',
+                    t('cabinet.level') . ' ' . (($mainC['HostPlayerLevel'] ?: $mainC['Level']) ?: '—'),
+                    (int) $mainC['HostPlayerFightPower'] > 0 ? t('cabinet.power') . ' ' . number((int) $mainC['HostPlayerFightPower']) : '',
+                    (string) ($mainC['ServerName'] ?: $serverName($mcl)),
+                ]))) ?></span>
+            <?php else: ?>
+                <div class="profile__char-head">
+                    <span class="profile__vip-next"><?= e(t($characters ? 'mainchar.pick_prompt' : 'mainchar.no_chars')) ?></span>
+                    <a class="btn btn--ghost btn--xs profile__char-change" href="/cabinet/characters"><?= e(t($characters ? 'mainchar.choose' : 'cabinet.characters')) ?></a>
+                </div>
+            <?php endif; ?>
         </div>
     </section>
     <?php endif; ?>

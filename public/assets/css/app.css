@@ -3500,33 +3500,28 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .main-pick .field__hint { flex-basis: 100%; margin: 0; }
 .char__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 
-/* Кабінет: the main character card inside the profile, next to «Підтримка проєкту» (same look). Wide screens: its own
-   column between the buttons and the support card; medium: under the buttons; narrow and phones: full width. */
-.profile { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-.profile__char { min-width: 200px; max-width: 260px; display: grid; gap: 6px; align-content: start; padding: 16px 18px; border-radius: 12px; background: rgba(0, 0, 0, .2); border: 1px solid var(--line); }
-.profile__char .btn { justify-self: start; }
-.profile__char-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.profile__char-icon { width: 40px; height: 40px; flex: none; border-radius: 50%; }
+/* Кабінет: the main character card in the profile's right column, under «Підтримка проєкту» (same width and look);
+   narrow screens and phones: both cards full width under the buttons. */
+.profile { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: start; }
+.profile__ava, .profile__main { grid-row: 1 / span 2; align-self: center; }
+.profile__vip { grid-column: 3; grid-row: 1; align-self: end; }
+.profile__char { grid-column: 3; grid-row: 2; align-self: start; width: 100%; min-width: 220px; max-width: 280px; display: grid; gap: 4px; padding: 12px 16px; border-radius: 12px; background: rgba(0, 0, 0, .2); border: 1px solid var(--line); }
+.profile__vip { max-width: 280px; width: 100%; }
+.profile__char-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.profile__char-icon { width: 32px; height: 32px; flex: none; border-radius: 50%; }
 .profile__char-icon--none { display: inline-grid; place-items: center; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
-.profile__char-icon--none svg { width: 22px; height: 22px; fill: none; stroke: var(--gold-2, #e2b55a); stroke-width: 1.8; stroke-linecap: round; }
-.profile__char-name { font: 700 17px/1.2 var(--font); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 1180px) {
-    .profile { grid-template-columns: auto minmax(0, 1fr) auto; }
-    .profile__char { grid-column: 2; grid-row: 2; max-width: none; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 14px; }
-    .profile__char > .profile__vip-label { grid-column: 1 / -1; }
-    .profile__char .profile__vip-next { grid-column: 2; }
-    .profile__char-head { grid-column: 1; grid-row: 2 / span 2; }
-    .profile__char .btn { grid-column: 3; grid-row: 2 / span 2; }
-}
+.profile__char-icon--none svg { width: 18px; height: 18px; fill: none; stroke: var(--gold-2, #e2b55a); stroke-width: 1.8; stroke-linecap: round; }
+.profile__char-name { font: 700 16px/1.2 var(--font); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.profile__char-change { margin-left: auto; flex: none; padding: 3px 10px; font-size: 12px; }
+.profile__char-meta { line-height: 1.35; }
 @media (max-width: 1000px) {
-    .profile { grid-template-columns: auto minmax(0, 1fr); }
-    .profile__char { grid-column: 1 / -1; grid-row: auto; }
+    .profile { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: none; align-items: center; }
+    .profile__ava, .profile__main { grid-row: auto; }
+    .profile__vip, .profile__char { grid-column: 1 / -1; grid-row: auto; max-width: none; align-self: auto; }
 }
 @media (max-width: 560px) {
-    .profile__char { width: 100%; min-width: 0; padding: 12px 14px; grid-template-columns: minmax(0, 1fr) auto; }
-    .profile__char-head { grid-column: 1; grid-row: auto; }
-    .profile__char .profile__vip-next { grid-column: 1; }
-    .profile__char .btn { grid-column: 2; grid-row: 2 / span 3; }
+    .profile__char { padding: 12px 14px; min-width: 0; }
+    .profile__char-meta { white-space: normal; }
 }
 .sendq-btn { display: inline-flex; align-items: center; gap: 6px; }
 .sendq-dialog { width: min(640px, 100vw - 24px); }
