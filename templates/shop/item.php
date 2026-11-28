@@ -2,7 +2,7 @@
 use Sam\Core\Lang;
 use Sam\Repo\ShopRepo;
 
-$currencies = ShopRepo::currencies($item);
+$currencies = ShopRepo::currenciesForBuyer($item, $balances, $discount); // the preselected coin first
 $price = ShopRepo::priceFor($item, $discount, $currencies[0] ?? null);
 $base = ShopRepo::basePrice($item, $currencies[0] ?? null);
 // Admin → Магазин → Категорії: who may buy here (a minimum VIP level and / or premium)

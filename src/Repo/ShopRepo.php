@@ -163,6 +163,32 @@ final class ShopRepo
     }
 
     /**
+     * currencies() with the one to preselect for this buyer first, the way the game's Buybin pays: B-Coins of the
+     * player's selected server when they cover one pack, else G-Coins when they do, else B-Coins of another server
+     * that do; when nothing covers it, the selected server's B-Coins (or the first allowed). The player can still switch.
+     * @param array<string, array{balance: int}> $balances BalanceRepo::forUser()
+     * @return list<string>
+     */
+    public static function currenciesForBuyer(array $item, array $balances, int $vipDiscount, ?int $userId = null): array
+    {
+        $list = self::currencies($item, $userId);
+        if (count($list) < 2) {
+            return $list;
+        }
+        $sel = \Sam\Domain\BattlePass::rewardCurrency('bcoins', $userId) ?? 'coins';
+        $order = array_values(array_unique([$sel, 'goldcoins', ...$list]));
+        $pick = null;
+        foreach ($order as $c) {
+            if (in_array($c, $list, true) && (int) ($balances[$c]['balance'] ?? 0) >= self::priceFor($item, $vipDiscount, $c)) {
+                $pick = $c;
+                break;
+            }
+        }
+        $pick ??= in_array($sel, $list, true) ? $sel : $list[0];
+        return [$pick, ...array_values(array_diff($list, [$pick]))];
+    }
+
+    /**
      * Discount (%) a buyer gets on this item: the largest of the VIP discount and a running shop event's discount (both
      * only if the item allows the VIP discount) and the item's own discount. They are never added up.
      */

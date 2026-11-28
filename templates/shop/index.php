@@ -78,7 +78,8 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
     <?php else: ?>
         <div class="item-grid item-grid--<?= e(\Sam\Repo\ShopSettings::view('shop')) ?>" data-view-grid="shop" data-per-device="<?= \Sam\Repo\ShopSettings::isPhone() ? 'p' : 'd' ?>" data-per-cols="<?= \Sam\Repo\ShopSettings::columns() ?>" data-per-pages="<?= (int) $pages ?>">
             <?php foreach ($items as $it):
-                $tileCur = in_array('goldcoins', ShopRepo::currencies($it), true) ? 'goldcoins' : (ShopRepo::currencies($it)[0] ?? null);
+                $tileCurs = ShopRepo::currenciesForBuyer($it, $balances, $discount); // the coin the item window preselects first
+                $tileCur = $tileCurs[0] ?? null;
                 $price = ShopRepo::priceFor($it, $discount, $tileCur);
                 $basePrice = ShopRepo::basePrice($it, $tileCur);
                 $limit = (int) $it['daily_limit'];
@@ -101,7 +102,7 @@ $sortLink = static function (string $key) use ($qs, $sort, $dir): string {
                         <?php endif; ?>
                     </span>
                     <?php // List view: the price in the other coin too (G-Coins and B-Coins items) and a buy button.
-                    $alt = array_values(array_diff(ShopRepo::currencies($it), [$tileCur]))[0] ?? null;
+                    $alt = $tileCurs[1] ?? null;
                     if ($alt !== null && $price > 0): $altPrice = ShopRepo::priceFor($it, $discount, $alt); ?>
                         <span class="item__price2"><?= e(t('shopview.or')) ?> <?= e(number($altPrice)) ?><?= coin_img($alt, 14) ?><small class="cur-tag cur-tag--b"><?= currency_short($alt) ?></small></span>
                     <?php endif; ?>
