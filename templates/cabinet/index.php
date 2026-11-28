@@ -167,7 +167,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
                 <?php [$cMin, $cMax] = \Sam\Repo\CaseSettings::range($type, $premiumActive); [$pMin, $pMax] = \Sam\Repo\CaseSettings::range($type, true); ?>
                 <article class="case case--<?= e($type) ?> <?= $can ? 'is-ready' : '' ?><?= $premiumActive ? ' case--boosted' : '' ?>" data-case="<?= e($type) ?>">
                     <?php if ($premiumActive): ?><span class="case__boost" title="<?= e(t('cases.premium_boost_hint')) ?>">&#9813; <?= e(t('cases.premium_boost')) ?></span><?php endif; ?>
-                    <img class="case__chest" src="<?= e(asset('img/ui/chest-' . $type . '.webp')) ?>" alt="" width="220" height="200">
+                    <img class="case__chest" loading="lazy" decoding="async" src="<?= e(asset('img/ui/chest-' . $type . '.webp')) ?>" alt="" width="220" height="200">
                     <h3 class="case__name"><?= e(t('cases.' . $type)) ?></h3>
                     <p class="case__reward"><?= e(t('cases.reward_range', ['a' => number($cMin), 'b' => number($cMax)])) ?>
                         <?php if (!$premiumActive && ($pMin > $cMin || $pMax > $cMax)): ?><small class="case__with-premium"><?= e(t('cases.with_premium', ['a' => number($pMin), 'b' => number($pMax)])) ?></small><?php endif; ?></p>
@@ -182,7 +182,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
 
             <?php $vipReady = $vip['level'] > 0 && $vipCooldown === 0; ?>
             <article class="case case--vip <?= $vipReady ? 'is-ready' : '' ?>" data-case="vip">
-                <img class="case__chest" src="<?= e(asset('img/ui/chest-premium.webp')) ?>" alt="" width="220" height="200">
+                <img class="case__chest" loading="lazy" decoding="async" src="<?= e(asset('img/ui/chest-premium.webp')) ?>" alt="" width="220" height="200">
                 <h3 class="case__name"><?= e(t('cases.vip')) ?></h3>
                 <?php if ($vip['level'] < 1): ?>
                     <p class="case__count"><?= e(t('cases.vip_locked')) ?></p>
@@ -203,7 +203,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
             </article>
 
             <article class="case case--mystery <?= $cases['mystery'] > 0 ? 'is-ready' : '' ?>" data-case="mystery">
-                <img class="case__chest" src="<?= e(asset('img/ui/chest-mystery.webp')) ?>" alt="" width="220" height="200">
+                <img class="case__chest" loading="lazy" decoding="async" src="<?= e(asset('img/ui/chest-mystery.webp')) ?>" alt="" width="220" height="200">
                 <h3 class="case__name"><?= e(t('cases.mystery')) ?></h3>
                 <p class="case__count case__count--corner" title="<?= e(t('cases.left_hint')) ?>"><strong data-case-count><?= (int) $cases['mystery'] ?></strong></p>
                 <p class="case__refill"><?= e(t('cases.mystery_hint')) ?></p>
@@ -223,7 +223,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
 
             <?php if ($eventCase = \Sam\Domain\Events::activeCase()): $ecLeft = \Sam\Domain\Events::opensLeft($eventCase, (int) $user['id']); $ecPrice = (int) $eventCase['params']['price']; $ecEnds = max(0, $eventCase['end'] - time()); ?>
                 <article class="case case--event case--mystery <?= $ecLeft > 0 ? 'is-ready' : '' ?>" data-case="event">
-                    <img class="case__chest" src="<?= e(asset('img/ui/chest-mystery.webp')) ?>" alt="" width="220" height="200">
+                    <img class="case__chest" loading="lazy" decoding="async" src="<?= e(asset('img/ui/chest-mystery.webp')) ?>" alt="" width="220" height="200">
                     <h3 class="case__name"><?= e(\Sam\Domain\Events::title($eventCase)) ?></h3>
                     <p class="case__count"><strong data-case-count><?= $ecLeft ?></strong> / <?= (int) $eventCase['params']['limit'] ?></p>
                     <p class="case__refill"><?= e(t('event.ends_in')) ?> <?= countdown($ecEnds) ?>

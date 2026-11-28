@@ -14,7 +14,7 @@ use Sam\Repo\GalleryRepo;
             <?php elseif ($item['media_type'] === 'video' && $item['src']): ?>
                 <video src="<?= e($item['src']) ?>" controls preload="metadata"></video>
             <?php elseif ($item['src']): ?>
-                <a href="<?= e($item['src']) ?>" target="_blank" rel="noopener"><img src="<?= e($item['src']) ?>" alt="<?= e($item['title']) ?>"></a>
+                <a href="<?= e($item['src']) ?>" target="_blank" rel="noopener"><img loading="lazy" decoding="async" src="<?= e($item['src']) ?>" alt="<?= e($item['title']) ?>"></a>
             <?php endif; ?>
         </div>
         <?php if ((string) $item['description'] !== '' && $item['description'] !== 'description'): ?>
