@@ -18,6 +18,12 @@ use Sam\Repo\CharacterRepo;
  */
 final class BonusCenter
 {
+    /**
+     * Length of a period in seconds. Entries that go away when their period ends (quests, guild bonuses, guild fund)
+     * also carry `until` (timestamp) and `span` (this length): RewardReminders warns before they are lost.
+     */
+    public const SPAN = ['daily' => 86400, 'weekly' => 7 * 86400, 'monthly' => 30 * 86400];
+
     /** @return list<array> */
     public static function entries(array $user): array
     {
@@ -193,7 +199,8 @@ final class BonusCenter
                 if ($q['done'] && $q['claimed'] === null) {
                     $id = (string) $q['id'];
                     $out[] = self::entry('quest:' . $id, 'bcenter.g_progress', '&#127919;', \Sam\Controller\QuestController::title($q), $q['rewards'], '/cabinet/quests',
-                        static fn () => Quests::claim($user, $id)['rewards'], true, $q['xp'] > 0 ? t('bcenter.xp', ['n' => $q['xp']]) : null);
+                        static fn () => Quests::claim($user, $id)['rewards'], true, $q['xp'] > 0 ? t('bcenter.xp', ['n' => $q['xp']]) : null)
+                        + ['until' => Quests::resetAt($q['period']), 'span' => self::SPAN[$q['period']] ?? 86400];
                 }
             }
         }
@@ -270,7 +277,8 @@ final class BonusCenter
                 $ref = CharacterRepo::ref($r['chars'][0]);
                 $row = (string) $r['key'];
                 $out[] = self::entry('gbonus:' . $r['server'] . ':' . $row, 'bcenter.g_guild', '&#9873;', t('gbonus.title') . ' · ' . $r['name'], $r['rewards'], '/cabinet/guild-rewards',
-                    $pick ? null : static fn () => GuildRewards::claim($user, $row, $ref)['rewards'], true, $pick ? t('bcenter.pick_char') : null);
+                    $pick ? null : static fn () => GuildRewards::claim($user, $row, $ref)['rewards'], true, $pick ? t('bcenter.pick_char') : null)
+                    + ['until' => GuildRewards::nextResetFor($row)->getTimestamp(), 'span' => Purgatory::isPurgatory($row) ? 14 * 86400 : self::SPAN[GuildRewards::settings()['period']]];
             }
         }
         foreach (GuildGoals::overview($user) as $g) {
@@ -290,7 +298,8 @@ final class BonusCenter
             if ($f['claimed'] === null && $f['amount'] > 0 && $f['chars']) {
                 $ref = CharacterRepo::ref($f['chars'][0]);
                 $out[] = self::entry('gfund:' . $f['server'] . ':' . $f['guild']['id'], 'bcenter.g_guild', '&#129689;', t('gfund.title') . ' · ' . $f['guild']['name'], [$f['reward']],
-                    '/cabinet/guild-rewards#fund', static fn () => [GuildFund::claim($user, $ref)['reward']]);
+                    '/cabinet/guild-rewards#fund', static fn () => [GuildFund::claim($user, $ref)['reward']])
+                    + ['until' => $f['until'], 'span' => self::SPAN[GuildRewards::settings()['period']]];
             }
         }
         return $out;

@@ -841,6 +841,19 @@ final class AdminController
     }
 
     /** POST /admin/site/community: which «Спільнота» pages are hidden (menus + 404, CommunityPages). */
+    /** POST /admin/site/reminders: «Нагорода згорить» reminders. */
+    public function remindersSave(Request $request): void
+    {
+        try {
+            \Sam\Domain\RewardReminders::save($_POST);
+            Audit::log('reward_reminders', null, \Sam\Domain\RewardReminders::settings());
+            Session::flash('success', t('admin.done'));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/site#reminders');
+    }
+
     public function communitySave(Request $request): void
     {
         try {

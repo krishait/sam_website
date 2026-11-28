@@ -276,6 +276,7 @@ return static function (Router $r): void {
     $r->post('/admin/site/hero', [AdminController::class, 'heroSave'], ['admin']);
     $r->post('/admin/site/favicon', [AdminController::class, 'faviconSave'], ['admin']);
     $r->post('/admin/site/community', [AdminController::class, 'communitySave'], ['admin']);
+    $r->post('/admin/site/reminders', [AdminController::class, 'remindersSave'], ['admin']);
     $r->post('/admin/site/footer-links', [AdminController::class, 'footerLinksSave'], ['admin']);
     $r->post('/admin/site/buttons', [AdminController::class, 'buttonsSave'], ['admin']);
     $r->post('/admin/site/chat-support', [AdminController::class, 'chatSupportSave'], ['admin']);

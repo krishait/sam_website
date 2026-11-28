@@ -123,6 +123,22 @@ $field = static fn (string $key, string $placeholder = '') =>
         </form>
     </section>
 
+    <?php $rr = \Sam\Domain\RewardReminders::settings(); ?>
+    <section class="card admin-box" id="reminders">
+        <h2 class="admin-box__title">&#9200; <?= e(t('remind.admin_title')) ?></h2>
+        <p class="muted"><?= e(t('remind.admin_hint')) ?></p>
+        <?php if (!\Sam\Domain\RewardReminders::ready()): ?><div class="alert alert--warn"><span><?= e(t('remind.not_ready')) ?></span></div><?php endif; ?>
+        <form method="post" action="/admin/site/reminders" class="form">
+            <?= csrf_field() ?>
+            <label class="check"><input type="checkbox" name="on" value="1" <?= $rr['on'] ? 'checked' : '' ?>> <span><?= e(t('remind.on')) ?></span></label>
+            <div class="form--inline">
+                <label class="field"><span class="field__label"><?= e(t('remind.hours')) ?></span><input class="input" type="number" name="hours" min="1" max="72" value="<?= (int) $rr['hours'] ?>"></label>
+                <label class="field"><span class="field__label"><?= e(t('remind.hours_daily')) ?></span><input class="input" type="number" name="hours_daily" min="1" max="12" value="<?= (int) $rr['hours_daily'] ?>"></label>
+            </div>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+        </form>
+    </section>
+
     <section class="card admin-box" id="community">
         <h2 class="admin-box__title"><?= e(t('community.admin_title')) ?></h2>
         <p class="muted"><?= e(t('community.admin_hint')) ?></p>

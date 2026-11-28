@@ -153,6 +153,7 @@ final class GuildFund
                 }
             }
             $g['amount'] = $g['share'] * count($g['chars']);
+            $g['until'] = self::until($g);
             $g['reward'] = ['type' => self::rewardType($g['server']), 'amount' => $g['amount']];
         }
         unset($g);
@@ -299,6 +300,27 @@ final class GuildFund
             }
         }
         return $out;
+    }
+
+    /**
+     * When the account's part of this guild's fund can no longer be taken: the end of the period, or with first
+     * captures the end of the earliest open window (a capture of this period is open one more period).
+     */
+    private static function until(array $g): int
+    {
+        $reset = GuildRewards::nextReset()->getTimestamp();
+        if ($g['fresh'] === null || $g['claim_keys'] === []) {
+            return $reset;
+        }
+        $span = GuildRewards::settings()['period'] === 'daily' ? 86400 : 7 * 86400;
+        $now = GuildRewards::period();
+        $ends = [];
+        foreach ($g['fresh'] as $k => $ts) {
+            if (in_array(self::captureKey((int) $k, $ts), $g['claim_keys'], true)) {
+                $ends[] = GuildRewards::period(new \DateTimeImmutable('@' . $ts)) === $now ? $reset + $span : $reset;
+            }
+        }
+        return $ends ? min($ends) : $reset;
     }
 
     /** Claim period of a first capture: "F<map>.<its period without the century and dashes>", at most 10 characters. */
