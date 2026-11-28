@@ -59,7 +59,7 @@ $gameCabinet = empty($gameBonus) && game_mode();
             </div>
             <?php
             // Admin → Головна сторінка → Кнопки кабінету: which buttons show, in rows by category (ProfileButtons).
-            $available = ['settings' => true, 'password' => true] + ($gameCabinet ? [] : [
+            $available = ['settings' => true, 'password' => true, 'characters' => true] + ($gameCabinet ? [] : [
                 'vip' => true, 'guild' => true, 'contests' => \Sam\Domain\Contests::enabled(), 'elections' => \Sam\Domain\Elections::list() !== [],
                 'predictions' => \Sam\Domain\Predictions::enabled(), 'referrals' => \Sam\Domain\Referrals::enabled(), 'mentor' => \Sam\Domain\Mentorship::enabled(),
                 'badges' => $badgesOn, 'quests' => $questsOn, 'social_bonus' => \Sam\Domain\SocialBonus::enabled(), 'rating_rewards' => \Sam\Domain\RatingRewards::enabled(), 'bonus_center' => true, 'wheel' => \Sam\Domain\Wheel::enabled(),
@@ -94,6 +94,39 @@ $gameCabinet = empty($gameBonus) && game_mode();
             <a class="btn btn--primary btn--sm profile__vip-link" href="/cabinet/vip-rewards">&#127873; <?= e(t('vip.gift_btn')) ?><?php if ($vipGifts > 0): ?> <span class="nav__badge"><?= (int) $vipGifts ?></span><?php endif; ?></a>
         </div>
     </section>
+    <?php endif; ?>
+
+    <?php if (empty($gameBonus)): /* the main character (Кабінет → Персонажі): all characters are on their own page */
+        $mainRef = \Sam\Repo\MainCharacter::get((int) $user['id']);
+        $mainC = null;
+        foreach ($characters as $c) {
+            if (CharacterRepo::ref($c) === $mainRef) {
+                $mainC = $c;
+            }
+        } ?>
+        <section class="card main-char" id="main-character">
+            <?php if ($mainC !== null): $mcl = (int) $mainC['ServerClusterId']; $mprof = (int) ($mainC['Profession'] ?? 0); $mclass = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'archer', 6 => 'blade'][$mprof] ?? null; ?>
+                <?php if ($mclass !== null): ?><img class="char__class" src="<?= e(asset('img/class/icon-' . $mprof . '.webp')) ?>" alt="" width="44" height="44"><?php else: ?><span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr(char_name($mainC), 0, 1))) ?></span><?php endif; ?>
+                <div class="main-char__body">
+                    <span class="main-char__label muted">&#9733; <?= e(t('mainchar.label')) ?></span>
+                    <a class="main-char__name" href="/character/<?= $mcl ?>/<?= e((string) $mainC['CharacterId']) ?>"><?= e(char_name($mainC)) ?></a>
+                    <span class="muted"><?= e(implode(' · ', array_filter([
+                        $mclass !== null ? t('class.' . $mclass) : '',
+                        t('cabinet.level') . ' ' . (($mainC['HostPlayerLevel'] ?: $mainC['Level']) ?: '—'),
+                        (int) $mainC['HostPlayerFightPower'] > 0 ? t('cabinet.power') . ' ' . number((int) $mainC['HostPlayerFightPower']) : '',
+                        (string) ($mainC['ServerName'] ?: $serverName($mcl)),
+                    ]))) ?></span>
+                </div>
+                <a class="btn btn--ghost btn--sm" href="/cabinet/characters"><?= e(t('mainchar.change')) ?></a>
+            <?php else: ?>
+                <span class="avatar" aria-hidden="true">&#129485;</span>
+                <div class="main-char__body">
+                    <strong><?= e(t($characters ? 'mainchar.pick_prompt' : 'mainchar.no_chars')) ?></strong>
+                    <span class="muted"><?= e(t('mainchar.hint')) ?></span>
+                </div>
+                <a class="btn btn--primary btn--sm" href="/cabinet/characters"><?= e(t($characters ? 'mainchar.choose' : 'cabinet.characters')) ?></a>
+            <?php endif; ?>
+        </section>
     <?php endif; ?>
 
     <?php if ((int) $user['verified'] !== 1): ?>
@@ -142,19 +175,6 @@ $gameCabinet = empty($gameBonus) && game_mode();
                 </select>
                 <button type="submit" class="btn btn--ghost btn--sm" data-autosubmit-fallback><?= e(t('cases.server_save')) ?></button>
             </form>
-            <?php if (!empty($characters) && \Sam\Repo\MainCharacter::ready()): $mainRef = \Sam\Repo\MainCharacter::get((int) $user['id']); /* one choice for the whole site */ ?>
-            <form method="post" action="/cabinet/main-character" class="server-pick" id="main-char">
-                <?= csrf_field() ?>
-                <label for="main_char" class="server-pick__label" title="<?= e(t('mainchar.hint')) ?>"><?= e(t('mainchar.label')) ?></label>
-                <select id="main_char" name="character" class="input input--select" data-autosubmit>
-                    <?php if ($mainRef === null): ?><option value="" selected disabled><?= e(t('mainchar.choose')) ?></option><?php endif; ?>
-                    <?php foreach ($characters as $c): ?>
-                        <option value="<?= e(CharacterRepo::ref($c)) ?>"<?= CharacterRepo::ref($c) === $mainRef ? ' selected' : '' ?>><?= e(char_name($c) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <button type="submit" class="btn btn--ghost btn--sm" data-autosubmit-fallback><?= e(t('cases.server_save')) ?></button>
-            </form>
-            <?php endif; ?>
         </div>
         <?php if (!$serverChosen): ?>
             <div class="alert alert--warn"><span><?= e(t('cases.server_required')) ?></span></div>
@@ -417,12 +437,6 @@ $gameCabinet = empty($gameBonus) && game_mode();
         </section>
     <?php endif; /* !$gameCabinet */ ?>
 
-    <?php if (empty($gameBonus)): ?>
-    <section class="section" id="characters" data-char-section>
-        <?= \Sam\Core\View::partial('cabinet_characters', ['characters' => $characters]) ?>
-    </section>
-
-    <?php endif; ?>
 </div>
 <?php if (empty($gameBonus)): ?>
 <?= \Sam\Core\View::partial('avatar_dialog', ['back' => '/cabinet']) ?>

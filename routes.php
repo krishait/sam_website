@@ -120,6 +120,7 @@ return static function (Router $r): void {
     $r->post('/logout', [AuthController::class, 'logout'], ['auth']);
 
     $r->get('/cabinet', [CabinetController::class, 'index'], ['auth']);
+    $r->get('/cabinet/characters', [CabinetController::class, 'characters'], ['auth']);
     $r->post('/cabinet/resend-verification', [AuthController::class, 'resendVerification'], ['auth']);
     $r->post('/cabinet/cases/{type}', [CaseController::class, 'open'], ['auth']);
     $r->post('/cabinet/mod-reward', [ModRewardController::class, 'claim'], ['auth']);

@@ -19,7 +19,7 @@ final class FirstSteps
     /** Step key => where the player does it. */
     public const STEPS = [
         'email' => '/cabinet',
-        'character' => '/cabinet#characters',
+        'character' => '/cabinet/characters',
         'server' => '/cabinet#cases',
         'case' => '/cabinet#cases',
         'quest' => '/cabinet/quests',

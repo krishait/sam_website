@@ -23,6 +23,17 @@ final class CabinetController
         render('cabinet/index', $this->data(Auth::user()) + ['title' => t('cabinet.title')]);
     }
 
+    /** GET /cabinet/characters: every character of the account (details, sync, add / remove) and the main character. */
+    public function characters(Request $request): void
+    {
+        $user = Auth::user();
+        render('cabinet/characters', [
+            'title' => t('cabinet.characters'),
+            'characters' => CharacterRepo::forAccount((string) $user['userId']),
+            'mainRef' => \Sam\Repo\MainCharacter::get((int) $user['id']),
+        ]);
+    }
+
     /** GET /game/bonuses: only the bonus blocks of the cabinet, for the game client (button under HP). */
     public function bonuses(Request $request): void
     {
@@ -133,7 +144,7 @@ final class CabinetController
         if ($message !== '') {
             Session::flash($result === null || $result['servers'] === 0 ? 'warn' : 'success', $message);
         }
-        redirect('/cabinet#characters');
+        redirect('/cabinet/characters');
     }
 
     public function addCharacter(Request $request): void
@@ -146,13 +157,13 @@ final class CabinetController
         } catch (\InvalidArgumentException) {
             Session::flash('error', t('account.err_char_bad'));
         }
-        redirect('/cabinet#characters');
+        redirect('/cabinet/characters');
     }
 
     public function removeCharacter(Request $request): void
     {
         $ok = CharacterSync::remove(Auth::user(), (int) $request->input('server'), trim($request->input('char')));
         Session::flash($ok ? 'success' : 'error', $ok ? t('chars.removed') : t('account.err_char_bad'));
-        redirect('/cabinet#characters');
+        redirect('/cabinet/characters');
     }
 }

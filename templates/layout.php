@@ -157,6 +157,7 @@ if ($me) {
                     <span class="nav__username"><?= e(($me['realName'] ?? '') ?: $me['username']) ?></span>
                     <span class="nav__gear" aria-hidden="true">&#9881;</span>
                 </a>
+                <a href="/cabinet/characters" class="nav__link nav__classic <?= str_starts_with($current, '/cabinet/characters') ? 'is-active' : '' ?>">&#129485; <?= e(t('cabinet.characters')) ?></a>
                 <form method="post" action="/logout" class="inline-form nav__classic">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('nav.logout')) ?></button>
@@ -172,6 +173,7 @@ if ($me) {
                             <img class="avatar avatar--img" src="<?= e(\Sam\Domain\Account::avatarOrDefault($me)) ?>" alt="" width="40" height="40" data-my-avatar>
                             <span><b><?= e(($me['realName'] ?? '') ?: $me['username']) ?></b><small>@<?= e($me['username']) ?></small></span>
                         </div>
+                        <a class="user-drop__item <?= str_starts_with($current, '/cabinet/characters') ? 'is-active' : '' ?>" href="/cabinet/characters"><span aria-hidden="true">&#129485;</span> <?= e(t('cabinet.characters')) ?></a>
                         <a class="user-drop__item <?= str_starts_with($current, '/settings') ? 'is-active' : '' ?>" href="/settings"><span aria-hidden="true">&#9881;</span> <?= e(t('nav.settings')) ?></a>
                         <div class="user-drop__langs" role="group" aria-label="<?= e(t('nav.language')) ?>"><span aria-hidden="true">&#127760;</span>
                             <?php foreach (Config::get('app.langs', []) as $code): ?><a href="/lang/<?= e($code) ?>?back=<?= e(rawurlencode($current)) ?>" class="<?= Lang::locale() === $code ? 'is-active' : '' ?>" hreflang="<?= e($code) ?>" lang="<?= e($code) ?>" title="<?= e($langNames[$code] ?? $code) ?>"><?= e(strtoupper($code)) ?></a><?php endforeach; ?>

@@ -3494,3 +3494,12 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .sendq__item { font-weight: 500; }
 .sendq__row .inline-form { margin: 0 0 0 auto; }
 .bulk-send[hidden], .bulk-open[hidden] { display: none; }
+
+/* Кабінет: the main character card; Персонажі page */
+.main-char { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.main-char__body { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.main-char__label { font-size: 12px; }
+.main-char__name { font-weight: 700; font-size: 17px; }
+.main-pick { flex-wrap: wrap; margin-bottom: 12px; }
+.main-pick .field__hint { flex-basis: 100%; margin: 0; }
+.char__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

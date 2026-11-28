@@ -106,7 +106,16 @@ $syncServers = CharacterSync::servers();
                         <p class="field__hint"><?= t_html('chars.details_hint', ['t' => ltime(\Sam\Domain\RoleStats::updatedAt($cluster), 'd.m.Y H:i')]) ?></p>
                     </details>
                 <?php endif; ?>
-                <a class="char__more" href="/character/<?= $cluster ?>/<?= e((string) $c['CharacterId']) ?>"><?= e(t('chars.more')) ?> &rarr;</a>
+                <div class="char__foot">
+                    <a class="char__more" href="/character/<?= $cluster ?>/<?= e((string) $c['CharacterId']) ?>"><?= e(t('chars.more')) ?> &rarr;</a>
+                    <?php if (\Sam\Repo\MainCharacter::ready()): ?>
+                        <?php if (\Sam\Repo\MainCharacter::selected($c) !== ''): ?>
+                            <span class="badge badge--ok">&#9733; <?= e(t('mainchar.is_main')) ?></span>
+                        <?php else: ?>
+                            <form method="post" action="/cabinet/main-character" class="inline-form"><?= csrf_field() ?><input type="hidden" name="character" value="<?= e(CharacterRepo::ref($c)) ?>"><button type="submit" class="btn btn--ghost btn--sm">&#9734; <?= e(t('mainchar.make_main')) ?></button></form>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                </div>
             </article>
         <?php endforeach; ?>
     </div>

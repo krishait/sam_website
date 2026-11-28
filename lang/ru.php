@@ -3552,4 +3552,9 @@ return [
     'pred.cancelled' => 'Ставка отменена, возвращено :n BC.',
     'pred.cancel_gone' => 'Эта ставка уже отменена или подведена.',
     'pred.notify_cancelled' => 'Администратор отменил твою ставку на «:map»: возвращено :n BC. Причина: :reason',
+    'mainchar.change' => 'Изменить',
+    'mainchar.pick_prompt' => 'Выбери главного персонажа',
+    'mainchar.no_chars' => 'Персонажей пока нет',
+    'mainchar.is_main' => 'Главный',
+    'mainchar.make_main' => 'Сделать главным',
 ];

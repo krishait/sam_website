@@ -18,6 +18,7 @@ final class ProfileButtons
     public const BUTTONS = [
         'settings' => ['/settings', '&#9881;', 'nav.settings', 'account'],
         'password' => ['/settings#password', '&#128274;', 'settings.change_password', 'account'],
+        'characters' => ['/cabinet/characters', '&#129485;', 'cabinet.characters', 'account'],
         'bonus_center' => ['/bonuses', '&#127873;', 'bcenter.title', 'rewards'],
         'vip' => ['/cabinet/vip-rewards', '&#128081;', 'vip.rewards_title', 'rewards'],
         'guild' => ['/cabinet/guild-rewards', '&#9873;', 'gbonus.title', 'rewards'],

@@ -86,7 +86,7 @@ final class CaseController
         $c === null
             ? Session::flash('error', t('mainchar.err'))
             : Session::flash('success', t('mainchar.saved', ['name' => char_name($c), 'server' => (string) ($c['ServerName'] ?: '#' . $c['ServerClusterId'])]));
-        redirect('/cabinet#cases');
+        redirect($request->input('back') === '/cabinet' ? '/cabinet' : '/cabinet/characters');
     }
 
     /** @return array{title: string, subtitle: string, icon: string, rarity: string} */
