@@ -2396,6 +2396,22 @@
         if (e.persisted) document.querySelectorAll('button[data-locked]').forEach((b) => { b.disabled = false; delete b.dataset.locked; });
     });
 
+    // Predictions with odds: «можливий виграш» = stake × the chosen guild's multiplier, updated as the player types.
+    document.querySelectorAll('[data-pred-win]').forEach((out) => {
+        const form = out.closest('form');
+        const guild = form?.querySelector('select[name="guild"]');
+        const stake = form?.querySelector('input[name="stake"]');
+        if (!guild || !stake) return;
+        const show = () => {
+            const x = Number(guild.selectedOptions[0]?.dataset.odds || 0);
+            const win = Math.floor(Number(stake.value || 0) * x);
+            out.textContent = x > 0 && win > 0 ? (out.dataset.text || '').replace(':n', win.toLocaleString('uk-UA')).replace(':x', String(x)) : '';
+        };
+        guild.addEventListener('change', show);
+        stake.addEventListener('input', show);
+        show();
+    });
+
     // Inventory → «Відправити вибране»: a tap picks a stack (instead of opening it), the form queues them for the
     // background sender; the queue panel refreshes itself while something is queued or sending.
     const bulkSend = document.querySelector('[data-bulk-send]');

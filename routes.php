@@ -330,6 +330,7 @@ return static function (Router $r): void {
     $r->post('/admin/badges', [BadgeController::class, 'adminSave'], ['perm:badges']);
     $r->get('/admin/predictions', [PredictionController::class, 'admin'], ['perm:predictions']);
     $r->post('/admin/predictions', [PredictionController::class, 'adminSave'], ['perm:predictions']);
+    $r->post('/admin/predictions/cancel', [PredictionController::class, 'adminCancel'], ['perm:predictions']);
     $r->get('/admin/events', [EventController::class, 'admin'], ['perm:events']);
     $r->post('/admin/events/save', [EventController::class, 'save'], ['perm:events']);
     $r->post('/admin/events/delete', [EventController::class, 'delete'], ['perm:events']);

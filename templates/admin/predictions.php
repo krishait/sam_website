@@ -44,6 +44,15 @@ $days = [1 => t('pred.d1'), 2 => t('pred.d2'), 3 => t('pred.d3'), 4 => t('pred.d
             <label class="field"><span class="field__label"><?= e(t('pred.multiplier')) ?></span><input class="input" type="number" min="1" max="10" step="0.1" name="multiplier" value="<?= e((string) $settings['multiplier']) ?>"></label>
         </div>
         <p class="field__hint"><?= e(t('pred.mode_hint')) ?></p>
+        <?php if (!\Sam\Domain\Predictions::oddsReady()): ?><div class="alert alert--warn"><span><?= e(t('pred.odds_not_ready')) ?></span></div><?php endif; ?>
+        <label class="check"><input type="checkbox" name="odds" value="1" <?= !empty($settings['odds']) ? 'checked' : '' ?>> <span><?= e(t('pred.odds_on')) ?></span></label>
+        <div class="form--inline">
+            <label class="field"><span class="field__label"><?= e(t('pred.odds_min')) ?></span><input class="input" type="number" min="1" max="100" step="0.05" name="odds_min" value="<?= e((string) $settings['odds_min']) ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('pred.odds_max')) ?></span><input class="input" type="number" min="1" max="100" step="0.05" name="odds_max" value="<?= e((string) $settings['odds_max']) ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('pred.odds_margin')) ?></span><input class="input" type="number" min="0" max="50" step="1" name="odds_margin" value="<?= (int) $settings['odds_margin'] ?>"></label>
+            <label class="field"><span class="field__label"><?= e(t('pred.holder_weight')) ?></span><input class="input" type="number" min="1" max="10" step="0.1" name="holder_weight" value="<?= e((string) $settings['holder_weight']) ?>"></label>
+        </div>
+        <p class="field__hint"><?= e(t('pred.odds_hint')) ?></p>
         <div class="bp-edit" role="table">
             <div class="bp-edit__row ref-edit__row" role="row">
                 <strong><?= e(t('pred.reward')) ?></strong>
@@ -60,6 +69,50 @@ $days = [1 => t('pred.d1'), 2 => t('pred.d2'), 3 => t('pred.d3'), 4 => t('pred.d
         <p class="field__hint"><?= t_html('pred.admin_rules', ['close' => ltime($round['close'], 'd.m H:i'), 'resolve' => ltime($round['resolve'], 'd.m H:i')]) ?></p>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
+    <?php if ($stakesReady): $fmtX = static fn ($x) => $x === null || (float) $x <= 0 ? '×' . rtrim(rtrim(number_format((float) $settings['multiplier'], 2, '.', ''), '0'), '.') : '×' . rtrim(rtrim(number_format((float) $x, 2, '.', ''), '0'), '.'); ?>
+        <h2 class="page-title page-title--sub" id="stakes"><?= e(t('pred.open_stakes', ['week' => $round['week']])) ?></h2>
+        <form method="get" action="/admin/predictions#stakes" class="card form form--inline">
+            <label class="field"><span class="field__label"><?= e(t('contest.servers')) ?></span>
+                <select class="input input--select" name="server"><option value=""><?= e(t('pred.all')) ?></option>
+                    <?php foreach ($servers as $sid => $sname): ?><option value="<?= (int) $sid ?>" <?= $filter['server'] === (int) $sid ? 'selected' : '' ?>><?= e($sname) ?></option><?php endforeach; ?></select></label>
+            <label class="field"><span class="field__label"><?= e(t('pred.territory')) ?></span>
+                <select class="input input--select" name="terr"><option value=""><?= e(t('pred.all')) ?></option>
+                    <?php foreach (\Sam\Domain\Guilds::TERRITORIES as $tk => $tn): ?><option value="<?= (int) $tk ?>" <?= $filter['terr'] === (int) $tk ? 'selected' : '' ?>><?= e(\Sam\Domain\Guilds::territoryName((int) $tk)) ?></option><?php endforeach; ?></select></label>
+            <label class="field"><span class="field__label"><?= e(t('pred.guild_id')) ?></span><input class="input" name="guild" value="<?= e($filter['guild']) ?>" maxlength="20" inputmode="numeric"></label>
+            <label class="field"><span class="field__label"><?= e(t('pred.player')) ?></span><input class="input" name="player" value="<?= e($filter['player']) ?>" maxlength="40"></label>
+            <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('shop.search_btn')) ?></button>
+        </form>
+        <?php if (!$openStakes): ?>
+            <p class="muted"><?= e(t('pred.no_open_stakes')) ?></p>
+        <?php else: ?>
+            <div class="card table-card"><table class="table table--compact">
+                <thead><tr><th><?= e(t('pred.player')) ?></th><th><?= e(t('contest.servers')) ?></th><th><?= e(t('pred.territory')) ?></th><th><?= e(t('pred.guild')) ?></th><th class="num">BC</th><th class="num">×</th><th><?= e(t('pred.time')) ?></th><th></th></tr></thead>
+                <tbody>
+                <?php foreach ($openStakes as $p): $gname = \Sam\Domain\Guilds::find((int) $p['server_id'], (string) $p['league_id']); ?>
+                    <tr>
+                        <td><a href="/admin/users/<?= (int) $p['user_id'] ?>"><?= e($p['username']) ?></a></td>
+                        <td><?= e(\Sam\Domain\Contests::serverName((int) $p['server_id'])) ?></td>
+                        <td><?= e(\Sam\Domain\Guilds::territoryName((int) $p['terr_key'])) ?></td>
+                        <td><?= e($gname !== null ? \Sam\Domain\Guilds::label($gname) : '#' . $p['league_id']) ?></td>
+                        <td class="num"><?= number((int) $p['stake']) ?></td>
+                        <td class="num"><?= e($fmtX($p['multiplier'])) ?></td>
+                        <td><?= ltime((string) $p['created_at'], 'd.m H:i') ?></td>
+                        <td>
+                            <form method="post" action="/admin/predictions/cancel" class="inline-form" data-confirm="<?= e(t('pred.cancel_confirm', ['n' => number((int) $p['stake']), 'name' => $p['username']])) ?>">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="user" value="<?= (int) $p['user_id'] ?>"><input type="hidden" name="server" value="<?= (int) $p['server_id'] ?>">
+                                <input type="hidden" name="week" value="<?= e($p['week']) ?>"><input type="hidden" name="territory" value="<?= (int) $p['terr_key'] ?>">
+                                <?php foreach ($filter as $fk => $fv): ?><input type="hidden" name="f_<?= e($fk) ?>" value="<?= e((string) $fv) ?>"><?php endforeach; ?>
+                                <input class="input" name="reason" maxlength="200" placeholder="<?= e(t('pred.cancel_reason')) ?>" aria-label="<?= e(t('pred.cancel_reason')) ?>">
+                                <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('pred.cancel_stake')) ?></button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table></div>
+        <?php endif; ?>
+    <?php endif; ?>
     <?php if ($stats): ?>
         <h2 class="page-title page-title--sub"><?= e(t('pred.stats')) ?></h2>
         <div class="card table-card"><table class="table table--compact">

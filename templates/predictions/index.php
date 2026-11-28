@@ -12,7 +12,7 @@ use Sam\Domain\Predictions;
 
 $rewardText = implode(', ', array_map([BattlePassController::class, 'rewardLabel'], $rewards));
 $x = rtrim(rtrim(number_format((float) $settings['multiplier'], 2, '.', ''), '0'), '.');
-$sub = $stakes ? t('pred.sub_stakes', ['min' => $settings['stake_min'], 'max' => $settings['stake_max'], 'x' => $x]) : t('pred.sub', ['reward' => $rewardText]);
+$sub = $stakes && Predictions::oddsOn() ? t('pred.sub_odds', ['min' => $settings['stake_min'], 'max' => $settings['stake_max']]) : ($stakes ? t('pred.sub_stakes', ['min' => $settings['stake_min'], 'max' => $settings['stake_max'], 'x' => $x]) : t('pred.sub', ['reward' => $rewardText]));
 ?>
 <div class="container store contests-page">
     <header class="store__head">
@@ -44,7 +44,7 @@ $sub = $stakes ? t('pred.sub_stakes', ['min' => $settings['stake_min'], 'max' =>
                 </a>
             <?php endforeach; ?>
         </div>
-        <p class="field__hint"><?= e($stakes ? t('pred.hint_stakes', ['x' => $x]) : t('pred.hint')) ?></p>
+        <p class="field__hint"><?= e($stakes ? (Predictions::oddsOn() ? t('pred.hint_odds') : t('pred.hint_stakes', ['x' => $x])) : t('pred.hint')) ?></p>
     <?php else: $round = $b['round']; $names = array_column($b['guilds'], 'name', 'id'); $cur = Predictions::currency($cluster); $bal = $cur !== null ? (int) ($balances[$cur]['balance'] ?? 0) : 0; ?>
         <?php if (count($servers) > 1): ?>
             <nav class="tabs"><?php foreach ($servers as $s): ?><a class="tab <?= $s === $cluster ? 'is-active' : '' ?>" href="/predictions?server=<?= (int) $s ?>"><?= e(Contests::serverName($s)) ?></a><?php endforeach; ?></nav>
@@ -60,7 +60,7 @@ $sub = $stakes ? t('pred.sub_stakes', ['min' => $settings['stake_min'], 'max' =>
         <div class="contests">
             <?php foreach ($b['territories'] as $tr): $key = (int) $tr['key']; $mine = $b['mine'][$key] ?? null; $votes = $b['votes'][$key] ?? []; arsort($votes); $total = array_sum($votes);
                 $mineText = $mine === null ? '' : ((int) $mine['stake'] > 0
-                    ? t('pred.your_stake', ['n' => number((int) $mine['stake']), 'guild' => $names[$mine['league_id']] ?? '#' . $mine['league_id'], 'win' => number((int) floor((int) $mine['stake'] * (float) $settings['multiplier']))])
+                    ? t('pred.your_stake', ['n' => number((int) $mine['stake']), 'guild' => $names[$mine['league_id']] ?? '#' . $mine['league_id'], 'win' => number((int) floor((int) $mine['stake'] * ((float) ($mine['multiplier'] ?? 0) > 0 ? (float) $mine['multiplier'] : (float) $settings['multiplier'])))])
                     : t('pred.your_pick', ['guild' => $names[$mine['league_id']] ?? '#' . $mine['league_id']])); ?>
                 <section class="card contest pred-terr <?= $mine ? 'has-pick' : '' ?>">
                     <h2 class="contest__title">&#9873; <?= e($tr['name']) ?></h2>
@@ -71,7 +71,7 @@ $sub = $stakes ? t('pred.sub_stakes', ['min' => $settings['stake_min'], 'max' =>
                     <?php if ($votes): ?>
                         <ol class="contest__list">
                             <?php foreach (array_slice($votes, 0, 5, true) as $gid => $n): ?>
-                                <li class="contest__row contest__row--pct <?= $mine && (string) $mine['league_id'] === (string) $gid ? 'is-me' : '' ?>"><span class="contest__place"><?= (int) round($n * 100 / max(1, $total)) ?>%</span><span class="contest__name"><?= e($names[$gid] ?? '#' . $gid) ?></span><span class="contest__value muted"><?= (int) $n ?><?php if ($stakes && $cur !== null && ($bc = (int) ($b['staked'][$key][$gid] ?? 0)) > 0): ?> &middot; <span class="pred-staked" title="<?= e(t('pred.staked_total', ['n' => number($bc)])) ?>"><?= e(number_short($bc)) ?><?= coin_img($cur, 14) ?></span><?php endif; ?></span></li>
+                                <li class="contest__row contest__row--pct <?= $mine && (string) $mine['league_id'] === (string) $gid ? 'is-me' : '' ?>"><span class="contest__place"><?= (int) round($n * 100 / max(1, $total)) ?>%</span><span class="contest__name"><?= e($names[$gid] ?? '#' . $gid) ?></span><span class="contest__value muted"><?php if (!empty($tr['odds'][$gid])): ?><span class="pred-odds" title="<?= e(t('pred.odds_title')) ?>">&times;<?= e(rtrim(rtrim(number_format((float) $tr['odds'][$gid], 2, '.', ''), '0'), '.')) ?></span> &middot; <?php endif; ?><?= (int) $n ?><?php if ($stakes && $cur !== null && ($bc = (int) ($b['staked'][$key][$gid] ?? 0)) > 0): ?> &middot; <span class="pred-staked" title="<?= e(t('pred.staked_total', ['n' => number($bc)])) ?>"><?= e(number_short($bc)) ?><?= coin_img($cur, 14) ?></span><?php endif; ?></span></li>
                             <?php endforeach; ?>
                         </ol>
                     <?php endif; ?>
@@ -82,12 +82,13 @@ $sub = $stakes ? t('pred.sub_stakes', ['min' => $settings['stake_min'], 'max' =>
                             <?= csrf_field() ?>
                             <input type="hidden" name="server" value="<?= (int) $cluster ?>"><input type="hidden" name="territory" value="<?= $key ?>">
                             <select class="input input--select" name="guild" aria-label="<?= e(t('pred.pick')) ?>">
-                                <?php foreach ($b['guilds'] as $g): ?><option value="<?= e($g['id']) ?>" <?= ($mine['league_id'] ?? (string) $tr['owner']) === $g['id'] ? 'selected' : '' ?>><?= e($g['name']) ?></option><?php endforeach; ?>
+                                <?php foreach ($b['guilds'] as $g): $gx = $tr['odds'][$g['id']] ?? null; ?><option value="<?= e($g['id']) ?>" <?= ($mine['league_id'] ?? (string) $tr['owner']) === $g['id'] ? 'selected' : '' ?><?= $gx !== null ? ' data-odds="' . e((string) $gx) . '"' : '' ?>><?= e($g['name'] . ($gx !== null ? ' — ×' . rtrim(rtrim(number_format((float) $gx, 2, '.', ''), '0'), '.') : '')) ?></option><?php endforeach; ?>
                             </select>
                             <?php if ($stakes): ?>
                                 <input class="input pred-form__stake" type="number" name="stake" min="<?= (int) $settings['stake_min'] ?>" max="<?= (int) $settings['stake_max'] ?>" step="1" required
                                        value="<?= (int) min($settings['stake_max'], max($settings['stake_min'], min(50, $bal))) ?>" aria-label="<?= e(t('pred.stake')) ?>" title="<?= e(t('pred.stake')) ?>">
                                 <button type="submit" class="btn btn--primary btn--sm"><?= e(t('pred.stake_btn')) ?></button>
+                                <?php if (!empty($tr['odds'])): ?><span class="pred-win muted" data-pred-win data-text="<?= e(t('pred.potential_win')) ?>"></span><?php endif; ?>
                             <?php else: ?>
                                 <button type="submit" class="btn btn--primary btn--sm"><?= e($mine ? t('pred.change') : t('pred.pick')) ?></button>
                             <?php endif; ?>
@@ -112,7 +113,7 @@ $sub = $stakes ? t('pred.sub_stakes', ['min' => $settings['stake_min'], 'max' =>
                 </ul>
             </section>
         <?php endif; ?>
-        <p class="field__hint"><?= e($stakes ? t('pred.hint_stakes', ['x' => $x]) : t('pred.hint')) ?></p>
+        <p class="field__hint"><?= e($stakes ? (Predictions::oddsOn() ? t('pred.hint_odds') : t('pred.hint_stakes', ['x' => $x])) : t('pred.hint')) ?></p>
 
         <?php // Guild rating: who holds each territory now, and the strongest guilds with their territories.
         $held = [];

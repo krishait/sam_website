@@ -63,7 +63,31 @@ final class PredictionController
             'stakesReady' => Predictions::ready() && Predictions::stakesReady(),
             'stats' => Predictions::ready() ? \Sam\Core\Db::get()->all('SELECT server_id, week, status, COUNT(*) AS n, ' . (Predictions::stakesReady() ? 'SUM(stake) AS staked, SUM(payout) AS paid' : '0 AS staked, 0 AS paid') . ' FROM predictions GROUP BY server_id, week, status ORDER BY week DESC LIMIT 30') : [],
             'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity, is_visible_in_inventory FROM shop_items WHERE category <> 'test' ORDER BY id"),
+            // «Ставки цього тижня» with filters
+            'filter' => $f = ['server' => (int) $request->query('server'), 'terr' => (int) $request->query('terr'),
+                'guild' => mb_substr($request->query('guild'), 0, 20), 'player' => mb_substr($request->query('player'), 0, 40)],
+            'openStakes' => Predictions::openStakes($f),
         ]);
+    }
+
+    /** POST /admin/predictions/cancel: user, server, week, territory, reason. Refunds one open stake. */
+    public function adminCancel(Request $request): void
+    {
+        $back = '/admin/predictions?' . http_build_query(array_filter(['server' => $request->input('f_server'), 'terr' => $request->input('f_terr'),
+            'guild' => $request->input('f_guild'), 'player' => $request->input('f_player')])) . '#stakes';
+        $reason = mb_substr(trim($request->input('reason')), 0, 200);
+        try {
+            $n = Predictions::adminCancel((int) $request->input('user'), (int) $request->input('server'), $request->input('week'), (int) $request->input('territory'), $reason);
+            Audit::log('prediction_cancel', (int) $request->input('user'), ['server' => (int) $request->input('server'), 'week' => $request->input('week'),
+                'territory' => (int) $request->input('territory'), 'refund' => $n, 'reason' => $reason]);
+            Session::flash('success', t('pred.cancelled', ['n' => number($n)]));
+        } catch (\Sam\Domain\PredictionException) {
+            Session::flash('warn', t('pred.cancel_gone'));
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect($back);
     }
 
     public function adminSave(Request $request): void
@@ -75,7 +99,7 @@ final class PredictionController
             } else {
                 $s = Predictions::settings();
                 Audit::log('predictions', null, ['on' => $s['on'], 'servers' => $s['servers'], 'close' => $s['close_day'] . ' ' . $s['close_hour'] . 'h', 'resolve_after' => $s['resolve_after'],
-                    'mode' => $s['mode'], 'stake' => $s['stake_min'] . '-' . $s['stake_max'], 'x' => $s['multiplier']]);
+                    'mode' => $s['mode'], 'stake' => $s['stake_min'] . '-' . $s['stake_max'], 'x' => $s['multiplier'], 'odds' => $s['odds'] ? $s['odds_min'] . '-' . $s['odds_max'] . ' margin ' . $s['odds_margin'] . '% holder x' . $s['holder_weight'] : 'off']);
                 Session::flash('success', t('pred.saved'));
             }
         } catch (\Throwable $e) {

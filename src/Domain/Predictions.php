@@ -25,6 +25,125 @@ final class Predictions
     public const MAX_REWARDS = 2;
     public const GUILDS = 40;
 
+    /** The column with the payout multiplier locked into each stake exists (sql_predictions_odds.sql). */
+    public static function oddsReady(): bool
+    {
+        static $ready = null;
+        return $ready ??= Db::get()->value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'predictions' AND COLUMN_NAME = 'multiplier'") !== null;
+    }
+
+    /** Odds per guild are on (Admin → Прогнози) and can be stored with the stakes. */
+    public static function oddsOn(): bool
+    {
+        return self::stakes() && self::settings()['odds'] && self::oddsReady();
+    }
+
+    /** @var array<string, array<string, float>> */
+    private static array $oddsCache = [];
+
+    /**
+     * Payout multiplier of every guild of the list for a territory. A guild's chance to hold the map after the war is its
+     * strength (sum of its members' power from the last game export) divided by the strength of all the listed guilds,
+     * the guild holding the map now counting holder_weight times; multiplier = 1 / chance × (1 − margin), rounded to
+     * 0.05 and kept within odds_min..odds_max. Without odds: the flat multiplier for everyone.
+     * @return array<string, float> guild id => multiplier
+     */
+    public static function oddsFor(int $cluster, int $terrKey, string $holder = ''): array
+    {
+        $s = self::settings();
+        $k = $cluster . ':' . $terrKey . ':' . $holder;
+        if (isset(self::$oddsCache[$k])) {
+            return self::$oddsCache[$k];
+        }
+        $weights = [];
+        foreach (Guilds::top($cluster, self::GUILDS) as $g) {
+            $w = max(1.0, (float) ($g['power'] ?? 0));
+            $weights[(string) $g['id']] = (string) $g['id'] === $holder ? $w * $s['holder_weight'] : $w;
+        }
+        $sum = array_sum($weights);
+        $out = [];
+        foreach ($weights as $id => $w) {
+            if (!self::oddsOn() || $sum <= 0) {
+                $out[$id] = (float) $s['multiplier'];
+                continue;
+            }
+            $x = ($sum / $w) * (1 - $s['odds_margin'] / 100);
+            $out[$id] = round(max($s['odds_min'], min($s['odds_max'], round($x * 20) / 20)), 2);
+        }
+        return self::$oddsCache[$k] = $out;
+    }
+
+    /** The multiplier a new stake on this guild gets now. */
+    public static function multiplierFor(int $cluster, int $terrKey, string $leagueId): float
+    {
+        if (!self::oddsOn()) {
+            return (float) self::settings()['multiplier'];
+        }
+        $holder = '';
+        foreach (Guilds::territories($cluster)['list'] as $t) {
+            if ((int) ($t['key'] ?? 0) === $terrKey) {
+                $holder = (string) ($t['owner'] ?? '');
+            }
+        }
+        return self::oddsFor($cluster, $terrKey, $holder)[$leagueId] ?? (float) self::settings()['odds_max'];
+    }
+
+    /**
+     * Admin → Прогнози → «Ставки цього тижня»: the open B-Coin stakes of the current round.
+     * Filters: server, terr (map id), guild (league id), player (part of the username). @return list<array>
+     */
+    public static function openStakes(array $f, int $limit = 300): array
+    {
+        if (!self::ready() || !self::stakesReady()) {
+            return [];
+        }
+        $where = ["p.week = ?", "p.status = 'open'", 'p.stake > 0'];
+        $params = [self::round()['week']];
+        foreach (['server' => 'p.server_id = ?', 'terr' => 'p.terr_key = ?'] as $k => $sql) {
+            if ((int) ($f[$k] ?? 0) > 0) {
+                $where[] = $sql;
+                $params[] = (int) $f[$k];
+            }
+        }
+        if (($g = trim((string) ($f['guild'] ?? ''))) !== '') {
+            $where[] = 'p.league_id = ?';
+            $params[] = $g;
+        }
+        if (($u = trim((string) ($f['player'] ?? ''))) !== '') {
+            $where[] = 'u.username LIKE ?';
+            $params[] = '%' . addcslashes($u, '%_\\') . '%';
+        }
+        return Db::get()->all('SELECT p.user_id, u.username, p.server_id, p.week, p.terr_key, p.league_id, p.stake, '
+            . (self::oddsReady() ? 'p.multiplier' : 'NULL AS multiplier') . ', p.created_at
+            FROM predictions p JOIN user u ON u.id = p.user_id WHERE ' . implode(' AND ', $where) . ' ORDER BY p.created_at DESC LIMIT ' . max(1, $limit), $params);
+    }
+
+    /**
+     * Admin cancels an open stake: the B-Coins go back to the same server's balance, once (the row is locked and must
+     * still be open: a stake already settled by the results, or cancelled by another admin, is left alone).
+     * Throws PredictionException('gone'). @return int B-Coins returned
+     */
+    public static function adminCancel(int $userId, int $cluster, string $week, int $terrKey, string $reason): int
+    {
+        $currency = self::currency($cluster) ?? throw new PredictionException('gone');
+        $stake = Db::get()->transaction(static function (Db $db) use ($userId, $cluster, $week, $terrKey, $currency): int {
+            $p = $db->one("SELECT stake FROM predictions WHERE user_id = ? AND server_id = ? AND week = ? AND terr_key = ? AND status = 'open' AND stake > 0 FOR UPDATE",
+                [$userId, $cluster, $week, $terrKey]);
+            $settled = $db->value('SELECT 1 FROM prediction_results WHERE server_id = ? AND week = ? AND terr_key = ?', [$cluster, $week, $terrKey]) !== null;
+            if ($p === null || $settled) {
+                throw new PredictionException('gone');
+            }
+            $stake = (int) $p['stake'];
+            $db->exec("UPDATE predictions SET status = 'refunded', payout = stake WHERE user_id = ? AND server_id = ? AND week = ? AND terr_key = ? AND status = 'open'",
+                [$userId, $cluster, $week, $terrKey]);
+            \Sam\Repo\BalanceRepo::change($db, $userId, $currency, $stake);
+            return $stake;
+        });
+        Notifications::notify($userId, 'warn', 'pred.notify_cancelled', ['map' => Guilds::territoryName($terrKey), 'n' => number($stake),
+            'reason' => $reason !== '' ? $reason : '—'], '/predictions?server=' . $cluster);
+        return $stake;
+    }
+
     /** The stake columns exist (sql_predictions_stakes.sql). */
     public static function stakesReady(): bool
     {
@@ -77,6 +196,12 @@ final class Predictions
                 'stake_min' => max(1, (int) ($s['stake_min'] ?? 1)),
                 'stake_max' => max(1, (int) ($s['stake_max'] ?? 250)),
                 'multiplier' => max(1.0, min(10.0, (float) ($s['multiplier'] ?? 2))),
+                // Odds per guild (oddsFor): payout = 1 / chance × (1 − margin), kept within odds_min..odds_max.
+                'odds' => (bool) ($s['odds'] ?? false),
+                'odds_min' => max(1.0, min(100.0, (float) ($s['odds_min'] ?? 1.1))),
+                'odds_max' => max(1.0, min(100.0, (float) ($s['odds_max'] ?? 10))),
+                'odds_margin' => max(0, min(50, (int) ($s['odds_margin'] ?? 10))),
+                'holder_weight' => max(1.0, min(10.0, (float) ($s['holder_weight'] ?? 2))),
             ];
         }
         return self::$settings;
@@ -101,7 +226,14 @@ final class Predictions
             'mode' => ($in['mode'] ?? '') === 'free' ? 'free' : 'stakes',
             'stake_min' => (int) ($in['stake_min'] ?? 1), 'stake_max' => (int) ($in['stake_max'] ?? 250),
             'multiplier' => round((float) ($in['multiplier'] ?? 2), 2),
+            'odds' => !empty($in['odds']),
+            'odds_min' => round((float) ($in['odds_min'] ?? 1.1), 2), 'odds_max' => round((float) ($in['odds_max'] ?? 10), 2),
+            'odds_margin' => (int) ($in['odds_margin'] ?? 10), 'holder_weight' => round((float) ($in['holder_weight'] ?? 2), 2),
         ];
+        if ($data['odds_min'] < 1 || $data['odds_max'] < $data['odds_min'] || $data['odds_max'] > 100 || $data['odds_margin'] < 0 || $data['odds_margin'] > 50
+            || $data['holder_weight'] < 1 || $data['holder_weight'] > 10) {
+            $bad[] = t('pred.odds');
+        }
         if ($data['stake_min'] < 1 || $data['stake_max'] < $data['stake_min'] || $data['stake_max'] > 1_000_000 || $data['multiplier'] < 1 || $data['multiplier'] > 10) {
             $bad[] = t('pred.stakes');
         }
@@ -147,7 +279,7 @@ final class Predictions
         $terr = array_values(array_filter(Guilds::territories($cluster)['list'], static fn ($t) => (string) ($t['owner'] ?? '') !== ''));
         $guilds = array_map(static fn ($g) => ['id' => (string) $g['id'], 'name' => Guilds::label($g), 'power' => (int) ($g['power'] ?? 0), 'count' => (int) ($g['count'] ?? 0)], Guilds::top($cluster, self::GUILDS));
         $db = Db::get();
-        $mine = $userId === null ? [] : array_column($db->all('SELECT terr_key, league_id, status' . (self::stakesReady() ? ', stake, payout' : ', 0 AS stake, 0 AS payout') . ' FROM predictions WHERE user_id = ? AND server_id = ? AND week = ?',
+        $mine = $userId === null ? [] : array_column($db->all('SELECT terr_key, league_id, status' . (self::stakesReady() ? ', stake, payout' : ', 0 AS stake, 0 AS payout') . (self::oddsReady() ? ', multiplier' : ', NULL AS multiplier') . ' FROM predictions WHERE user_id = ? AND server_id = ? AND week = ?',
             [$userId, $cluster, $round['week']]), null, 'terr_key');
         $votes = [];
         $staked = []; // B-Coins staked on each guild (stakes mode), from the same query
@@ -164,6 +296,7 @@ final class Predictions
         // Per territory: open for picks, and for Purgatory Island (battle every other Sunday) its battle of this week.
         foreach ($terr as &$t) {
             $t += self::territoryRound((int) $t['key'], $round, $resolvedKeys);
+            $t['odds'] = self::oddsOn() ? self::oddsFor($cluster, (int) $t['key'], (string) ($t['owner'] ?? '')) : [];
         }
         unset($t);
         $round['open'] = $round['open'] && !$round['resolved']; // resolved already (the close moved later): no more picks
@@ -215,8 +348,12 @@ final class Predictions
             try {
                 Db::get()->transaction(static function (Db $db) use ($user, $cluster, $round, $terrKey, $leagueId, $stake, $currency): void {
                     try {
-                        $db->exec('INSERT INTO predictions (user_id, server_id, week, terr_key, league_id, stake) VALUES (?, ?, ?, ?, ?, ?)',
-                            [(int) $user['id'], $cluster, $round['week'], $terrKey, $leagueId, $stake]);
+                        // The multiplier is locked in now: later changes of the odds never touch this stake.
+                        self::oddsReady()
+                            ? $db->exec('INSERT INTO predictions (user_id, server_id, week, terr_key, league_id, stake, multiplier) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                                [(int) $user['id'], $cluster, $round['week'], $terrKey, $leagueId, $stake, self::multiplierFor($cluster, $terrKey, $leagueId)])
+                            : $db->exec('INSERT INTO predictions (user_id, server_id, week, terr_key, league_id, stake) VALUES (?, ?, ?, ?, ?, ?)',
+                                [(int) $user['id'], $cluster, $round['week'], $terrKey, $leagueId, $stake]);
                     } catch (\mysqli_sql_exception $e) {
                         if ($e->getCode() === 1062) {
                             throw new PredictionException('staked');
@@ -345,7 +482,7 @@ final class Predictions
                 if ($stake > 0 && $currency !== null) {
                     // A stake: win = stake × multiplier, no owner after the war = no result = the stake back, else lost.
                     $status = $owner === '' ? 'refunded' : ($won ? 'won' : 'lost');
-                    $payout = $status === 'refunded' ? $stake : ($won ? (int) floor($stake * $mult) : 0);
+                    $payout = $status === 'refunded' ? $stake : ($won ? (int) floor($stake * ((float) ($p['multiplier'] ?? 0) > 0 ? (float) $p['multiplier'] : $mult)) : 0); // the stake's own multiplier (odds), else the flat one
                     $db->exec('UPDATE predictions SET status = ?, payout = ? WHERE user_id = ? AND server_id = ? AND week = ? AND terr_key = ?',
                         [$status, $payout, (int) $p['user_id'], $cluster, $week, (int) $p['terr_key']]);
                     if ($payout > 0) {
