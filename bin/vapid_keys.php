@@ -13,8 +13,10 @@ require dirname(__DIR__) . '/bootstrap.php';
 
 $k = \Sam\Domain\WebPush::newKeys();
 $url = (string) (\Sam\Core\Config::get('app.url') ?: 'https://snmo.fun');
+// One line per value (the PEM with \n inside a double-quoted string): safe to paste in any editor.
+echo "Paste this inside the array of config/config.php; the line before it must end with a comma:\n\n";
 echo "    'push' => [\n";
 echo "        'public_key' => '" . $k['public_key'] . "',\n";
-echo "        'private_key' => <<<'PEM'\n" . trim($k['private_key']) . "\nPEM,\n";
+echo "        'private_key' => \"" . str_replace("\n", '\n', trim($k['private_key'])) . "\",\n";
 echo "        'subject' => '" . $url . "',\n";
 echo "    ],\n";
