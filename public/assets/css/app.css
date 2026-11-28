@@ -866,8 +866,11 @@ body {
 
 /* Classes (CSS-only tabs: the radio inputs come before the tabs and panels) */
 .classes__radio { position: absolute; opacity: 0; pointer-events: none; }
-.classes__tabs { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
-.classes__tab { display: grid; justify-items: center; gap: 6px; width: 104px; padding: 10px 6px; border-radius: 12px; border: 1px solid var(--line); background: rgba(16, 19, 29, .7); color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; cursor: pointer; transition: border-color .2s, color .2s, transform .2s; }
+.classes__tabs { display: flex; justify-content: center; gap: 6px 18px; flex-wrap: wrap; margin-bottom: 18px; }
+/* Frameless: icon + label; the chosen class has a gold label, a soft glow behind the icon and a small gold underline. */
+.classes__tab { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; min-width: 96px; max-width: 120px; padding: 6px 4px 12px; color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; text-align: center; line-height: 1.25; cursor: pointer; transition: color .2s, transform .2s; }
+.classes__tab::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 0; height: 2px; border-radius: 2px; background: var(--gold); transform: translateX(-50%); transition: width .25s; }
+.classes__tab img { border-radius: 50%; }
 .classes__tab img { width: 46px; height: 46px; filter: grayscale(.6) brightness(.8); transition: filter .2s; }
 .classes__tab:hover { color: var(--text); transform: translateY(-2px); }
 .classes__tab:hover img { filter: none; }
@@ -886,9 +889,11 @@ body {
 #cls-1:checked ~ .classes__panels .class-panel--1, #cls-2:checked ~ .classes__panels .class-panel--2, #cls-3:checked ~ .classes__panels .class-panel--3,
 #cls-4:checked ~ .classes__panels .class-panel--4, #cls-5:checked ~ .classes__panels .class-panel--5, #cls-6:checked ~ .classes__panels .class-panel--6 { display: grid; animation: fadeIn .35s ease-out; }
 #cls-1:checked ~ .classes__tabs .classes__tab--1, #cls-2:checked ~ .classes__tabs .classes__tab--2, #cls-3:checked ~ .classes__tabs .classes__tab--3,
-#cls-4:checked ~ .classes__tabs .classes__tab--4, #cls-5:checked ~ .classes__tabs .classes__tab--5, #cls-6:checked ~ .classes__tabs .classes__tab--6 { color: var(--gold-2); border-color: var(--gold); background: rgba(226, 181, 90, .1); box-shadow: 0 0 18px rgba(226, 181, 90, .2); }
+#cls-4:checked ~ .classes__tabs .classes__tab--4, #cls-5:checked ~ .classes__tabs .classes__tab--5, #cls-6:checked ~ .classes__tabs .classes__tab--6 { color: var(--gold-2); }
+#cls-1:checked ~ .classes__tabs .classes__tab--1::after, #cls-2:checked ~ .classes__tabs .classes__tab--2::after, #cls-3:checked ~ .classes__tabs .classes__tab--3::after,
+#cls-4:checked ~ .classes__tabs .classes__tab--4::after, #cls-5:checked ~ .classes__tabs .classes__tab--5::after, #cls-6:checked ~ .classes__tabs .classes__tab--6::after { width: 28px; }
 #cls-1:checked ~ .classes__tabs .classes__tab--1 img, #cls-2:checked ~ .classes__tabs .classes__tab--2 img, #cls-3:checked ~ .classes__tabs .classes__tab--3 img,
-#cls-4:checked ~ .classes__tabs .classes__tab--4 img, #cls-5:checked ~ .classes__tabs .classes__tab--5 img, #cls-6:checked ~ .classes__tabs .classes__tab--6 img { filter: none; }
+#cls-4:checked ~ .classes__tabs .classes__tab--4 img, #cls-5:checked ~ .classes__tabs .classes__tab--5 img, #cls-6:checked ~ .classes__tabs .classes__tab--6 img { filter: drop-shadow(0 0 10px rgba(226, 181, 90, .55)); }
 .classes__radio:focus-visible ~ .classes__tabs { outline: 2px solid var(--magic); outline-offset: 4px; border-radius: 12px; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -922,7 +927,10 @@ body {
 @media (max-width: 560px) {
     .hero { padding: 36px 0 56px; }
     .hero__logo { max-width: 320px; }
-    .classes__tab { width: calc(33.33% - 7px); }
+    /* Phones: one row that scrolls sideways (no scrollbar) instead of wrapping. */
+    .classes__tabs { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; gap: 4px 10px; padding: 0 4px; scroll-snap-type: x proximity; }
+    .classes__tabs::-webkit-scrollbar { display: none; }
+    .classes__tab { flex: none; min-width: 84px; scroll-snap-align: center; }
     .class-panel { padding: 0 16px; }
     .class-panel__name { font-size: 28px; }
     .brand__logo { height: 42px; }
