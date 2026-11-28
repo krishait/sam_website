@@ -139,6 +139,21 @@ $field = static fn (string $key, string $placeholder = '') =>
         </form>
     </section>
 
+    <?php $sq = \Sam\Domain\SendQueue::settings(); ?>
+    <section class="card admin-box" id="send-queue">
+        <h2 class="admin-box__title">&#128230; <?= e(t('sendq.admin_title')) ?></h2>
+        <p class="muted"><?= e(t('sendq.admin_hint')) ?></p>
+        <form method="post" action="/admin/site/send-queue" class="form">
+            <?= csrf_field() ?>
+            <label class="check"><input type="checkbox" name="on" value="1" <?= $sq['on'] ? 'checked' : '' ?>> <span><?= e(t('sendq.on')) ?></span></label>
+            <div class="form--inline">
+                <label class="field"><span class="field__label"><?= e(t('sendq.max_items')) ?></span><input class="input" type="number" name="max_items" min="1" max="200" value="<?= (int) $sq['max_items'] ?>"></label>
+                <label class="field"><span class="field__label"><?= e(t('sendq.per_run')) ?></span><input class="input" type="number" name="per_run" min="1" max="300" value="<?= (int) $sq['per_run'] ?>"></label>
+            </div>
+            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+        </form>
+    </section>
+
     <section class="card admin-box" id="community">
         <h2 class="admin-box__title"><?= e(t('community.admin_title')) ?></h2>
         <p class="muted"><?= e(t('community.admin_hint')) ?></p>

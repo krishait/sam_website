@@ -46,6 +46,30 @@
         <p class="page-sub"><?= e(t('inventory.found', ['n' => $found, 'q' => $q])) ?> · <a href="<?= e($invUrl(['grp' => $cat === 'all' ? null : $cat])) ?>"><?= e(t('shop.clear_search')) ?></a></p>
     <?php endif; ?>
 
+    <?php $activeQ = count(array_filter($queue ?? [], static fn ($r) => in_array($r['status'], \Sam\Domain\SendQueue::ACTIVE, true))); ?>
+    <?php if (!empty($bulk) && !empty($queue)): /* «Черга відправки»: live while something is queued / sending */ ?>
+        <section class="card sendq" id="send-queue" data-sendq data-active="<?= $activeQ ?>">
+            <h2 class="sendq__title">&#128230; <?= e(t('sendq.title')) ?><?php if ($activeQ > 0): ?> <span class="nav__badge" data-sendq-count><?= $activeQ ?></span><?php endif; ?></h2>
+            <div data-sendq-body><?= \Sam\Core\View::partial('send_queue', ['rows' => $queue]) ?></div>
+        </section>
+    <?php endif; ?>
+    <?php if (!empty($bulk) && !empty($characters) && $slots): /* «Відправити вибране»: pick stacks, one character, background queue */ ?>
+        <form method="post" action="/inventory/send-bulk" class="card bulk-send" id="bulk-send" data-bulk-send hidden>
+            <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($listUrl) ?>">
+            <span class="bulk-send__count" data-bulk-count data-text="<?= e(t('sendq.chosen')) ?>"><?= e(t('sendq.chosen', ['n' => 0])) ?></span>
+            <button type="button" class="btn btn--ghost btn--sm" data-bulk-all><?= e(t('sendq.all_on_page')) ?></button>
+            <select class="input input--select" name="character" required aria-label="<?= e(t('inventory.character')) ?>">
+                <?php foreach ($characters as $c): ?>
+                    <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>"<?= \Sam\Repo\MainCharacter::selected($c) ?>><?= e(char_name($c) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn btn--primary btn--sm" data-bulk-submit disabled><?= e(t('sendq.send')) ?></button>
+            <button type="button" class="btn btn--ghost btn--sm" data-bulk-close><?= e(t('sendq.close')) ?></button>
+            <p class="field__hint bulk-send__hint"><?= e(t('sendq.hint', ['max' => \Sam\Domain\SendQueue::settings()['max_items']])) ?></p>
+        </form>
+        <p class="bulk-open"><button type="button" class="btn btn--ghost btn--sm" data-bulk-open>&#128230; <?= e(t('sendq.open')) ?></button></p>
+    <?php endif; ?>
+
     <?php if (!$slots && $q !== ''): ?>
         <div class="empty card"><p><?= e(t('inventory.nothing_found')) ?></p></div>
     <?php elseif (!$slots): ?>
@@ -56,7 +80,7 @@
     <?php else: ?>
         <div class="item-grid item-grid--<?= e(\Sam\Repo\ShopSettings::view('inventory')) ?>" data-view-grid="inventory" data-per-device="<?= \Sam\Repo\ShopSettings::isPhone() ? 'p' : 'd' ?>" data-per-cols="<?= \Sam\Repo\ShopSettings::columns() ?>" data-per-pages="<?= (int) $pages ?>">
             <?php foreach ($slots as $s): ?>
-                <a class="item rarity--<?= e($s['rarity']) ?>" href="/inventory/item/<?= (int) $s['slot_id'] ?>?back=<?= e(rawurlencode($listUrl)) ?>" data-modal>
+                <a class="item rarity--<?= e($s['rarity']) ?>" href="/inventory/item/<?= (int) $s['slot_id'] ?>?back=<?= e(rawurlencode($listUrl)) ?>" data-modal data-slot="<?= (int) $s['slot_id'] ?>"<?= (int) $s['can_be_sent_to_char'] === 1 ? ' data-sendable' : '' ?>>
                     <span class="item__icon"><img src="<?= e(ShopRepo::iconUrl($s['icon'])) ?>" alt="" loading="lazy" width="64" height="64"></span>
                     <span class="item__qty">&times;<?= e(number($s['quantity'])) ?></span>
                     <span class="item__name"><?= e($s['name']) ?></span>

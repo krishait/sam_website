@@ -188,6 +188,9 @@ return static function (Router $r): void {
     $r->post('/inventory/premium', [InventoryController::class, 'premium'], ['auth']);
     $r->post('/inventory/sell', [InventoryController::class, 'sell'], ['auth']);
     $r->post('/inventory/send', [InventoryController::class, 'send'], ['auth']);
+    $r->post('/inventory/send-bulk', [InventoryController::class, 'sendBulk'], ['auth']);
+    $r->post('/inventory/queue/cancel', [InventoryController::class, 'queueCancel'], ['auth']);
+    $r->get('/inventory/queue', [InventoryController::class, 'queue'], ['auth']);
 
     $r->get('/topup', [TopUpController::class, 'index'], ['auth']);
     $r->post('/topup/agree', [TopUpController::class, 'agree'], ['auth']);
@@ -283,6 +286,7 @@ return static function (Router $r): void {
     $r->post('/admin/site/favicon', [AdminController::class, 'faviconSave'], ['admin']);
     $r->post('/admin/site/community', [AdminController::class, 'communitySave'], ['admin']);
     $r->post('/admin/site/reminders', [AdminController::class, 'remindersSave'], ['admin']);
+    $r->post('/admin/site/send-queue', [AdminController::class, 'sendQueueSave'], ['admin']);
     $r->post('/admin/site/footer-links', [AdminController::class, 'footerLinksSave'], ['admin']);
     $r->post('/admin/site/buttons', [AdminController::class, 'buttonsSave'], ['admin']);
     $r->post('/admin/site/chat-support', [AdminController::class, 'chatSupportSave'], ['admin']);

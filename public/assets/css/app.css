@@ -3478,3 +3478,19 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .wheel-history__list li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
 .wheel-history__list li.is-won strong { color: var(--ok); }
 .wheel-history__list li strong { flex: 1; }
+/* Inventory → «Відправити вибране» and «Черга відправки» (SendQueue) */
+.bulk-open { margin: 0 0 10px; }
+.bulk-send { position: sticky; top: 8px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.bulk-send__count { font-weight: 600; }
+.bulk-send__hint { flex-basis: 100%; margin: 0; }
+.is-bulk .item[data-slot] { cursor: pointer; }
+.is-bulk .item[data-slot]:not([data-sendable]) { opacity: .45; }
+.item.is-picked { outline: 2px solid var(--gold-2, #e2b55a); outline-offset: -2px; }
+.item.is-picked::after { content: '\2714'; position: absolute; top: 6px; left: 8px; color: var(--gold-2, #e2b55a); font-weight: 700; }
+.sendq { margin-bottom: 12px; }
+.sendq__title { font-size: 16px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.sendq__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 320px; overflow: auto; }
+.sendq__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sendq__item { font-weight: 500; }
+.sendq__row .inline-form { margin: 0 0 0 auto; }
+.bulk-send[hidden], .bulk-open[hidden] { display: none; }

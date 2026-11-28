@@ -841,6 +841,19 @@ final class AdminController
     }
 
     /** POST /admin/site/community: which «Спільнота» pages are hidden (menus + 404, CommunityPages). */
+    /** POST /admin/site/send-queue: inventory bulk send settings. */
+    public function sendQueueSave(Request $request): void
+    {
+        try {
+            \Sam\Domain\SendQueue::save($_POST);
+            Audit::log('send_queue', null, \Sam\Domain\SendQueue::settings());
+            Session::flash('success', t('admin.done'));
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/site#send-queue');
+    }
+
     /** POST /admin/site/reminders: «Нагорода згорить» reminders. */
     public function remindersSave(Request $request): void
     {

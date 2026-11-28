@@ -63,7 +63,9 @@
             const saved = pref.get('character');
             // Values are "<server>:<id>"; older saves hold the bare id.
             const hit = saved && [...sel.options].find((o) => o.value === saved || o.value.endsWith(`:${saved}`));
-            if (hit) sel.value = hit.value;
+            // The main character (Кабінет → Головний персонаж) comes preselected from the server and wins.
+            const mainSet = [...sel.options].some((o) => o.defaultSelected && o.value !== '');
+            if (hit && !mainSet) sel.value = hit.value;
             const save = () => { if (sel.value) pref.set('character', sel.value); };
             sel.addEventListener('change', save);
             sel.form?.addEventListener('submit', save);
@@ -2393,6 +2395,61 @@
     window.addEventListener('pageshow', (e) => {
         if (e.persisted) document.querySelectorAll('button[data-locked]').forEach((b) => { b.disabled = false; delete b.dataset.locked; });
     });
+
+    // Inventory → «Відправити вибране»: a tap picks a stack (instead of opening it), the form queues them for the
+    // background sender; the queue panel refreshes itself while something is queued or sending.
+    const bulkSend = document.querySelector('[data-bulk-send]');
+    if (bulkSend) {
+        const bsPicked = new Set();
+        const bsCount = bulkSend.querySelector('[data-bulk-count]');
+        const bsSubmit = bulkSend.querySelector('[data-bulk-submit]');
+        const bsOpener = document.querySelector('[data-bulk-open]');
+        const bsTiles = () => [...document.querySelectorAll('a[data-slot][data-sendable]')];
+        const bsSync = () => {
+            bulkSend.querySelectorAll('input[name="slot[]"]').forEach((i) => i.remove());
+            bsPicked.forEach((id) => bulkSend.insertAdjacentHTML('beforeend', `<input type="hidden" name="slot[]" value="${Number(id)}">`));
+            bsCount.textContent = (bsCount.dataset.text || '').replace(':n', String(bsPicked.size));
+            bsSubmit.disabled = bsPicked.size === 0;
+            bsTiles().forEach((a) => a.classList.toggle('is-picked', bsPicked.has(a.dataset.slot)));
+        };
+        const bsSetMode = (on) => {
+            document.body.classList.toggle('is-bulk', on);
+            bulkSend.hidden = !on;
+            if (bsOpener) bsOpener.closest('.bulk-open').hidden = on;
+            if (!on) bsPicked.clear();
+            bsSync();
+        };
+        bsOpener?.addEventListener('click', () => bsSetMode(true));
+        bulkSend.querySelector('[data-bulk-close]')?.addEventListener('click', () => bsSetMode(false));
+        bulkSend.querySelector('[data-bulk-all]')?.addEventListener('click', () => { bsTiles().forEach((a) => bsPicked.add(a.dataset.slot)); bsSync(); });
+        document.addEventListener('click', (e) => {
+            if (!document.body.classList.contains('is-bulk')) return;
+            const a = e.target.closest('a[data-slot]');
+            if (!a) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (!a.hasAttribute('data-sendable')) return; // site-only items cannot go to a character
+            bsPicked.has(a.dataset.slot) ? bsPicked.delete(a.dataset.slot) : bsPicked.add(a.dataset.slot);
+            bsSync();
+        }, true);
+        bulkSend.addEventListener('submit', () => { bsSubmit.disabled = true; });
+    }
+    const sendQueuePanel = document.querySelector('[data-sendq]');
+    if (sendQueuePanel && Number(sendQueuePanel.dataset.active) > 0) {
+        const body = sendQueuePanel.querySelector('[data-sendq-body]');
+        const tick = async () => {
+            try {
+                const r = await fetch('/inventory/queue', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+                if (!r.ok) return;
+                const d = await r.json();
+                body.innerHTML = d.html;
+                const badge = sendQueuePanel.querySelector('[data-sendq-count]');
+                if (badge) { badge.textContent = d.active; badge.hidden = d.active === 0; }
+                if (d.active > 0) setTimeout(tick, 4000);
+            } catch (err) { setTimeout(tick, 10000); }
+        };
+        setTimeout(tick, 3000);
+    }
 
     // Installable site + web push (public/sw.js caches nothing). Settings → «Сповіщення на телефоні» turns push on/off.
     if ('serviceWorker' in navigator && window.isSecureContext) {

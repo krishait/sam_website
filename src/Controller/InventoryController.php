@@ -66,6 +66,13 @@ final class InventoryController
             'page' => $page,
             'pages' => $pages,
             'count' => array_sum(array_column($slots, 'quantity')),
+            // «Відправити вибране»: the characters on reachable servers, and the background queue
+            'bulk' => \Sam\Domain\SendQueue::enabled(),
+            'characters' => \Sam\Domain\SendQueue::enabled() ? array_values(array_filter(
+                CharacterRepo::forAccount((string) $user['userId']),
+                static fn ($c) => Iweb::server((int) $c['ServerClusterId']) !== null
+            )) : [],
+            'queue' => \Sam\Domain\SendQueue::rows((int) $user['id']),
         ]);
     }
 
@@ -138,6 +145,38 @@ final class InventoryController
         session_start();
         Session::flash($type, $msg);
         redirect($this->back($request));
+    }
+
+    /** POST /inventory/send-bulk: slot[] (whole stacks) to one character, through the background queue. */
+    public function sendBulk(Request $request): void
+    {
+        try {
+            $n = \Sam\Domain\SendQueue::enqueue(Auth::user(), (array) ($_POST['slot'] ?? []), $request->input('character'));
+            Session::flash('success', t('sendq.queued', ['n' => $n]));
+            \Sam\Domain\SendQueue::kickAfterResponse();
+        } catch (ShopException $e) {
+            Session::flash('error', t('shop.err_' . $e->getMessage(), $e->params));
+        }
+        redirect($this->back($request) . '#send-queue');
+    }
+
+    /** POST /inventory/queue/cancel: id (a row still queued). */
+    public function queueCancel(Request $request): void
+    {
+        \Sam\Domain\SendQueue::cancel((int) Auth::id(), (int) $request->input('id'))
+            ? Session::flash('success', t('sendq.cancelled'))
+            : Session::flash('warn', t('sendq.cancel_late'));
+        redirect('/inventory#send-queue');
+    }
+
+    /** GET /inventory/queue: the queue panel (HTML) and whether it still runs, for the page's live refresh. */
+    public function queue(Request $request): void
+    {
+        $userId = (int) Auth::id();
+        header('Content-Type: application/json');
+        header('Cache-Control: no-store');
+        echo json_encode(['active' => \Sam\Domain\SendQueue::activeCount($userId),
+            'html' => View::partial('send_queue', ['rows' => \Sam\Domain\SendQueue::rows($userId)])], JSON_UNESCAPED_UNICODE);
     }
 
     /**
