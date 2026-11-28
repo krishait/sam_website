@@ -27,7 +27,7 @@ final class Quests
         'level' => ['daily', 'weekly'], 'mounts' => ['daily', 'weekly'], 'ap' => ['daily', 'weekly'], 'guild' => ['daily', 'weekly'],
         'cases' => ['daily', 'weekly', 'monthly'], 'shop' => ['daily', 'weekly', 'monthly'], 'send' => ['daily', 'weekly', 'monthly'], 'treasury' => ['daily', 'weekly', 'monthly'],
         'checkin' => ['daily'],
-        // G-Coins / B-Coins spent in the shop in the period (transaction_logs purchases)
+        // G-Coins / B-Coins spent in the shop in the period (transaction_logs purchases); B-Coins also in-game (billnotable)
         'spend_g' => ['daily', 'weekly', 'monthly'], 'spend_b' => ['daily', 'weekly', 'monthly'],
     ];
     private const GAME = ['login', 'playtime', 'power_pct', 'power', 'level', 'mounts', 'ap', 'guild'];
@@ -251,11 +251,34 @@ final class Quests
             'treasury' => GuildTreasury::ready() ? (int) $db->value(
                 "SELECT COUNT(*) FROM guild_treasury_log WHERE user_id = ? AND action = 'donate' AND created_at >= ?", [$userId, $since]) : 0,
             'spend_g' => (int) $db->value("SELECT COALESCE(SUM(price_paid), 0) FROM transaction_logs WHERE user_id = ? AND action_type = 'purchase' AND currency_used = 'goldcoins' AND transaction_date >= ?", [$userId, $since]),
-            'spend_b' => (int) $db->value("SELECT COALESCE(SUM(price_paid), 0) FROM transaction_logs WHERE user_id = ? AND action_type = 'purchase' AND currency_used IN ('coins', 'coins2', 'coins3', 'coins4', 'coins5') AND transaction_date >= ?", [$userId, $since]),
+            'spend_b' => (int) $db->value("SELECT COALESCE(SUM(price_paid), 0) FROM transaction_logs WHERE user_id = ? AND action_type = 'purchase' AND currency_used IN ('coins', 'coins2', 'coins3', 'coins4', 'coins5') AND transaction_date >= ?", [$userId, $since])
+                + self::gameSpend((string) $user['userId'], $since),
             'checkin' => BattlePass::ready() && $db->value('SELECT 1 FROM bp_progress WHERE user_id = ? AND season = ? AND last_checkin = CURDATE()',
                 [$userId, BattlePass::season()]) !== null ? 1 : 0,
             default => 0,
         };
+    }
+
+    /**
+     * Site coins spent on in-game purchases since $since: the bills game/samapi/Buybin.php writes to billnotable (moved
+     * to billnotable_history after a week by the bill daemon). `money` is the price, set only when the coins were taken
+     * (NULL = not enough coins). Buybin takes the B-Coins of the purchase's server first and only the rest from
+     * G-Coins, and the bill does not keep that split, so the whole price counts as B-Coins. Site shop purchases are
+     * never in these tables (they are in transaction_logs), so nothing is counted twice.
+     */
+    private static function gameSpend(string $accountId, string $since): int
+    {
+        static $tables = null;
+        $db = Db::get();
+        $tables ??= array_column($db->all(
+            "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('billnotable', 'billnotable_history')"), 'TABLE_NAME');
+        if ($accountId === '' || $tables === []) {
+            return 0;
+        }
+        // UNION (not UNION ALL) by billno: a bill being archived can be in both tables for a moment.
+        $parts = array_map(static fn ($t) => "SELECT billno, money FROM `$t` WHERE uid = ? AND created_at >= ? AND money IS NOT NULL", $tables);
+        $params = array_merge(...array_fill(0, count($tables), [$accountId, $since]));
+        return (int) $db->value('SELECT COALESCE(SUM(CAST(money AS UNSIGNED)), 0) FROM (' . implode(' UNION ', $parts) . ') b', $params);
     }
 
     /** @return array<string, string> "<period>:<quest id>" => claimed_at, this day and week */
