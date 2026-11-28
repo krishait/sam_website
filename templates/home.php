@@ -27,15 +27,16 @@ $hero = \Sam\Repo\HeroSettings::settings();
         <p class="eyebrow"><?= e(t('home.eyebrow')) ?></p>
         <p class="hero__lead"><?= e(t('home.lead')) ?></p>
         <div class="hero__actions">
-            <?php if (($webUrl = \Sam\Repo\HeroSettings::webUrl()) !== '' && !game_mode()): /* the game's web version */ ?>
+            <?php // One main button for everyone: play in the browser. Then a smaller one: guests — create an account,
+            // signed in — the cabinet. «Увійти» is in the top bar. Without a web version the account / cabinet button leads.
+            $heroPlay = ($webUrl = \Sam\Repo\HeroSettings::webUrl()) !== '' && !game_mode(); ?>
+            <?php if ($heroPlay): ?>
                 <a href="<?= e($webUrl) ?>" class="btn btn--play btn--lg" target="_blank" rel="noopener">&#9654; <?= e(t('home.cta_play_web')) ?></a>
             <?php endif; ?>
             <?php if (Auth::check()): ?>
-                <a href="/cabinet" class="btn btn--primary btn--lg"><?= e(t('home.cta_cabinet')) ?></a>
-                <a href="/shop" class="btn btn--ghost btn--lg"><?= e(t('nav.shop')) ?></a>
+                <a href="/cabinet" class="btn <?= $heroPlay ? 'btn--ghost' : 'btn--primary btn--lg' ?>"><?= e(t('home.cta_cabinet')) ?></a>
             <?php else: ?>
-                <a href="/register" class="btn btn--primary btn--lg"><?= e(t('home.cta_register')) ?></a>
-                <a href="/login" class="btn btn--ghost btn--lg"><?= e(t('home.cta_login')) ?></a>
+                <a href="/register" class="btn <?= $heroPlay ? 'btn--ghost' : 'btn--primary btn--lg' ?>"><?= e(t('home.cta_register')) ?></a>
             <?php endif; ?>
         </div>
         <?php $online = \Sam\Domain\Online::widget(); ?>

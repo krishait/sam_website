@@ -746,7 +746,7 @@ body {
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 .eyebrow { text-transform: uppercase; letter-spacing: .3em; font-size: 12px; font-weight: 600; color: var(--magic); margin: 4px 0 0; text-shadow: 0 2px 8px #000; }
 .hero__lead { max-width: 620px; margin: 16px auto 0; color: #d9d6cc; font-size: 18px; text-shadow: 0 2px 10px #000; }
-.hero__actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-top: 30px; }
+.hero__actions { display: flex; gap: 14px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 30px; }
 .hero__actions .btn--ghost { background: rgba(11, 13, 20, .55); backdrop-filter: blur(4px); }
 .hero__download { display: inline-block; margin-top: 22px; color: #cfd3e0; font-size: 14px; text-shadow: 0 1px 6px #000; }
 .hero__download:hover { color: var(--gold-2); }
