@@ -170,6 +170,7 @@ $method = (int) $user['two_factor_method'];
                         data-on="<?= e(t('push.turn_on')) ?>" data-off="<?= e(t('push.turn_off')) ?>"
                         data-is-on="<?= e(t('push.is_on')) ?>" data-is-off="<?= e(t('push.is_off')) ?>"
                         data-denied="<?= e(t('push.denied')) ?>" data-unsupported="<?= e(t('push.unsupported')) ?>" hidden><?= e(t('push.turn_on')) ?></button>
+                <form method="post" action="/push/test" class="inline-form"><?= csrf_field() ?><button type="submit" class="btn btn--ghost btn--sm"><?= e(t('push.test')) ?></button></form>
             <?php else: ?>
                 <p class="muted"><?= e(t('push.off_site')) ?></p>
             <?php endif; ?>

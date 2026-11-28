@@ -39,7 +39,7 @@ final class AuthController
         switch ($result['status']) {
             case Auth::OK:
                 Auth::login($result['user'], $remember, $request);
-                redirect(Session::pull('intended', '/cabinet'));
+                redirect(\Sam\Core\Router::intended());
 
             case Auth::NEEDS_2FA:
                 $this->startTwoFactor($result['user'], $remember);
@@ -111,7 +111,7 @@ final class AuthController
 
         Session::forget('2fa');
         Auth::login($user, $pending['remember'], $request);
-        redirect(Session::pull('intended', '/cabinet'));
+        redirect(\Sam\Core\Router::intended());
     }
 
     public function startTwoFactor(array $user, bool $remember): void

@@ -131,6 +131,7 @@ return static function (Router $r): void {
     $r->get('/manifest.webmanifest', [\Sam\Controller\PwaController::class, 'manifest']);
     $r->post('/push/subscribe', [\Sam\Controller\PwaController::class, 'subscribe'], ['auth']);
     $r->post('/push/unsubscribe', [\Sam\Controller\PwaController::class, 'unsubscribe'], ['auth']);
+    $r->post('/push/test', [\Sam\Controller\PwaController::class, 'test'], ['auth']);
     $r->get('/push/latest', [\Sam\Controller\PwaController::class, 'latest'], ['auth']);
     $r->get('/notifications', [NotificationController::class, 'index'], ['auth']);
     $r->get('/notifications/poll', [NotificationController::class, 'poll'], ['auth']);

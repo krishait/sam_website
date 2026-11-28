@@ -74,6 +74,20 @@ final class PwaController
         echo json_encode(['ok' => true]);
     }
 
+    /** POST /push/test: a bell message for the player themself, so a push goes to every device where it is on. */
+    public function test(Request $request): void
+    {
+        $id = (int) Auth::id();
+        $n = WebPush::ready() ? (int) Db::get()->value('SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ?', [$id]) : 0;
+        if ($n === 0) {
+            \Sam\Core\Session::flash('warn', t('push.test_none'));
+        } else {
+            \Sam\Domain\Notifications::notify($id, 'info', 'push.test_msg', [], '/settings#push');
+            \Sam\Core\Session::flash('success', t('push.test_sent', ['n' => $n]));
+        }
+        redirect('/settings#push');
+    }
+
     /** GET /push/latest: the newest unread bell message, for the notification the service worker shows. */
     public function latest(Request $request): void
     {

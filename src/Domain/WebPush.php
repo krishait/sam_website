@@ -40,6 +40,7 @@ final class WebPush
              ON DUPLICATE KEY UPDATE user_id = VALUES(user_id), p256dh = VALUES(p256dh), auth = VALUES(auth), agent = VALUES(agent), created_at = NOW()',
             [$userId, hash('sha256', $endpoint), $endpoint, mb_substr($p256dh, 0, 200), mb_substr($auth, 0, 100), mb_substr($agent, 0, 255)]
         );
+        self::log(sprintf('subscribe user=%d host=%s', $userId, (string) parse_url($endpoint, PHP_URL_HOST)));
     }
 
     public static function unsubscribe(int $userId, string $endpoint): void
@@ -103,6 +104,7 @@ final class WebPush
         foreach ($subs as $s) {
             $jwt = self::jwt((string) $s['endpoint']);
             if ($jwt === null) {
+                self::log('no VAPID signature: check push.private_key in config.php (' . openssl_error_string() . ')');
                 continue;
             }
             $ch = curl_init((string) $s['endpoint']);
@@ -126,8 +128,11 @@ final class WebPush
         } while ($running && $status === CURLM_OK);
         $ok = 0;
         $gone = [];
+        $hosts = array_column(array_map(static fn ($s) => ['id' => (int) $s['id'], 'host' => (string) parse_url((string) $s['endpoint'], PHP_URL_HOST)], $subs), 'host', 'id');
         foreach ($handles as $id => $ch) {
             $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $answer = $code >= 200 && $code < 300 ? '' : ' ' . mb_substr(preg_replace('/\s+/', ' ', (string) curl_multi_getcontent($ch)), 0, 200) . ' ' . curl_error($ch);
+            self::log(sprintf('send sub=%d host=%s http=%d%s', $id, $hosts[$id] ?? '?', $code, $answer));
             if ($code >= 200 && $code < 300) {
                 $ok++;
             } elseif ($code === 404 || $code === 410) {
@@ -182,6 +187,16 @@ final class WebPush
             $pos += 2 + $len;
         }
         return $out;
+    }
+
+    /** storage/logs/push.log: one line per push sent (subscription id, push service host, its HTTP answer), no keys. */
+    public static function log(string $line): void
+    {
+        $file = BASE_PATH . '/storage/logs/push.log';
+        if (@filesize($file) > 2_000_000) {
+            @rename($file, $file . '.1');
+        }
+        @file_put_contents($file, date('Y-m-d H:i:s') . ' ' . $line . "\n", FILE_APPEND | LOCK_EX);
     }
 
     public static function b64(string $s): string

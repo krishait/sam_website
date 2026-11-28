@@ -116,9 +116,9 @@ final class SocialController
         switch ($r['action']) {
             case 'autolinked': // the first Google sign-in of an account registered with that e-mail
                 Session::flash('success', t('social.autolinked', ['p' => ucfirst($provider)]));
-                redirect(Session::pull('intended', '/cabinet'));
+                redirect(\Sam\Core\Router::intended());
             case 'login':
-                redirect(Session::pull('intended', '/cabinet'));
+                redirect(\Sam\Core\Router::intended());
             case 'created':
                 Session::flash('success', t('social.created', ['name' => $r['user']['username']]));
                 redirect('/cabinet');

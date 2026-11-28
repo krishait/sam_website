@@ -3487,4 +3487,8 @@ Start the game, log in or create an account.',
     'mainchar.hint' => 'It is preselected in the shop, inventory, gifts and promo codes, and its server becomes your bonus server.',
     'mainchar.saved' => 'Main character: :name · :server. Its server is now your bonus server.',
     'mainchar.err' => 'This character is not on your account.',
+    'push.test' => 'Send a test notification',
+    'push.test_msg' => '🔔 Test notification: it works!',
+    'push.test_sent' => 'A test message went to your devices with notifications on (:n). It should appear in a few seconds.',
+    'push.test_none' => 'Notifications are not on for any device yet: tap «Turn notifications on» on your phone.',
 ];
