@@ -250,6 +250,10 @@ final class BonusCenter
             $out[] = self::entry('sbonus:' . $id, 'bcenter.g_special', '&#127881;', ServerBonus::title($b), $b['rewards'], '/cabinet#server-bonus',
                 static fn () => ServerBonus::claim($user, $id));
         }
+        if (($fs = FirstSteps::view($user)) !== null && $fs['complete']) {
+            $out[] = self::entry('first_steps', 'bcenter.g_special', '&#128099;', t('fsteps.title'), $fs['rewards'], '/cabinet#first-steps',
+                static fn () => FirstSteps::claim($user));
+        }
         if (($n = ServerBonus::newbieOffer($user)) !== null) {
             $out[] = self::entry('newbie', 'bcenter.g_special', '&#127793;', t('bcenter.newbie'), $n['rewards'], '/cabinet#server-bonus',
                 static fn () => ServerBonus::claimNewbie($user));

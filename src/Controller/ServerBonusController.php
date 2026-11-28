@@ -18,12 +18,19 @@ final class ServerBonusController
     {
         $user = Auth::user();
         try {
-            $rewards = $request->input('id') === 'newbie' ? ServerBonus::claimNewbie($user) : ServerBonus::claim($user, (int) $request->input('id'));
+            $id = $request->input('id');
+            if ($id === 'first_steps') {
+                $rewards = \Sam\Domain\FirstSteps::claim($user);
+                Session::flash('success', t('fsteps.claimed', ['reward' => implode(', ', array_map([BattlePassController::class, 'rewardLabel'], $rewards))]));
+                redirect('/cabinet');
+            }
+            $rewards = $id === 'newbie' ? ServerBonus::claimNewbie($user) : ServerBonus::claim($user, (int) $id);
             Session::flash('success', t('sbon.claimed', ['reward' => implode(', ', array_map([BattlePassController::class, 'rewardLabel'], $rewards))]));
         } catch (BalanceException) {
             Session::flash('error', t('balance.balance_integrity'));
         } catch (\RuntimeException $e) {
-            Session::flash('error', t(in_array($e->getMessage(), ['none', 'claimed'], true) ? 'sbon.err_' . $e->getMessage() : 'admin.action_failed', ['error' => '']));
+            Session::flash('error', $e->getMessage() === 'steps' ? t('fsteps.err_steps')
+                : t(in_array($e->getMessage(), ['none', 'claimed'], true) ? 'sbon.err_' . $e->getMessage() : 'admin.action_failed', ['error' => '']));
         }
         redirect('/cabinet#server-bonus');
     }
@@ -39,6 +46,7 @@ final class ServerBonusController
             'edit' => $edit,
             'draft' => is_array($draft) ? $draft : null,
             'newbie' => ServerBonus::newbie(),
+            'firstSteps' => \Sam\Domain\FirstSteps::settings(),
             'items' => \Sam\Core\Db::get()->all("SELECT id, name_key, rarity, is_visible_in_inventory FROM shop_items WHERE category <> 'test' ORDER BY id"),
         ]);
     }
@@ -52,6 +60,15 @@ final class ServerBonusController
             ServerBonus::delete((int) $request->input('id'));
             Audit::log('server_bonus_delete', null, ['id' => (int) $request->input('id')]);
             Session::flash('success', t('admin.done'));
+        } elseif ($do === 'first_steps') {
+            $bad = \Sam\Domain\FirstSteps::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('sbon.bad', ['rows' => implode('; ', array_slice($bad, 0, 8))]));
+            } else {
+                Audit::log('first_steps', null, \Sam\Domain\FirstSteps::settings());
+                Session::flash('success', t('admin.done'));
+            }
+            $back .= '#first-steps';
         } elseif ($do === 'newbie') {
             $bad = ServerBonus::saveNewbie($_POST);
             if ($bad) {

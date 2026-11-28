@@ -108,6 +108,24 @@ $now = time();
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
 
+    <form method="post" action="/admin/server-bonuses" class="card admin-box form" id="first-steps">
+        <?= csrf_field() ?><input type="hidden" name="do" value="first_steps">
+        <h2 class="admin-box__title">&#128099; <?= e(t('fsteps.title')) ?></h2>
+        <p class="muted"><?= e(t('fsteps.admin_hint')) ?></p>
+        <?php if (!\Sam\Domain\FirstSteps::ready()): ?><div class="alert alert--warn"><span><?= e(t('fsteps.not_ready')) ?></span></div><?php endif; ?>
+        <label class="check"><input type="checkbox" name="on" value="1" <?= $firstSteps['on'] ? 'checked' : '' ?>> <span><?= e(t('fsteps.on')) ?></span></label>
+        <label class="field"><span class="field__label"><?= e(t('fsteps.days')) ?></span><input class="input" type="number" min="0" max="365" name="days" value="<?= (int) $firstSteps['days'] ?>" style="max-width: 120px"></label>
+        <div class="check-grid">
+            <?php foreach (array_keys(\Sam\Domain\FirstSteps::STEPS) as $step): ?>
+                <label class="check"><input type="checkbox" name="steps[]" value="<?= e($step) ?>" <?= in_array($step, $firstSteps['steps'], true) ? 'checked' : '' ?>> <span><?= e(t('fsteps.step_' . $step)) ?></span></label>
+            <?php endforeach; ?>
+        </div>
+        <div class="sbon-rewards">
+            <?php for ($k = 0; $k < ServerBonus::MAX_REWARDS; $k++): ?><?= $rewardFields('rewards', $k, $firstSteps['rewards'][$k] ?? null) ?><?php endfor; ?>
+        </div>
+        <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
+    </form>
+
     <datalist id="sbon-items">
         <?php foreach ($items as $it): ?><option value="<?= e($itemLabel[(int) $it['id']]) ?>"></option><?php endforeach; ?>
     </datalist>

@@ -3300,6 +3300,11 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .sbon__icon { display: inline-grid; place-items: center; width: 22px; height: 22px; color: var(--gold-2); }
 .sbon__icon .coin { width: 18px; height: 18px; margin: 0; }
 .sbon form { margin: 0; }
+/* «Перші кроки» checklist (cabinet) */
+.fsteps__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fsteps__step { display: flex; align-items: center; gap: 8px; }
+.fsteps__step.is-done { opacity: .7; }
+.fsteps__step.is-done span:last-child { text-decoration: line-through; }
 .sbon-rewards { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
 .sbon-rewards .bp-edit__reward { display: grid; gap: 6px; }
 /* Admin → Бойовий пропуск / VIP: reward autofill settings */

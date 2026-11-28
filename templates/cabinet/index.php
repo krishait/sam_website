@@ -242,6 +242,25 @@ $gameCabinet = empty($gameBonus) && game_mode();
         </section>
     <?php endif; ?>
 
+    <?php if ($fs = \Sam\Domain\FirstSteps::view($user)): /* «Перші кроки» checklist for new accounts */ ?>
+        <section class="card streak sbon fsteps" id="first-steps">
+            <div class="streak__head">
+                <h2 class="treasury__title">&#128099; <?= e(t('fsteps.title')) ?></h2>
+                <span class="muted"><?= e(t('fsteps.progress', ['n' => $fs['done'], 'of' => $fs['total']])) ?></span>
+            </div>
+            <ul class="fsteps__list">
+                <?php foreach ($fs['steps'] as $st): ?>
+                    <li class="fsteps__step <?= $st['done'] ? 'is-done' : '' ?>"><span aria-hidden="true"><?= $st['done'] ? '&#9989;' : '&#11036;' ?></span>
+                        <?php if ($st['done']): ?><span><?= e(t('fsteps.step_' . $st['key'])) ?></span><?php else: ?><a href="<?= e($st['href']) ?>"><?= e(t('fsteps.step_' . $st['key'])) ?></a><?php endif; ?></li>
+                <?php endforeach; ?>
+            </ul>
+            <p class="muted"><?= e(t('fsteps.reward')) ?> <?= e(implode(', ', array_map([\Sam\Controller\BattlePassController::class, 'rewardLabel'], $fs['rewards']))) ?></p>
+            <?php if ($fs['complete']): ?>
+                <form method="post" action="/cabinet/server-bonus"><?= csrf_field() ?><input type="hidden" name="id" value="first_steps"><button type="submit" class="btn btn--primary btn--sm"><?= e(t('bp.claim')) ?></button></form>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
     <?php // Server bonuses for this account now, and the new player bonus (Admin → Бонуси серверів)
     $sbOffers = \Sam\Domain\ServerBonus::offers($user);
     $sbNew = \Sam\Domain\ServerBonus::newbieOffer($user);
