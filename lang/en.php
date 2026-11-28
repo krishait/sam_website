@@ -2127,7 +2127,7 @@ return [
     'gallery.tab_creativity' => 'Creativity',
     'gallery.tab_Halloween2024' => 'Halloween 2024',
     'gallery.tab_videos' => 'Videos',
-    'cookies.text' => 'This site uses only necessary cookies: signing in, form protection and the chosen language. No ads and no third-party tracking.',
+    'cookies.text' => 'Only necessary cookies: sign-in, form protection and language. No ads or tracking.',
     'cookies.accept' => 'Got it',
     'topup.rules_title' => 'Top-up rules',
     'topup.rule_account' => 'GC go to the account that made the top-up; they cannot be moved to another account.',
