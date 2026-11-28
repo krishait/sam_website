@@ -3495,11 +3495,36 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .sendq__row .inline-form { margin: 0 0 0 auto; }
 .bulk-send[hidden], .bulk-open[hidden] { display: none; }
 
-/* Кабінет: the main character card; Персонажі page */
-.main-char { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.main-char__body { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.main-char__label { font-size: 12px; }
-.main-char__name { font-weight: 700; font-size: 17px; }
+/* Персонажі page */
 .main-pick { flex-wrap: wrap; margin-bottom: 12px; }
 .main-pick .field__hint { flex-basis: 100%; margin: 0; }
 .char__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+/* Кабінет: the main character card inside the profile, next to «Підтримка проєкту» (same look). Wide screens: its own
+   column between the buttons and the support card; medium: under the buttons; narrow and phones: full width. */
+.profile { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.profile__char { min-width: 200px; max-width: 260px; display: grid; gap: 6px; align-content: start; padding: 16px 18px; border-radius: 12px; background: rgba(0, 0, 0, .2); border: 1px solid var(--line); }
+.profile__char .btn { justify-self: start; }
+.profile__char-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.profile__char-icon { width: 40px; height: 40px; flex: none; border-radius: 50%; }
+.profile__char-icon--none { display: inline-grid; place-items: center; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
+.profile__char-icon--none svg { width: 22px; height: 22px; fill: none; stroke: var(--gold-2, #e2b55a); stroke-width: 1.8; stroke-linecap: round; }
+.profile__char-name { font: 700 17px/1.2 var(--font); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1180px) {
+    .profile { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .profile__char { grid-column: 2; grid-row: 2; max-width: none; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 14px; }
+    .profile__char > .profile__vip-label { grid-column: 1 / -1; }
+    .profile__char .profile__vip-next { grid-column: 2; }
+    .profile__char-head { grid-column: 1; grid-row: 2 / span 2; }
+    .profile__char .btn { grid-column: 3; grid-row: 2 / span 2; }
+}
+@media (max-width: 1000px) {
+    .profile { grid-template-columns: auto minmax(0, 1fr); }
+    .profile__char { grid-column: 1 / -1; grid-row: auto; }
+}
+@media (max-width: 560px) {
+    .profile__char { width: 100%; min-width: 0; padding: 12px 14px; grid-template-columns: minmax(0, 1fr) auto; }
+    .profile__char-head { grid-column: 1; grid-row: auto; }
+    .profile__char .profile__vip-next { grid-column: 1; }
+    .profile__char .btn { grid-column: 2; grid-row: 2 / span 3; }
+}
