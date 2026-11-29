@@ -381,6 +381,24 @@ final class UserAdmin
         return $new;
     }
 
+    /**
+     * «Відновити підпис балансу»: writes the balance the admin confirmed (often the stored value itself) with a fresh
+     * check, for a row whose check is broken. Admins only, a reason is required, old and new values go to the audit log.
+     */
+    public static function repairBalance(array $u, string $currency, int $value, string $reason): int
+    {
+        self::requireAdmin();
+        if (!in_array($currency, BalanceRepo::CURRENCIES, true) || $value < 0 || $value > 1_000_000_000) {
+            throw new AccountException('admin_amount');
+        }
+        if (mb_strlen(trim($reason)) < 5) {
+            throw new AccountException('admin_reason');
+        }
+        $r = Db::get()->transaction(static fn (Db $db): array => BalanceRepo::repair($db, (int) $u['id'], $currency, $value));
+        Audit::log('balance_repair', $u, ['currency' => $currency, 'old' => $r['old'], 'old_check_ok' => $r['old_valid'], 'new' => $value, 'reason' => $reason]);
+        return $value;
+    }
+
     public static function setPremium(array $u, int $days): void
     {
         self::requireAdmin();

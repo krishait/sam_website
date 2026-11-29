@@ -98,6 +98,17 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
                     . '<input class="input" name="reason" placeholder="' . e(t('admin.reason')) . '" required maxlength="255">',
                     t('admin.apply'), 'btn--primary', t('admin.sure')) ?>
                 <p class="field__hint"><?= e(t('admin.balance_hint')) ?></p>
+                <?php foreach ($d['balances'] as $cur => $b): if ($b['valid']) continue; /* a broken check: confirm the value, write it with a fresh check */ ?>
+                    <div class="alert alert--warn balance-repair">
+                        <span>&#9888; <?= e(t('admin.repair_title', ['cur' => currency_label($cur), 'n' => number($b['balance'])])) ?></span>
+                        <?= $action('balance_repair',
+                            '<input type="hidden" name="currency" value="' . e($cur) . '">'
+                            . '<label class="field"><span class="field__label">' . e(t('admin.repair_value')) . '</span><input class="input" type="number" name="value" min="0" value="' . (int) $b['balance'] . '" required></label>'
+                            . '<input class="input" name="reason" placeholder="' . e(t('admin.reason')) . '" required minlength="5" maxlength="255">',
+                            t('admin.repair_btn'), 'btn--primary', t('admin.repair_confirm', ['cur' => currency_label($cur)])) ?>
+                        <p class="field__hint"><?= e(t('admin.repair_hint')) ?></p>
+                    </div>
+                <?php endforeach; ?>
             <?php endif; ?>
         </section>
 
