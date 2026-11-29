@@ -3547,3 +3547,13 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .sendq-btn { display: inline-flex; align-items: center; gap: 6px; }
 .sendq-dialog { width: min(640px, 100vw - 24px); }
 @media (max-width: 560px) { .sendq-btn__label { display: none; } }
+
+/* Admin player page: forms never overflow their card; the balance repair box is one column. */
+.admin-box > *, .admin-act > * { min-width: 0; }
+.admin-act .input, .admin-act .input--select { min-width: 0; max-width: 100%; }
+.balance-repair { display: grid; gap: 8px; justify-content: stretch; align-items: start; overflow-wrap: anywhere; }
+.balance-repair .admin-act { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.balance-repair .admin-act .field { display: grid; gap: 4px; }
+.balance-repair .admin-act .input { width: 100%; flex: none; }
+.balance-repair .admin-act .btn { justify-self: start; }
+.balance-repair .field__hint { margin: 0; font-size: 12px; color: var(--muted); }
