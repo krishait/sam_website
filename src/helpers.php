@@ -196,7 +196,9 @@ function redirect_external(string $url): never
         redirect($url);
     }
     $host = parse_url($url, PHP_URL_HOST);
-    $allowed = ['www.paypal.com', 'www.sandbox.paypal.com', 'accounts.google.com', 'oauth.telegram.org'];
+    $allowed = ['www.paypal.com', 'www.sandbox.paypal.com', 'accounts.google.com', 'oauth.telegram.org',
+        // the site's own domains (the Telegram relay goes through the main one)
+        (string) parse_url((string) Config::get('app.url', ''), PHP_URL_HOST), ...array_map('strtolower', (array) Config::get('app.domains', []))];
     if (parse_url($url, PHP_URL_SCHEME) !== 'https' || !in_array($host, $allowed, true)) {
         throw new \RuntimeException('Refusing redirect to ' . $host);
     }

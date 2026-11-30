@@ -45,6 +45,32 @@ final class SocialController
         $this->finish('google', $profile, $request);
     }
 
+    /**
+     * GET /auth/telegram/relay?to=<one of app.domains>&state=<that domain's state> on the main domain: Telegram sign-in
+     * for the site's other domains (one bot = one domain). See Social::telegramRelayStart.
+     */
+    public function telegramRelay(Request $request): void
+    {
+        if (!Social::enabled('telegram')) {
+            throw new HttpException(404);
+        }
+        try {
+            redirect_external(Social::telegramRelayStart($request->query('to'), $request->query('state')));
+        } catch (SocialException $e) {
+            $this->fail($e->getMessage());
+        }
+    }
+
+    /** GET /auth/telegram/relay/back?r=…: Telegram came back to the main domain; the page sends the data on (app.js). */
+    public function telegramRelayBack(Request $request): void
+    {
+        $to = Social::telegramRelayBack($request->query('r'));
+        if ($to === null) {
+            $this->fail('state');
+        }
+        render('auth/telegram_relay', ['title' => 'Telegram', 'to' => $to]);
+    }
+
     /** Telegram puts the signed data into the URL fragment, which only the browser can read. */
     public function telegramCallback(Request $request): void
     {

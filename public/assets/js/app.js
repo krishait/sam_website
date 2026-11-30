@@ -1117,6 +1117,13 @@
     // Strength meter / steppers on pages that are not item sheets
     document.querySelectorAll('.stepper').forEach((st) => { if (!st.closest('[data-sheet], .sheet-page')) enhance(st.parentElement); });
 
+    // Telegram sign-in relayed through the main domain (one bot = one domain): go on to the domain the sign-in
+    // started on, keeping Telegram's signed data in the fragment; that domain checks its state and the signature.
+    const tgRelay = document.querySelector('[data-tg-relay]');
+    if (tgRelay && /^https:\/\/[a-z0-9.-]+\/auth\/telegram\/callback\?state=[a-f0-9]+$/.test(tgRelay.dataset.tgRelay)) {
+        window.location.replace(tgRelay.dataset.tgRelay + window.location.hash);
+    }
+
     // Telegram returns the signed login data in the URL fragment (#tgAuthResult=...),
     // which never reaches the server on its own: pass it on with the CSRF-protected form.
     const tgForm = document.querySelector('[data-tg-form]');

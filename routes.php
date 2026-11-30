@@ -84,6 +84,8 @@ return static function (Router $r): void {
 
     $r->get('/auth/google/callback', [SocialController::class, 'googleCallback']);
     $r->get('/auth/telegram/callback', [SocialController::class, 'telegramCallback']);
+    $r->get('/auth/telegram/relay', [SocialController::class, 'telegramRelay']);
+    $r->get('/auth/telegram/relay/back', [SocialController::class, 'telegramRelayBack']);
     $r->post('/auth/telegram/verify', [SocialController::class, 'telegramVerify']);
     $r->get('/auth/mock/{provider}', [SocialController::class, 'mock']);
     $r->post('/auth/mock/{provider}', [SocialController::class, 'mock']);

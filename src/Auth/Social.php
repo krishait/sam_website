@@ -114,6 +114,14 @@ final class Social
         if (self::mock()) {
             return '/auth/mock/telegram?state=' . $state;
         }
+        // Telegram lets a bot sign in on one domain only (BotFather /setdomain = the main one, app.url). On another of the
+        // site's domains (app.domains) the sign-in goes through the main domain, which sends the signed data straight
+        // back here (telegramRelayUrl): this domain then checks its own state and Telegram's signature as always.
+        $main = (string) parse_url((string) Config::get('app.url'), PHP_URL_HOST);
+        $here = (string) parse_url(url_here('/'), PHP_URL_HOST);
+        if ($here !== '' && $main !== '' && $here !== $main) {
+            return url('/auth/telegram/relay?' . http_build_query(['to' => $here, 'state' => $state]));
+        }
         $botId = strtok((string) Config::get('social.telegram.bot_token'), ':');
         return 'https://oauth.telegram.org/auth?' . http_build_query([
             'bot_id' => $botId,
@@ -121,6 +129,43 @@ final class Social
             'request_access' => 'write',
             'return_to' => url('/auth/telegram/callback?state=' . $state),
         ]);
+    }
+
+    /**
+     * Main domain, step 1 of the relay: «to» must be one of the site's other domains (app.domains) and «state» the
+     * other domain's own state (it is checked there, not here). Remembers both, then sends the player to Telegram
+     * with this domain as origin and /auth/telegram/relay/back as the way back. Throws SocialException('state').
+     */
+    public static function telegramRelayStart(string $to, string $state): string
+    {
+        $to = strtolower($to);
+        $domains = array_map('strtolower', (array) Config::get('app.domains', []));
+        if (!in_array($to, $domains, true) || !preg_match('/^[a-f0-9]{32}$/', $state)) {
+            throw new SocialException('state');
+        }
+        $relay = bin2hex(random_bytes(16));
+        Session::put('tg_relay', ['to' => $to, 'state' => $state, 'relay' => $relay, 'at' => time()]);
+        $botId = strtok((string) Config::get('social.telegram.bot_token'), ':');
+        return 'https://oauth.telegram.org/auth?' . http_build_query([
+            'bot_id' => $botId,
+            'origin' => rtrim((string) Config::get('app.url'), '/'),
+            'request_access' => 'write',
+            'return_to' => url('/auth/telegram/relay/back?r=' . $relay),
+        ]);
+    }
+
+    /**
+     * Main domain, step 2: Telegram came back. The address on the other domain the browser goes on to, with the
+     * Telegram data still in the URL fragment (it never touches this server); null when the relay is unknown or old.
+     */
+    public static function telegramRelayBack(string $relay): ?string
+    {
+        $saved = Session::pull('tg_relay');
+        if (!is_array($saved) || !hash_equals((string) $saved['relay'], $relay) || time() - (int) $saved['at'] > 600
+            || !in_array($saved['to'], array_map('strtolower', (array) Config::get('app.domains', [])), true)) {
+            return null;
+        }
+        return 'https://' . $saved['to'] . '/auth/telegram/callback?state=' . rawurlencode((string) $saved['state']);
     }
 
     public static function checkTelegramState(string $state): void
