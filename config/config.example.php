@@ -5,6 +5,9 @@ return [
     'app' => [
         'name' => 'Sword and Magic',
         'url' => 'https://snmo.fun',          // used in e-mail links
+        // Other domains of the same site (Google sign-in returns to the domain it started on; add each one
+        // as an authorized origin and redirect URI https://<domain>/auth/google/callback in Google Cloud Console).
+        'domains' => [],                    // e.g. ['www.snmo.fun', 'play.example.com']
         'debug' => false,                     // true only on a local machine
         'timezone' => 'Europe/Kyiv',
         'default_lang' => 'uk',               // for visitors who picked none and whose browser language is not in langs

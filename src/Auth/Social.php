@@ -51,7 +51,7 @@ final class Social
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
         return 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query([
             'client_id' => Config::get('social.google.client_id'),
-            'redirect_uri' => url('/auth/google/callback'),
+            'redirect_uri' => url_here('/auth/google/callback'), // the domain the player is on (app.domains)
             'response_type' => 'code',
             'scope' => 'openid email profile',
             'state' => $state,
@@ -80,7 +80,7 @@ final class Social
             'code' => $code,
             'client_id' => Config::get('social.google.client_id'),
             'client_secret' => Config::get('social.google.client_secret'),
-            'redirect_uri' => url('/auth/google/callback'),
+            'redirect_uri' => url_here('/auth/google/callback'), // the domain the player is on (app.domains)
             'grant_type' => 'authorization_code',
             'code_verifier' => $saved['verifier'],
         ]);

@@ -95,6 +95,24 @@ function url(string $path = '/'): string
     return rtrim((string) Config::get('app.url', ''), '/') . '/' . ltrim($path, '/');
 }
 
+/**
+ * Absolute URL on the domain the visitor is on, when it is one of the site's own domains (app.url plus
+ * config 'app.domains' => ['snmo.fun', 'www.snmo.fun', 'other.example']), else on app.url. For sign-in callbacks
+ * (Google): the browser comes back to the domain it started on, where its session (and the OAuth state) lives.
+ * The Host header is never trusted beyond that list.
+ */
+function url_here(string $path = '/'): string
+{
+    $req = \Sam\Core\Request::current();
+    $host = strtolower(preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')) ?? '');
+    $base = (string) Config::get('app.url', '');
+    $allowed = array_map('strtolower', array_filter(array_merge([(string) parse_url($base, PHP_URL_HOST)], (array) Config::get('app.domains', []))));
+    if ($req !== null && $host !== '' && in_array($host, $allowed, true)) {
+        return ($req->isSecure() || parse_url($base, PHP_URL_SCHEME) === 'https' ? 'https' : 'http') . '://' . $host . '/' . ltrim($path, '/');
+    }
+    return url($path);
+}
+
 /** Asset URL with a version suffix so browsers pick up changes. */
 function asset(string $path): string
 {
