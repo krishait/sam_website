@@ -95,6 +95,9 @@ return [
         'telegram' => [
             'enabled' => false,
             'bot_token' => '',                  // @BotFather token; set the bot's domain with /setdomain
+            // Only on a copy of the site on another server whose domain is not the bot's: the bot's domain (a site that
+            // lists this domain in its app.domains); Telegram sign-in then goes through it. Same bot_token on both.
+            'domain' => '',                     // e.g. 'snmo.fun'
         ],
     ],
 

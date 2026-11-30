@@ -117,10 +117,12 @@ final class Social
         // Telegram lets a bot sign in on one domain only (BotFather /setdomain = the main one, app.url). On another of the
         // site's domains (app.domains) the sign-in goes through the main domain, which sends the signed data straight
         // back here (telegramRelayUrl): this domain then checks its own state and Telegram's signature as always.
-        $main = (string) parse_url((string) Config::get('app.url'), PHP_URL_HOST);
+        // The bot's domain: social.telegram.domain (another copy of the site on another server, e.g. snmo.fun, whose
+        // app.domains lists this one), else this site's main domain.
+        $main = strtolower((string) (Config::get('social.telegram.domain') ?: parse_url((string) Config::get('app.url'), PHP_URL_HOST)));
         $here = (string) parse_url(url_here('/'), PHP_URL_HOST);
         if ($here !== '' && $main !== '' && $here !== $main) {
-            return url('/auth/telegram/relay?' . http_build_query(['to' => $here, 'state' => $state]));
+            return 'https://' . $main . '/auth/telegram/relay?' . http_build_query(['to' => $here, 'state' => $state]);
         }
         $botId = strtok((string) Config::get('social.telegram.bot_token'), ':');
         return 'https://oauth.telegram.org/auth?' . http_build_query([
