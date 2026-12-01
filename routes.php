@@ -51,6 +51,7 @@ return static function (Router $r): void {
     $r->post('/api/characters/import', [ApiController::class, 'importRoles'], ['signed']);
     $r->post('/api/characters/extra', [ApiController::class, 'importExtra'], ['signed']);
     $r->post('/api/server/alert', [ApiController::class, 'serverAlert'], ['signed']);
+    $r->post('/api/game/events', [ApiController::class, 'gameEvents'], ['signed']); // hestia: logins, levels, top-up totals
     $r->get('/news', [NewsController::class, 'index']);
     $r->get('/news/{id}', [NewsController::class, 'show']);
     $r->get('/rating', [RatingController::class, 'index']);

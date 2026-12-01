@@ -50,4 +50,15 @@ final class ApiController
             json_response(['ok' => false, 'error' => $e->getMessage()], 422);
         }
     }
+
+    /** POST /api/game/events, JSON body {"events": [...]} (same HMAC): live logins, levels and top-up totals forwarded by hestia. */
+    public function gameEvents(Request $request): void
+    {
+        try {
+            $in = json_decode(SignedRequest::body(), true);
+            json_response(['ok' => true] + \Sam\Domain\GameEvents::ingest(is_array($in) ? (array) ($in['events'] ?? []) : []));
+        } catch (\RuntimeException $e) {
+            json_response(['ok' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
 }

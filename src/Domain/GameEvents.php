@@ -1,0 +1,165 @@
+<?php
+declare(strict_types=1);
+
+namespace Sam\Domain;
+
+use RuntimeException;
+use Sam\Core\Config;
+use Sam\Core\Db;
+
+/**
+ * Live data from the game, forwarded by hestia (SDK hestia_v2 -push-url) between the hourly role exports.
+ *
+ *  - {"k":"role", "cluster", "t", "opt", "account", "roleid", "name", "level", "prof", "gender"}
+ *      opt 2 = the character entered the game (login), opt 0 = level up. Updates the character's level and, on a
+ *      login, LastLoginTime; a character the site does not know yet (created after the last export) is added.
+ *  - {"k":"cash", "cluster", "t", "account", "total", "vip"}
+ *      total topazes ever recharged on that server + VIP level (game_account_vip, sql_game_events.sql).
+ *
+ * The export stays the source of truth: it overwrites these values every hour, removes deleted characters and
+ * fills everything hestia never sees (fight power, guilds). Events for servers not in config 'servers' are ignored.
+ */
+final class GameEvents
+{
+    private const MAX_EVENTS = 5000;
+
+    /** @return array{received: int, roles: int, logins: int, cash: int, skipped: int} */
+    public static function ingest(array $events): array
+    {
+        if (count($events) > self::MAX_EVENTS) {
+            throw new RuntimeException('too many events');
+        }
+        $servers = (array) Config::get('servers', []);
+        $db = Db::get();
+        $hasProf = self::hasColumn('characters', 'Profession');
+        $hasVip = self::hasTable('game_account_vip');
+        $stats = ['received' => count($events), 'roles' => 0, 'logins' => 0, 'cash' => 0, 'skipped' => 0];
+        $roles = [];
+        $cash = [];
+        $logins = [];
+        $now = time();
+        foreach ($events as $e) {
+            if (!is_array($e)) {
+                $stats['skipped']++;
+                continue;
+            }
+            $cluster = (int) ($e['cluster'] ?? 0);
+            $account = trim((string) ($e['account'] ?? ''));
+            $t = (int) ($e['t'] ?? 0);
+            if ($t <= 0 || $t > $now + 300) {
+                $t = $now;
+            }
+            if (!isset($servers[$cluster]) || !preg_match('/^[\w\-]{1,64}$/', $account)) {
+                $stats['skipped']++;
+                continue;
+            }
+            if (($e['k'] ?? '') === 'role') {
+                $id = (string) ($e['roleid'] ?? '');
+                if (!preg_match('/^\d{1,20}$/', $id) || $id === '0') {
+                    $stats['skipped']++;
+                    continue;
+                }
+                $login = (int) ($e['opt'] ?? -1) === 2;
+                $key = $cluster . ':' . $id;
+                $prev = $roles[$key] ?? null;
+                // Several events of one character in a batch: the newest level, the newest login.
+                $roles[$key] = [
+                    'id' => $id, 'cluster' => $cluster, 'account' => $account,
+                    'name' => RoleImport::name((string) ($e['name'] ?? '')),
+                    'level' => max(0, min(1000, (int) ($e['level'] ?? 0))),
+                    'prof' => max(0, min(255, (int) ($e['prof'] ?? 0))),
+                    'gender' => (int) ($e['gender'] ?? 0) === 1 ? '1' : '0',
+                    'login' => $login ? $t : ($prev['login'] ?? null),
+                ];
+                if ($login) {
+                    $logins[$account] = max($logins[$account] ?? 0, $t);
+                    $stats['logins']++;
+                }
+            } elseif (($e['k'] ?? '') === 'cash') {
+                $cash[$cluster . ':' . $account] = [$cluster, $account, max(0, (int) ($e['total'] ?? 0)), max(0, min(1000, (int) ($e['vip'] ?? 0))), $t];
+            } else {
+                $stats['skipped']++;
+            }
+        }
+
+        if ($logins) {
+            try {
+                Comeback::record($logins); // before the characters update: a return is measured from the previous login
+            } catch (\Throwable $e) {
+                error_log('game events comeback: ' . $e->getMessage());
+            }
+        }
+        foreach (array_chunk(array_values($roles), 200) as $chunk) {
+            $stats['roles'] += self::upsertRoles($db, $chunk, $servers, $hasProf);
+        }
+        if ($cash && $hasVip) {
+            foreach (array_chunk(array_values($cash), 200) as $chunk) {
+                $db->exec(
+                    'INSERT INTO game_account_vip (cluster_id, account_id, total_cash, vip_level, updated_at) VALUES '
+                    . implode(',', array_fill(0, count($chunk), '(?, ?, ?, ?, ?)'))
+                    . ' ON DUPLICATE KEY UPDATE total_cash = IF(VALUES(updated_at) >= updated_at, VALUES(total_cash), total_cash),
+                        vip_level = IF(VALUES(updated_at) >= updated_at, VALUES(vip_level), vip_level), updated_at = GREATEST(updated_at, VALUES(updated_at))',
+                    array_merge(...$chunk)
+                );
+                $stats['cash'] += count($chunk);
+            }
+        }
+        return $stats;
+    }
+
+    /** Total recharged topazes and VIP level per server for one site account (user.userId). @return list<array{cluster_id: int, total_cash: int, vip_level: int, updated_at: int}> */
+    public static function vipFor(string $accountId): array
+    {
+        if ($accountId === '' || !self::hasTable('game_account_vip')) {
+            return [];
+        }
+        return array_map(static fn ($r) => array_map('intval', $r), Db::get()->all(
+            'SELECT cluster_id, total_cash, vip_level, updated_at FROM game_account_vip WHERE account_id = ? ORDER BY cluster_id',
+            [$accountId]
+        ));
+    }
+
+    private static function upsertRoles(Db $db, array $rows, array $servers, bool $hasProf): int
+    {
+        $cols = 'CharacterId, ServerClusterId, HostPlayerName, CharacterName, HostPlayerLevel, Level, HostPlayerFightPower, CharacterBattleVallue,
+            Gender, LastLoginTime, AccountID, ServerName' . ($hasProf ? ', Profession' : '');
+        $n = $hasProf ? 13 : 12;
+        $params = [];
+        foreach ($rows as $r) {
+            $row = [$r['id'], (string) $r['cluster'], $r['name'], $r['name'], (string) $r['level'], (string) $r['level'], '0', '0',
+                $r['gender'], $r['login'] !== null ? (string) $r['login'] : null, $r['account'], (string) $servers[$r['cluster']]];
+            if ($hasProf) {
+                $row[] = $r['prof'];
+            }
+            array_push($params, ...$row);
+        }
+        // Fight power, gender, account and server of a known character stay as the export wrote them; a level never
+        // goes down (an older event after a newer export), a login only moves LastLoginTime forward.
+        $update = 'HostPlayerName = IF(VALUES(HostPlayerName) = \'\', HostPlayerName, VALUES(HostPlayerName)),
+            CharacterName = IF(VALUES(HostPlayerName) = \'\', CharacterName, VALUES(HostPlayerName)),
+            HostPlayerLevel = GREATEST(CAST(HostPlayerLevel AS UNSIGNED), CAST(VALUES(HostPlayerLevel) AS UNSIGNED)),
+            Level = GREATEST(CAST(Level AS UNSIGNED), CAST(VALUES(Level) AS UNSIGNED)),
+            LastLoginTime = IF(VALUES(LastLoginTime) IS NOT NULL AND (LastLoginTime IS NULL OR LastLoginTime NOT REGEXP \'^[0-9]{9,10}$\'
+                OR CAST(VALUES(LastLoginTime) AS UNSIGNED) > CAST(LastLoginTime AS UNSIGNED)), VALUES(LastLoginTime), LastLoginTime)';
+        $place = '(' . implode(',', array_fill(0, $n, '?')) . ')';
+        $db->exec("INSERT INTO characters ($cols) VALUES " . implode(',', array_fill(0, count($rows), $place)) . " ON DUPLICATE KEY UPDATE $update", $params);
+        return count($rows);
+    }
+
+    private static function hasColumn(string $table, string $name): bool
+    {
+        return Db::get()->value(
+            'SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+            [$table, $name]
+        ) !== null;
+    }
+
+    private static function hasTable(string $name): bool
+    {
+        static $cache = [];
+        return $cache[$name] ??= Db::get()->value(
+            'SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+            [$name]
+        ) !== null;
+    }
+}
