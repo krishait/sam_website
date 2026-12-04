@@ -98,7 +98,7 @@ final class CaseController
             $currency = \Sam\Domain\BattlePass::rewardCurrency((string) $p['type']);
             return [
                 'title' => BattlePassController::rewardLabel($p),
-                'subtitle' => t($p['type'] === 'item' ? 'cases.item_to_inventory' : ($currency !== null ? 'cases.coins_credited' : 'event.premium_added')),
+                'subtitle' => $p['type'] === 'item' ? \Sam\Domain\SendQueue::rewardNote((int) Auth::id()) : t($currency !== null ? 'cases.coins_credited' : 'event.premium_added'),
                 'icon' => $currency !== null ? currency_icon($currency) : ($icon !== null ? '/assets/' . $icon : ($p['type'] === 'premium' ? asset('img/ui/premium.webp') : 'item')),
                 'rarity' => $p['type'] === 'item' ? (string) (($result['item']['rarity'] ?? '') ?: 'common') : 'legendary',
             ];
@@ -116,7 +116,7 @@ final class CaseController
         $icon = \Sam\Repo\ShopRepo::iconPath((string) $item['icon']);
         return [
             'title' => Lang::item((string) $item['name_key']),
-            'subtitle' => t('cases.item_to_inventory'),
+            'subtitle' => \Sam\Domain\SendQueue::rewardNote((int) Auth::id()),
             'icon' => $icon !== null ? '/assets/' . $icon : 'item',
             'rarity' => (string) ($item['rarity'] ?: 'common'),
         ];
