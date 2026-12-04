@@ -20,7 +20,7 @@ final class ProfileButtons
         'password' => ['/settings#password', '&#128274;', 'settings.change_password', 'account'],
         'characters' => ['/cabinet/characters', '&#129485;', 'cabinet.characters', 'account'],
         'undelivered' => ['/inventory', '&#128230;', 'nav.inventory', 'account'],
-        'bonus_center' => ['/bonuses', '&#127873;', 'bcenter.title', 'rewards'],
+        'bonus_center' => ['/bonuses', '&#127873;', 'nav.bonuses', 'rewards'],
         'vip' => ['/cabinet/vip-rewards', '&#128081;', 'vip.rewards_title', 'rewards'],
         'guild' => ['/cabinet/guild-rewards', '&#9873;', 'gbonus.title', 'rewards'],
         'rating_rewards' => ['/cabinet/rating-rewards', '&#127894;', 'rrew.title', 'rewards'],

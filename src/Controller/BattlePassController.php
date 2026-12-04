@@ -24,7 +24,7 @@ final class BattlePassController
             ErrorHandler::log($e);
             Session::flash('error', t('bp.err_off'));
         }
-        redirect('/cabinet#pass');
+        redirect('/bonuses#pass');
     }
 
     public function claim(Request $request): void
@@ -37,7 +37,7 @@ final class BattlePassController
         } catch (BalanceException) {
             Session::flash('error', t('balance.balance_integrity'));
         }
-        redirect('/cabinet#pass');
+        redirect('/bonuses#pass');
     }
 
     public static function rewardLabel(array $r): string
@@ -69,7 +69,7 @@ final class BattlePassController
         } catch (\Sam\Domain\BattlePassException $e) {
             Session::flash('error', t('bp.err_' . $e->getMessage(), ['n' => number((int) BattlePass::settings()['paid_price'])]));
         }
-        redirect('/cabinet#pass');
+        redirect('/bonuses#pass');
     }
 
     // ---- admin ----

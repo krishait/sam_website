@@ -1,5 +1,9 @@
 <?php
-/** /bonuses: everything the account can take now (BonusCenter), grouped; «Забрати все» for the one-click ones. */
+/**
+ * «Бонуси» (/bonuses, in the game /game/bonuses): what can be taken now (BonusCenter) with «Забрати все», then every
+ * reward block (partials/reward_blocks). Entries whose block is on this page are not listed twice: «Забрати все» takes
+ * them and the block below has its own button.
+ */
 use Sam\Controller\BattlePassController;
 use Sam\Repo\ShopRepo;
 
@@ -9,8 +13,12 @@ $icon = static function (array $r): string {
     }
     return reward_symbol($r);
 };
+$here = ['cases', 'holiday', 'birthday', 'pass', 'mod-reward', 'comeback', 'server-bonus', 'launch-rewards', 'server-goals'];
 $groups = [];
 foreach ($entries as $e) {
+    if (preg_match('~^/bonuses#([a-z\-]+)$~', $e['href'], $m) && in_array($m[1], $here, true)) {
+        continue; // its block is below
+    }
     $groups[$e['group']][] = $e;
 }
 $order = ['bcenter.g_daily', 'bcenter.g_special', 'bcenter.g_progress', 'bcenter.g_guild'];
@@ -20,11 +28,18 @@ $auto = count(array_filter($entries, static fn ($e) => $e['auto']));
 <div class="container cabinet bcenter">
     <header class="store__head">
         <div>
-            <h1 class="page-title">&#127873; <?= e(t('bcenter.title')) ?></h1>
+            <h1 class="page-title">&#127873; <?= e(t('nav.bonuses')) ?></h1>
             <p class="page-sub"><?= e(t('bcenter.sub')) ?></p>
         </div>
-        <a class="btn btn--ghost btn--sm" href="/cabinet">&larr; <?= e(t('nav.cabinet')) ?></a>
     </header>
+    <p class="profile__links game-links">
+        <a class="btn btn--ghost btn--sm" href="/cabinet/vip-rewards">&#128081; <?= e(t('vip.rewards_title')) ?><?php if ($vipGifts > 0): ?> <span class="nav__badge"><?= (int) $vipGifts ?></span><?php endif; ?></a>
+        <a class="btn btn--ghost btn--sm" href="/cabinet/guild-rewards">&#9873; <?= e(t('gbonus.title')) ?><?php if ($guildGifts > 0): ?> <span class="nav__badge"><?= (int) $guildGifts ?></span><?php endif; ?></a>
+        <?php if ($questsOn): ?><a class="btn btn--ghost btn--sm" href="/cabinet/quests">&#127919; <?= e(t('quest.title')) ?><?php if ($questsDone > 0): ?> <span class="nav__badge"><?= (int) $questsDone ?></span><?php endif; ?></a><?php endif; ?>
+        <?php if (\Sam\Domain\RatingRewards::enabled()): ?><a class="btn btn--ghost btn--sm" href="/cabinet/rating-rewards">&#127894; <?= e(t('rrew.title')) ?><?php if ($ratingGifts > 0): ?> <span class="nav__badge"><?= (int) $ratingGifts ?></span><?php endif; ?></a><?php endif; ?>
+        <?php if (\Sam\Domain\Wheel::enabled()): ?><a class="btn btn--ghost btn--sm" href="/wheel">&#127905; <?= e(t('wheel.title')) ?></a><?php endif; ?>
+        <a class="btn btn--ghost btn--sm" href="/promo">&#127915; <?= e(t('promo.link')) ?></a>
+    </p>
 
     <?php if ($summary): ?>
         <section class="card bcenter__summary">
@@ -38,7 +53,7 @@ $auto = count(array_filter($entries, static fn ($e) => $e['auto']));
     <?php endif; ?>
 
     <?php if (!$entries): ?>
-        <div class="empty card"><p><?= e(t('bcenter.empty')) ?></p><p class="muted"><a href="/cabinet"><?= e(t('nav.cabinet')) ?> &rarr;</a></p></div>
+        <p class="muted"><?= e(t('bcenter.empty')) ?></p>
     <?php else: ?>
         <?php if ($auto > 0): ?>
             <form method="post" action="/bonuses/claim-all" class="bcenter__all">
@@ -72,4 +87,6 @@ $auto = count(array_filter($entries, static fn ($e) => $e['auto']));
             </ul>
         <?php endforeach; ?>
     <?php endif; ?>
+
+    <?= \Sam\Core\View::partial('reward_blocks', $blocks) ?>
 </div>

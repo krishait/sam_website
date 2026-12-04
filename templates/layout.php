@@ -131,7 +131,8 @@ if ($me) {
                 $invWaiting = \Sam\Repo\InventoryRepo::waitingCount((int) $me['id']); // «Не доставлені»: the button shows only while something waits there
                 ?>
                 <a href="/chat" class="nav__link <?= str_starts_with($current, '/chat') ? 'is-active' : '' ?>"><?= e(t('nav.chat')) ?><?php if ($unread > 0): ?><span class="nav__badge" title="<?= e(t('chat.unread')) ?>"><?= $unread > 99 ? '99+' : $unread ?></span><?php endif; ?></a>
-                <a href="/cabinet" class="nav__link <?= str_starts_with($current, '/cabinet') ? 'is-active' : '' ?>"><?= e(t('nav.cabinet')) ?><?php if ($casesReady > 0): ?><span class="nav__badge nav__badge--ok" title="<?= e(t('bcenter.cta', ['n' => $casesReady])) ?>"><?= $casesReady > 99 ? '99+' : $casesReady ?></span><?php endif; ?></a>
+                <a href="/cabinet" class="nav__link <?= str_starts_with($current, '/cabinet') ? 'is-active' : '' ?>"><?= e(t('nav.cabinet')) ?></a>
+                <a href="/bonuses" class="nav__link <?= str_starts_with($current, '/bonuses') ? 'is-active' : '' ?>"><?= e(t('nav.bonuses')) ?><?php if ($casesReady > 0): ?><span class="nav__badge nav__badge--ok" title="<?= e(t('bcenter.cta', ['n' => $casesReady])) ?>"><?= $casesReady > 99 ? '99+' : $casesReady ?></span><?php endif; ?></a>
                 <a href="/shop" class="nav__link <?= str_starts_with($current, '/shop') ? 'is-active' : '' ?>"><?= e(t('nav.shop')) ?><?php if ($shopNew): ?><span class="nav__dot" title="<?= e(t('shop.new_in_category')) ?>"></span><?php endif; ?></a>
                 <?php if ($invWaiting > 0 || str_starts_with($current, '/inventory')): ?><a href="/inventory" class="nav__link <?= str_starts_with($current, '/inventory') ? 'is-active' : '' ?>"><?= e(t('nav.inventory')) ?><?php if ($invWaiting > 0): ?><span class="nav__badge" title="<?= e(t('nav.inventory')) ?>"><?= $invWaiting > 99 ? '99+' : $invWaiting ?></span><?php endif; ?></a><?php endif; ?>
                 <a href="/topup" class="nav__link <?= str_starts_with($current, '/topup') ? 'is-active' : '' ?>"><?= e(t('nav.topup')) ?></a>
@@ -233,24 +234,21 @@ if ($me) {
     <?php
     // Phones/tablets: a fixed bottom bar with the account's main sections (hidden on wide screens by CSS).
     $tabs = [
-        // The cabinet first: opens at the top of the page (the badge = bonus cases ready).
-        ['/cabinet', 'nav.cabinet', '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', str_starts_with($current, '/cabinet')],
+        // The cabinet (its badge: items waiting in «Не доставлені», reachable from there), then «Бонуси» (everything to take).
+        ['/cabinet', 'nav.cabinet', '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', str_starts_with($current, '/cabinet') || str_starts_with($current, '/inventory')],
+        ['/bonuses', 'nav.bonuses', '<rect x="4" y="10" width="16" height="10" rx="1"/><path d="M3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', str_starts_with($current, '/bonuses')],
         ['/chat', 'nav.chat', '<path d="M4 5h16v11H9l-5 4z"/>', str_starts_with($current, '/chat')],
-        ['/topup', 'nav.topup_short', '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>', str_starts_with($current, '/topup')],
         ['/shop', 'nav.shop', '<path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', str_starts_with($current, '/shop')],
-        // the last slot: «Не доставлені» while something waits there, else the bonus center
-        $invWaiting > 0 || str_starts_with($current, '/inventory')
-            ? ['/inventory', 'nav.inventory', '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5h6v2M4 12h16M11 12v2h2v-2"/>', str_starts_with($current, '/inventory')]
-            : ['/bonuses', 'nav.bonuses', '<rect x="4" y="10" width="16" height="10" rx="1"/><path d="M3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', str_starts_with($current, '/bonuses')],
+        ['/topup', 'nav.topup_short', '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>', str_starts_with($current, '/topup')],
     ];
-    $badges = ['/chat' => (int) $unread, '/cabinet' => $casesReady, '/inventory' => $invWaiting]; // computed with the header nav above
+    $badges = ['/chat' => (int) $unread, '/bonuses' => $casesReady, '/cabinet' => $invWaiting]; // computed with the header nav above
     ?>
     <nav class="tabbar" aria-label="<?= e(t('nav.menu')) ?>">
         <?php foreach ($tabs as [$href, $key, $icon, $active]): ?>
             <a class="tabbar__item <?= $active ? 'is-active' : '' ?>" href="<?= e($href) ?>" <?= $active ? 'aria-current="page"' : '' ?>>
                 <svg class="tabbar__icon" viewBox="0 0 24 24" aria-hidden="true"><?= $icon ?></svg>
                 <span class="tabbar__label"><?= e(t($key)) ?></span>
-                <?php if (($badges[$href] ?? 0) > 0): ?><span class="tabbar__badge <?= in_array($href, ['/chat', '/inventory'], true) ? '' : 'tabbar__badge--ok' ?>"><?= $badges[$href] > 99 ? '99+' : $badges[$href] ?></span><?php endif; ?>
+                <?php if (($badges[$href] ?? 0) > 0): ?><span class="tabbar__badge <?= in_array($href, ['/chat', '/cabinet'], true) ? '' : 'tabbar__badge--ok' ?>"><?= $badges[$href] > 99 ? '99+' : $badges[$href] ?></span><?php endif; ?>
                 <?php if ($href === '/shop' && $shopNew): ?><span class="tabbar__dot" title="<?= e(t('shop.new_in_category')) ?>"></span><?php endif; ?>
             </a>
         <?php endforeach; ?>

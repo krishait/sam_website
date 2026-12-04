@@ -109,7 +109,7 @@ final class BonusCenter
         if ($vipLevel > 0 && CaseRepo::vipCooldownLeft($c['vip_last_opened']) === 0) {
             $n++;
         }
-        return $n > 0 ? [self::entry('cases', 'bcenter.g_daily', '&#127873;', t('bcenter.cases', ['n' => $n]), null, '/cabinet#cases', null, false, t('bcenter.cases_note'), $n)] : [];
+        return $n > 0 ? [self::entry('cases', 'bcenter.g_daily', '&#127873;', t('bcenter.cases', ['n' => $n]), null, '/bonuses#cases', null, false, t('bcenter.cases_note'), $n)] : [];
     }
 
     private static function calendar(array $user): array
@@ -143,13 +143,13 @@ final class BonusCenter
         $st = HolidayCalendar::state((int) $user['id']);
         if (!isset($st['taken'][$st['today']])) {
             $r = HolidayCalendar::reward($st['today']);
-            $out[] = self::entry('holiday', 'bcenter.g_daily', HolidayCalendar::icon(), HolidayCalendar::title(), $r ? [$r] : [], '/cabinet#holiday',
+            $out[] = self::entry('holiday', 'bcenter.g_daily', HolidayCalendar::icon(), HolidayCalendar::title(), $r ? [$r] : [], '/bonuses#holiday',
                 static fn () => array_filter([HolidayCalendar::take($user)]));
         }
         $need = HolidayCalendar::grandDays();
         if ($need > 0 && $st['grand'] === null && $st['count'] >= $need) {
             $out[] = self::entry('holiday-grand', 'bcenter.g_daily', HolidayCalendar::icon(), HolidayCalendar::title() . ' · ' . t('hcal.grand'),
-                [HolidayCalendar::settings()['grand']], '/cabinet#holiday', static fn () => [HolidayCalendar::claimGrand($user)]);
+                [HolidayCalendar::settings()['grand']], '/bonuses#holiday', static fn () => [HolidayCalendar::claimGrand($user)]);
         }
         return $out;
     }
@@ -158,7 +158,7 @@ final class BonusCenter
     {
         $c = AccountBirthday::current($user);
         return $c !== null && !$c['claimed'] ? [self::entry('birthday', 'bcenter.g_special', '&#127874;', t('bday.title_n', ['n' => $c['years']]), $c['rewards'],
-            '/cabinet#birthday', static fn () => AccountBirthday::claim($user)['rewards'])] : [];
+            '/bonuses#birthday', static fn () => AccountBirthday::claim($user)['rewards'])] : [];
     }
 
     private static function pass(array $user): array
@@ -169,7 +169,7 @@ final class BonusCenter
         $out = [];
         $st = BattlePass::state($user);
         if (!$st['checked_in']) {
-            $out[] = self::entry('pass-checkin', 'bcenter.g_daily', '&#9889;', t('bcenter.pass_checkin'), null, '/cabinet#pass',
+            $out[] = self::entry('pass-checkin', 'bcenter.g_daily', '&#9889;', t('bcenter.pass_checkin'), null, '/bonuses#pass',
                 static function () use ($user): array { BattlePass::checkIn($user); return []; }, true, t('bcenter.pass_checkin_note'));
         }
         foreach ($st['levels'] as $i => $def) {
@@ -182,7 +182,7 @@ final class BonusCenter
                     continue;
                 }
                 $out[] = self::entry("pass:$track:$level", 'bcenter.g_progress', '&#127894;', t('bcenter.pass_level', ['n' => $level, 'track' => t('bp.' . $track)]),
-                    [$def[$track]], '/cabinet#pass', static fn () => [BattlePass::claim($user, $level, $track)]);
+                    [$def[$track]], '/bonuses#pass', static fn () => [BattlePass::claim($user, $level, $track)]);
             }
         }
         return $out;
@@ -231,14 +231,14 @@ final class BonusCenter
     private static function mod(array $user): array
     {
         $s = ModRewards::state($user);
-        return $s && !$s['claimed'] ? [self::entry('mod', 'bcenter.g_special', '&#128737;', t('bcenter.mod'), $s['rewards'], '/cabinet#mod-reward',
+        return $s && !$s['claimed'] ? [self::entry('mod', 'bcenter.g_special', '&#128737;', t('bcenter.mod'), $s['rewards'], '/bonuses#mod-reward',
             static fn () => ModRewards::claim((int) $user['id']))] : [];
     }
 
     private static function comeback(array $user): array
     {
         $o = Comeback::offer($user);
-        return $o ? [self::entry('comeback', 'bcenter.g_special', '&#128075;', t('bcenter.comeback'), $o['tier']['rewards'], '/cabinet#comeback',
+        return $o ? [self::entry('comeback', 'bcenter.g_special', '&#128075;', t('bcenter.comeback'), $o['tier']['rewards'], '/bonuses#comeback',
             static fn () => Comeback::claim($user))] : [];
     }
 
@@ -247,7 +247,7 @@ final class BonusCenter
         $out = [];
         foreach (ServerBonus::offers($user) as $b) {
             $id = (int) $b['id'];
-            $out[] = self::entry('sbonus:' . $id, 'bcenter.g_special', '&#127881;', ServerBonus::title($b), $b['rewards'], '/cabinet#server-bonus',
+            $out[] = self::entry('sbonus:' . $id, 'bcenter.g_special', '&#127881;', ServerBonus::title($b), $b['rewards'], '/bonuses#server-bonus',
                 static fn () => ServerBonus::claim($user, $id));
         }
         if (($fs = FirstSteps::view($user)) !== null && $fs['complete']) {
@@ -255,7 +255,7 @@ final class BonusCenter
                 static fn () => FirstSteps::claim($user));
         }
         if (($n = ServerBonus::newbieOffer($user)) !== null) {
-            $out[] = self::entry('newbie', 'bcenter.g_special', '&#127793;', t('bcenter.newbie'), $n['rewards'], '/cabinet#server-bonus',
+            $out[] = self::entry('newbie', 'bcenter.g_special', '&#127793;', t('bcenter.newbie'), $n['rewards'], '/bonuses#server-bonus',
                 static fn () => ServerBonus::claimNewbie($user));
         }
         return $out;
@@ -265,7 +265,7 @@ final class BonusCenter
     {
         $v = ServerLaunch::view($user);
         return $v !== null && $v['can'] === 'claim' ? [self::entry('launch', 'bcenter.g_special', '&#128640;', ServerLaunch::text($v['c'], 'title'), $v['c']['rewards'],
-            '/cabinet#launch-rewards', static fn () => ServerLaunch::claim($user))] : [];
+            '/bonuses#launch-rewards', static fn () => ServerLaunch::claim($user))] : [];
     }
 
     /** Guild bonuses, guild goals, guild fund. A guild bonus with items for several characters needs the pick on its page. */
@@ -321,7 +321,7 @@ final class BonusCenter
                 if ($g['done'] && $g['claimed'] === null) {
                     $gid = (string) $g['id'];
                     $out[] = self::entry('sgoal:' . $server . ':' . $gid, 'bcenter.g_progress', '&#127757;', \Sam\Controller\CommunityRewardController::goalTitle($g), $g['rewards'],
-                        '/cabinet#server-goals', static fn () => ServerGoals::claim($user, $server, $gid)['rewards']);
+                        '/bonuses#server-goals', static fn () => ServerGoals::claim($user, $server, $gid)['rewards']);
                 }
             }
         }

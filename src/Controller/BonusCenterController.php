@@ -8,14 +8,20 @@ use Sam\Core\Request;
 use Sam\Core\Session;
 use Sam\Domain\BonusCenter;
 
-/** /bonuses: the bonus center — everything to take now, one by one or «Забрати все». */
+/**
+ * «Бонуси» (/bonuses, in the game /game/bonuses): everything to take now, one by one or «Забрати все», then every
+ * reward block (cases, launch / server bonuses, streak, battle pass, promo codes; templates/partials/reward_blocks.php).
+ */
 final class BonusCenterController
 {
     public function index(Request $request): void
     {
-        render('bonuses/index', [
-            'title' => t('bcenter.title'),
-            'entries' => BonusCenter::entries(Auth::user()),
+        $user = Auth::user();
+        $data = CabinetController::data($user);
+        render('bonuses/index', $data + [
+            'blocks' => $data, // for partials/reward_blocks
+            'title' => t('nav.bonuses'),
+            'entries' => BonusCenter::entries($user),
             'summary' => Session::pull('bonus_summary'),
         ]);
     }

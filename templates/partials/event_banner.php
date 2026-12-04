@@ -23,7 +23,7 @@ $now = time();
                 <strong class="event-banner__title"><?= e(t('bday.title_n', ['n' => $bday['years']])) ?></strong>
                 <span class="event-banner__text"><?= e(t('bday.banner')) ?></span>
             </div>
-            <a class="btn btn--primary btn--sm event-banner__go" href="/cabinet#birthday"><?= e(t('bday.take')) ?></a>
+            <a class="btn btn--primary btn--sm event-banner__go" href="/bonuses#birthday"><?= e(t('bday.take')) ?></a>
             <button type="button" class="alert__close event-banner__close" data-event-hide aria-label="<?= e(t('common.close')) ?>">&times;</button>
         </div>
     <?php endif; ?>
@@ -34,16 +34,16 @@ $now = time();
                 <strong class="event-banner__title"><?= e(\Sam\Domain\HolidayCalendar::title()) ?></strong>
                 <span class="event-banner__text"><?= e(t('hcal.banner')) ?></span>
             </div>
-            <a class="btn btn--primary btn--sm event-banner__go" href="/cabinet#holiday"><?= e(t('hcal.take')) ?></a>
+            <a class="btn btn--primary btn--sm event-banner__go" href="/bonuses#holiday"><?= e(t('hcal.take')) ?></a>
             <button type="button" class="alert__close event-banner__close" data-event-hide aria-label="<?= e(t('common.close')) ?>">&times;</button>
         </div>
     <?php endif; ?>
     <?php foreach ($list as $ev): $live = $ev['start'] <= $now; $left = max(0, ($live ? $ev['end'] : $ev['start']) - $now); $p = $ev['params'];
         [$icon, $text, $href] = match ($ev['type']) {
-            'xp' => ['&#9889;', t('event.xp_text', ['m' => rtrim(rtrim(number_format((float) $p['mult'], 2, '.', ''), '0'), '.')]), '/cabinet#pass'],
+            'xp' => ['&#9889;', t('event.xp_text', ['m' => rtrim(rtrim(number_format((float) $p['mult'], 2, '.', ''), '0'), '.')]), '/bonuses#pass'],
             'topup' => ['&#128176;', t('event.topup_text', ['n' => (int) $p['percent']]), '/topup'],
             'discount' => ['&#127991;', t('event.discount_text', ['n' => (int) $p['percent']]) . ($p['categories'] ? ': ' . implode(', ', array_map(static fn ($c) => \Sam\Repo\ShopCategories::label($c), $p['categories'])) : ''), '/shop'],
-            default => ['&#127873;', t('event.case_text'), '/cabinet#cases'],
+            default => ['&#127873;', t('event.case_text'), '/bonuses#cases'],
         }; ?>
         <div class="event-banner event-banner--<?= e($ev['type']) ?> <?= $live ? 'is-live' : '' ?>" data-event-banner="<?= (int) $ev['id'] ?>-<?= $ev['start'] ?>-<?= $ev['end'] ?>">
             <span class="event-banner__icon" aria-hidden="true"><?= $icon ?></span>

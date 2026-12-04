@@ -181,9 +181,12 @@ function redirect(string $path): never
     if (!str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '\\')) {
         $path = '/';
     }
-    // In the game the bonus blocks live on /game/bonuses: claim/open actions come back there.
-    if (game_mode() && preg_match('~^/cabinet(#(?:cases|pass|mod-reward|comeback|launch))$~', $path, $m)) {
-        $path = '/game/bonuses' . $m[1];
+    // Reward blocks live on «Бонуси» (/bonuses; in the game /game/bonuses): old cabinet anchors and claims go there.
+    if (preg_match('~^/cabinet(#(?:cases|pass|mod-reward|comeback|launch|launch-rewards|server-bonus|birthday|server-goals|holiday|promos))$~', $path, $m)) {
+        $path = '/bonuses' . $m[1];
+    }
+    if (game_mode() && preg_match('~^/bonuses(#[a-z\-]+)?$~', $path, $m)) {
+        $path = '/game/bonuses' . ($m[1] ?? '');
     }
     header('Location: ' . $path, true, 303);
     exit;

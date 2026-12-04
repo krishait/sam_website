@@ -78,7 +78,7 @@ $unit = static fn (string $k, int $n): string => '<span class="launch__unit"><b 
                     <?php break;
                 case 'claim':
                 case 'wait': ?>
-                    <a class="btn btn--primary btn--lg" href="/cabinet#launch-rewards"><?= e(t('launch.to_cabinet')) ?></a>
+                    <a class="btn btn--primary btn--lg" href="/bonuses#launch-rewards"><?= e(t('launch.to_cabinet')) ?></a>
                     <?php break;
                 case 'claimed': ?>
                     <span class="launch__done">&#10004; <?= e(t('launch.you_claimed')) ?> <a href="/inventory"><?= e(t('nav.inventory')) ?> &rarr;</a></span>

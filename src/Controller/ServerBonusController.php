@@ -32,7 +32,7 @@ final class ServerBonusController
             Session::flash('error', $e->getMessage() === 'steps' ? t('fsteps.err_steps')
                 : t(in_array($e->getMessage(), ['none', 'claimed'], true) ? 'sbon.err_' . $e->getMessage() : 'admin.action_failed', ['error' => '']));
         }
-        redirect('/cabinet#server-bonus');
+        redirect($id === 'first_steps' ? '/cabinet#first-steps' : '/bonuses#server-bonus'); // «Перші кроки» stay in the cabinet
     }
 
     public function admin(Request $request): void

@@ -50,7 +50,7 @@ if ($boundChar !== null) {
         </form>
     <?php endif; ?>
     <?php if ($isMystery): ?>
-        <a class="btn btn--primary btn--block" href="/cabinet#cases"><?= e(t('inventory.open_in_cabinet')) ?></a>
+        <a class="btn btn--primary btn--block" href="/bonuses#cases"><?= e(t('inventory.open_in_cabinet')) ?></a>
     <?php endif; ?>
 
     <?php

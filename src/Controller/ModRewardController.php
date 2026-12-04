@@ -25,7 +25,7 @@ final class ModRewardController
         } catch (BalanceException) {
             Session::flash('error', t('balance.balance_integrity'));
         }
-        redirect('/cabinet#mod-reward');
+        redirect('/bonuses#mod-reward');
     }
 
     public function admin(Request $request): void

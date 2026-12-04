@@ -20,8 +20,8 @@ final class FirstSteps
     public const STEPS = [
         'email' => '/cabinet',
         'character' => '/cabinet/characters',
-        'server' => '/cabinet#cases',
-        'case' => '/cabinet#cases',
+        'server' => '/bonuses#cases',
+        'case' => '/bonuses#cases',
         'quest' => '/cabinet/quests',
     ];
 

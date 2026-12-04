@@ -39,7 +39,7 @@ final class CaseController
             return;
         }
         Session::flash('success', t('cases.won', ['prize' => $prize['title']]));
-        redirect('/cabinet#cases');
+        redirect('/bonuses#cases');
     }
 
     /** Mystery case ×10: one request, all ten or none; the window shows every prize. */
@@ -63,7 +63,7 @@ final class CaseController
             return;
         }
         Session::flash('success', t('cases.won', ['prize' => implode(', ', array_column($prizes, 'title'))]));
-        redirect('/cabinet#cases');
+        redirect('/bonuses#cases');
     }
 
     /** POST /cabinet/bonus-server: which server's B-Coins the cases pay into. */
@@ -72,11 +72,11 @@ final class CaseController
         $svr = (int) $request->input('bonus_svr');
         if (!\Sam\Domain\Servers::exists($svr)) {
             Session::flash('error', t('cases.err_no_server'));
-            redirect('/cabinet#cases');
+            redirect('/bonuses#cases');
         }
         Db::get()->exec('UPDATE user SET bonus_svr = ? WHERE id = ?', [$svr, (int) Auth::id()]);
         Session::flash('success', t('cases.server_saved'));
-        redirect('/cabinet#cases');
+        redirect('/bonuses#cases');
     }
 
     /** POST /cabinet/main-character: character = CharacterRepo::ref (also sets the bonus server to its server). */
@@ -129,6 +129,6 @@ final class CaseController
             exit;
         }
         Session::flash('error', $message);
-        redirect('/cabinet#cases');
+        redirect('/bonuses#cases');
     }
 }

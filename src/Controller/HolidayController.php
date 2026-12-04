@@ -38,7 +38,7 @@ final class HolidayController
         } catch (QuestException $e) {
             Session::flash('error', in_array($e->getMessage(), ['off', 'day'], true) ? t('hcal.err_' . $e->getMessage()) : t('cal.err_' . $e->getMessage(), ['n' => HolidayCalendar::settings()['price']]));
         }
-        redirect('/cabinet#holiday');
+        redirect('/bonuses#holiday');
     }
 
     public function admin(Request $request): void

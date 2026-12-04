@@ -143,7 +143,7 @@ final class QuestController
         } catch (BalanceException) {
             Session::flash('error', t('balance.balance_integrity'));
         }
-        redirect('/cabinet#comeback');
+        redirect('/bonuses#comeback');
     }
 
     public function adminComebackSave(Request $request): void

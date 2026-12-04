@@ -21,7 +21,7 @@ final class ServerLaunchController
     /** Where the banner form came from: the home page or the cabinet. */
     private static function back(Request $request): string
     {
-        return $request->input('back') === 'cabinet' ? '/cabinet#launch-rewards' : '/#launch';
+        return $request->input('back') === 'cabinet' ? '/bonuses#launch-rewards' : '/#launch';
     }
 
     /** GET /launch/login: a guest's «Передреєструватися» - log in (or register), then back to the banner. */

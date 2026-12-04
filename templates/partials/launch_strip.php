@@ -37,7 +37,7 @@ $unit = static fn (string $k, int $n): string => '<span class="launch__unit"><b 
                     <button type="submit" class="btn btn--primary btn--sm"><?= e(t('launch.prereg')) ?></button></form>
                 <?php break;
             case 'claim': ?>
-                <a class="btn btn--primary btn--sm" href="/cabinet#launch-rewards"><?= e(t('launch.to_cabinet')) ?></a>
+                <a class="btn btn--primary btn--sm" href="/bonuses#launch-rewards"><?= e(t('launch.to_cabinet')) ?></a>
                 <?php break;
             case 'registered': ?>
                 <span class="launch-strip__state">&#10004; <?= e(t('launch.strip_registered')) ?></span>

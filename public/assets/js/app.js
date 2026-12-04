@@ -3,6 +3,12 @@
     'use strict';
     document.documentElement.classList.add('js');
 
+    // Old links to a reward block of the cabinet (/cabinet#cases ...): the blocks are on «Бонуси» now.
+    if (location.pathname === '/cabinet' && /^#(cases|holiday|birthday|pass|mod-reward|comeback|server-bonus|launch|launch-rewards|server-goals|promos)$/.test(location.hash)) {
+        location.replace('/bonuses' + location.hash);
+        return;
+    }
+
     // Times in the visitor's own time zone and language (ltime() / tz_label() in helpers.php). The page carries
     // <time datetime="ISO" data-local="d.m.Y H:i"> with the server time as text; here it is rewritten through Intl
     // (only the parts the format has: d m Y, D = weekday, H:i), and [data-tz] gets the zone name ("GMT+2", "CET" ...).

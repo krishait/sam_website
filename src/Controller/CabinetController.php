@@ -20,7 +20,7 @@ final class CabinetController
 {
     public function index(Request $request): void
     {
-        render('cabinet/index', $this->data(Auth::user()) + ['title' => t('cabinet.title')]);
+        render('cabinet/index', self::data(Auth::user()) + ['title' => t('cabinet.title')]);
     }
 
     /** GET /cabinet/characters: every character of the account (details, sync, add / remove) and the main character. */
@@ -34,10 +34,10 @@ final class CabinetController
         ]);
     }
 
-    /** GET /game/bonuses: only the bonus blocks of the cabinet, for the game client (button under HP). */
+    /** GET /game/bonuses: the «Бонуси» page for the game client (button under HP), the same as /bonuses. */
     public function bonuses(Request $request): void
     {
-        render('cabinet/index', $this->data(Auth::user()) + ['title' => t('nav.bonuses'), 'gameBonus' => true]);
+        (new BonusCenterController())->index($request);
     }
 
     /**
@@ -63,7 +63,8 @@ final class CabinetController
             return 0;
         }
     }
-    private function data(array $user): array
+    /** Everything the cabinet and «Бонуси» (reward blocks) show. */
+    public static function data(array $user): array
     {
         $id = (int) $user['id'];
 

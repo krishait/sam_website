@@ -26,7 +26,7 @@ final class CommunityRewardController
         } catch (BalanceException) {
             Session::flash('error', t('balance.balance_integrity'));
         }
-        redirect('/cabinet#birthday');
+        redirect('/bonuses#birthday');
     }
 
     public function goalClaim(Request $request): void
@@ -39,7 +39,7 @@ final class CommunityRewardController
         } catch (BalanceException) {
             Session::flash('error', t('balance.balance_integrity'));
         }
-        redirect('/cabinet#server-goals');
+        redirect('/bonuses#server-goals');
     }
 
     /** "Сервер разом: +5 000 000 сили" */
