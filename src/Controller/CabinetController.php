@@ -20,7 +20,24 @@ final class CabinetController
 {
     public function index(Request $request): void
     {
-        render('cabinet/index', self::data(Auth::user()) + ['title' => t('cabinet.title')]);
+        $user = Auth::user();
+        render('cabinet/index', self::data($user) + self::giveaway((int) $user['id']) + ['title' => t('cabinet.title')]);
+    }
+
+    /** «Розіграш тижня» for the cabinet (moved from the top-up page): drawn when due, then this account's part. */
+    public static function giveaway(int $userId): array
+    {
+        if (!\Sam\Domain\Giveaway::enabled()) {
+            return ['giveaway' => null, 'gw' => null, 'lastWinners' => [], 'gwOn' => false];
+        }
+        try {
+            \Sam\Domain\Giveaway::processDue();
+            $g = \Sam\Domain\Giveaway::active();
+            return ['giveaway' => $g, 'gw' => $g ? \Sam\Domain\Giveaway::forUser($g, $userId) : null, 'lastWinners' => \Sam\Domain\Giveaway::lastWinners(), 'gwOn' => true];
+        } catch (\Throwable $e) {
+            \Sam\Core\ErrorHandler::log($e); // never break the cabinet because of the giveaway
+            return ['giveaway' => null, 'gw' => null, 'lastWinners' => [], 'gwOn' => false];
+        }
     }
 
     /** GET /cabinet/characters: every character of the account (details, sync, add / remove) and the main character. */

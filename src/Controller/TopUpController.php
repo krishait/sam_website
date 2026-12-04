@@ -32,11 +32,7 @@ final class TopUpController
         } catch (\Throwable $e) {
             \Sam\Core\ErrorHandler::log($e); // never break the page because of the giveaway
         }
-        $giveaway = Giveaway::active();
-        render('topup/index', [
-            'giveaway' => $giveaway,
-            'gw' => $giveaway ? Giveaway::forUser($giveaway, (int) $user['id']) : null,
-            'lastWinners' => Giveaway::lastWinners(),
+        render('topup/index', [ // «Розіграш тижня» itself is in the cabinet now (CabinetController::giveaway)
             'title' => t('topup.title'),
             'funpayOn' => $funpayOn,
             'agreed' => FunPay::hasAgreed((int) $user['id']),

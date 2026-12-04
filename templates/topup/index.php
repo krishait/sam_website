@@ -194,7 +194,7 @@ $acceptFirst = '<p class="alert alert--warn"><span><a href="#rules">' . e(t('top
     <?php endif; ?>
 
     <?php if (\Sam\Domain\Giveaway::enabled()): ?>
-        <?= \Sam\Core\View::partial('giveaway', ['giveaway' => $giveaway, 'gw' => $gw, 'lastWinners' => $lastWinners]) ?>
+        <p class="gw-note card">&#127922; <?= e(t('gw.topup_note')) ?> <a href="/cabinet#giveaway"><?= e(t('nav.cabinet')) ?> &rarr;</a></p>
     <?php endif; ?>
 
     <?php if ($showHistory): ?>

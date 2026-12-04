@@ -155,5 +155,10 @@ $gameCabinet = game_mode();
         </section>
     <?php endif; ?>
 
+    <?php if ($gwOn ?? false): /* «Розіграш тижня» (moved from the top-up page) */ ?>
+        <?= \Sam\Core\View::partial('giveaway', ['giveaway' => $giveaway, 'gw' => $gw, 'lastWinners' => $lastWinners]) ?>
+    <?php endif; ?>
+
+    <?= \Sam\Core\View::partial('cabinet_cards', ['user' => $user, 'vip' => $vip, 'pass' => $pass, 'characters' => $characters, 'mainC' => $mainC, 'mainRef' => $mainRef, 'logins' => $logins]) ?>
 </div>
 <?= \Sam\Core\View::partial('avatar_dialog', ['back' => '/cabinet']) ?>

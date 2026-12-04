@@ -3557,3 +3557,32 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .balance-repair .admin-act .input { width: 100%; flex: none; }
 .balance-repair .admin-act .btn { justify-self: start; }
 .balance-repair .field__hint { margin: 0; font-size: 12px; color: var(--muted); }
+
+/* Cabinet cards under the profile (partials/cabinet_cards.php): two columns on wide screens, one on phones. */
+.ccards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.ccard { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ccard__title { margin: 0; font-size: 16px; font-weight: 700; }
+.ccard__list { display: grid; gap: 6px; margin: 0; }
+.ccard__list > div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ccard__list dt { color: var(--muted); }
+.ccard__list dd { margin: 0; text-align: right; }
+.ccard__row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0; }
+.ccard__row > :first-child { flex: 1 1 auto; }
+.ccard .progress { width: 100%; }
+.ccard__more { margin: auto 0 0; font-size: 14px; }
+.ccard__badges { display: flex; gap: 8px; margin: 0; font-size: 24px; }
+.ccard__badge { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+.ccard__guild { margin: 0; font-size: 18px; font-weight: 700; }
+.ccard__chars, .ccard__acts, .ccard__logins { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ccard__chars li { display: flex; align-items: center; gap: 10px; }
+.ccard__chars li > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.ccard__noclass { width: 28px; text-align: center; }
+.ccard__act { display: flex; align-items: flex-start; gap: 8px; }
+.ccard__act-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.ccard__logins li { display: flex; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.ccard__logins li > :first-child { min-width: 118px; }
+.gw-note { padding: 14px 18px; margin: 18px 0; }
+.cabinet #giveaway { margin-top: 18px; }
+@media (max-width: 760px) {
+    .ccards { grid-template-columns: minmax(0, 1fr); }
+}
