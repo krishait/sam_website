@@ -299,6 +299,8 @@ return static function (Router $r): void {
     $r->post('/admin/effects/image', [AdminController::class, 'effectsImage'], ['admin']);
     $r->post('/admin/site/class-videos', [AdminController::class, 'classVideoSave'], ['admin']);
     $r->post('/admin/mail-test', [AdminController::class, 'mailTest'], ['admin']);
+    $r->get('/admin/servers', [\Sam\Controller\ServersController::class, 'admin'], ['admin']);
+    $r->post('/admin/servers', [\Sam\Controller\ServersController::class, 'adminSave'], ['admin']);
     $r->get('/admin/launch', [\Sam\Controller\ServerLaunchController::class, 'admin'], ['admin']);
     $r->post('/admin/launch', [\Sam\Controller\ServerLaunchController::class, 'adminSave'], ['admin']);
     $r->post('/admin/launch/image', [\Sam\Controller\ServerLaunchController::class, 'adminImage'], ['admin']);

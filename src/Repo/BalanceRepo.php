@@ -125,9 +125,16 @@ final class BalanceRepo
         return hash('sha256', "{$userId}:{$currency}:{$balance}:" . Config::get('security.balance_secret'));
     }
 
-    /** Which coin column belongs to which bonus server - same mapping as the old site. */
+    /**
+     * The B-Coins column of a server: the common one ('coins'), or the server's own wallet ('coins<id>') while it is a
+     * new server (Admin → Сервери, Domain\Servers). Before server_settings exists: the old mapping (one column per
+     * server), so nothing changes until the SQL file is run.
+     */
     public static function coinColumnForServer(int $bonusSvr): string
     {
+        if (\Sam\Domain\Servers::ready()) {
+            return \Sam\Domain\Servers::wallet($bonusSvr);
+        }
         return ($bonusSvr >= 2 && $bonusSvr <= 5) ? 'coins' . $bonusSvr : 'coins';
     }
 }

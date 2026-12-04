@@ -24,7 +24,7 @@ $groups = [
         ['/admin/guild-rewards', t('gbonus.admin_title'), 'guild'], ['/admin/rating-rewards', t('rrew.admin_title'), 'rating'], ['/admin/server-bonuses', t('sbon.admin_title'), 'admin']],
     'community' => [['/admin/elections', t('elect.admin_title'), 'admin'], ['/admin/moderators', t('modr.admin_title'), 'admin'],
         ['/admin/mod-perms', t('modperm.title'), 'admin'], ['/admin/site#chat-support', t('chatsup.admin_title'), 'admin']],
-    'site' => [['/admin/site', t('admin.site'), 'admin'], ['/admin/effects', t('fx.title'), 'admin'], ['/admin/launch', t('launch.admin_title'), 'admin'], ['/admin/pages', t('info.admin_title'), 'admin'], ['/admin/news', t('admin.news'), 'admin'],
+    'site' => [['/admin/site', t('admin.site'), 'admin'], ['/admin/effects', t('fx.title'), 'admin'], ['/admin/servers', t('srv.admin_title'), 'admin'], ['/admin/launch', t('launch.admin_title'), 'admin'], ['/admin/pages', t('info.admin_title'), 'admin'], ['/admin/news', t('admin.news'), 'admin'],
         ['/admin/guides', t('nav.guides'), 'all'], ['/admin/gallery', t('nav.gallery'), 'all'], ['/admin/avatars', t('avatars.admin_title'), 'all']],
     'game' => [['/admin/game', t('game.admin_title'), 'admin']],
     'log' => [['/admin/audit', t('admin.audit'), 'admin']],
