@@ -134,6 +134,12 @@ final class ShopRepo
      */
     public const SELECTED_BC = 'bcsel';
 
+    /** The item may be paid with «BC вибраного сервера» (allowed_currencies has bcsel). */
+    public static function allowsServerBc(array $item): bool
+    {
+        return in_array(self::SELECTED_BC, array_map('trim', explode(',', (string) ($item['allowed_currencies'] ?? ''))), true);
+    }
+
     /** Every value the admin form accepts in allowed_currencies, in form order. @return list<string> */
     public static function currencyOptions(): array
     {

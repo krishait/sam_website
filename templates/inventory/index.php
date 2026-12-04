@@ -1,6 +1,7 @@
 <?php use Sam\Repo\ShopRepo; ?>
 <div class="container store">
     <h1 class="sr-only"><?= e(t('inventory.title')) ?></h1>
+    <p class="field__hint inventory-hint"><?= e(t('inventory.undelivered_hint')) ?></p>
 
     <?php $catLabel = static fn (string $c): string => $splitBy === 'shop' ? \Sam\Repo\ShopCategories::label($c) : \Sam\Repo\ShopGroups::label($c); ?>
     <div class="shop-layout <?= $slots ? 'shop-layout--side' : '' ?>">

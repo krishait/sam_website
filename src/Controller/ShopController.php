@@ -130,8 +130,15 @@ final class ShopController
         $back = $this->safeBack($request->input('back'));
         $to = $request->input('to'); // '' / 'inventory' = the site inventory, else a character ("cluster:roleId")
         $itemId = (int) $request->input('item_id');
+        $currency = $request->input('currency');
         try {
-            $r = Shop::buy(Auth::user(), $itemId, (int) $request->input('packs', '1'), $request->input('currency'));
+            // Bought for a character: its server decides the B-Coins (Admin → Сервери: the common ones, or a new server's
+            // own wallet) and how many G-Coins a day may go to a new server.
+            $gcServer = \Sam\Domain\ServerShop::check(Auth::user(), $to, $currency, $itemId, (int) $request->input('packs', '1'));
+            $r = Shop::buy(Auth::user(), $itemId, (int) $request->input('packs', '1'), $currency);
+            if ($gcServer !== null && $r['currency'] === 'goldcoins') {
+                \Sam\Domain\ServerShop::recordGc((int) Auth::id(), $gcServer, (int) $r['cost']);
+            }
             \Sam\Domain\BattlePass::addXp(Auth::user(), 'shop'); // battle pass XP
         } catch (ShopException $e) {
             Session::flash('error', t('shop.err_' . $e->getMessage(), $e->params));
@@ -140,6 +147,17 @@ final class ShopController
         $bought = $r['cost'] > 0
             ? t('shop.bought', ['n' => $r['items'], 'cost' => number($r['cost']), 'cur' => currency_label($r['currency'])])
             : t('shop.bought_free', ['n' => $r['items']]);
+        // Premium days (itemid «premium:<days>») work at once, they do not wait in the inventory.
+        if (($days = Shop::premiumDays(['itemid' => (string) (\Sam\Core\Db::get()->value('SELECT itemid FROM shop_items WHERE id = ?', [$itemId]) ?? '')])) > 0) {
+            $slot = (int) \Sam\Core\Db::get()->value('SELECT id FROM user_inventory WHERE user_id = ? AND item_id = ? AND currency_type = ?', [(int) Auth::id(), $itemId, $r['currency']]);
+            try {
+                $total = Shop::activatePremium(Auth::user(), $slot, (int) $r['items']);
+                Session::flash('success', $bought . ' ' . t('shopx.premium_on', ['n' => $total]));
+            } catch (ShopException $e) {
+                Session::flash('success', $bought);
+            }
+            redirect($back);
+        }
         if ($to === '' || $to === 'inventory') {
             Session::flash('success', $bought);
             redirect($back);

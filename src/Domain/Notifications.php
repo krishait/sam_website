@@ -48,7 +48,12 @@ final class Notifications
         try {
             $lang = (string) (Db::get()->value('SELECT lang FROM user WHERE id = ?', [$userId]) ?? '');
             $before = Lang::locale();
-            $switch = $lang !== $before && in_array($lang, (array) Config::get('app.langs', ['uk', 'en']), true);
+            $langs = (array) Config::get('app.langs', ['uk', 'en']);
+            if (PHP_SAPI === 'cli' && !in_array($lang, $langs, true)) {
+                $lang = (string) Config::get('app.default_lang', $langs[0] ?? 'uk');
+            }
+            // cron / bin scripts never loaded a language: always load the player's (else the text is the bare key)
+            $switch = ($lang !== $before || PHP_SAPI === 'cli') && in_array($lang, $langs, true);
             if ($switch) {
                 Lang::set($lang);
             }

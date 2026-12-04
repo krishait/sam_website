@@ -177,7 +177,7 @@ return [
     'balance.balance_integrity' => 'Balance check failed. Please contact the administration.',
 
     'nav.shop' => 'Shop',
-    'nav.inventory' => 'Inventory',
+    'nav.inventory' => 'Undelivered',
     'common.yes' => 'Yes',
     'common.no' => 'No',
 
@@ -872,7 +872,7 @@ return [
     'shop.err_server_unavailable' => 'Sending to this character\'s server is not available right now.',
     'shop.err_character_gone' => 'This character is not in the game any more or now belongs to another account (the server was restored from a backup). The items stay in your site inventory. Refresh your characters in the cabinet and pick another one.',
 
-    'inventory.title' => 'Inventory',
+    'inventory.title' => 'Undelivered',
     'inventory.subtitle' => 'Items on the site: :n. Send them to a character — they arrive by in-game mail.',
     'inventory.to_shop' => 'To the shop',
     'inventory.all' => 'All',
@@ -3583,4 +3583,7 @@ Start the game, log in or create an account.',
     'srv.merge_confirm' => 'Move all B-Coins of «:server» into the common B-Coins at rate :rate? The new-server limits are lifted.',
     'srv.merged' => 'Moved: :accounts accounts, :moved BC → :credited common BC.',
     'srv.notify_merged' => '«:server» is no longer a new server: your :n BC of it moved into the common B-Coins (+:m).',
+    'inventory.undelivered_hint' => 'Purchases and rewards now go straight to your character. Old items and the ones the game did not take (a full mailbox, for example) stay here: send them again.',
+    'shop.err_wrong_server_coin' => 'This character can be paid for only with :cur or GC.',
+    'shop.err_gc_day_limit' => 'On the new server «:server» at most :max GC a day can be spent. :left GC left today.',
 ];

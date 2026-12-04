@@ -3,6 +3,15 @@ use Sam\Core\Lang;
 use Sam\Repo\ShopRepo;
 
 $currencies = ShopRepo::currenciesForBuyer($item, $balances, $discount); // the preselected coin first
+// Bought for a character: the B-Coins of each character's server may be needed (a new server has its own), app.js shows the right one.
+if (ShopRepo::allowsServerBc($item) && !empty($characters) && (int) $item['can_be_sent_to_char'] === 1) {
+    foreach ($characters as $c) {
+        $w = \Sam\Repo\BalanceRepo::coinColumnForServer((int) $c['ServerClusterId']);
+        if (!in_array($w, $currencies, true)) {
+            $currencies[] = $w;
+        }
+    }
+}
 $price = ShopRepo::priceFor($item, $discount, $currencies[0] ?? null);
 $base = ShopRepo::basePrice($item, $currencies[0] ?? null);
 // Admin → Магазин → Категорії: who may buy here (a minimum VIP level and / or premium)
@@ -69,10 +78,11 @@ $desc = Lang::item((string) $item['description_key']);
             <?php if (!empty($characters)): /* where the items go: the site inventory or a character (remembered) */ ?>
                 <label class="buy-form__to">
                     <span class="sr-only"><?= e(t('shop.buy_to')) ?></span>
-                    <select class="input input--select" name="to" form="<?= $fid ?>" data-buy-to title="<?= e(t('shop.buy_to')) ?>">
-                        <option value="inventory">&#127890; <?= e(t('shop.to_inventory')) ?></option>
+                    <?php /* Bought straight to a character (the main one first); each character's B-Coins are its server's
+                             (data-wallet): app.js shows only that coin and G-Coins in the currency list. */ ?>
+                    <select class="input input--select" name="to" form="<?= $fid ?>" data-buy-to data-direct title="<?= e(t('shop.buy_to')) ?>">
                         <?php foreach ($characters as $c): ?>
-                            <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>"<?= \Sam\Repo\MainCharacter::selected($c) ?>>&#129485; <?= e(t('shop.to_char', ['name' => ($c['HostPlayerName'] ?: $c['CharacterName']) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])])) ?></option>
+                            <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>" data-wallet="<?= e(\Sam\Repo\BalanceRepo::coinColumnForServer((int) $c['ServerClusterId'])) ?>"<?= \Sam\Repo\MainCharacter::selected($c) ?>>&#129485; <?= e(t('shop.to_char', ['name' => ($c['HostPlayerName'] ?: $c['CharacterName']) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])])) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </label>

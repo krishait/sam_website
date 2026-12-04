@@ -64,7 +64,9 @@ final class Shop
                 $cost = $unit * $packs;
                 $balance = null;
                 if ($cost > 0) {
-                    if (!in_array($currency, ShopRepo::currencies($item, $userId), true)) {
+                    // «BC вибраного сервера» also means the B-Coins of the server of the character it is bought for (ServerShop checks which).
+                    if (!in_array($currency, ShopRepo::currencies($item, $userId), true)
+                        && !(ShopRepo::allowsServerBc($item) && in_array($currency, BalanceRepo::CURRENCIES, true) && $currency !== 'goldcoins')) {
                         throw new ShopException('bad_currency');
                     }
                     $balance = BalanceRepo::change($db, $userId, $currency, -$cost);

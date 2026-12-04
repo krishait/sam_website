@@ -1046,6 +1046,25 @@
                 const mainSet = [...buyTo.options].some((o) => o.defaultSelected && o.value !== 'inventory');
                 if (!mainSet && savedTo && [...buyTo.options].some((o) => o.value === savedTo)) buyTo.value = savedTo;
                 buyTo.addEventListener('change', () => pref.set('buyTo', buyTo.value));
+                // A character's B-Coins are its server's (data-wallet): only that coin and G-Coins can pay for it.
+                const fitCoins = () => {
+                    const wallet = buyTo.selectedOptions[0]?.dataset.wallet;
+                    if (!currency || !wallet) return;
+                    let firstOk = null;
+                    [...currency.options].forEach((o) => {
+                        const ok = o.value === 'goldcoins' || o.value === wallet;
+                        o.hidden = !ok;
+                        o.disabled = !ok;
+                        if (ok && !firstOk) firstOk = o;
+                    });
+                    if (currency.selectedOptions[0]?.disabled && firstOk) {
+                        // the character's B-Coins first when they cover it, as on the first view
+                        const bc = [...currency.options].find((o) => o.value === wallet);
+                        currency.value = bc && Number(bc.dataset.balance) >= Number(bc.dataset.price) ? bc.value : firstOk.value;
+                    }
+                };
+                buyTo.addEventListener('change', () => { fitCoins(); update(); });
+                fitCoins();
             }
             const update = () => {
                 const n = Math.max(1, Number(packs.value) || 1);

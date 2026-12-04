@@ -170,6 +170,57 @@ final class SendQueue
         return $done;
     }
 
+    /** @var array<string, array{0: int, 1: int, 2: string}> item rewards to pass on to the main character */
+    private static array $rewards = [];
+
+    /**
+     * An item reward just went into the inventory (VipRewards::grant): once the request is over (its transaction
+     * committed) the stack is queued for the account's main character and the worker runs. No main character, no
+     * queue, a stack already taken meanwhile (a reward sent at once by its own page): it simply stays.
+     */
+    public static function queueReward(int $userId, int $itemId, string $stack): void
+    {
+        if (!self::enabled()) {
+            return;
+        }
+        if (self::$rewards === []) {
+            register_shutdown_function(static function (): void {
+                $todo = self::$rewards;
+                self::$rewards = [];
+                $queued = 0;
+                foreach ($todo as [$uid, $item, $st]) {
+                    try {
+                        $main = \Sam\Repo\MainCharacter::get($uid);
+                        $user = $main !== null ? Db::get()->one('SELECT * FROM user WHERE id = ?', [$uid]) : null;
+                        $slot = $user !== null ? Db::get()->value('SELECT id FROM user_inventory WHERE user_id = ? AND item_id = ? AND currency_type = ? AND quantity > 0', [$uid, $item, $st]) : null;
+                        $bound = InventoryRepo::boundServer($st);
+                        $boundChar = InventoryRepo::boundChar($st);
+                        $mainServer = (int) strtok((string) $main, ':');
+                        $fits = ($bound === null || $bound === $mainServer) && ($boundChar === null || $main === $bound . ':' . $boundChar);
+                        if ($slot !== null && $fits) { // a stack bound to another server / character waits for its own
+                            $queued += self::enqueue($user, [(int) $slot], $main);
+                        }
+                    } catch (\Throwable $e) {
+                        // nothing sendable / wrong server / queue full: the item waits in «Не доставлені»
+                    }
+                }
+                if ($queued > 0) {
+                    if (function_exists('fastcgi_finish_request')) {
+                        @fastcgi_finish_request();
+                    }
+                    ignore_user_abort(true);
+                    @set_time_limit(90);
+                    try {
+                        self::process(60);
+                    } catch (\Throwable $e) {
+                        \Sam\Core\ErrorHandler::log($e);
+                    }
+                }
+            });
+        }
+        self::$rewards[$userId . ':' . $itemId . ':' . $stack] = [$userId, $itemId, $stack];
+    }
+
     /** Runs the worker after the current page has been sent to the browser (the player does not wait for it). */
     public static function kickAfterResponse(): void
     {

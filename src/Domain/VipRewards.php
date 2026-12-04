@@ -126,7 +126,9 @@ final class VipRewards
                     'UPDATE user SET premium = 1, premium_until = GREATEST(COALESCE(premium_until, NOW()), NOW()) + INTERVAL ? DAY WHERE id = ?',
                     [$amount, $userId]
                 ),
-                'item' => InventoryRepo::add($db, $userId, (int) $r['item'], $amount, 0.0, $stack),
+                // Items go on to the main character by themselves (send queue, after the page); without one they wait
+                // in «Не доставлені».
+                'item' => [InventoryRepo::add($db, $userId, (int) $r['item'], $amount, 0.0, $stack), SendQueue::queueReward($userId, (int) $r['item'], $stack)],
                 default => null,
             };
         }
