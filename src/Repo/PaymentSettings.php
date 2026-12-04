@@ -71,7 +71,12 @@ final class PaymentSettings
     {
         $out = [];
         $bad = [];
+        $keep = self::current(); // a section the form did not send (Admin → Події → Розіграш GC has its own form) stays as saved
         foreach (self::FIELDS as $method => $fields) {
+            if (!isset($in[$method]) || !is_array($in[$method])) {
+                $out[$method] = array_intersect_key($keep[$method] ?? [], $fields);
+                continue;
+            }
             foreach ($fields as $field => $type) {
                 $v = $in[$method][$field] ?? null;
                 $raw = is_scalar($v) ? trim((string) $v) : '';

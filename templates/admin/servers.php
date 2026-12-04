@@ -1,6 +1,7 @@
 <?php /** Admin → Сервери (Domain\Servers, Domain\LegacyBalances). */ ?>
 <div class="container store admin">
     <header class="store__head"><h1 class="page-title"><?= e(t('srv.admin_title')) ?></h1></header>
+    <?= \Sam\Core\View::partial('admin_nav') ?>
     <p class="muted"><?= e(t('srv.admin_hint')) ?></p>
     <p class="field__hint"><?= e(t('srv.common_is', ['col' => \Sam\Domain\Servers::common()])) ?></p>
     <?php if (!$ready): ?><div class="alert alert--warn"><span><?= e(t('srv.not_ready')) ?></span></div><?php endif; ?>

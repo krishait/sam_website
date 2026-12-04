@@ -371,6 +371,8 @@ return static function (Router $r): void {
     $r->post('/admin/vip', [VipController::class, 'adminSave'], ['perm:vip']);
     $r->post('/admin/payments', [AdminController::class, 'paymentsSave'], ['admin']);
     $r->post('/admin/payments/giveaway', [AdminController::class, 'giveawaySave'], ['admin']);
+    $r->get('/admin/giveaway', [AdminController::class, 'giveaway'], ['admin']);
+    $r->post('/admin/giveaway', [AdminController::class, 'giveawayRulesSave'], ['admin']);
     $r->post('/admin/payments/ladder', [\Sam\Controller\BonusStatsController::class, 'adminLadderSave'], ['admin']);
     $r->get('/admin/bonus-stats', [\Sam\Controller\BonusStatsController::class, 'admin'], ['admin']);
     $r->post('/admin/bonus-stats/cap', [\Sam\Controller\BonusStatsController::class, 'capSave'], ['admin']);

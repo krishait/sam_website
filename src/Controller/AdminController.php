@@ -1067,6 +1067,42 @@ final class AdminController
         redirect('/admin/payments#first');
     }
 
+    /** Admin → Події → Розіграш GC: rules, the running raffle, the last 20 raffles with their winners. */
+    public function giveaway(Request $request): void
+    {
+        $db = \Sam\Core\Db::get();
+        $history = $db->all("SELECT id, end_time, prize_pool, winners_count FROM giveaways WHERE status = 'completed' ORDER BY end_time DESC LIMIT 20");
+        $won = [];
+        if ($history) {
+            $ids = array_map(static fn ($h) => (int) $h['id'], $history);
+            foreach ($db->all('SELECT giveaway_id, user_id, username, prize_amount FROM giveaway_winners WHERE giveaway_id IN (' . implode(',', $ids) . ') ORDER BY prize_amount DESC') as $w) {
+                $won[(int) $w['giveaway_id']][] = $w;
+            }
+        }
+        foreach ($history as &$h) {
+            $h['winners'] = $won[(int) $h['id']] ?? [];
+        }
+        unset($h);
+        render('admin/giveaway', ['title' => t('gw.title'), 'history' => $history]);
+    }
+
+    /** POST /admin/giveaway: the raffle rules (only the giveaway section of the payment settings). */
+    public function giveawayRulesSave(Request $request): void
+    {
+        try {
+            $bad = \Sam\Repo\PaymentSettings::save(['giveaway' => (array) ($_POST['giveaway'] ?? [])]);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', $bad)]));
+            } else {
+                Audit::log('giveaway_settings', null, \Sam\Repo\PaymentSettings::current()['giveaway']);
+                Session::flash('success', t('admin.done'));
+            }
+        } catch (\Throwable $e) {
+            $this->failed($e);
+        }
+        redirect('/admin/giveaway');
+    }
+
     /** POST /admin/payments/giveaway: the running giveaway's end, prize pool and places. */
     public function giveawaySave(Request $request): void
     {
@@ -1079,7 +1115,7 @@ final class AdminController
         } catch (\RuntimeException $e) {
             Session::flash('error', t('pay.gw_err_' . $e->getMessage()));
         }
-        redirect('/admin/payments#giveaway-now');
+        redirect('/admin/giveaway#giveaway-now');
     }
 
     /** One line about the game side of a ban: how many characters got it, which servers did not answer. */
