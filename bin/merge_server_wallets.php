@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-// One-off for the switch to one common B-Coins balance (Admin → Сервери): the B-Coins of servers 2-5 that are not new
-// servers move into the common B-Coins ('coins') 1:1 (each server's merge rate). Dry run by default:
-//   php bin/merge_server_wallets.php            what would move, per server and account count
-//   php bin/merge_server_wallets.php --apply    move it (each account in its own transaction, re-signed, bell message,
-//                                               admin log); safe to run again
-// Run it after bin/update.sh has created server_settings (sql_servers.sql).
+// B-Coins currencies at a glance, and an explicit merge of one into the common B-Coins (Admin → Сервери).
+//   php bin/merge_server_wallets.php                         read only: every currency, accounts, sum, what it is
+//   php bin/merge_server_wallets.php --include=srv:7         what merging it would do (dry run)
+//   php bin/merge_server_wallets.php --include=srv:7 --apply merge it (its server's rate, else 1:1; re-signed, bell, admin log)
+// Nothing is merged without --include. A new server's wallet is merged by cron/server_wallets.php when its period ends.
+// Legacy balances (coins2..coins5 of old servers) are not merged: see bin/clear_legacy_balances.php.
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -15,37 +15,37 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__) . '/bootstrap.php';
 
 use Sam\Core\Db;
+use Sam\Domain\LegacyBalances;
 use Sam\Domain\Servers;
+use Sam\Repo\BalanceRepo;
 
-if (!Servers::ready()) {
-    fwrite(STDERR, "No server_settings table yet: run bin/update.sh first.\n");
-    exit(2);
+$opt = getopt('', ['include:', 'apply']);
+$include = isset($opt['include']) ? (array) $opt['include'] : [];
+$apply = isset($opt['apply']);
+$common = Servers::common();
+echo "Common B-Coins: $common\n\n";
+foreach (Db::get()->all("SELECT currency_type AS c, COUNT(*) AS n, COALESCE(SUM(balance), 0) AS sum FROM user_balances WHERE balance > 0 AND currency_type <> 'goldcoins' GROUP BY currency_type ORDER BY currency_type") as $t) {
+    $c = (string) $t['c'];
+    $sid = Servers::walletServer($c);
+    $what = match (true) {
+        $c === $common => 'the common balance',
+        in_array($c, Servers::activeColumns(), true) => 'wallet of NEW server ' . $sid . ' ' . (Servers::get($sid)['name'] ?? ''),
+        default => 'legacy: not used, not merged',
+    };
+    printf("%-10s %6d accounts %16s BC   %s\n", $c, (int) $t['n'], number_format((int) $t['sum'], 0, '.', ' '), $what);
 }
-$apply = in_array('--apply', $argv, true);
-$names = array_column(Servers::all(), 'name', 'id');
-foreach ([2, 3, 4, 5] as $id) {
-    $col = 'coins' . $id;
-    $t = Db::get()->one('SELECT COUNT(*) AS n, COALESCE(SUM(balance), 0) AS sum FROM user_balances WHERE currency_type = ? AND balance > 0', [$col]);
-    $name = $names[$id] ?? 'not in config';
-    if ((int) $t['n'] === 0) {
-        echo "$col ($name): empty\n";
+foreach ($include as $col) {
+    echo "\n$col: ";
+    if ($col === $common || $col === 'goldcoins' || !BalanceRepo::valid($col) || LegacyBalances::isLegacy($col) && Servers::walletServer($col) === null) {
+        echo "not merged (the common balance, G-Coins, unknown, or a legacy balance: use bin/clear_legacy_balances.php).\n";
         continue;
     }
-    if (Servers::isNew($id)) {
-        echo "$col ($name): a NEW server, its wallet stays until the end of its period ({$t['n']} accounts, {$t['sum']} BC)\n";
-        continue;
-    }
-    if (!isset($names[$id])) {
-        echo "$col (server $id is not in config 'servers'): {$t['n']} accounts, {$t['sum']} BC: add it to config first, or leave it\n";
-        continue;
-    }
+    $s = Servers::get((int) Servers::walletServer($col));
     if (!$apply) {
-        echo "$col ($name): {$t['n']} accounts, {$t['sum']} BC -> common BC at rate " . Servers::get($id)['merge_rate'] . " (dry run)\n";
+        echo "would move into $common at " . ($s['merge_rate'] ?? 1) . " (dry run). Add --apply to do it.\n";
         continue;
     }
-    $r = Servers::merge($id, true);
-    echo "$col ($name): merged {$r['accounts']} accounts, {$r['moved']} BC -> {$r['credited']} common BC\n";
-}
-if (!$apply) {
-    echo "Dry run: nothing changed. Add --apply to move it.\n";
+    $r = Servers::mergeColumn($col, $s !== null ? (float) $s['merge_rate'] : 1.0, $s !== null ? $s['name'] : $col);
+    \Sam\Admin\Audit::log('server_merge', null, ['column' => $col, 'into' => $common, 'by' => 'bin/merge_server_wallets.php'] + $r);
+    echo "moved {$r['accounts']} accounts, {$r['moved']} BC -> {$r['credited']} $common\n";
 }

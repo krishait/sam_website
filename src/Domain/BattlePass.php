@@ -326,7 +326,7 @@ final class BattlePass
     /** One reward row of an admin form (battle pass, VIP gifts). @return array{type: string, amount: int, item?: int}|null */
     /**
      * Balance column a coin reward credits: 'coins' = G-Coins (goldcoins), 'bcoins<N>' = B-Coins of server N
-     * (BalanceRepo::coinColumnForServer: 1 = coins, 2-5 = coinsN), 'bcoins' = B-Coins of the player's bonus server
+     * (BalanceRepo::coinColumnForServer: the common B-Coins, or the server's own wallet while it is new), 'bcoins' = B-Coins of the player's bonus server
      * (Кабінет → Бонусний сервер) at the moment of the reward. null for premium / item / unknown.
      * $userId: whose bonus server ('bcoins'); null = the signed-in player (labels on their pages).
      */
@@ -339,20 +339,20 @@ final class BattlePass
             // Crediting ($userId given): read now. Labels for the signed-in player: once per page.
             return BalanceRepo::coinColumnForServer($userId !== null ? self::bonusServer($userId, false) : self::bonusServer(\Sam\Auth\Auth::id(), true));
         }
-        return preg_match('/^bcoins([1-5])$/', $type, $m) ? BalanceRepo::coinColumnForServer((int) $m[1]) : null;
+        return preg_match('/^bcoins([1-9]\d{0,5})$/', $type, $m) && Servers::exists((int) $m[1]) ? BalanceRepo::coinColumnForServer((int) $m[1]) : null;
     }
 
-    /** The player's bonus server (1-5); not chosen / no player = the first server of the config. */
+    /** The player's bonus server (one of config 'servers'); not chosen / no player = the first server of the config. */
     private static function bonusServer(?int $userId, bool $cached): int
     {
         static $cache = [];
         $first = (int) (array_key_first((array) (\Sam\Core\Config::get('servers') ?? [])) ?? 1);
-        $first = $first >= 1 && $first <= 5 ? $first : 1;
+        $first = Servers::exists($first) ? $first : 1;
         if ($userId === null || $userId < 1) {
             return $first;
         }
         $svr = $cached && isset($cache[$userId]) ? $cache[$userId] : ($cache[$userId] = (int) Db::get()->value('SELECT bonus_svr FROM user WHERE id = ?', [$userId]));
-        return $svr >= 1 && $svr <= 5 ? $svr : $first;
+        return Servers::exists($svr) ? $svr : $first;
     }
 
     /** G-Coins or B-Coins of any server. */
@@ -366,7 +366,7 @@ final class BattlePass
     {
         $out = [];
         foreach (array_keys((array) (\Sam\Core\Config::get('servers') ?? [])) as $n) {
-            if ((int) $n >= 1 && (int) $n <= 5) {
+            if ((int) $n >= 1) {
                 $out[] = 'bcoins' . (int) $n;
             }
         }
@@ -378,7 +378,7 @@ final class BattlePass
     {
         $out = ['none' => t('bp.r_none'), 'coins' => 'GC', 'bcoins' => t('bp.r_bcoins_bonus')];
         foreach (self::bcoinTypes() as $type) {
-            $out[$type] = currency_label((string) self::rewardCurrency($type));
+            $out[$type] = 'BC · ' . (\Sam\Core\Config::get('servers.' . substr($type, 6)) ?? substr($type, 6)); // into the common B-Coins, or that server's wallet while it is new
         }
         return $out + ['premium' => t('bp.r_premium'), 'item' => t('bp.r_item')];
     }

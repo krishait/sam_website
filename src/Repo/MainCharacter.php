@@ -50,7 +50,7 @@ final class MainCharacter
         $db = Db::get();
         $db->exec('INSERT INTO user_prefs (user_id, main_char) VALUES (?, ?) ON DUPLICATE KEY UPDATE main_char = VALUES(main_char)', [$userId, $value]);
         $server = (int) $c['ServerClusterId'];
-        if ($server >= 1 && $server <= 5 && array_key_exists($server, (array) Config::get('servers', []))) {
+        if (\Sam\Domain\Servers::exists($server)) {
             $db->exec('UPDATE user SET bonus_svr = ? WHERE id = ?', [$server, $userId]);
         }
         self::$cache[$userId] = $value;

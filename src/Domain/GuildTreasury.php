@@ -416,7 +416,7 @@ final class GuildTreasury
         if (\Sam\Repo\InventoryRepo::boundServer((string) $slot['currency_type']) !== null) {
             return 'item'; // a new server bonus stays with its owner
         }
-        $free = (float) $slot['buy_price'] < 1e-12 || !in_array((string) $slot['currency_type'], \Sam\Repo\BalanceRepo::CURRENCIES, true);
+        $free = (float) $slot['buy_price'] < 1e-12 || !\Sam\Repo\BalanceRepo::valid((string) $slot['currency_type']);
         return $free && !$allowFree ? 'free' : null;
     }
 

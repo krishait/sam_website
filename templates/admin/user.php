@@ -82,14 +82,14 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
         <section class="card admin-box">
             <h2 class="admin-box__title"><?= e(t('cabinet.balances')) ?></h2>
             <table class="table table--compact">
-                <?php foreach ($d['balances'] as $cur => $b): ?>
-                    <tr><td><?= e(currency_label($cur)) ?></td><td class="num"><strong><?= e(number($b['balance'])) ?></strong><?= $b['valid'] ? '' : ' <span class="balance__warn">&#9888;</span>' ?></td></tr>
+                <?php foreach ($d['balances'] as $cur => $b): $old = !\Sam\Domain\Servers::spendable($cur); if ($old && $b['balance'] === 0 && $b['valid']) continue; /* an empty old balance: nothing to show */ ?>
+                    <tr<?= $old ? ' class="muted"' : '' ?>><td><?= e(currency_label($cur)) ?><?php if ($old): ?> <small title="<?= e(t('srv.legacy_hint')) ?>">&#9432;</small><?php endif; ?></td><td class="num"><strong><?= e(number($b['balance'])) ?></strong><?= $b['valid'] ? '' : ' <span class="balance__warn">&#9888;</span>' ?></td></tr>
                 <?php endforeach; ?>
             </table>
             <?php if ($isAdmin): ?>
                 <?php
                 $opts = '';
-                foreach (BalanceRepo::CURRENCIES as $c) { $opts .= '<option value="' . e($c) . '">' . e(currency_label($c)) . '</option>'; }
+                foreach (['goldcoins', ...\Sam\Domain\Servers::activeColumns()] as $c) { $opts .= '<option value="' . e($c) . '">' . e(currency_label($c)) . '</option>'; }
                 ?>
                 <?= $action('balance',
                     '<select class="input input--select" name="currency">' . $opts . '</select>'

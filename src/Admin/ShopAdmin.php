@@ -257,7 +257,7 @@ final class ShopAdmin
                 // rows the average price is not stored: they go to the "free" stack (sendable, not sellable).
                 $u = self::parseUncertain((string) $row['server_response']);
                 $currency = (string) $row['currency_used'];
-                $u !== null && in_array($currency, [...BalanceRepo::CURRENCIES, 'free'], true)
+                $u !== null && ($currency === 'free' || BalanceRepo::valid($currency))
                     ? InventoryRepo::add($db, (int) $row['user_id'], (int) $row['item_id'], (int) $row['quantity'], $u['price'], $currency)
                     : InventoryRepo::add($db, (int) $row['user_id'], (int) $row['item_id'], (int) $row['quantity'], 0, InventoryRepo::returnStack($currency));
                 $db->exec("UPDATE transaction_logs SET server_response = 'returned by admin', quantity = 0 WHERE id = ?", [$logId]);

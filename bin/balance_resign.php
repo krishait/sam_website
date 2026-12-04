@@ -50,7 +50,7 @@ if (!isset($opt['currency'])) {
     exit(0);
 }
 $currency = (string) $opt['currency'];
-if (!in_array($currency, BalanceRepo::CURRENCIES, true)) {
+if (!BalanceRepo::valid($currency)) {
     fwrite(STDERR, "Unknown currency. One of: " . implode(', ', BalanceRepo::CURRENCIES) . "\n");
     exit(2);
 }

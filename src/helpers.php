@@ -212,10 +212,15 @@ function currency_label(string $currency): string
     if ($currency === 'goldcoins') {
         return 'GC';
     }
-    if ($currency === 'coins' || preg_match('/^coins([2-5])$/', $currency)) {
-        $n = $currency === 'coins' ? 1 : (int) substr($currency, 5);
-        $name = Config::get('servers.' . $n) ?? t('cabinet.server_n', ['n' => $n]);
-        return 'BC · ' . $name;
+    // the common B-Coins: plain BC; a new server's wallet 'srv:<id>': BC · its name; an old per-server balance: Old BC (coinsN)
+    if ($currency === \Sam\Domain\Servers::common()) {
+        return 'BC';
+    }
+    if (($n = \Sam\Domain\Servers::walletServer($currency)) !== null) {
+        return 'BC · ' . (Config::get('servers.' . $n) ?? t('cabinet.server_n', ['n' => $n]));
+    }
+    if ($currency === 'coins' || preg_match('/^coins\d+$/', $currency)) {
+        return t('srv.legacy_col', ['col' => $currency]);
     }
     return t('currency.' . $currency);
 }

@@ -50,7 +50,7 @@ final class MassCredit
         $currency = (string) ($f['currency'] ?? '');
         $amount = (int) ($f['amount'] ?? 0);
         $reason = trim(mb_substr((string) ($f['reason'] ?? ''), 0, 200));
-        if (!in_array($currency, BalanceRepo::CURRENCIES, true) || $amount < 1 || $amount > self::MAX_AMOUNT) {
+        if (!\Sam\Domain\Servers::spendable($currency) || $amount < 1 || $amount > self::MAX_AMOUNT) {
             throw new AccountException('admin_amount');
         }
         if ($reason === '') {

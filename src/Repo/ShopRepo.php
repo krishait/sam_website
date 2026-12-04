@@ -143,7 +143,7 @@ final class ShopRepo
     /** Every value the admin form accepts in allowed_currencies, in form order. @return list<string> */
     public static function currencyOptions(): array
     {
-        return ['goldcoins', self::SELECTED_BC, ...array_values(array_diff(BalanceRepo::CURRENCIES, ['goldcoins']))];
+        return ['goldcoins', self::SELECTED_BC, \Sam\Domain\Servers::common()]; // old per-server balances (coins2..coins5) are not offered
     }
 
     /** allowed_currencies of a new item (form and game import): G-Coins and B-Coins of the selected server. */
@@ -160,8 +160,9 @@ final class ShopRepo
         if (in_array(self::SELECTED_BC, $list, true)) {
             $out[] = \Sam\Domain\BattlePass::rewardCurrency('bcoins', $userId) ?? 'coins';
         }
-        foreach (BalanceRepo::CURRENCIES as $c) {
-            if ($c !== 'goldcoins' && in_array($c, $list, true)) {
+        // Legacy B-Coins (an old server's column, Admin → Сервери) are never offered: only the common ones and new servers'.
+        foreach ($list as $c) {
+            if ($c !== 'goldcoins' && $c !== self::SELECTED_BC && \Sam\Domain\Servers::spendable($c)) {
                 $out[] = $c;
             }
         }

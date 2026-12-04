@@ -66,7 +66,7 @@ final class Shop
                 if ($cost > 0) {
                     // «BC вибраного сервера» also means the B-Coins of the server of the character it is bought for (ServerShop checks which).
                     if (!in_array($currency, ShopRepo::currencies($item, $userId), true)
-                        && !(ShopRepo::allowsServerBc($item) && in_array($currency, BalanceRepo::CURRENCIES, true) && $currency !== 'goldcoins')) {
+                        && !(ShopRepo::allowsServerBc($item) && \Sam\Domain\Servers::spendable($currency) && $currency !== 'goldcoins')) {
                         throw new ShopException('bad_currency');
                     }
                     $balance = BalanceRepo::change($db, $userId, $currency, -$cost);
@@ -141,7 +141,7 @@ final class Shop
                 $currency = (string) $slot['currency_type'];
                 // Free items have exactly 0 (or the 'free' currency). A big pack of a cheap item has a tiny but real price
                 // (1 G-Coin for 1 000 000 items = 0.000001 each): it can be sold in amounts worth at least 1 coin.
-                if ($price < 1e-12 || !in_array($currency, BalanceRepo::CURRENCIES, true)) {
+                if ($price < 1e-12 || !BalanceRepo::valid($currency)) {
                     throw new ShopException('free_item');
                 }
                 $refund = (int) floor($price * $qty);

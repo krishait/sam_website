@@ -70,7 +70,7 @@ final class CaseController
     public function selectServer(Request $request): void
     {
         $svr = (int) $request->input('bonus_svr');
-        if (!array_key_exists($svr, Config::get('servers', [])) || $svr < 1 || $svr > 5) {
+        if (!\Sam\Domain\Servers::exists($svr)) {
             Session::flash('error', t('cases.err_no_server'));
             redirect('/cabinet#cases');
         }

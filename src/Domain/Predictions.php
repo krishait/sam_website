@@ -170,10 +170,10 @@ final class Predictions
         return self::settings()['mode'] === 'stakes' && self::stakesReady();
     }
 
-    /** Balance column of a server's B-Coins (stakes are only on servers 1-5, the B-Coin servers). */
+    /** B-Coins currency of a server of config 'servers' (the common one, or its wallet while it is new). */
     public static function currency(int $cluster): ?string
     {
-        return $cluster >= 1 && $cluster <= 5 ? \Sam\Repo\BalanceRepo::coinColumnForServer($cluster) : null;
+        return \Sam\Domain\Servers::exists($cluster) ? \Sam\Repo\BalanceRepo::coinColumnForServer($cluster) : null;
     }
 
     public static function ready(): bool

@@ -13,7 +13,14 @@ use Sam\Core\Db;
  */
 final class BalanceRepo
 {
+    /** The fixed currencies: G-Coins, the common B-Coins and the old per-server columns (coins2..coins5: legacy, Domain\Servers). */
     public const CURRENCIES = ['goldcoins', 'coins', 'coins2', 'coins3', 'coins4', 'coins5'];
+
+    /** A fixed currency or a server's own wallet 'srv:<id>' (Domain\Servers). */
+    public static function valid(string $currency): bool
+    {
+        return in_array($currency, self::CURRENCIES, true) || \Sam\Domain\Servers::walletServer($currency) !== null;
+    }
 
     /**
      * @return array<string, array{balance: int, valid: bool}>
@@ -26,12 +33,13 @@ final class BalanceRepo
         );
 
         $result = [];
-        foreach (self::CURRENCIES as $currency) {
+        // the fixed ones and the wallets of servers that are new now (0 until the first coin), then any other wallet row
+        foreach ([...self::CURRENCIES, ...\Sam\Domain\Servers::activeColumns()] as $currency) {
             $result[$currency] = ['balance' => 0, 'valid' => true];
         }
         foreach ($rows as $row) {
             $currency = (string) $row['currency_type'];
-            if (!in_array($currency, self::CURRENCIES, true)) {
+            if (!self::valid($currency)) {
                 continue;
             }
             $balance = (int) $row['balance'];
@@ -50,7 +58,7 @@ final class BalanceRepo
      */
     public static function change(Db $db, int $userId, string $currency, int $delta): int
     {
-        if (!in_array($currency, self::CURRENCIES, true)) {
+        if (!self::valid($currency)) {
             throw new \InvalidArgumentException("Unknown currency $currency");
         }
         $row = $db->one(
@@ -84,7 +92,7 @@ final class BalanceRepo
      */
     public static function repair(Db $db, int $userId, string $currency, int $value): array
     {
-        if (!in_array($currency, self::CURRENCIES, true) || $value < 0) {
+        if (!self::valid($currency) || $value < 0) {
             throw new \InvalidArgumentException('currency / value');
         }
         $row = $db->one('SELECT balance, balance_check FROM user_balances WHERE user_id = ? AND currency_type = ? FOR UPDATE', [$userId, $currency]);
@@ -126,15 +134,11 @@ final class BalanceRepo
     }
 
     /**
-     * The B-Coins column of a server: the common one ('coins'), or the server's own wallet ('coins<id>') while it is a
-     * new server (Admin → Сервери, Domain\Servers). Before server_settings exists: the old mapping (one column per
-     * server), so nothing changes until the SQL file is run.
+     * The B-Coins currency of a server: the common one, or the server's own wallet 'srv:<id>' while it is a new server
+     * (Admin → Сервери, Domain\Servers). Old per-server columns (coins2..coins5) are never used.
      */
-    public static function coinColumnForServer(int $bonusSvr): string
+    public static function coinColumnForServer(int $server): string
     {
-        if (\Sam\Domain\Servers::ready()) {
-            return \Sam\Domain\Servers::wallet($bonusSvr);
-        }
-        return ($bonusSvr >= 2 && $bonusSvr <= 5) ? 'coins' . $bonusSvr : 'coins';
+        return \Sam\Domain\Servers::wallet($server);
     }
 }

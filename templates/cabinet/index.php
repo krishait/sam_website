@@ -4,16 +4,10 @@ use Sam\Repo\CharacterRepo;
 
 $servers = Config::get('servers', []);
 $serverName = static fn (int $n): string => $servers[$n] ?? t('cabinet.server_n', ['n' => $n]);
-$coinLabel = static function (string $currency) use ($serverName): string {
-    if ($currency === 'goldcoins') {
-        return 'GC';
-    }
-    $n = $currency === 'coins' ? 1 : (int) substr($currency, 5);
-    return 'BC · ' . $serverName($n);
-};
+$coinLabel = static fn (string $currency): string => currency_label($currency);
 $premiumActive = \Sam\Domain\CaseOpener::premiumActive($user);
 $caseCaps = ['daily' => 3, 'weekly' => 4, 'premium' => 12];
-$serverChosen = (int) $user['bonus_svr'] >= 1 && (int) $user['bonus_svr'] <= 5;
+$serverChosen = \Sam\Domain\Servers::exists((int) $user['bonus_svr']);
 // /cabinet opened in the game: the bonus blocks are on the "Bonuses" tab (/game/bonuses), not here.
 $gameCabinet = empty($gameBonus) && game_mode();
 ?>
@@ -142,7 +136,8 @@ $gameCabinet = empty($gameBonus) && game_mode();
     <?php endif; ?>
 
     <?php // Balances are in the top bar now; only a balance that failed its check is shown here.
-    foreach ($balances as $currency => $b): if (!$b['valid']): ?>
+    $activeBc = \Sam\Domain\Servers::ready() ? ['goldcoins', ...\Sam\Domain\Servers::activeColumns()] : null; // legacy columns are not the player's concern
+    foreach ($balances as $currency => $b): if (!$b['valid'] && ($activeBc === null || in_array($currency, $activeBc, true))): ?>
         <div class="alert alert--warn" role="alert"><span>&#9888; <?= e($coinLabel($currency)) ?>: <?= e(t('cabinet.balance_invalid')) ?> — <?= e(t('cabinet.balance_invalid_hint')) ?></span></div>
     <?php endif; endforeach; ?>
 

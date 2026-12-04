@@ -51,7 +51,7 @@
                     <div class="form--inline">
                         <label class="field"><span class="field__label"><?= e(t('admin.mc_currency')) ?></span>
                             <select class="input input--select" name="currency">
-                                <?php foreach (\Sam\Repo\BalanceRepo::CURRENCIES as $c): ?><option value="<?= e($c) ?>"><?= e(t('currency.' . $c)) ?></option><?php endforeach; ?>
+                                <?php foreach (['goldcoins', ...\Sam\Domain\Servers::activeColumns()] as $c): ?><option value="<?= e($c) ?>"><?= e(currency_label($c)) ?></option><?php endforeach; ?>
                             </select></label>
                         <label class="field"><span class="field__label"><?= e(t('admin.mc_amount')) ?></span>
                             <input class="input" type="number" name="amount" min="1" max="<?= \Sam\Admin\MassCredit::MAX_AMOUNT ?>" required></label>

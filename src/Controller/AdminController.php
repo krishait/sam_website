@@ -157,7 +157,7 @@ final class AdminController
                 'gameacc_unban' => \Sam\Admin\GameAdmin::unbanAccount($u, 'login'),
                 'trade_ban' => \Sam\Admin\GameAdmin::banAccount($u, 'trade', 0, $reason),
                 'trade_unban' => \Sam\Admin\GameAdmin::unbanAccount($u, 'trade'),
-                'balance' => UserAdmin::changeBalance($u, in_array($request->input('currency'), BalanceRepo::CURRENCIES, true) ? $request->input('currency') : 'goldcoins', (int) $request->input('amount'), $request->input('kind'), $reason),
+                'balance' => UserAdmin::changeBalance($u, \Sam\Domain\Servers::spendable((string) $request->input('currency')) ? $request->input('currency') : 'goldcoins', (int) $request->input('amount'), $request->input('kind'), $reason),
                 'balance_repair' => UserAdmin::repairBalance($u, $request->input('currency'), (int) $request->input('value'), $reason),
                 'premium' => UserAdmin::setPremium($u, (int) $request->input('days')),
                 'cases' => UserAdmin::changeCases($u, $request->input('case_type'), (int) $request->input('delta')),

@@ -134,7 +134,7 @@ final class FirstSteps
             return match ($key) {
                 'email' => (int) ($user['verified'] ?? 0) === 1,
                 'character' => CharacterRepo::forAccount((string) $user['userId']) !== [],
-                'server' => (int) ($user['bonus_svr'] ?? 0) >= 1 && (int) ($user['bonus_svr'] ?? 0) <= 5,
+                'server' => Servers::exists((int) ($user['bonus_svr'] ?? 0)),
                 'case' => $db->value("SELECT 1 FROM transaction_logs WHERE user_id = ? AND action_type = 'case_open' LIMIT 1", [$userId]) !== null,
                 'quest' => Quests::ready() && $db->value('SELECT 1 FROM quest_claims WHERE user_id = ? LIMIT 1', [$userId]) !== null,
                 default => false,

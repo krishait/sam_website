@@ -10,17 +10,66 @@ use Sam\Repo\BalanceRepo;
 /**
  * Game servers and their B-Coins (Admin → Сервери, table server_settings, sql_servers.sql).
  *
- * All servers share one B-Coin balance (column 'coins'). A server is «new» for new_days days after its launch_at:
- * then it has a wallet of its own (column 'coins<id>', ids 2-5: the existing balance columns), so players with big
- * savings do not get ahead there. Everything that pays out B-Coins «for a server» (bonus server, cases, quests, launch
- * and server bonuses) goes through BalanceRepo::coinColumnForServer(), which asks wallet() here. When the period ends,
- * cron/server_wallets.php moves what is left into the common B-Coins at the server's merge_rate (default 1:1) and the
- * server becomes an ordinary one. gc_daily_limit: how many G-Coins a player may spend per day on a new server's
- * characters (used by the shop when it buys straight to a character). Servers come from config 'servers'.
+ * Every server of config 'servers' (any ids, any number) shares the common B-Coins: the user_balances currency config
+ * 'app.common_bc' names (default 'coins'). A server is «new» for new_days days after its launch_at (and from 30 days
+ * before it): then it has a wallet of its own, currency 'srv:<id>' in user_balances (signed like every balance), so
+ * players with big savings do not get ahead there; several servers may be new at once. Everything that pays out B-Coins
+ * «for a server» (bonus server, cases, quests, launch and server bonuses, the shop for a character) goes through
+ * BalanceRepo::coinColumnForServer(), which asks wallet() here. When the period ends, cron/server_wallets.php moves
+ * what is left into the common B-Coins at the server's merge_rate (default 1:1) and the server becomes an ordinary one.
+ * gc_daily_limit: how many G-Coins a player may spend per day on a new server's characters (ServerShop).
+ * Any other B-Coins currency (coins2..coins5 of old servers, e.g. a closed free PvP server) is a legacy balance:
+ * never shown to players, never spent, never merged by itself (Domain\LegacyBalances: Admin «Очистити» / «Відновити»).
  */
 final class Servers
 {
-    public const COMMON = 'coins';
+    public const WALLET_PREFIX = 'srv:';
+
+    /** The own wallet currency of a server (used only while it is new). */
+    public static function walletOf(int $id): string
+    {
+        return self::WALLET_PREFIX . $id;
+    }
+
+    /** Server id of a wallet currency 'srv:<id>', else null. */
+    public static function walletServer(string $currency): ?int
+    {
+        return preg_match('/^srv:([1-9]\d{0,5})$/', $currency, $m) ? (int) $m[1] : null;
+    }
+
+    /** The common B-Coins currency: config 'app.common_bc', default 'coins'. */
+    public static function common(): string
+    {
+        $c = (string) Config::get('app.common_bc', 'coins');
+        return in_array($c, BalanceRepo::CURRENCIES, true) && $c !== 'goldcoins' ? $c : 'coins';
+    }
+
+    /** A server of config 'servers'. */
+    public static function exists(int $id): bool
+    {
+        return $id >= 1 && array_key_exists($id, (array) Config::get('servers', []));
+    }
+
+    /**
+     * The B-Coins currencies players can see and spend: the common one and the wallets of servers that are new now.
+     * @return list<string>
+     */
+    public static function activeColumns(): array
+    {
+        $out = [self::common()];
+        foreach (self::all() as $s) {
+            if ($s['is_new']) {
+                $out[] = $s['wallet'];
+            }
+        }
+        return array_values(array_unique($out));
+    }
+
+    /** G-Coins, the common B-Coins or a new server's wallet: what players see, spend and admins credit. */
+    public static function spendable(string $currency): bool
+    {
+        return $currency === 'goldcoins' || in_array($currency, self::activeColumns(), true);
+    }
     public const DEFAULT_DAYS = 60;
     public const DEFAULT_GC_LIMIT = 5000;
 
@@ -38,7 +87,7 @@ final class Servers
 
     /**
      * Every server of the config with its settings.
-     * @return array<int, array{id: int, name: string, launch_at: ?string, new_days: int, merge_rate: float, gc_daily_limit: int, merged_at: ?string, is_new: bool, new_until: ?int, wallet: string, can_own: bool}>
+     * @return array<int, array{id: int, name: string, launch_at: ?string, new_days: int, merge_rate: float, gc_daily_limit: int, merged_at: ?string, is_new: bool, new_until: ?int, wallet: string}>
      */
     public static function all(): array
     {
@@ -56,13 +105,12 @@ final class Servers
                 $launch = isset($r['launch_at']) && $r['launch_at'] !== null ? (string) $r['launch_at'] : null;
                 $days = (int) ($r['new_days'] ?? self::DEFAULT_DAYS);
                 $until = $launch !== null ? strtotime($launch) + $days * 86400 : null;
-                $canOwn = $id >= 2 && $id <= 5;
-                $isNew = $canOwn && $until !== null && empty($r['merged_at']) && time() < $until && time() >= strtotime($launch) - 30 * 86400;
+                $isNew = $until !== null && empty($r['merged_at']) && time() < $until && time() >= strtotime($launch) - 30 * 86400;
                 self::$rows[$id] = [
                     'id' => $id, 'name' => (string) $name, 'launch_at' => $launch, 'new_days' => $days,
                     'merge_rate' => (float) ($r['merge_rate'] ?? 1), 'gc_daily_limit' => (int) ($r['gc_daily_limit'] ?? self::DEFAULT_GC_LIMIT),
                     'merged_at' => $r['merged_at'] ?? null, 'is_new' => $isNew, 'new_until' => $until,
-                    'wallet' => $isNew ? 'coins' . $id : self::COMMON, 'can_own' => $canOwn,
+                    'wallet' => $isNew ? self::walletOf($id) : self::common(),
                 ];
             }
         }
@@ -82,7 +130,7 @@ final class Servers
     /** Balance column of a server's B-Coins: its own wallet while it is new, else the common one. */
     public static function wallet(int $id): string
     {
-        return self::get($id)['wallet'] ?? self::COMMON;
+        return self::get($id)['wallet'] ?? self::common();
     }
 
     /** Admin form. @return list<string> bad fields */
@@ -114,7 +162,7 @@ final class Servers
         }
         Db::get()->exec(
             'INSERT INTO server_settings (server_id, launch_at, new_days, merge_rate, gc_daily_limit) VALUES (?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE launch_at = VALUES(launch_at), new_days = VALUES(new_days), merge_rate = VALUES(merge_rate), gc_daily_limit = VALUES(gc_daily_limit)',
+             ON DUPLICATE KEY UPDATE merged_at = IF(launch_at <=> VALUES(launch_at), merged_at, NULL), launch_at = VALUES(launch_at), new_days = VALUES(new_days), merge_rate = VALUES(merge_rate), gc_daily_limit = VALUES(gc_daily_limit)',
             [$id, $ts === null ? null : date('Y-m-d H:i:s', $ts), $days, $rate, $gc]
         );
         self::$rows = null;
@@ -130,19 +178,37 @@ final class Servers
     public static function merge(int $id, bool $force = false): array
     {
         $s = self::get($id);
-        if ($s === null || !$s['can_own'] || !self::ready()) {
+        if ($s === null || !self::ready()) {
             return ['accounts' => 0, 'moved' => 0, 'credited' => 0];
         }
         if (!$force && ($s['new_until'] === null || time() < $s['new_until'])) {
             return ['accounts' => 0, 'moved' => 0, 'credited' => 0];
         }
-        $col = 'coins' . $id;
-        $db = Db::get();
+        $done = self::mergeColumn(self::walletOf($id), (float) $s['merge_rate'], $s['name']);
+        Db::get()->exec('INSERT INTO server_settings (server_id, merged_at) VALUES (?, NOW()) ON DUPLICATE KEY UPDATE merged_at = NOW()', [$id]);
+        \Sam\Admin\Audit::log('server_merge', null, ['server' => $id, 'force' => $force] + $done);
+        self::$rows = null;
+        return $done;
+    }
+
+    /**
+     * Moves a whole B-Coins currency into the common one at $rate (rounded down), account by account (own transaction,
+     * rows locked, both re-signed). Refuses the common one and G-Coins.
+     * @return array{accounts: int, moved: int, credited: int}
+     */
+    public static function mergeColumn(string $col, float $rate, string $label): array
+    {
+        $common = self::common();
         $done = ['accounts' => 0, 'moved' => 0, 'credited' => 0];
+        if ($col === $common || !BalanceRepo::valid($col) || $col === 'goldcoins') {
+            return $done;
+        }
+        $db = Db::get();
+        $s = ['merge_rate' => $rate, 'name' => $label];
         foreach ($db->all('SELECT user_id FROM user_balances WHERE currency_type = ? AND balance > 0', [$col]) as $row) {
             $uid = (int) $row['user_id'];
             try {
-                $r = $db->transaction(static function (Db $db) use ($uid, $col, $s): array {
+                $r = $db->transaction(static function (Db $db) use ($uid, $col, $s, $common): array {
                     $amount = (int) $db->value('SELECT balance FROM user_balances WHERE user_id = ? AND currency_type = ? FOR UPDATE', [$uid, $col]);
                     if ($amount <= 0) {
                         return [0, 0];
@@ -150,7 +216,7 @@ final class Servers
                     BalanceRepo::change($db, $uid, $col, -$amount);
                     $credit = (int) floor($amount * $s['merge_rate']);
                     if ($credit > 0) {
-                        BalanceRepo::change($db, $uid, self::COMMON, $credit);
+                        BalanceRepo::change($db, $uid, $common, $credit);
                     }
                     return [$amount, $credit];
                 });
@@ -165,9 +231,6 @@ final class Servers
                 Notifications::notify($uid, 'info', 'srv.notify_merged', ['server' => $s['name'], 'n' => number($r[0]), 'm' => number($r[1])], '/cabinet');
             }
         }
-        $db->exec('INSERT INTO server_settings (server_id, merged_at) VALUES (?, NOW()) ON DUPLICATE KEY UPDATE merged_at = NOW()', [$id]);
-        \Sam\Admin\Audit::log('server_merge', null, ['server' => $id, 'force' => $force] + $done);
-        self::$rows = null;
         return $done;
     }
 
@@ -176,7 +239,7 @@ final class Servers
     {
         $out = [];
         foreach (self::all() as $id => $s) {
-            if ($s['can_own'] && $s['merged_at'] === null && $s['new_until'] !== null && time() >= $s['new_until']) {
+            if ($s['merged_at'] === null && $s['new_until'] !== null && time() >= $s['new_until']) {
                 $out[$id] = self::merge($id);
             }
         }

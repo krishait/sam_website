@@ -388,7 +388,7 @@ final class UserAdmin
     public static function repairBalance(array $u, string $currency, int $value, string $reason): int
     {
         self::requireAdmin();
-        if (!in_array($currency, BalanceRepo::CURRENCIES, true) || $value < 0 || $value > 1_000_000_000) {
+        if (!BalanceRepo::valid($currency) || $value < 0 || $value > 1_000_000_000) {
             throw new AccountException('admin_amount');
         }
         if (mb_strlen(trim($reason)) < 5) {

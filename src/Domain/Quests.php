@@ -251,7 +251,7 @@ final class Quests
             'treasury' => GuildTreasury::ready() ? (int) $db->value(
                 "SELECT COUNT(*) FROM guild_treasury_log WHERE user_id = ? AND action = 'donate' AND created_at >= ?", [$userId, $since]) : 0,
             'spend_g' => (int) $db->value("SELECT COALESCE(SUM(price_paid), 0) FROM transaction_logs WHERE user_id = ? AND action_type = 'purchase' AND currency_used = 'goldcoins' AND transaction_date >= ?", [$userId, $since]),
-            'spend_b' => (int) $db->value("SELECT COALESCE(SUM(price_paid), 0) FROM transaction_logs WHERE user_id = ? AND action_type = 'purchase' AND currency_used IN ('coins', 'coins2', 'coins3', 'coins4', 'coins5') AND transaction_date >= ?", [$userId, $since])
+            'spend_b' => (int) $db->value("SELECT COALESCE(SUM(price_paid), 0) FROM transaction_logs WHERE user_id = ? AND action_type = 'purchase' AND (currency_used IN ('coins', 'coins2', 'coins3', 'coins4', 'coins5') OR currency_used LIKE 'srv:%') AND transaction_date >= ?", [$userId, $since])
                 + self::gameSpend((string) $user['userId'], $since),
             'checkin' => BattlePass::ready() && $db->value('SELECT 1 FROM bp_progress WHERE user_id = ? AND season = ? AND last_checkin = CURDATE()',
                 [$userId, BattlePass::season()]) !== null ? 1 : 0,
