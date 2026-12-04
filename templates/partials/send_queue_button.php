@@ -16,4 +16,5 @@ $sqActive = \Sam\Domain\SendQueue::activeCount((int) \Sam\Auth\Auth::id());
     <button type="button" class="sheet__close" data-dialog-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
     <h2 class="sendq__title" id="sendq-title">&#128230; <?= e(t('sendq.title')) ?></h2>
     <div data-sendq-body><p class="sheet__loading">…</p></div>
+    <p class="sendq__more"><a href="/inventory">&#128230; <?= e(t('nav.inventory')) ?> &rarr;</a></p>
 </dialog>

@@ -15,6 +15,28 @@ final class InventoryRepo
        FROM user_inventory ui
        JOIN shop_items si ON si.id = ui.item_id';
 
+    /**
+     * How many stacks wait in «Не доставлені» (the navbar shows its button only then). Kept a minute in the session;
+     * any POST drops it (public/index.php), so a purchase or a send is seen on the next page.
+     */
+    public static function waitingCount(int $userId): int
+    {
+        $cached = $_SESSION['_inv_n'] ?? null;
+        if (is_array($cached) && ($cached['u'] ?? 0) === $userId && ($cached['at'] ?? 0) > time() - 60) {
+            return (int) $cached['n'];
+        }
+        try {
+            $n = (int) Db::get()->value('SELECT COUNT(*) FROM user_inventory ui JOIN shop_items si ON si.id = ui.item_id WHERE ui.user_id = ? AND ui.quantity > 0 AND si.is_visible_in_inventory = 1', [$userId]);
+        } catch (\Throwable $e) {
+            \Sam\Core\ErrorHandler::log($e);
+            return 0;
+        }
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION['_inv_n'] = ['u' => $userId, 'at' => time(), 'n' => $n];
+        }
+        return $n;
+    }
+
     /** @return list<array<string, mixed>> */
     public static function forUser(int $userId): array
     {
