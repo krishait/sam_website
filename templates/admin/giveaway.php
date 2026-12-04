@@ -42,7 +42,7 @@
             <tbody>
             <?php foreach ($history as $h): ?>
                 <tr><td><?= (int) $h['id'] ?></td><td><?= ltime((string) $h['end_time'], 'd.m.Y H:i') ?></td><td class="num"><?= e(number((int) $h['prize_pool'])) ?></td><td class="num"><?= (int) $h['winners_count'] ?></td>
-                    <td><?= $h['winners'] ? implode(', ', array_map(static fn ($w) => '<a href="/admin/users/' . (int) $w['user_id'] . '">' . e((string) $w['username']) . '</a> ' . e(number((int) $w['prize_amount'])), $h['winners'])) : '<span class="muted">—</span>' ?></td></tr>
+                    <td><?= $h['winners'] ? implode(', ', array_map(static fn ($w) => '<a href="/admin/users/' . (int) $w['user_id'] . '">' . e((string) $w['username']) . '</a> ' . e(number((int) $w['prize_amount'])), array_slice($h['winners'], 0, 10))) . ' <small class="muted">' . e(t('gw.winners_total', ['n' => count($h['winners'])])) . '</small>' : '<span class="muted">—</span>' ?></td></tr>
             <?php endforeach; ?>
             </tbody>
         </table></div>

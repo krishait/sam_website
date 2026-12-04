@@ -3642,4 +3642,5 @@ return [
     'gw.admin_history' => 'История розыгрышей',
     'gw.admin_history_none' => 'Завершённых розыгрышей ещё нет.',
     'gw.admin_winners' => 'Победители',
+    'gw.winners_total' => 'Всего победителей: :n',
 ];

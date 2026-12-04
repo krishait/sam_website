@@ -3642,4 +3642,5 @@ Start the game, log in or create an account.',
     'gw.admin_history' => 'Raffle history',
     'gw.admin_history_none' => 'No finished raffles yet.',
     'gw.admin_winners' => 'Winners',
+    'gw.winners_total' => 'Winners in total: :n',
 ];

@@ -42,6 +42,7 @@ $who = static function (array $p) use ($gwVip): string {
             <div class="gw__cols">
                 <div>
                     <h3 class="gw__h"><?= e(t('gw.top')) ?></h3>
+                    <p class="field__hint"><?= e(t('gw.winners_total', ['n' => (int) $giveaway['winners_count']])) ?></p>
                     <?php if (!$gw['top']): ?><p class="muted"><?= e(t('gw.top_empty')) ?></p><?php else: ?>
                         <ol class="gw__list">
                             <?php foreach ($gw['top'] as $p): ?>
@@ -52,9 +53,10 @@ $who = static function (array $p) use ($gwVip): string {
                 </div>
                 <div>
                     <h3 class="gw__h"><?= e(t('gw.last')) ?></h3>
+                    <?php if ($lastWinners): ?><p class="field__hint"><?= e(t('gw.winners_total', ['n' => count($lastWinners)])) ?></p><?php endif; ?>
                     <?php if (!$lastWinners): ?><p class="muted"><?= e(t('gw.last_empty')) ?></p><?php else: ?>
                         <ol class="gw__list">
-                            <?php foreach ($lastWinners as $w): ?>
+                            <?php foreach (array_slice($lastWinners, 0, 10) as $w): /* the 10 biggest prizes; the total is above */ ?>
                                 <li><span class="gw__who"><?= $who($w) ?></span><strong class="gw__amount">+<?= e(number((int) $w['prize_amount'])) ?><?= $coin ?></strong></li>
                             <?php endforeach; ?>
                         </ol>
