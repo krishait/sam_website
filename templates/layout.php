@@ -237,9 +237,9 @@ if ($me) {
         // The cabinet (its badge: items waiting in «Не доставлені», reachable from there), then «Бонуси» (everything to take).
         ['/cabinet', 'nav.cabinet', '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', str_starts_with($current, '/cabinet') || str_starts_with($current, '/inventory')],
         ['/bonuses', 'nav.bonuses', '<rect x="4" y="10" width="16" height="10" rx="1"/><path d="M3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>', str_starts_with($current, '/bonuses')],
-        ['/chat', 'nav.chat', '<path d="M4 5h16v11H9l-5 4z"/>', str_starts_with($current, '/chat')],
-        ['/shop', 'nav.shop', '<path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', str_starts_with($current, '/shop')],
         ['/topup', 'nav.topup_short', '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/>', str_starts_with($current, '/topup')],
+        ['/shop', 'nav.shop', '<path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>', str_starts_with($current, '/shop')],
+        ['/chat', 'nav.chat', '<path d="M4 5h16v11H9l-5 4z"/>', str_starts_with($current, '/chat')],
     ];
     $badges = ['/chat' => (int) $unread, '/bonuses' => $casesReady, '/cabinet' => $invWaiting]; // computed with the header nav above
     ?>
