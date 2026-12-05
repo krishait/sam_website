@@ -3758,4 +3758,9 @@ return [
     'cases.need_main' => 'Выбери главного персонажа: BC из сундуков начисляются на его сервер.',
     'cases.choose_main' => 'Выбрать персонажа',
     'pbtn.more' => 'Ещё разделы (:n)',
+    'settings.tab_profile' => 'Профиль',
+    'settings.tab_security' => 'Безопасность',
+    'settings.tab_notify' => 'Уведомления',
+    'settings.tab_sessions' => 'Сеансы',
+    'sessions.more' => 'Показать ещё :n',
 ];

@@ -3621,3 +3621,12 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .profile__more > summary::-webkit-details-marker { display: none; }
 .profile__more > summary::after { content: '▾'; margin-left: 4px; opacity: .7; }
 .profile__more[open] > summary::after { content: '▴'; }
+
+/* ---------- Settings: tabs (Профіль · Безпека · Сповіщення · Сесії), sessions folded after 3 ---------- */
+.settings-tab { display: contents; }
+.settings-tab[hidden] { display: none; }
+.settings-tabs { margin: 0 0 16px; }
+.settings-tabs .tab { white-space: nowrap; }
+.sessions__more { display: grid; gap: 10px; }
+.sessions__more > summary { justify-self: start; list-style: none; cursor: pointer; }
+.sessions__more > summary::-webkit-details-marker { display: none; }

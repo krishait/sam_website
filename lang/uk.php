@@ -3758,4 +3758,9 @@ return [
     'cases.need_main' => 'Обери головного персонажа: BC зі скринь нараховуються на його сервер.',
     'cases.choose_main' => 'Обрати персонажа',
     'pbtn.more' => 'Ще розділи (:n)',
+    'settings.tab_profile' => 'Профіль',
+    'settings.tab_security' => 'Безпека',
+    'settings.tab_notify' => 'Сповіщення',
+    'settings.tab_sessions' => 'Сесії',
+    'sessions.more' => 'Показати ще :n',
 ];

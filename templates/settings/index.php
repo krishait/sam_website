@@ -9,7 +9,15 @@ $method = (int) $user['two_factor_method'];
         </div>
     </header>
 
+    <?php // Tabs (app.js shows one group; without JS every group shows). A link to a card (/settings#password) opens its tab. ?>
+    <nav class="tabs settings-tabs" aria-label="<?= e(t('settings.title')) ?>" data-settings-tabs hidden>
+        <?php foreach (['profile' => '&#128100;', 'security' => '&#128274;', 'notify' => '&#128276;', 'sessions' => '&#128187;'] as $tab => $ico): ?>
+            <a class="tab" href="#tab-<?= $tab ?>" data-settings-tab-link="<?= $tab ?>"><?= $ico ?> <?= e(t('settings.tab_' . $tab)) ?></a>
+        <?php endforeach; ?>
+    </nav>
+
     <div class="settings-grid">
+        <div class="settings-tab" data-settings-tab="profile">
         <section class="card settings-card" id="profile">
             <h2 class="settings-card__title"><?= e(t('settings.profile')) ?></h2>
 
@@ -62,6 +70,8 @@ $method = (int) $user['two_factor_method'];
             </form>
         </section>
 
+        </div>
+        <div class="settings-tab" data-settings-tab="security">
         <section class="card settings-card" id="password">
             <h2 class="settings-card__title"><?= e($hasPassword ? t('settings.change_password') : t('settings.set_password')) ?></h2>
             <?php if (!$hasPassword): ?><p class="muted"><?= e(t('settings.no_password_hint')) ?></p><?php endif; ?>
@@ -161,6 +171,8 @@ $method = (int) $user['two_factor_method'];
             <?php endif; ?>
         </section>
 
+        </div>
+        <div class="settings-tab" data-settings-tab="notify">
         <section class="card settings-card settings-card--wide" id="push">
             <h2 class="settings-card__title">&#128241; <?= e(t('push.title')) ?></h2>
             <p class="muted"><?= e(t('push.text')) ?></p>
@@ -177,6 +189,8 @@ $method = (int) $user['two_factor_method'];
             <p class="field__hint"><?= e(t('push.install_hint')) ?></p>
         </section>
 
+        </div>
+        <div class="settings-tab" data-settings-tab="sessions">
         <?php if (!$sessionsOn && (int) ($user['usertype'] ?? 0) === 2): ?>
         <section class="card settings-card settings-card--wide" id="sessions">
             <h2 class="settings-card__title"><?= e(t('sessions.title')) ?></h2>
@@ -195,8 +209,15 @@ $method = (int) $user['two_factor_method'];
                 <?php endif; ?>
             </div>
             <p class="field__hint"><?= e(t('sessions.hint', ['n' => \Sam\Auth\Sessions::SHOW_DAYS])) ?></p>
+            <?php $sessOpen = 3; ?>
             <ul class="sessions">
-                <?php foreach ($sessions as $ss): ?>
+                <?php foreach ($sessions as $si => $ss): ?>
+                    <?php if ($si === $sessOpen): ?>
+            </ul>
+            <details class="sessions__more">
+                <summary class="btn btn--ghost btn--sm"><?= e(t('sessions.more', ['n' => count($sessions) - $sessOpen])) ?></summary>
+            <ul class="sessions">
+                    <?php endif; ?>
                     <li class="sessions__item <?= $ss['current'] ? 'is-current' : '' ?>">
                         <span class="sessions__icon" aria-hidden="true"><?= preg_match('/iPhone|Android.*Mobile|Mobile/i', (string) $ss['user_agent']) ? '&#128241;' : '&#128187;' ?></span>
                         <span class="sessions__main">
@@ -213,6 +234,7 @@ $method = (int) $user['two_factor_method'];
                     </li>
                 <?php endforeach; ?>
             </ul>
+            <?php if (count($sessions) > $sessOpen): ?></details><?php endif; ?>
         </section>
         <?php endif; ?>
 
@@ -235,6 +257,7 @@ $method = (int) $user['two_factor_method'];
             </div>
             <?php endif; ?>
         </section>
+        </div>
     </div>
 </div>
 <?= \Sam\Core\View::partial('avatar_dialog', ['back' => '/settings']) ?>

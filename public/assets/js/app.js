@@ -2568,4 +2568,38 @@
             });
         }
     }
+
+    // Settings tabs: one group of cards at a time; #tab-<name> or a card's id (#password) picks the tab.
+    (() => {
+        const nav = document.querySelector('[data-settings-tabs]');
+        if (!nav) return;
+        const groups = [...document.querySelectorAll('[data-settings-tab]')];
+        const links = [...nav.querySelectorAll('[data-settings-tab-link]')];
+        const tabOf = (hash) => {
+            const id = (hash || '').replace(/^#/, '');
+            if (id.startsWith('tab-')) return id.slice(4);
+            const el = id ? document.getElementById(id) : null;
+            const g = el ? el.closest('[data-settings-tab]') : null;
+            return g ? g.dataset.settingsTab : 'profile';
+        };
+        const show = (tab, scrollTo) => {
+            if (!groups.some((g) => g.dataset.settingsTab === tab)) tab = 'profile';
+            groups.forEach((g) => { g.hidden = g.dataset.settingsTab !== tab; });
+            links.forEach((a) => {
+                const on = a.dataset.settingsTabLink === tab;
+                a.classList.toggle('is-active', on);
+                if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+            });
+            if (scrollTo) { const el = document.getElementById(scrollTo); if (el) el.scrollIntoView({ block: 'start' }); }
+        };
+        nav.hidden = false;
+        const first = location.hash.replace(/^#/, '');
+        show(tabOf(location.hash), first && !first.startsWith('tab-') ? first : null);
+        links.forEach((a) => a.addEventListener('click', (e) => {
+            e.preventDefault();
+            history.replaceState(null, '', a.getAttribute('href'));
+            show(a.dataset.settingsTabLink);
+        }));
+        window.addEventListener('hashchange', () => { const h = location.hash.replace(/^#/, ''); show(tabOf(location.hash), h && !h.startsWith('tab-') ? h : null); });
+    })();
 })();
