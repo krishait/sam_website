@@ -234,6 +234,20 @@ final class GuildRewardController
         redirect('/admin/guild-rewards#purgatory');
     }
 
+    /** POST /admin/guild-treasury/return-all: every leftover back to its donor, the treasury off. */
+    public function adminTreasuryReturnAll(Request $request): void
+    {
+        try {
+            $r = GuildTreasury::returnAll();
+            Audit::log('guild_treasury_return_all', null, $r);
+            Session::flash('success', t('treasury.returned_all', ['lots' => $r['lots'], 'n' => $r['items'], 'donors' => $r['donors']]));
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/guild-rewards#treasury');
+    }
+
     public function adminTreasurySave(Request $request): void
     {
         try {

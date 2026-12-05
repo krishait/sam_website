@@ -134,6 +134,10 @@ $icon = static function (array $r): string {
         <section id="treasury" class="treasury">
             <h2 class="treasury__title">&#128176; <?= e(t('treasury.title')) ?></h2>
             <p class="page-sub"><?= e(t('treasury.sub', ['pct' => $ts['threshold'], 'days' => $ts['min_days'], 'n' => $ts['daily_takes']])) ?></p>
+            <?php $tClosing = \Sam\Domain\GuildTreasury::closing(); $tClosed = \Sam\Domain\GuildTreasury::closed(); ?>
+            <?php if ($tClosing): /* winding down: the closing date, what still works */ ?>
+                <div class="alert alert--warn"><span><?= e(t($tClosed ? 'treasury.closed_note' : 'treasury.closing_note', ['date' => ltime_text($ts['closing_at'], 'd.m.Y')])) ?></span></div>
+            <?php endif; ?>
             <?php if (!$treasury): ?>
                 <div class="empty card"><p><?= e(t('treasury.no_guild')) ?></p></div>
             <?php endif; ?>
@@ -173,6 +177,7 @@ $icon = static function (array $r): string {
                                             <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('treasury.withdraw')) ?></button>
                                         </form>
                                     <?php elseif ($g['taker'] !== null): $max = $ts['take_max'] > 0 ? min($ts['take_max'], (int) $lot['quantity']) : (int) $lot['quantity']; ?>
+                                        <?php if (!$tClosed): ?>
                                         <form method="post" action="/cabinet/guild-treasury/take" class="treasury__form">
                                             <?= csrf_field() ?>
                                             <input type="hidden" name="lot" value="<?= (int) $lot['id'] ?>">
@@ -184,6 +189,7 @@ $icon = static function (array $r): string {
                                             <?php elseif ($takers): ?><input type="hidden" name="for" value="<?= e((string) $takers[0]['CharacterId']) ?>"><?php endif; ?>
                                             <button type="submit" class="btn btn--primary btn--sm"><?= e(t('treasury.take')) ?></button>
                                         </form>
+                                        <?php endif; ?>
                                     <?php endif; ?>
                                 </li>
                             <?php endforeach; ?>
@@ -192,7 +198,8 @@ $icon = static function (array $r): string {
                         <p class="muted"><?= e(t('treasury.empty')) ?></p>
                     <?php endif; ?>
 
-                    <?php if ($donatable): ?>
+                    <?php if ($tClosing): ?>
+                    <?php elseif ($donatable): ?>
                         <form method="post" action="/cabinet/guild-treasury/donate" class="treasury__donate" data-confirm="<?= e(t('treasury.donate_confirm')) ?>">
                             <?= csrf_field() ?>
                             <?php if (count($g['chars']) > 1): ?>

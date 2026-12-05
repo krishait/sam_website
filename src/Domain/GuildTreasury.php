@@ -25,6 +25,11 @@ use Sam\Repo\InventoryRepo;
  * free items themselves are not accepted unless allow_free is on. A withdrawal puts the items back at the price and
  * currency they were donated with. Lots and stacks are locked (FOR UPDATE) for every change, the account row for a take
  * (daily limit), so parallel clicks never take more than there is. Tables: sql_guild_treasury.sql.
+ *
+ * Winding down (purchases and rewards now go straight to characters, so the site inventory no longer feeds the pools):
+ * Admin → Бонуси гільдій → «Згорнути скарбницю» sets closing_at. From then nothing new can be put in; members still take
+ * and donors still withdraw until that date; after it takes stop, and «Повернути все донорам» (returnAll) puts every
+ * leftover back into its donor's inventory at the price and currency it was donated with and switches the treasury off.
  */
 final class GuildTreasury
 {
@@ -41,7 +46,7 @@ final class GuildTreasury
     /** @var array<string, mixed>|null */
     private static ?array $settings = null;
 
-    /** @return array{on: bool, threshold: int, min_days: int, daily_takes: int, take_max: int, allow_free: bool} */
+    /** @return array{on: bool, threshold: int, min_days: int, daily_takes: int, take_max: int, allow_free: bool, closing_at: int} */
     public static function settings(): array
     {
         if (self::$settings === null) {
@@ -54,9 +59,22 @@ final class GuildTreasury
                 'daily_takes' => max(0, (int) ($s['daily_takes'] ?? 3)),
                 'take_max' => max(0, (int) ($s['take_max'] ?? 0)),
                 'allow_free' => (bool) ($s['allow_free'] ?? false),
+                'closing_at' => max(0, (int) ($s['closing_at'] ?? 0)),
             ];
         }
         return self::$settings;
+    }
+
+    /** Winding down: nothing new goes in (closing_at set). */
+    public static function closing(): bool
+    {
+        return self::settings()['closing_at'] > 0;
+    }
+
+    /** The closing date has come: no takes either, the leftovers wait for «Повернути все донорам». */
+    public static function closed(): bool
+    {
+        return self::closing() && time() >= self::settings()['closing_at'];
     }
 
     /** Admin form → guild_treasury.json. @return list<string> bad fields (nothing saved then) */
@@ -77,7 +95,22 @@ final class GuildTreasury
             'daily_takes' => $num('daily_takes', 0, 100),
             'take_max' => $num('take_max', 0, self::MAX_QTY),
             'allow_free' => !empty($in['allow_free']),
+            'closing_at' => 0,
         ];
+        // «Згорнути скарбницю»: the closing date (end of that day, site time); empty = the one set before, else in 14 days.
+        if (!empty($in['closing'])) {
+            $date = trim((string) ($in['closing_date'] ?? ''));
+            if ($date !== '') {
+                $day = DateTimeImmutable::createFromFormat('!Y-m-d', $date, app_tz());
+                if ($day === false || $day < new DateTimeImmutable('today', app_tz())) {
+                    $bad[] = t('treasury.closing_date');
+                } else {
+                    $data['closing_at'] = $day->setTime(23, 59, 59)->getTimestamp();
+                }
+            } else {
+                $data['closing_at'] = self::settings()['closing_at'] ?: (new DateTimeImmutable('today', app_tz()))->modify('+14 days')->setTime(23, 59, 59)->getTimestamp();
+            }
+        }
         if ($bad) {
             return $bad;
         }
@@ -183,6 +216,9 @@ final class GuildTreasury
         if (!self::enabled()) {
             throw new GuildTreasuryException('off');
         }
+        if (self::closing()) {
+            throw new GuildTreasuryException('closing');
+        }
         [$char, $m] = self::memberChar($user, $character);
         if ($qty < 1 || $qty > self::MAX_QTY) {
             throw new GuildTreasuryException('qty');
@@ -225,6 +261,9 @@ final class GuildTreasury
     {
         if (!self::enabled()) {
             throw new GuildTreasuryException('off');
+        }
+        if (self::closed()) {
+            throw new GuildTreasuryException('closed');
         }
         $userId = (int) $user['id'];
         $lot = Db::get()->one('SELECT * FROM guild_treasury WHERE id = ? AND quantity > 0', [$lotId]);
@@ -311,6 +350,61 @@ final class GuildTreasury
         });
         $item = Lang::item((string) Db::get()->value('SELECT name_key FROM shop_items WHERE id = ?', [(int) $lot['item_id']]));
         return ['qty' => (int) $lot['quantity'], 'name' => $item];
+    }
+
+    /**
+     * «Повернути все донорам»: every lot with something left goes back to its donor's inventory (at the price and currency
+     * it was donated with, like a withdrawal; logged as one), the donor is told, and the treasury is switched off.
+     * @return array{lots: int, items: int, donors: int}
+     */
+    public static function returnAll(): array
+    {
+        if (!self::ready()) {
+            throw new GuildTreasuryException('off');
+        }
+        $ids = array_map('intval', array_column(Db::get()->all('SELECT id FROM guild_treasury WHERE quantity > 0 ORDER BY id'), 'id'));
+        $lots = 0;
+        $items = 0;
+        $donors = [];
+        foreach ($ids as $lotId) {
+            $lot = Db::get()->transaction(static function (Db $db) use ($lotId): ?array {
+                $lot = $db->one('SELECT * FROM guild_treasury WHERE id = ? FOR UPDATE', [$lotId]);
+                if ($lot === null || (int) $lot['quantity'] < 1) {
+                    return null; // taken or withdrawn meanwhile
+                }
+                $donor = (int) $lot['donor_user_id'];
+                $db->exec('UPDATE guild_treasury SET quantity = 0 WHERE id = ?', [$lotId]);
+                InventoryRepo::add($db, $donor, (int) $lot['item_id'], (int) $lot['quantity'], (float) $lot['unit_price'], (string) $lot['currency']);
+                self::log($db, $lotId, (int) $lot['server_id'], (string) $lot['league_id'], 'withdraw', $donor,
+                    ['CharacterId' => (string) $lot['donor_character_id']], (string) $lot['donor_name'], $donor, (int) $lot['item_id'], (int) $lot['quantity']);
+                return $lot;
+            });
+            if ($lot !== null) {
+                $lots++;
+                $items += (int) $lot['quantity'];
+                $donors[(int) $lot['donor_user_id']] = ($donors[(int) $lot['donor_user_id']] ?? 0) + (int) $lot['quantity'];
+            }
+        }
+        foreach ($donors as $uid => $n) {
+            Notifications::notify($uid, 'gift', 'treasury.notify_returned', ['n' => $n], '/inventory');
+        }
+        $s = self::settings();
+        $s['on'] = false;
+        if (@file_put_contents(self::file(), json_encode($s, JSON_PRETTY_PRINT), LOCK_EX) === false) {
+            throw new RuntimeException('Cannot write ' . self::file());
+        }
+        self::$settings = null;
+        return ['lots' => $lots, 'items' => $items, 'donors' => count($donors)];
+    }
+
+    /** Lots still in the pools (the admin's «Повернути все донорам»). @return array{lots: int, items: int} */
+    public static function leftovers(): array
+    {
+        if (!self::ready()) {
+            return ['lots' => 0, 'items' => 0];
+        }
+        $r = Db::get()->one('SELECT COUNT(*) AS lots, COALESCE(SUM(quantity), 0) AS items FROM guild_treasury WHERE quantity > 0');
+        return ['lots' => (int) ($r['lots'] ?? 0), 'items' => (int) ($r['items'] ?? 0)];
     }
 
     /** Average power of a guild's members (latest export), 0 when unknown. */

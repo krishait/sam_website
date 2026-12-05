@@ -325,6 +325,7 @@ return static function (Router $r): void {
     $r->post('/admin/rating-rewards', [\Sam\Controller\RatingRewardController::class, 'adminSave'], ['perm:rating']);
     $r->post('/admin/guild-goals', [GuildRewardController::class, 'adminGoalsSave'], ['perm:guild']);
     $r->post('/admin/guild-treasury', [GuildRewardController::class, 'adminTreasurySave'], ['perm:guild']);
+    $r->post('/admin/guild-treasury/return-all', [GuildRewardController::class, 'adminTreasuryReturnAll'], ['perm:guild']);
     $r->post('/admin/purgatory', [GuildRewardController::class, 'adminPurgatorySave'], ['perm:guild']);
     $r->get('/admin/referrals', [ReferralController::class, 'admin'], ['perm:referrals']);
     $r->get('/admin/social', [\Sam\Controller\SocialBonusController::class, 'admin'], ['perm:social']);

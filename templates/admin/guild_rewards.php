@@ -166,8 +166,24 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
         </div>
         <label class="check"><input type="checkbox" name="allow_free" value="1" <?= $treasury['allow_free'] ? 'checked' : '' ?>> <?= e(t('treasury.allow_free')) ?></label>
         <p class="field__hint"><?= e(t('treasury.admin_rules')) ?></p>
+        <fieldset class="field">
+            <legend class="field__label"><?= e(t('treasury.wind_title')) ?></legend>
+            <label class="check"><input type="checkbox" name="closing" value="1" <?= $treasury['closing_at'] > 0 ? 'checked' : '' ?>> <?= e(t('treasury.closing')) ?></label>
+            <label class="field"><span class="field__label"><?= e(t('treasury.closing_date')) ?></span>
+                <input class="input" type="date" name="closing_date" value="<?= $treasury['closing_at'] > 0 ? e((new DateTimeImmutable('@' . $treasury['closing_at']))->setTimezone(app_tz())->format('Y-m-d')) : '' ?>"></label>
+            <span class="field__hint"><?= e(t('treasury.closing_hint')) ?></span>
+        </fieldset>
         <button type="submit" class="btn btn--primary"><?= e(t('settings.save')) ?></button>
     </form>
+    <?php $left = \Sam\Domain\GuildTreasury::leftovers(); ?>
+    <?php if ($treasuryReady && ($left['lots'] > 0 || $treasury['closing_at'] > 0)): ?>
+        <form method="post" action="/admin/guild-treasury/return-all" class="card admin-form form" data-confirm="<?= e(t('treasury.return_all_confirm', ['lots' => $left['lots'], 'n' => number($left['items'])])) ?>">
+            <?= csrf_field() ?>
+            <p><?= e(t('treasury.leftovers', ['lots' => $left['lots'], 'n' => number($left['items'])])) ?></p>
+            <p class="field__hint"><?= e(t('treasury.return_all_hint')) ?></p>
+            <button type="submit" class="btn btn--ghost" <?= $left['lots'] > 0 ? '' : 'disabled' ?>>&#8617; <?= e(t('treasury.return_all')) ?></button>
+        </form>
+    <?php endif; ?>
 
     <?php if ($treasuryReady): ?>
     <section class="card admin-box" id="treasury-loophole">
