@@ -3416,6 +3416,8 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .bcenter-cta__icon { font-size: 30px; }
 .bcenter-cta__text { flex: 1; display: grid; gap: 2px; }
 .bcenter__all { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 6px 0 4px; }
+.bcenter__apart { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; color: var(--muted); font-size: 14px; }
+.bcenter__apart .chip { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
 .bcenter__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .bcenter__item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; }
 .bcenter__item.is-ready { border-color: rgba(226, 181, 90, .55); }
@@ -3586,4 +3588,16 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .cabinet #giveaway { margin-top: 18px; }
 @media (max-width: 760px) {
     .ccards { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Touch screens and phones (also the game's webview): tap targets of about 44 px ---------- */
+@media (pointer: coarse), (max-width: 600px) {
+    .btn { min-height: 44px; }
+    .btn--sm { min-height: 40px; padding: 9px 14px; }
+    .pass__claim .btn, .calendar__day .btn--sm { min-height: 36px; padding: 6px 10px; }
+    .sheet__close, .alert__close { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+    .sheet__close { top: 2px; right: 2px; }
+    .input { min-height: 44px; font-size: 16px; } /* 16 px: phones do not zoom into the field */
+    input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
+    .profile__links { gap: 8px; }
 }
