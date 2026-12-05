@@ -30,6 +30,11 @@ final class BattlePass
         'xp_checkin' => 20,
         'xp_case' => 10,
         'xp_shop' => 15,
+        // From the game (hestia, GameProgress): the first game login of the day, each new character level; at most
+        // xp_game_cap a day for both (0 = off).
+        'xp_game_login' => 0,
+        'xp_level' => 0,
+        'xp_game_cap' => 100,
         'paid_threshold' => 300,
         // How the paid track opens: 'topup' = real top-ups this month ≥ paid_threshold (as before), 'buy' = bought for
         // paid_price G-Coins for the month (bp_paid, sql_battlepass_paid.sql).
@@ -239,7 +244,17 @@ final class BattlePass
     {
         $s = self::settings();
         $own = trim((string) ($s['how'][\Sam\Core\Lang::locale()] ?? ''));
-        return $own !== '' ? $own : t('bp.how', ['c' => $s['xp_checkin'], 'k' => $s['xp_case'], 's' => $s['xp_shop']]);
+        if ($own !== '') {
+            return $own;
+        }
+        $game = match (true) { // XP for playing (GameProgress): told only when it is on
+            $s['xp_game_login'] > 0 && $s['xp_level'] > 0 => ' ' . t('bp.how_game', ['l' => $s['xp_game_login'], 'v' => $s['xp_level']]),
+            $s['xp_game_login'] > 0 => ' ' . t('bp.how_game_login', ['l' => $s['xp_game_login']]),
+            $s['xp_level'] > 0 => ' ' . t('bp.how_game_level', ['v' => $s['xp_level']]),
+            default => '',
+        };
+        $cap = $game !== '' && $s['xp_game_cap'] > 0 ? ' ' . t('bp.how_game_cap', ['n' => $s['xp_game_cap']]) : '';
+        return t('bp.how', ['c' => $s['xp_checkin'], 'k' => $s['xp_case'], 's' => $s['xp_shop']]) . $game . $cap;
     }
 
     /** G-Coins bought this month (real top-ups only), for the paid track. */
@@ -261,6 +276,9 @@ final class BattlePass
             'xp_checkin' => max(0, min(100000, (int) ($in['xp_checkin'] ?? 0))),
             'xp_case' => max(0, min(100000, (int) ($in['xp_case'] ?? 0))),
             'xp_shop' => max(0, min(100000, (int) ($in['xp_shop'] ?? 0))),
+            'xp_game_login' => max(0, min(100000, (int) ($in['xp_game_login'] ?? 0))),
+            'xp_level' => max(0, min(100000, (int) ($in['xp_level'] ?? 0))),
+            'xp_game_cap' => max(0, min(1_000_000, (int) ($in['xp_game_cap'] ?? 0))),
             'paid_threshold' => max(0, min(10_000_000, (int) ($in['paid_threshold'] ?? 0))),
             'paid_mode' => ($in['paid_mode'] ?? '') === 'buy' ? 'buy' : 'topup',
             'paid_price' => max(0, min(10_000_000, (int) ($in['paid_price'] ?? 0))),

@@ -317,6 +317,8 @@ return static function (Router $r): void {
     $r->get('/admin/community-rewards', [\Sam\Controller\CommunityRewardController::class, 'admin'], ['perm:events']);
     $r->post('/admin/community-rewards/goals', [\Sam\Controller\CommunityRewardController::class, 'adminGoalsSave'], ['perm:events']);
     $r->post('/admin/community-rewards/birthday', [\Sam\Controller\CommunityRewardController::class, 'adminBirthdaySave'], ['perm:events']);
+    $r->get('/admin/hero-path', [\Sam\Controller\HeroPathController::class, 'admin'], ['perm:events']);
+    $r->post('/admin/hero-path', [\Sam\Controller\HeroPathController::class, 'adminSave'], ['perm:events']);
     $r->get('/admin/holiday', [\Sam\Controller\HolidayController::class, 'admin'], ['perm:events']);
     $r->post('/admin/holiday', [\Sam\Controller\HolidayController::class, 'adminSave'], ['perm:events']);
     $r->get('/admin/rating-rewards', [\Sam\Controller\RatingRewardController::class, 'admin'], ['perm:rating']);

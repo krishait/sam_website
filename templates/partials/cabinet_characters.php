@@ -12,6 +12,10 @@ foreach ($characters ? \Sam\Domain\GameEvents::vipFor((string) (\Sam\Auth\Auth::
         $gameVip[$gv['cluster_id']] = $gv;
     }
 }
+// «Шлях героя»: the next level step of each character and the steps it already got.
+$heroOn = \Sam\Domain\HeroPath::enabled();
+$heroSteps = $heroOn ? \Sam\Domain\HeroPath::settings()['steps'] : [];
+$heroClaims = $heroOn ? \Sam\Domain\HeroPath::claims((int) (\Sam\Auth\Auth::user()['id'] ?? 0)) : [];
 ?>
 <div class="section__head">
     <h2 class="section__title"><?= e(t('cabinet.characters')) ?></h2>
@@ -68,6 +72,17 @@ foreach ($characters ? \Sam\Domain\GameEvents::vipFor((string) (\Sam\Auth\Auth::
                         <div class="char__stat--wide" title="<?= e(t('ccard.game_vip_hint', ['t' => ltime_text($gv['updated_at'])])) ?>"><dt><?= e(t('chars.game_vip')) ?></dt><dd><?= (int) $gv['vip_level'] ?> <small class="muted"><?= e(t('chars.topazes', ['n' => number($gv['total_cash'])])) ?></small></dd></div>
                     <?php endif; ?>
                 </dl>
+                <?php if ($heroOn):
+                    $lvl = (int) $level;
+                    $got = count($heroClaims[$cluster . ':' . $c['CharacterId']] ?? []);
+                    $next = null;
+                    foreach ($heroSteps as $hs) {
+                        if ((int) $hs['level'] > $lvl) { $next = $hs; break; }
+                    } ?>
+                    <p class="char__where">&#129517; <?= e(t('hero.title')) ?>: <?= $next !== null
+                        ? e(t('hero.next', ['n' => (int) $next['level'], 'reward' => \Sam\Domain\HeroPath::label($next['rewards'])]))
+                        : e(t('hero.all_done')) ?><?php if ($got > 0): ?> <small class="muted">(<?= e(t('hero.got', ['n' => $got])) ?>)</small><?php endif; ?></p>
+                <?php endif; ?>
                 <?php if (!empty($c['GameWorldInstInfoName'])): ?>
                     <p class="char__where"><?= e(t('cabinet.location')) ?>: <?= e($c['GameWorldInstInfoName']) ?></p>
                 <?php endif; ?>

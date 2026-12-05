@@ -35,11 +35,12 @@ $rewardFields = static function (int $i, string $track, ?array $r) use ($itemLab
         <p class="muted"><?= e(t('bp.admin_hint')) ?></p>
         <label class="check"><input type="checkbox" name="enabled" value="1" <?= $s['enabled'] ? 'checked' : '' ?>> <span><?= e(t('bp.enabled')) ?></span></label>
         <div class="form-grid">
-            <?php foreach (['xp_checkin', 'xp_case', 'xp_shop'] as $k): ?>
+            <?php foreach (['xp_checkin', 'xp_case', 'xp_shop', 'xp_game_login', 'xp_level', 'xp_game_cap'] as $k): ?>
                 <label class="field"><span class="field__label"><?= e(t('bp.f_' . $k)) ?></span>
                     <input class="input" type="number" min="0" name="<?= $k ?>" value="<?= (int) $s[$k] ?>"></label>
             <?php endforeach; ?>
         </div>
+        <p class="field__hint"><?= e(t('bp.game_xp_hint')) ?></p>
         <fieldset class="send-block">
             <legend class="field__label"><?= e(t('bp.paid_mode')) ?></legend>
             <label class="check"><input type="radio" name="paid_mode" value="topup" <?= $s['paid_mode'] !== 'buy' ? 'checked' : '' ?>> <span><?= e(t('bp.mode_topup')) ?></span></label>

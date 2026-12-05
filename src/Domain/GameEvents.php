@@ -89,6 +89,7 @@ final class GameEvents
                 error_log('game events comeback: ' . $e->getMessage());
             }
         }
+        $before = self::levelsBefore($db, $roles); // for the level bonuses: the rise over what the site knew
         foreach (array_chunk(array_values($roles), 200) as $chunk) {
             $stats['roles'] += self::upsertRoles($db, $chunk, $servers, $hasProf);
             $byCluster = [];
@@ -107,6 +108,11 @@ final class GameEvents
             self::autoMain($roles);
         } catch (\Throwable $e) {
             error_log('game events main character: ' . $e->getMessage());
+        }
+        try {
+            GameProgress::handle($roles, $before, $now); // battle pass XP for playing, «Шлях героя»
+        } catch (\Throwable $e) {
+            error_log('game events progress: ' . $e->getMessage());
         }
         if ($cash && $hasVip) {
             foreach (array_chunk(array_values($cash), 200) as $chunk) {
@@ -176,6 +182,23 @@ final class GameEvents
             'SELECT cluster_id, total_cash, vip_level, updated_at FROM game_account_vip WHERE account_id = ? ORDER BY cluster_id',
             [$accountId]
         ));
+    }
+
+    /** Levels the site had before this batch: "<cluster>:<id>" => level (characters it never saw are missing). */
+    private static function levelsBefore(Db $db, array $roles): array
+    {
+        $out = [];
+        foreach (array_chunk(array_values($roles), 300) as $chunk) {
+            $where = implode(' OR ', array_fill(0, count($chunk), '(ServerClusterId = ? AND CharacterId = ?)'));
+            $params = [];
+            foreach ($chunk as $r) {
+                array_push($params, (string) $r['cluster'], $r['id']);
+            }
+            foreach ($db->all("SELECT ServerClusterId, CharacterId, GREATEST(CAST(HostPlayerLevel AS UNSIGNED), CAST(Level AS UNSIGNED)) AS lvl FROM characters WHERE $where", $params) as $c) {
+                $out[(int) $c['ServerClusterId'] . ':' . $c['CharacterId']] = (int) $c['lvl'];
+            }
+        }
+        return $out;
     }
 
     /**
