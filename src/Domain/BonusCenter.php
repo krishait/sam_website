@@ -10,8 +10,9 @@ use Sam\Repo\CharacterRepo;
  * Bonus center (/bonuses): everything the account can take right now, from every bonus mechanic, in one list. Each entry
  * has an id, where it comes from, its rewards and a claim closure that goes through the mechanic's own claim code (its
  * locks, limits and «once» keys), so taking it here or on its own page is the same. Entries marked `auto` need no choice
- * and no payment and are taken by «Забрати все»; the others (cases to open, guild rewards with items when several
- * characters could get them, VIP gifts with items) only link to their page. CabinetController::bonusCount() counts these.
+ * and no payment and are taken by «Забрати все»; the others (cases to open, the wheel; VIP gifts and guild bonuses with
+ * items while there is no main character to mail them to) only link to their page. Items go by mail to the main
+ * character (Кабінет → Персонажі). CabinetController::bonusCount() counts these.
  *
  * Entry: id, group (label key), icon, title, rewards (list|null), note (?string), href (its page), n (how many it stands
  * for: cases), auto (bool), claim (?callable(): list<array> rewards given).
@@ -96,6 +97,24 @@ final class BonusCenter
     private static function hasItems(array $rewards): bool
     {
         return in_array('item', array_column($rewards, 'type'), true);
+    }
+
+    /** The account's main character (still owned), or null: rewards with items are mailed to it. */
+    private static function mainChar(array $user): ?array
+    {
+        static $cache = [];
+        $id = (int) $user['id'];
+        if (!array_key_exists($id, $cache)) {
+            $ref = \Sam\Repo\MainCharacter::get($id);
+            $cache[$id] = $ref !== null ? CharacterRepo::ownedBy((string) $user['userId'], $ref) : null;
+        }
+        return $cache[$id];
+    }
+
+    /** "Предмети прийдуть поштою персонажу X (S)." */
+    private static function itemsTo(array $c): string
+    {
+        return t('bcenter.items_to', ['name' => char_name($c), 'server' => (string) (($c['ServerName'] ?? '') ?: '#' . $c['ServerClusterId'])]);
     }
 
     // ---------- sources ----------
@@ -207,7 +226,7 @@ final class BonusCenter
         return $out;
     }
 
-    /** VIP gifts: without items one click; with items the player picks the character on the VIP page. */
+    /** VIP gifts: one click; items go by mail to the main character (without one, the player picks it on the VIP page). */
     private static function vip(array $user): array
     {
         $level = (int) Vip::info(Vip::totalDonated((string) $user['username']))['level'];
@@ -222,8 +241,11 @@ final class BonusCenter
                 continue;
             }
             $items = self::hasItems($l['rewards']);
+            $main = $items ? self::mainChar($user) : null;
+            $ref = $main !== null ? CharacterRepo::ref($main) : '';
             $out[] = self::entry('vip:' . $n, 'bcenter.g_special', '&#128081;', t('bcenter.vip', ['n' => $n]), $l['rewards'], '/cabinet/vip-rewards',
-                $items ? null : static fn () => VipRewards::claim($user, $n, '')['rewards'], true, $items ? t('bcenter.pick_char') : null);
+                $items && $main === null ? null : static fn () => VipRewards::claim($user, $n, $ref)['rewards'], true,
+                $items ? ($main !== null ? self::itemsTo($main) : t('bcenter.pick_main')) : null);
         }
         return $out;
     }
@@ -268,7 +290,10 @@ final class BonusCenter
             '/bonuses#launch-rewards', static fn () => ServerLaunch::claim($user))] : [];
     }
 
-    /** Guild bonuses, guild goals, guild fund. A guild bonus with items for several characters needs the pick on its page. */
+    /**
+     * Guild bonuses, guild goals, guild fund. A guild bonus with items goes to the main character when it qualifies,
+     * else to the only one that does; with several and none of them the main one, the pick is on its page.
+     */
     private static function guild(array $user): array
     {
         $out = [];
@@ -277,11 +302,20 @@ final class BonusCenter
                 if ($r['claimed'] !== null || $r['chars'] === []) {
                     continue;
                 }
-                $pick = self::hasItems($r['rewards']) && count($r['chars']) > 1;
-                $ref = CharacterRepo::ref($r['chars'][0]);
+                $items = self::hasItems($r['rewards']);
+                $main = self::mainChar($user);
+                $mainRef = $main !== null ? CharacterRepo::ref($main) : null;
+                $char = $r['chars'][0];
+                foreach ($r['chars'] as $c) {
+                    if (CharacterRepo::ref($c) === $mainRef) {
+                        $char = $c;
+                    }
+                }
+                $ref = CharacterRepo::ref($char);
+                $pick = $items && count($r['chars']) > 1 && $ref !== $mainRef;
                 $row = (string) $r['key'];
                 $out[] = self::entry('gbonus:' . $r['server'] . ':' . $row, 'bcenter.g_guild', '&#9873;', t('gbonus.title') . ' · ' . $r['name'], $r['rewards'], '/cabinet/guild-rewards',
-                    $pick ? null : static fn () => GuildRewards::claim($user, $row, $ref)['rewards'], true, $pick ? t('bcenter.pick_char') : null)
+                    $pick ? null : static fn () => GuildRewards::claim($user, $row, $ref)['rewards'], true, $pick ? t('bcenter.pick_char') : ($items ? self::itemsTo($char) : null))
                     + ['until' => GuildRewards::nextResetFor($row)->getTimestamp(), 'span' => Purgatory::isPurgatory($row) ? 14 * 86400 : self::SPAN[GuildRewards::settings()['period']]];
             }
         }
