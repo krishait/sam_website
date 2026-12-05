@@ -12,10 +12,11 @@ use Sam\Repo\CharacterRepo;
 /**
  * G-Coins for the guild fund, shared equally (cabinet → Guild bonuses → «Фонд гільдії» → «Вкласти GC»): any member puts
  * G-Coins into their guild's fund (final); at the end of each period they become B-Coins (1 GC = 1 BC, the common
- * B-Coins only: the wallets of new servers are never touched) split equally between the guild's active characters —
- * in the guild for at least min_days, logged in during the last active_days, with an account on the site. An account gets
- * the share times its active characters there, straight to its balance (no claim). What does not divide evenly, or a
- * pool with nobody active, waits for the next payout.
+ * B-Coins only: the wallets of new servers are never touched) split equally between the guild's active accounts — an
+ * account with a character in the guild for at least min_days that logged in during the last active_days. One share per
+ * account however many of its characters are there, straight to its balance (no claim). A payout needs at least
+ * MIN_ACCOUNTS different active accounts (else one player could turn their own G-Coins into B-Coins through a one-man
+ * guild); until then, and for what does not divide evenly, the pool waits for the next payout.
  *
  * Nobody can direct the coins to one player (that would be selling G-Coins through the guild): every active member gets
  * the same. Period: the one of the guild bonuses (Admin → Бонуси гільдій: daily / weekly) while the territory fund is on,
@@ -26,6 +27,9 @@ use Sam\Repo\CharacterRepo;
 final class GuildFundGc
 {
     public const MAX_AMOUNT = 1_000_000;
+
+    /** Different active accounts a guild needs for a payout. */
+    public const MIN_ACCOUNTS = 2;
 
     private static ?array $settings = null;
 
@@ -152,7 +156,7 @@ final class GuildFundGc
         $db = Db::get();
         $last = $db->one('SELECT * FROM guild_fund_gc_payouts WHERE server_id = ? AND league_id = ? ORDER BY id DESC LIMIT 1', [$server, $league]);
         $waiting = (int) $db->value('SELECT COALESCE(SUM(amount), 0) FROM guild_fund_gc WHERE server_id = ? AND league_id = ? AND settled IS NULL', [$server, $league]);
-        return ['waiting' => $waiting, 'carried' => (int) ($last['carried'] ?? 0), 'last' => $last, 'active' => array_sum(self::active($server, $league)), 'next' => self::nextPayout()];
+        return ['waiting' => $waiting, 'carried' => (int) ($last['carried'] ?? 0), 'last' => $last, 'active' => count(self::active($server, $league)), 'next' => self::nextPayout()];
     }
 
     /**
@@ -260,8 +264,8 @@ final class GuildFundGc
 
     /**
      * Pays out every guild whose donations of a finished period wait: pool = those donations + the rest carried last
-     * time, share = pool / active characters, each account gets share × its characters in B-Coins (common), the rest
-     * is carried. One run at a time (GET_LOCK). @return int payouts made
+     * time, share = pool / active accounts (at least MIN_ACCOUNTS, else all is carried), each account gets the share in
+     * B-Coins (common), the rest is carried. One run at a time (GET_LOCK). @return int payouts made
      */
     public static function settle(): int
     {
@@ -291,7 +295,7 @@ final class GuildFundGc
     private static function settleGuild(int $server, string $league, string $before): bool
     {
         $active = self::active($server, $league);
-        $members = array_sum($active);
+        $members = count($active); // accounts: one share each
         $common = Servers::common();
         $paid = Db::get()->transaction(static function (Db $db) use ($server, $league, $before, $active, $members, $common): array {
             $rows = $db->all('SELECT id, amount FROM guild_fund_gc WHERE server_id = ? AND league_id = ? AND settled IS NULL AND created_at < ? FOR UPDATE',
@@ -301,7 +305,7 @@ final class GuildFundGc
             }
             $carried = (int) ($db->value('SELECT carried FROM guild_fund_gc_payouts WHERE server_id = ? AND league_id = ? ORDER BY id DESC LIMIT 1 FOR UPDATE', [$server, $league]) ?? 0);
             $pool = array_sum(array_map('intval', array_column($rows, 'amount'))) + $carried;
-            $share = $members > 0 ? intdiv($pool, $members) : 0;
+            $share = $members >= self::MIN_ACCOUNTS ? intdiv($pool, $members) : 0;
             $rest = $pool - $share * $members;
             $db->exec('INSERT INTO guild_fund_gc_payouts (server_id, league_id, pool, members, share, carried) VALUES (?, ?, ?, ?, ?, ?)',
                 [$server, $league, $pool, $share > 0 ? $members : 0, $share, $share > 0 ? $rest : $pool]);
@@ -311,7 +315,7 @@ final class GuildFundGc
             $out = [];
             if ($share > 0) {
                 foreach ($active as $uid => $chars) {
-                    $amount = $share * $chars;
+                    $amount = $share;
                     BalanceRepo::change($db, (int) $uid, $common, $amount);
                     $db->exec('INSERT INTO guild_fund_gc_shares (payout_id, user_id, chars, amount) VALUES (?, ?, ?, ?)', [$payoutId, (int) $uid, $chars, $amount]);
                     BonusLedger::record($db, (int) $uid, ['type' => 'bcoins', 'amount' => $amount], $common, 'GuildFundGc');
