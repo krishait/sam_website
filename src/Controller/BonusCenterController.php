@@ -32,7 +32,7 @@ final class BonusCenterController
         set_time_limit(120);
         $r = BonusCenter::claim(Auth::user(), $request->input('id'));
         Session::flash($r['ok'] ? 'success' : 'error', $r['ok']
-            ? t('bcenter.claimed_one', ['title' => $r['title'], 'reward' => self::labels($r['rewards'])])
+            ? t('bcenter.claimed_one', ['title' => $r['title'], 'reward' => self::labels($r['rewards'])]) . self::itemNote([$r])
             : t('bcenter.failed_one', ['title' => $r['title'], 'why' => self::why($r['error'])]));
         redirect('/bonuses');
     }
@@ -45,7 +45,7 @@ final class BonusCenterController
         Session::put('bonus_summary', array_map(static fn ($r) => ['ok' => $r['ok'], 'title' => $r['title'],
             'text' => $r['ok'] ? self::labels($r['rewards']) : self::why($r['error'])], $results));
         $ok = count(array_filter($results, static fn ($r) => $r['ok']));
-        Session::flash($ok > 0 ? 'success' : 'warn', $results === [] ? t('bcenter.nothing') : t('bcenter.claimed_all', ['n' => $ok, 'of' => count($results)]));
+        Session::flash($ok > 0 ? 'success' : 'warn', $results === [] ? t('bcenter.nothing') : t('bcenter.claimed_all', ['n' => $ok, 'of' => count($results)]) . self::itemNote($results));
         redirect('/bonuses');
     }
 
@@ -53,6 +53,18 @@ final class BonusCenterController
     public static function labels(array $rewards): string
     {
         return $rewards ? implode(', ', array_map([BattlePassController::class, 'rewardLabel'], $rewards)) : '✔';
+    }
+
+    /** " Предмети відправлено поштою персонажу X (S)." when a claimed reward holds items, like the case says. */
+    private static function itemNote(array $results): string
+    {
+        $items = 0;
+        foreach ($results as $r) {
+            foreach ($r['ok'] ? (array) $r['rewards'] : [] as $rw) {
+                $items += ($rw['type'] ?? '') === 'item' ? 1 : 0;
+            }
+        }
+        return $items > 0 ? ' ' . \Sam\Domain\SendQueue::rewardNote((int) Auth::user()['id'], $items > 1) : '';
     }
 
     /** A short reason from a mechanic's error code. */

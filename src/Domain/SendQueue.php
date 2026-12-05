@@ -222,14 +222,14 @@ final class SendQueue
     }
 
     /** Where an item reward of this account goes (queueReward): «sent to <main> (<server>)» or «waits in Не доставлені». */
-    public static function rewardNote(int $userId): string
+    public static function rewardNote(int $userId, bool $many = false): string
     {
         $ref = self::enabled() ? \Sam\Repo\MainCharacter::get($userId) : null;
         $acc = $ref !== null ? (string) Db::get()->value('SELECT userId FROM user WHERE id = ?', [$userId]) : '';
         $c = $ref !== null ? \Sam\Repo\CharacterRepo::ownedBy($acc, $ref) : null;
         return $c !== null
-            ? t('reward.to_char', ['name' => char_name($c), 'server' => (string) ($c['ServerName'] ?: '#' . $c['ServerClusterId'])])
-            : t('reward.to_undelivered');
+            ? t($many ? 'reward.to_char_many' : 'reward.to_char', ['name' => char_name($c), 'server' => (string) ($c['ServerName'] ?: '#' . $c['ServerClusterId'])])
+            : t($many ? 'reward.to_undelivered_many' : 'reward.to_undelivered');
     }
 
     /** Runs the worker after the current page has been sent to the browser (the player does not wait for it). */

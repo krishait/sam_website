@@ -11,7 +11,7 @@ use Sam\Core\Session;
 use Sam\Domain\AccountException;
 use Sam\Game\Iweb;
 
-/** Admin → player → item operations: «Відправити повторно» / «Повернути в інвентар сайту» on a send to a character. */
+/** Admin → player → item operations: «Відправити повторно» / «Повернути в «Не доставлені»» on a send to a character. */
 final class DeliveryActionController
 {
     public function act(Request $request, string $id): void

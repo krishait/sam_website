@@ -13,7 +13,7 @@ use Sam\Repo\InventoryRepo;
 /**
  * Admin → player → item operations, on a send to a character (send_to_char, transaction_logs or its history):
  * «Відправити повторно» mails the same items to the same character again (stack-sized letters, the game's final answer
- * decides, the character is checked with the game first) and «Повернути в інвентар сайту» puts them back into the
+ * decides, the character is checked with the game first) and «Повернути в «Не доставлені»» puts them back into the
  * player's site inventory. delivery_actions (rkey = 'tl:<id>' / 'tlh:<id>', as resend_log) is the claim: one action
  * per send, the two exclude each other; only a failed re-send can be tried again or its rest returned. A send that
  * Admin → Повторна видача already re-sent, or whose re-send the game did not answer, gets no buttons. "pending" /
