@@ -7,7 +7,7 @@ $serverName = static fn (int $n): string => $servers[$n] ?? t('cabinet.server_n'
 $coinLabel = static fn (string $currency): string => currency_label($currency);
 $premiumActive = \Sam\Domain\CaseOpener::premiumActive($user);
 $caseCaps = ['daily' => 3, 'weekly' => 4, 'premium' => 12];
-$serverChosen = \Sam\Domain\Servers::exists((int) $user['bonus_svr']);
+$serverChosen = \Sam\Domain\Servers::bonusOf($user) > 0;
 // The cabinet is the profile; every reward block is on «Бонуси» (/bonuses, in the game /game/bonuses).
 $gameCabinet = game_mode();
 ?>

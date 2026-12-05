@@ -44,6 +44,24 @@ final class Servers
         return in_array($c, BalanceRepo::CURRENCIES, true) && $c !== 'goldcoins' ? $c : 'coins';
     }
 
+    /**
+     * The account's bonus server: whose B-Coins the cases, the «BC бонусного сервера гравця» rewards and the top bar use
+     * (BalanceRepo::coinColumnForServer: that server's own wallet while it is new, else the common B-Coins). It is the
+     * server of the main character (Кабінет → Персонажі); without one, or when that server is not in config 'servers',
+     * the one saved before (user.bonus_svr: the old «Бонусний сервер» choice, kept in step by MainCharacter::set).
+     * 0 = none yet (the cases ask to choose a main character).
+     */
+    public static function bonusOf(array $user): int
+    {
+        $ref = \Sam\Repo\MainCharacter::get((int) ($user['id'] ?? 0));
+        $svr = $ref !== null ? (int) strstr($ref, ':', true) : 0;
+        if (self::exists($svr)) {
+            return $svr;
+        }
+        $old = (int) ($user['bonus_svr'] ?? 0);
+        return self::exists($old) ? $old : 0;
+    }
+
     /** A server of config 'servers'. */
     public static function exists(int $id): bool
     {

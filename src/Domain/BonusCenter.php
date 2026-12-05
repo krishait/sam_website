@@ -123,7 +123,7 @@ final class BonusCenter
     private static function cases(array $user): array
     {
         $c = CaseRepo::summary((int) $user['id']);
-        $n = ((int) $user['bonus_svr'] >= 1 ? $c['daily'] + $c['weekly'] + ((int) $user['premium'] === 1 ? $c['premium'] : 0) : 0) + $c['mystery'];
+        $n = (Servers::bonusOf($user) >= 1 ? $c['daily'] + $c['weekly'] + ((int) $user['premium'] === 1 ? $c['premium'] : 0) : 0) + $c['mystery'];
         $vipLevel = (int) Vip::info(Vip::totalDonated((string) $user['username']))['level'];
         if ($vipLevel > 0 && CaseRepo::vipCooldownLeft($c['vip_last_opened']) === 0) {
             $n++;

@@ -10,7 +10,8 @@ $serverName = static fn (int $n): string => $servers[$n] ?? t('cabinet.server_n'
 $coinLabel = static fn (string $currency): string => currency_label($currency);
 $premiumActive = \Sam\Domain\CaseOpener::premiumActive($user);
 $caseCaps = ['daily' => 3, 'weekly' => 4, 'premium' => 12];
-$serverChosen = \Sam\Domain\Servers::exists((int) $user['bonus_svr']);
+$bonusSvr = \Sam\Domain\Servers::bonusOf($user); // the main character's server
+$serverChosen = $bonusSvr > 0;
 ?>
     <?= \Sam\Core\View::partial('holiday_calendar') /* Admin → Святковий календар, while it runs */ ?>
     <?= \Sam\Core\View::partial('community_rewards') /* account birthday card, server goals */ ?>
@@ -18,22 +19,12 @@ $serverChosen = \Sam\Domain\Servers::exists((int) $user['bonus_svr']);
     <section class="section" id="cases">
         <div class="section__head">
             <h2 class="section__title"><?= e(t('cabinet.cases')) ?></h2>
-            <form method="post" action="/cabinet/bonus-server" class="server-pick">
-                <?= csrf_field() ?>
-                <label for="bonus_svr" class="server-pick__label"><?= e(t('cases.server_label')) ?></label>
-                <select id="bonus_svr" name="bonus_svr" class="input input--select" data-autosubmit>
-                    <?php if (!$serverChosen): ?>
-                        <option value="" selected disabled><?= e(t('cases.server_choose')) ?></option>
-                    <?php endif; ?>
-                    <?php foreach ($servers as $n => $name): ?>
-                        <option value="<?= (int) $n ?>" <?= (int) $user['bonus_svr'] === (int) $n ? 'selected' : '' ?>><?= e($name) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <button type="submit" class="btn btn--ghost btn--sm" data-autosubmit-fallback><?= e(t('cases.server_save')) ?></button>
-            </form>
+            <?php if ($serverChosen): ?>
+                <p class="server-pick muted"><?= e(t('cases.server_main', ['server' => $serverName($bonusSvr)])) ?> · <a href="/cabinet/characters"><?= e(t('cases.server_change')) ?></a></p>
+            <?php endif; ?>
         </div>
         <?php if (!$serverChosen): ?>
-            <div class="alert alert--warn"><span><?= e(t('cases.server_required')) ?></span></div>
+            <div class="alert alert--warn"><span><?= e(t('cases.need_main')) ?></span> <a class="btn btn--primary btn--sm" href="/cabinet/characters"><?= e(t('cases.choose_main')) ?></a></div>
         <?php endif; ?>
 
         <div class="case-grid">

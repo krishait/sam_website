@@ -345,7 +345,7 @@ final class BattlePass
     /**
      * Balance column a coin reward credits: 'coins' = G-Coins (goldcoins), 'bcoins<N>' = B-Coins of server N
      * (BalanceRepo::coinColumnForServer: the common B-Coins, or the server's own wallet while it is new), 'bcoins' = B-Coins of the player's bonus server
-     * (Кабінет → Бонусний сервер) at the moment of the reward. null for premium / item / unknown.
+     * (Servers::bonusOf: the main character's server) at the moment of the reward. null for premium / item / unknown.
      * $userId: whose bonus server ('bcoins'); null = the signed-in player (labels on their pages).
      */
     public static function rewardCurrency(string $type, ?int $userId = null): ?string
@@ -360,7 +360,7 @@ final class BattlePass
         return preg_match('/^bcoins([1-9]\d{0,5})$/', $type, $m) && Servers::exists((int) $m[1]) ? BalanceRepo::coinColumnForServer((int) $m[1]) : null;
     }
 
-    /** The player's bonus server (one of config 'servers'); not chosen / no player = the first server of the config. */
+    /** The player's bonus server (Servers::bonusOf: the main character's server); none / no player = the first server of the config. */
     private static function bonusServer(?int $userId, bool $cached): int
     {
         static $cache = [];
@@ -369,8 +369,9 @@ final class BattlePass
         if ($userId === null || $userId < 1) {
             return $first;
         }
-        $svr = $cached && isset($cache[$userId]) ? $cache[$userId] : ($cache[$userId] = (int) Db::get()->value('SELECT bonus_svr FROM user WHERE id = ?', [$userId]));
-        return Servers::exists($svr) ? $svr : $first;
+        $svr = $cached && isset($cache[$userId]) ? $cache[$userId]
+            : ($cache[$userId] = Servers::bonusOf(['id' => $userId, 'bonus_svr' => (int) Db::get()->value('SELECT bonus_svr FROM user WHERE id = ?', [$userId])]));
+        return $svr > 0 ? $svr : $first;
     }
 
     /** G-Coins or B-Coins of any server. */

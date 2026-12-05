@@ -106,7 +106,7 @@ final class CabinetController
         return [
             'user' => $user,
             'balances' => BalanceRepo::forUser($id),
-            'bonusCoin' => BalanceRepo::coinColumnForServer((int) $user['bonus_svr']),
+            'bonusCoin' => BalanceRepo::coinColumnForServer(\Sam\Domain\Servers::bonusOf($user)),
             'characters' => $characters,
             'promos' => $promos,
             'cases' => $cases,

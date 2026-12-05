@@ -40,7 +40,6 @@ $apart = array_values(array_filter($entries, static fn ($e) => !$e['auto']));
         <?php if ($questsOn): ?><a class="btn btn--ghost btn--sm" href="/cabinet/quests">&#127919; <?= e(t('quest.title')) ?><?php if ($questsDone > 0): ?> <span class="nav__badge"><?= (int) $questsDone ?></span><?php endif; ?></a><?php endif; ?>
         <?php if (\Sam\Domain\RatingRewards::enabled()): ?><a class="btn btn--ghost btn--sm" href="/cabinet/rating-rewards">&#127894; <?= e(t('rrew.title')) ?><?php if ($ratingGifts > 0): ?> <span class="nav__badge"><?= (int) $ratingGifts ?></span><?php endif; ?></a><?php endif; ?>
         <?php if (\Sam\Domain\Wheel::enabled()): ?><a class="btn btn--ghost btn--sm" href="/wheel">&#127905; <?= e(t('wheel.title')) ?></a><?php endif; ?>
-        <a class="btn btn--ghost btn--sm" href="/promo">&#127915; <?= e(t('promo.link')) ?></a>
     </p>
 
     <?php if ($summary): ?>

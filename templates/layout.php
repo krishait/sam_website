@@ -85,9 +85,9 @@ if ($me) {
         </a>
 
         <?php if ($me):
-            // Balances in the top bar: G-Coins and the B-Coins of the bonus server (Кабінет → Бонусний сервер).
+            // Balances in the top bar: G-Coins and the B-Coins of the bonus server (the main character's server).
             $navBal = \Sam\Repo\BalanceRepo::forUser((int) $me['id']);
-            $navB = \Sam\Repo\BalanceRepo::coinColumnForServer((int) ($me['bonus_svr'] ?? 1));
+            $navB = \Sam\Repo\BalanceRepo::coinColumnForServer(\Sam\Domain\Servers::bonusOf($me) ?: 1);
             $navG = (int) ($navBal['goldcoins']['balance'] ?? 0);
             $navBv = (int) ($navBal[$navB]['balance'] ?? 0); ?>
             <a class="nav-wallet" href="/topup" aria-label="<?= e(t('navwallet.label')) ?>">

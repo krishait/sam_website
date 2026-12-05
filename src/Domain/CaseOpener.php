@@ -270,8 +270,8 @@ final class CaseOpener
 
     private static function bonusCurrency(array $user): string
     {
-        $svr = (int) $user['bonus_svr'];
-        if (!Servers::exists($svr)) {
+        $svr = Servers::bonusOf($user); // the main character's server
+        if ($svr < 1) {
             throw new CaseException('no_server');
         }
         return BalanceRepo::coinColumnForServer($svr);

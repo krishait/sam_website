@@ -66,18 +66,6 @@ final class CaseController
         redirect('/bonuses#cases');
     }
 
-    /** POST /cabinet/bonus-server: which server's B-Coins the cases pay into. */
-    public function selectServer(Request $request): void
-    {
-        $svr = (int) $request->input('bonus_svr');
-        if (!\Sam\Domain\Servers::exists($svr)) {
-            Session::flash('error', t('cases.err_no_server'));
-            redirect('/bonuses#cases');
-        }
-        Db::get()->exec('UPDATE user SET bonus_svr = ? WHERE id = ?', [$svr, (int) Auth::id()]);
-        Session::flash('success', t('cases.server_saved'));
-        redirect('/bonuses#cases');
-    }
 
     /** POST /cabinet/main-character: character = CharacterRepo::ref (also sets the bonus server to its server). */
     public function selectMain(Request $request): void
