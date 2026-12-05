@@ -3662,4 +3662,6 @@ Start the game, log in or create an account.',
     'hestia.stale' => 'Hestia: last data :t — over 3 hours ago. Check hestia on the game server (hestia.env, the «forwarding to the site» line).',
     'hestia.never' => 'Nothing has come from Hestia yet: levels and logins update only with the hourly export. Set up hestia.env (HESTIA_PUSH_URL, HESTIA_PUSH_SECRET).',
     'mainchar.auto_set' => 'Main character: :name (:server). You entered the game with it, so site rewards will now be mailed to it. You can change it in «Characters».',
+    'chars.game_vip' => 'In-game VIP',
+    'chars.topazes' => ':n topazes',
 ];

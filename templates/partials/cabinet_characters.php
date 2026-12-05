@@ -5,6 +5,13 @@ use Sam\Repo\CharacterRepo;
 
 $serverNames = Config::get('servers', []);
 $syncServers = CharacterSync::servers();
+// The characters' in-game VIP (the game's own system, not the site VIP) and topazes per server, from hestia (GameEvents).
+$gameVip = [];
+foreach ($characters ? \Sam\Domain\GameEvents::vipFor((string) (\Sam\Auth\Auth::user()['userId'] ?? '')) : [] as $gv) {
+    if ($gv['vip_level'] > 0 || $gv['total_cash'] > 0) {
+        $gameVip[$gv['cluster_id']] = $gv;
+    }
+}
 ?>
 <div class="section__head">
     <h2 class="section__title"><?= e(t('cabinet.characters')) ?></h2>
@@ -57,6 +64,9 @@ $syncServers = CharacterSync::servers();
                     <div><dt><?= e(t('cabinet.level')) ?></dt><dd><?= e($level) ?></dd></div>
                     <div><dt><?= e(t('cabinet.power')) ?></dt><dd><?= (int) $c['HostPlayerFightPower'] > 0 ? e(number((int) $c['HostPlayerFightPower'])) : '—' ?></dd></div>
                     <div><dt><?= e(t('cabinet.last_seen')) ?></dt><dd><?= $last ? ltime($last, 'd.m.Y H:i') : '—' ?></dd></div>
+                    <?php if (isset($gameVip[$cluster])): $gv = $gameVip[$cluster]; ?>
+                        <div class="char__stat--wide" title="<?= e(t('ccard.game_vip_hint', ['t' => ltime_text($gv['updated_at'])])) ?>"><dt><?= e(t('chars.game_vip')) ?></dt><dd><?= (int) $gv['vip_level'] ?> <small class="muted"><?= e(t('chars.topazes', ['n' => number($gv['total_cash'])])) ?></small></dd></div>
+                    <?php endif; ?>
                 </dl>
                 <?php if (!empty($c['GameWorldInstInfoName'])): ?>
                     <p class="char__where"><?= e(t('cabinet.location')) ?>: <?= e($c['GameWorldInstInfoName']) ?></p>

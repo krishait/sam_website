@@ -266,6 +266,7 @@ code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; color:
 .char__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
 .char__stats div { padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, .2); }
 .char__stats dt { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+.char__stats .char__stat--wide { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .char__stats dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; font-size: 13px; }
 .char__where { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
 .empty { padding: 26px; text-align: center; color: var(--muted); box-shadow: none; }
