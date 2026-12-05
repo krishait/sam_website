@@ -91,6 +91,22 @@ final class GameEvents
         }
         foreach (array_chunk(array_values($roles), 200) as $chunk) {
             $stats['roles'] += self::upsertRoles($db, $chunk, $servers, $hasProf);
+            $byCluster = [];
+            foreach ($chunk as $r) {
+                $byCluster[$r['cluster']][] = $r;
+            }
+            foreach ($byCluster as $cl => $rs) {
+                try {
+                    Snapshots::live((int) $cl, $rs); // quests on game logins and levels count at once
+                } catch (\Throwable $e) {
+                    error_log('game events snapshots: ' . $e->getMessage());
+                }
+            }
+        }
+        try {
+            self::autoMain($roles);
+        } catch (\Throwable $e) {
+            error_log('game events main character: ' . $e->getMessage());
         }
         if ($cash && $hasVip) {
             foreach (array_chunk(array_values($cash), 200) as $chunk) {
@@ -160,6 +176,37 @@ final class GameEvents
             'SELECT cluster_id, total_cash, vip_level, updated_at FROM game_account_vip WHERE account_id = ? ORDER BY cluster_id',
             [$accountId]
         ));
+    }
+
+    /**
+     * A site account without a main character gets the character it just entered the game with (the newest login of
+     * the batch): rewards then go to it by mail instead of waiting in «Не доставлені». Never replaces a choice.
+     */
+    private static function autoMain(array $roles): void
+    {
+        $newest = [];
+        foreach ($roles as $r) {
+            if ($r['login'] !== null && ($newest[$r['account']]['login'] ?? 0) < $r['login']) {
+                $newest[$r['account']] = $r;
+            }
+        }
+        if ($newest === [] || !\Sam\Repo\MainCharacter::ready()) {
+            return;
+        }
+        $in = implode(',', array_fill(0, count($newest), '?'));
+        $users = Db::get()->all(
+            "SELECT u.id, u.userId FROM user u LEFT JOIN user_prefs p ON p.user_id = u.id
+              WHERE u.userId IN ($in) AND (p.main_char IS NULL OR p.main_char = '')",
+            array_map('strval', array_keys($newest))
+        );
+        foreach ($users as $u) {
+            $r = $newest[(string) $u['userId']] ?? null;
+            $c = $r !== null ? \Sam\Repo\MainCharacter::set($u, $r['cluster'] . ':' . $r['id']) : null;
+            if ($c !== null) {
+                Notifications::notify((int) $u['id'], 'info', 'mainchar.auto_set',
+                    ['name' => char_name($c), 'server' => (string) ($c['ServerName'] ?: '#' . $c['ServerClusterId'])], '/cabinet/characters');
+            }
+        }
     }
 
     private static function upsertRoles(Db $db, array $rows, array $servers, bool $hasProf): int

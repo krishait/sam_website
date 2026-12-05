@@ -203,6 +203,48 @@ final class Snapshots
     }
 
     /** One batch: latest rows replaced, day / week baselines inserted only the first time in the period. */
+    /**
+     * Live login / level from the game (GameEvents, hestia) between the hourly imports, so quests on game logins and
+     * levels count at once. Characters without a baseline in today / this week get one from their values before the
+     * event (or, for a character never seen, from the event itself); then 'latest' takes the higher level and the later
+     * login. Everything else (power, time played, guild...) stays as the import wrote it.
+     * @param list<array{id: string, account: string, level: int, login: ?int}> $rows
+     */
+    public static function live(int $cluster, array $rows): void
+    {
+        if (!self::ready() || $rows === []) {
+            return;
+        }
+        $db = Db::get();
+        $now = time();
+        $at = date('Y-m-d H:i:s', $now);
+        $ids = array_column($rows, 'id');
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $baselines = static function () use ($db, $cluster, $ids, $in, $now, $at): void {
+            foreach (['day' => self::dayKey($now), 'week' => self::weekKey($now)] as $kind => $period) {
+                $db->exec(
+                    "INSERT IGNORE INTO char_snapshots (cluster, kind, period, character_id, account_id, power, level, ap, playtime, mounts, league_id, last_login, captured_at)
+                     SELECT cluster, ?, ?, character_id, account_id, power, level, ap, playtime, mounts, league_id, last_login, ?
+                       FROM char_snapshots WHERE cluster = ? AND kind = 'latest' AND period = '' AND character_id IN ($in)",
+                    [$kind, $period, $at, $cluster, ...$ids]
+                );
+            }
+        };
+        $baselines(); // the state before these events
+        $values = [];
+        $params = [];
+        foreach ($rows as $r) {
+            $values[] = "(?, 'latest', '', ?, ?, ?, ?, ?)";
+            array_push($params, $cluster, $r['id'], $r['account'], $r['level'], (int) ($r['login'] ?? 0), $at);
+        }
+        $db->exec(
+            'INSERT INTO char_snapshots (cluster, kind, period, character_id, account_id, level, last_login, captured_at) VALUES ' . implode(', ', $values) . '
+             ON DUPLICATE KEY UPDATE level = GREATEST(level, VALUES(level)), last_login = GREATEST(last_login, VALUES(last_login))',
+            $params
+        );
+        $baselines(); // characters never seen before: their first values
+    }
+
     private static function flush(Db $db, int $cluster, array $rows, string $day, string $week, string $at): int
     {
         $values = [];
