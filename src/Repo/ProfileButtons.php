@@ -34,6 +34,8 @@ final class ProfileButtons
         'mentor' => ['/cabinet/mentor', '&#129309;', 'mentor.title', 'social'],
         'social_bonus' => ['/cabinet/social', '&#128227;', 'sbonus.title', 'social'],
     ];
+    /** Shown in the cabinet's first row, always open; every other button is under «Ще розділи» (folded, by category). */
+    public const PRIMARY = ['bonus_center', 'characters', 'undelivered', 'settings'];
     /** Extra buttons on the rating page. */
     public const RATING = ['contests', 'predictions'];
 

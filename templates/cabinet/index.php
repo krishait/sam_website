@@ -52,17 +52,38 @@ $gameCabinet = game_mode();
             ]);
             $badgeOf = ['undelivered' => \Sam\Repo\InventoryRepo::waitingCount((int) $user['id']), 'wheel' => \Sam\Domain\Wheel::enabled() ? \Sam\Domain\Wheel::state((int) $user['id'])['free'] : 0, 'bonus_center' => $bonusTotal ?? 0, 'vip' => $vipGifts, 'guild' => $guildGifts, 'quests' => $questsDone, 'rating_rewards' => $ratingGifts ?? 0];
             ?>
+            <?php
+            // The main 3–4 buttons in one row; the rest (they are also in the menu and on «Бонуси») folded under «Ще розділи».
+            $pbtn = static fn (array $b): string => '<a class="btn btn--ghost btn--sm" href="' . e(in_array($b[0], ['contests', 'predictions'], true) ? $b[1] . '?from=cabinet' : $b[1]) . '">'
+                . $b[2] . ' ' . e($b[3]) . (($badgeOf[$b[0]] ?? 0) > 0 ? ' <span class="nav__badge">' . (int) $badgeOf[$b[0]] . '</span>' : '') . '</a>';
+            $primary = [];
+            $moreRows = [];
+            $moreBadges = 0;
+            foreach (\Sam\Repo\ProfileButtons::rows($available) as $cat => $buttons) {
+                foreach ($buttons as $b) {
+                    if (in_array($b[0], \Sam\Repo\ProfileButtons::PRIMARY, true)) {
+                        $primary[array_search($b[0], \Sam\Repo\ProfileButtons::PRIMARY, true)] = $b;
+                    } else {
+                        $moreRows[$cat][] = $b;
+                        $moreBadges += $b[0] === 'bonus_center' ? 0 : (int) ($badgeOf[$b[0]] ?? 0);
+                    }
+                }
+            }
+            ksort($primary);
+            ?>
             <div class="profile__rows">
-                <?php foreach (\Sam\Repo\ProfileButtons::rows($available) as $cat => $buttons): ?>
-                    <div class="profile__row">
-                        <span class="profile__row-label"><?= e(t('pbtn.cat_' . $cat)) ?></span>
-                        <p class="profile__links">
-                            <?php foreach ($buttons as [$key, $href, $icon, $label]): ?>
-                                <a class="btn btn--ghost btn--sm" href="<?= e(in_array($key, ['contests', 'predictions'], true) ? $href . '?from=cabinet' : $href) ?>"><?= $icon ?> <?= e($label) ?><?php if (($badgeOf[$key] ?? 0) > 0): ?> <span class="nav__badge"><?= (int) $badgeOf[$key] ?></span><?php endif; ?></a>
-                            <?php endforeach; ?>
-                        </p>
-                    </div>
-                <?php endforeach; ?>
+                <?php if ($primary): ?><p class="profile__links profile__links--main"><?php foreach ($primary as $b): ?><?= $pbtn($b) ?><?php endforeach; ?></p><?php endif; ?>
+                <?php if ($moreRows): ?>
+                    <details class="profile__more">
+                        <summary class="btn btn--ghost btn--sm"><?= e(t('pbtn.more', ['n' => array_sum(array_map('count', $moreRows))])) ?><?php if ($moreBadges > 0): ?> <span class="nav__badge"><?= $moreBadges ?></span><?php endif; ?></summary>
+                        <?php foreach ($moreRows as $cat => $buttons): ?>
+                            <div class="profile__row">
+                                <span class="profile__row-label"><?= e(t('pbtn.cat_' . $cat)) ?></span>
+                                <p class="profile__links"><?php foreach ($buttons as $b): ?><?= $pbtn($b) ?><?php endforeach; ?></p>
+                            </div>
+                        <?php endforeach; ?>
+                    </details>
+                <?php endif; ?>
             </div>
         </div>
         <?php // The main character (Кабінет → Персонажі): a compact card like the support card; all characters are on their own page.

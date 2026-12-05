@@ -3757,4 +3757,5 @@ Start the game, log in or create an account.',
     'cases.server_change' => 'change character',
     'cases.need_main' => 'Choose your main character: BC from cases go to its server.',
     'cases.choose_main' => 'Choose character',
+    'pbtn.more' => 'More sections (:n)',
 ];
