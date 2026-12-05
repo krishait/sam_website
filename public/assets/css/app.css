@@ -3630,3 +3630,11 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .sessions__more { display: grid; gap: 10px; }
 .sessions__more > summary { justify-self: start; list-style: none; cursor: pointer; }
 .sessions__more > summary::-webkit-details-marker { display: none; }
+/* ---------- Admin → Усі нагороди ---------- */
+.allrew .num { text-align: right; white-space: nowrap; }
+.allrew tr.is-off td { opacity: .6; }
+.allrew td:last-child { text-align: right; }
+.allrew { table-layout: fixed; width: 100%; min-width: 720px; }
+.allrew th:first-child { width: 26%; }
+.allrew th:nth-child(2) { width: 12%; }
+.allrew th:last-child { width: 140px; }
