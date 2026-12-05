@@ -172,7 +172,7 @@ final class ShopController
         session_write_close();
         try {
             $head = t('shop.bought_short', ['n' => $r['items'], 'cost' => $r['cost'] > 0 ? number($r['cost']) . ' ' . currency_label($r['currency']) : t('shop.free')]);
-            $d = \Sam\Domain\Delivery::send($user, $slotId, (int) $r['items'], $to, 'inventory');
+            $d = \Sam\Domain\Delivery::send($user, $slotId, (int) $r['items'], $to, 'inventory', 'shop');
             [$type, $msg] = match (true) {
                 $d['sent'] === $d['requested'] => ['success', t('shop.bought_sent', ['n' => $d['sent'], 'cost' => $r['cost'] > 0 ? number($r['cost']) . ' ' . currency_label($r['currency']) : t('shop.free')])],
                 $d['uncertain'] > 0 => ['warn', $head . ' ' . t('inventory.uncertain', ['n' => $d['sent'], 'check' => $d['uncertain'], 'back' => $d['returned']])],

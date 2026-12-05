@@ -31,7 +31,7 @@ final class Delivery
      * as sent but logged as "uncertain" for Admin → Deliveries (ShopAdmin::stuckDeliveries), so nothing is given twice.
      * @return array{sent: int, requested: int, returned: int, uncertain: int, status: string}
      */
-    public static function send(array $user, int $slotId, int $qty, string $character, string $path = 'inventory'): array
+    public static function send(array $user, int $slotId, int $qty, string $character, string $path = 'inventory', ?string $letter = null): array
     {
         $userId = (int) $user['id'];
         $char = CharacterRepo::ownedBy((string) $user['userId'], $character);
@@ -95,6 +95,8 @@ final class Delivery
         });
 
         // ---- 2. deliver ----
+        // The letter says where the items came from, in the player's language (GameLetter); $letter null: from $path.
+        [$mailTitle, $mailText] = GameLetter::for($user, $letter ?? GameLetter::fromPath($path));
         $cur = GameCurrency::parse((string) $slot['itemid']);
         $stack = $cur !== null ? GameCurrency::perLetter($cur) : max(1, (int) $slot['max_stack']);
         $sent = 0;
@@ -105,15 +107,14 @@ final class Delivery
             while ($sent < $qty) {
                 $batch = min($stack, $qty - $sent);
                 $r = $cur !== null
-                    ? Iweb::mail($cluster, $characterId, (string) Config::get('shop.mail_title', 'Sword and Magic'),
-                        (string) Config::get('shop.mail_text', 'Item from the website inventory'), [$cur['attr'] => $batch * $cur['amount']])
+                    ? Iweb::mail($cluster, $characterId, $mailTitle, $mailText, [$cur['attr'] => $batch * $cur['amount']])
                     : Iweb::mailItem(
                     $cluster,
                     $characterId,
                     (string) $slot['itemid'],
                     $batch,
-                    (string) Config::get('shop.mail_title', 'Sword and Magic'),
-                    (string) Config::get('shop.mail_text', 'Item from the website inventory')
+                    $mailTitle,
+                    $mailText
                 );
                 $raw = $r['raw'];
                 if ($r['status'] !== Iweb::OK) {

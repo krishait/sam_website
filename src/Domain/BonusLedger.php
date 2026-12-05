@@ -128,7 +128,7 @@ final class BonusLedger
     }
 
     /** The mechanic that called VipRewards::grant: its class name (VipRewards itself for the VIP gifts). */
-    private static function source(): string
+    public static function source(): string
     {
         $frames = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 12);
         $grant = false;

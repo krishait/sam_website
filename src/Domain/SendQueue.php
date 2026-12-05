@@ -67,7 +67,7 @@ final class SendQueue
      * Queues whole stacks for a character. Throws ShopException: off, bad_character, none (nothing sendable chosen),
      * too_many. @param list<int> $slotIds @return int rows queued
      */
-    public static function enqueue(array $user, array $slotIds, string $character): int
+    public static function enqueue(array $user, array $slotIds, string $character, string $letter = ''): int
     {
         if (!self::enabled()) {
             throw new ShopException('sendq_off');
@@ -97,8 +97,13 @@ final class SendQueue
             if ($already !== null) {
                 continue; // that stack is on its way already
             }
-            $db->exec('INSERT INTO send_queue (user_id, batch, slot_id, item_id, name, qty, to_ref, to_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [$userId, $batch, $slotId, (int) $slot['id'], mb_substr((string) $slot['name'], 0, 190), (int) $slot['quantity'], $ref, mb_substr($toName, 0, 190)]);
+            if (self::hasLetter()) { // where the items came from, for the letter's title and text (GameLetter)
+                $db->exec('INSERT INTO send_queue (user_id, batch, slot_id, item_id, name, qty, to_ref, to_name, letter) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$userId, $batch, $slotId, (int) $slot['id'], mb_substr((string) $slot['name'], 0, 190), (int) $slot['quantity'], $ref, mb_substr($toName, 0, 190), mb_substr($letter, 0, 64)]);
+            } else {
+                $db->exec('INSERT INTO send_queue (user_id, batch, slot_id, item_id, name, qty, to_ref, to_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$userId, $batch, $slotId, (int) $slot['id'], mb_substr((string) $slot['name'], 0, 190), (int) $slot['quantity'], $ref, mb_substr($toName, 0, 190)]);
+            }
             $n++;
         }
         if ($n === 0) {
@@ -178,7 +183,7 @@ final class SendQueue
      * committed) the stack is queued for the account's main character and the worker runs. No main character, no
      * queue, a stack already taken meanwhile (a reward sent at once by its own page): it simply stays.
      */
-    public static function queueReward(int $userId, int $itemId, string $stack): void
+    public static function queueReward(int $userId, int $itemId, string $stack, string $letter = '', ?string $to = null): void
     {
         if (!self::enabled()) {
             return;
@@ -188,9 +193,9 @@ final class SendQueue
                 $todo = self::$rewards;
                 self::$rewards = [];
                 $queued = 0;
-                foreach ($todo as [$uid, $item, $st]) {
+                foreach ($todo as [$uid, $item, $st, $letter, $to]) {
                     try {
-                        $main = \Sam\Repo\MainCharacter::get($uid);
+                        $main = $to ?? \Sam\Repo\MainCharacter::get($uid); // $to: one character (Шлях героя), else the main one
                         $user = $main !== null ? Db::get()->one('SELECT * FROM user WHERE id = ?', [$uid]) : null;
                         $slot = $user !== null ? Db::get()->value('SELECT id FROM user_inventory WHERE user_id = ? AND item_id = ? AND currency_type = ? AND quantity > 0', [$uid, $item, $st]) : null;
                         $bound = InventoryRepo::boundServer($st);
@@ -198,7 +203,7 @@ final class SendQueue
                         $mainServer = (int) strtok((string) $main, ':');
                         $fits = ($bound === null || $bound === $mainServer) && ($boundChar === null || $main === $bound . ':' . $boundChar);
                         if ($slot !== null && $fits) { // a stack bound to another server / character waits for its own
-                            $queued += self::enqueue($user, [(int) $slot], $main);
+                            $queued += self::enqueue($user, [(int) $slot], $main, $letter);
                         }
                     } catch (\Throwable $e) {
                         // nothing sendable / wrong server / queue full: the item waits in «Не доставлені»
@@ -218,7 +223,16 @@ final class SendQueue
                 }
             });
         }
-        self::$rewards[$userId . ':' . $itemId . ':' . $stack] = [$userId, $itemId, $stack];
+        self::$rewards[$userId . ':' . $itemId . ':' . $stack . ':' . $to] = [$userId, $itemId, $stack, $letter, $to];
+    }
+
+    /** send_queue.letter exists (sql_game_rewards.sql). */
+    private static function hasLetter(): bool
+    {
+        static $has = null;
+        return $has ??= Db::get()->value(
+            "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'send_queue' AND COLUMN_NAME = 'letter'"
+        ) !== null;
     }
 
     /** Where an item reward of this account goes (queueReward): «sent to <main> (<server>)» or «waits in Не доставлені». */
@@ -273,10 +287,10 @@ final class SendQueue
                 }
                 $qty = min($left, $have);
                 try {
-                    $r = Delivery::send($user, (int) $row['slot_id'], $qty, (string) $row['to_ref'], 'inventory');
+                    $r = Delivery::send($user, (int) $row['slot_id'], $qty, (string) $row['to_ref'], 'inventory', (string) ($row['letter'] ?? ''));
                 } catch (ShopException $e) {
                     if ($e->getMessage() === 'bad_quantity' && (int) ($e->params['max'] ?? 0) > 0 && (int) $e->params['max'] < $qty) {
-                        $r = Delivery::send($user, (int) $row['slot_id'], (int) $e->params['max'], (string) $row['to_ref'], 'inventory'); // a big stack: in parts
+                        $r = Delivery::send($user, (int) $row['slot_id'], (int) $e->params['max'], (string) $row['to_ref'], 'inventory', (string) ($row['letter'] ?? '')); // a big stack: in parts
                     } else {
                         throw $e;
                     }

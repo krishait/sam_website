@@ -104,7 +104,7 @@ final class VipRewards
      * Inside the claim's transaction. Every reward on the site goes through here. $stack: the inventory stack of the
      * items ('free', or a server-bound one: InventoryRepo::boundStack()).
      */
-    public static function grant(Db $db, int $userId, array $rewards, string $stack = 'free'): void
+    public static function grant(Db $db, int $userId, array $rewards, string $stack = 'free', ?string $letter = null, ?string $to = null): void
     {
         foreach ($rewards as $r) {
             $amount = (int) $r['amount'];
@@ -128,7 +128,8 @@ final class VipRewards
                 ),
                 // Items go on to the main character by themselves (send queue, after the page); without one they wait
                 // in «Не доставлені».
-                'item' => [InventoryRepo::add($db, $userId, (int) $r['item'], $amount, 0.0, $stack), SendQueue::queueReward($userId, (int) $r['item'], $stack)],
+                'item' => [InventoryRepo::add($db, $userId, (int) $r['item'], $amount, 0.0, $stack),
+                    SendQueue::queueReward($userId, (int) $r['item'], $stack, $letter ??= BonusLedger::source(), $to)], // the letter names the mechanic (GameLetter)
                 default => null,
             };
         }
