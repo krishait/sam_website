@@ -3601,3 +3601,15 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
     input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
     .profile__links { gap: 8px; }
 }
+
+/* ---------- «Не доставлені»: «Відправити все», «Вигляд» window ---------- */
+.inv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 12px; }
+.inv-actions__all { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 260px; }
+.inv-actions__all .input--select { width: auto; flex: 1 1 160px; }
+.inv-actions__all .btn { white-space: normal; text-align: center; }
+.inv-tools .sendq-btn__label { display: inline; }
+.inv-view__label { margin: 14px 0 6px; color: var(--muted); font-size: 13px; }
+.inv-view .inv-split, .inv-view .view-switch { display: flex; margin: 0; }
+.inv-view .inv-split__opt, .inv-view .view-switch__btn { flex: 1; justify-content: center; padding: 10px 8px; font-size: 14px; min-height: 40px; }
+.inv-view .inv-split__i { display: inline; }
+.inv-view .inv-split__t, .inv-view .view-switch__text { display: inline !important; }

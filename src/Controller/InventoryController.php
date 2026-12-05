@@ -53,6 +53,18 @@ final class InventoryController
         $pages = max(1, (int) ceil(count($shown) / $perPage));
         $page = min($pages, max(1, (int) $request->query('page', '1')));
 
+        $characters = \Sam\Domain\SendQueue::enabled() ? array_values(array_filter(
+            CharacterRepo::forAccount((string) $user['userId']),
+            static fn ($c) => Iweb::server((int) $c['ServerClusterId']) !== null
+        )) : [];
+        // «Відправити все»: to the main character when it is on a reachable server, else the player picks one.
+        $mainRef = \Sam\Repo\MainCharacter::get((int) $user['id']);
+        $main = null;
+        foreach ($characters as $c) {
+            if (CharacterRepo::ref($c) === $mainRef) {
+                $main = $c;
+            }
+        }
         render('inventory/index', [
             'title' => t('inventory.title'),
             'slots' => array_slice($shown, ($page - 1) * $perPage, $perPage),
@@ -68,10 +80,9 @@ final class InventoryController
             'count' => array_sum(array_column($slots, 'quantity')),
             // «Відправити вибране»: the characters on reachable servers, and the background queue
             'bulk' => \Sam\Domain\SendQueue::enabled(),
-            'characters' => \Sam\Domain\SendQueue::enabled() ? array_values(array_filter(
-                CharacterRepo::forAccount((string) $user['userId']),
-                static fn ($c) => Iweb::server((int) $c['ServerClusterId']) !== null
-            )) : [],
+            'characters' => $characters,
+            'main' => $main,
+            'sendAllN' => $main !== null ? count(\Sam\Domain\SendQueue::sendableTo((int) $user['id'], $main)) : 0,
         ]);
     }
 
@@ -152,6 +163,29 @@ final class InventoryController
         try {
             $n = \Sam\Domain\SendQueue::enqueue(Auth::user(), (array) ($_POST['slot'] ?? []), $request->input('character'));
             Session::flash('success', t('sendq.queued', ['n' => $n]));
+            \Sam\Domain\SendQueue::kickAfterResponse();
+        } catch (ShopException $e) {
+            Session::flash('error', t('shop.err_' . $e->getMessage(), $e->params));
+        }
+        redirect($this->back($request) . '#send-queue');
+    }
+
+    /**
+     * POST /inventory/send-all: character (the main one by default). Every stack that may go to it, into the send queue,
+     * up to the queue limit (the rest: press again once those are sent).
+     */
+    public function sendAll(Request $request): void
+    {
+        $user = Auth::user();
+        $char = CharacterRepo::ownedBy((string) $user['userId'], $request->input('character'));
+        $ids = $char !== null ? \Sam\Domain\SendQueue::sendableTo((int) $user['id'], $char) : [];
+        $take = array_slice($ids, 0, \Sam\Domain\SendQueue::room((int) $user['id']));
+        try {
+            if ($ids !== [] && $take === []) {
+                throw new ShopException('sendq_too_many', ['max' => \Sam\Domain\SendQueue::settings()['max_items']]);
+            }
+            $n = \Sam\Domain\SendQueue::enqueue($user, $take, $request->input('character'));
+            Session::flash('success', t('sendq.queued', ['n' => $n]) . (count($ids) > $n ? ' ' . t('sendq.rest', ['n' => count($ids) - $n]) : ''));
             \Sam\Domain\SendQueue::kickAfterResponse();
         } catch (ShopException $e) {
             Session::flash('error', t('shop.err_' . $e->getMessage(), $e->params));

@@ -4,12 +4,9 @@
     <p class="field__hint inventory-hint"><?= e(t('inventory.undelivered_hint')) ?></p>
 
     <?php $catLabel = static fn (string $c): string => $splitBy === 'shop' ? \Sam\Repo\ShopCategories::label($c) : \Sam\Repo\ShopGroups::label($c); ?>
-    <div class="shop-layout <?= $slots ? 'shop-layout--side' : '' ?>">
-    <?php if ($slots && !$categories): ?>
-        <nav class="tabs shop-cats" aria-label="<?= e(t('grp.groups')) ?>"><?= inventory_split_switch($q) ?></nav>
-    <?php elseif ($categories): ?>
+    <div class="shop-layout <?= $slots && $categories ? 'shop-layout--side' : '' ?>">
+    <?php if ($categories): ?>
         <nav class="tabs shop-cats" aria-label="<?= e(t('grp.groups')) ?>">
-            <?= inventory_split_switch($q) ?>
             <a class="tab <?= $cat === 'all' ? 'is-active' : '' ?>" href="/inventory"><?= e(t('inventory.all')) ?> <span class="tab__count"><?= e(number_short((int) ($catCounts[''] ?? 0))) ?></span></a>
             <?php foreach ($categories as $c): ?>
                 <a class="tab <?= $c === $cat ? 'is-active' : '' ?>" href="/inventory?grp=<?= e(rawurlencode($c)) ?>"><?= e($catLabel($c)) ?> <span class="tab__count" title="<?= e(number((int) ($catCounts[$c] ?? 0))) ?>"><?= e(number_short((int) ($catCounts[$c] ?? 0))) ?></span></a>
@@ -20,8 +17,10 @@
     <div class="shop-main" id="items">
     <?php $listUrl = '/inventory' . (($lp = array_filter(['grp' => $cat === 'all' ? null : $cat, 'q' => $q !== '' ? $q : null, 'page' => $page > 1 ? $page : null])) ? '?' . http_build_query($lp) : ''); /* where the item window returns to */ ?>
     <?php $invUrl = static fn (array $p): string => '/inventory' . (($p = array_filter($p, static fn ($v) => $v !== null && $v !== '')) ? '?' . http_build_query($p) : ''); ?>
-    <div class="shop-tools">
-        <?= \Sam\Core\View::partial('item_views', ['scope' => 'inventory']) ?>
+    <div class="shop-tools inv-tools">
+        <?php if ($slots || $q !== ''): /* «Вигляд»: how to split the list and how to show the items, with words */ ?>
+            <button type="button" class="btn btn--ghost btn--sm" data-dialog-open="inv-view">&#9881; <?= e(t('shopview.label')) ?></button>
+        <?php endif; ?>
         <?= \Sam\Core\View::partial('send_queue_button') /* «Черга»: the bulk send queue in a window */ ?>
         <div class="shop-tools__d">
             <form class="search shop-tools__find" method="get" action="/inventory" role="search">
@@ -36,6 +35,14 @@
             </button>
         </div>
     </div>
+    <dialog class="sheet rules-dialog inv-view" id="inv-view" aria-labelledby="inv-view-title">
+        <button type="button" class="sheet__close" data-dialog-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+        <h2 class="sendq__title" id="inv-view-title">&#9881; <?= e(t('shopview.label')) ?></h2>
+        <p class="inv-view__label"><?= e(t('invsplit.label')) ?></p>
+        <?= inventory_split_switch($q) ?>
+        <p class="inv-view__label"><?= e(t('invview.items')) ?></p>
+        <?= \Sam\Core\View::partial('item_views', ['scope' => 'inventory']) ?>
+    </dialog>
     <dialog class="sheet rules-dialog shop-search" id="inv-search" aria-label="<?= e(t('inventory.search')) ?>">
         <button type="button" class="sheet__close" data-dialog-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
         <form class="search" method="get" action="/inventory" role="search">
@@ -62,7 +69,23 @@
             <button type="button" class="btn btn--ghost btn--sm" data-bulk-close><?= e(t('sendq.close')) ?></button>
             <p class="field__hint bulk-send__hint"><?= e(t('sendq.hint', ['max' => \Sam\Domain\SendQueue::settings()['max_items']])) ?></p>
         </form>
-        <p class="bulk-open"><button type="button" class="btn btn--ghost btn--sm" data-bulk-open>&#128230; <?= e(t('sendq.open')) ?></button></p>
+        <div class="bulk-open inv-actions">
+            <form method="post" action="/inventory/send-all" class="inv-actions__all">
+                <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($listUrl) ?>">
+                <?php if ($main !== null): ?>
+                    <input type="hidden" name="character" value="<?= e(\Sam\Repo\CharacterRepo::ref($main)) ?>">
+                    <button type="submit" class="btn btn--primary" data-busy-text="…" <?= $sendAllN > 0 ? '' : 'disabled' ?>>&#128238; <?= e(t('sendq.all_main', ['name' => char_name($main), 'n' => $sendAllN])) ?></button>
+                <?php else: ?>
+                    <select class="input input--select" name="character" required aria-label="<?= e(t('inventory.character')) ?>">
+                        <?php foreach ($characters as $c): ?>
+                            <option value="<?= e(\Sam\Repo\CharacterRepo::ref($c)) ?>"><?= e(char_name($c) . ' · ' . ($c['ServerName'] ?: '#' . $c['ServerClusterId'])) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit" class="btn btn--primary" data-busy-text="…">&#128238; <?= e(t('sendq.all')) ?></button>
+                <?php endif; ?>
+            </form>
+            <button type="button" class="btn btn--ghost" data-bulk-open>&#9745; <?= e(t('sendq.open')) ?></button>
+        </div>
     <?php endif; ?>
 
     <?php if (!$slots && $q !== ''): ?>

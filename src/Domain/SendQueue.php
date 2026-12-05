@@ -112,6 +112,38 @@ final class SendQueue
         return $n;
     }
 
+    /** How many stacks the account may still queue now (settings max_items minus the ones waiting). */
+    public static function room(int $userId): int
+    {
+        if (!self::ready()) {
+            return 0;
+        }
+        $waiting = (int) Db::get()->value("SELECT COUNT(*) FROM send_queue WHERE user_id = ? AND status = 'queued'", [$userId]);
+        return max(0, self::settings()['max_items'] - $waiting);
+    }
+
+    /**
+     * Inventory stacks that may go to this character (sendable, not bound to another server / character, not on their
+     * way already), for «Відправити все». @return list<int> slot ids
+     */
+    public static function sendableTo(int $userId, array $char): array
+    {
+        $server = (int) $char['ServerClusterId'];
+        $busy = self::ready() ? array_map('intval', array_column(Db::get()->all(
+            "SELECT slot_id FROM send_queue WHERE user_id = ? AND status IN ('queued', 'sending')", [$userId]), 'slot_id')) : [];
+        $out = [];
+        foreach (InventoryRepo::forUser($userId) as $s) {
+            $cur = (string) $s['currency_type'];
+            if ((int) $s['quantity'] < 1 || (int) $s['can_be_sent_to_char'] !== 1 || in_array((int) $s['slot_id'], $busy, true)
+                || (($b = InventoryRepo::boundServer($cur)) !== null && $b !== $server)
+                || (($c = InventoryRepo::boundChar($cur)) !== null && $c !== (string) $char['CharacterId'])) {
+                continue;
+            }
+            $out[] = (int) $s['slot_id'];
+        }
+        return $out;
+    }
+
     /** Cancels a row that is still queued (nothing was taken from the inventory for it). */
     public static function cancel(int $userId, int $id): bool
     {

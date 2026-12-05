@@ -193,6 +193,7 @@ return static function (Router $r): void {
     $r->post('/inventory/sell', [InventoryController::class, 'sell'], ['auth']);
     $r->post('/inventory/send', [InventoryController::class, 'send'], ['auth']);
     $r->post('/inventory/send-bulk', [InventoryController::class, 'sendBulk'], ['auth']);
+    $r->post('/inventory/send-all', [InventoryController::class, 'sendAll'], ['auth']);
     $r->post('/inventory/queue/cancel', [InventoryController::class, 'queueCancel'], ['auth']);
     $r->get('/inventory/queue', [InventoryController::class, 'queue'], ['auth']);
 
