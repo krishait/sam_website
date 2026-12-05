@@ -1,4 +1,24 @@
 {
+    "item_mystery_case": {
+        "uk": "Таємний кейс",
+        "en": "Mystery Case",
+        "ru": "Тайный кейс"
+    },
+    "item_mystery_case_desc": {
+        "uk": "Відкривається на сторінці «Бонуси»: усередині випадковий предмет магазину.",
+        "en": "Open it on the «Bonuses» page: a random shop item inside.",
+        "ru": "Открывается на странице «Бонусы»: внутри случайный предмет магазина."
+    },
+    "item_name_mystery_case": {
+        "uk": "Таємний кейс",
+        "en": "Mystery Case",
+        "ru": "Тайный кейс"
+    },
+    "item_name_mystery_case_desc": {
+        "uk": "Відкривається на сторінці «Бонуси»: усередині випадковий предмет магазину.",
+        "en": "Open it on the «Bonuses» page: a random shop item inside.",
+        "ru": "Открывается на странице «Бонусы»: внутри случайный предмет магазина."
+    },
     "item_accuracy_gem_6_lvl": {
         "uk": "Самоцвіт міткості 6 Lvl",
         "en": "Accuracy Gem 6 Lvl",
