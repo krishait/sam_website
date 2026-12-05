@@ -12,6 +12,10 @@ $chars = CabinetCards::characters($characters, $mainRef);
 $activity = CabinetCards::activity((int) $user['id']);
 $signIns = CabinetCards::logins($logins);
 $premiumOn = \Sam\Domain\CaseOpener::premiumActive($user);
+// In-game VIP and topazes per server, as the game reports them via hestia (GameEvents): the main character's server first.
+$mainCluster = $mainC !== null ? (int) $mainC['ServerClusterId'] : 0;
+$gameVip = array_values(array_filter(\Sam\Domain\GameEvents::vipFor((string) $user['userId']), static fn ($r) => $r['vip_level'] > 0 || $r['total_cash'] > 0));
+usort($gameVip, static fn ($a, $b) => ($b['cluster_id'] === $mainCluster) <=> ($a['cluster_id'] === $mainCluster) ?: $b['vip_level'] <=> $a['vip_level']);
 $classKeys = [1 => 'war', 2 => 'hunter', 3 => 'mage', 4 => 'dancer', 5 => 'archer', 6 => 'blade'];
 $kindIcon = ['purchase' => '&#128722;', 'case_open' => '&#127873;', 'send_to_char' => '&#128236;', 'sell' => '&#128176;'];
 ?>
@@ -22,6 +26,10 @@ $kindIcon = ['purchase' => '&#128722;', 'case_open' => '&#127873;', 'send_to_cha
             <div><dt>VIP</dt><dd><?= (int) $vip['level'] > 0 ? e('VIP ' . (int) $vip['level'] . ' · ' . \Sam\Domain\Vip::title((int) $vip['level'])) : e(t('ccard.vip_none')) ?></dd></div>
             <?php if ((int) $vip['discount'] > 0): ?><div><dt><?= e(t('ccard.discount')) ?></dt><dd>&minus;<?= (int) $vip['discount'] ?>%</dd></div><?php endif; ?>
             <div><dt><?= e(t('ccard.vip_next')) ?></dt><dd><?= $vip['next_at'] !== null ? e(number($vip['next_at'] - $vip['total'])) : e(t('cabinet.vip_max')) ?></dd></div>
+            <?php foreach (array_slice($gameVip, 0, 3) as $gv): ?>
+                <div><dt><?= e(t('ccard.game_vip')) ?><?php if (count($gameVip) > 1): ?> <small class="muted"><?= e((string) (\Sam\Core\Config::get('servers.' . $gv['cluster_id']) ?? '#' . $gv['cluster_id'])) ?></small><?php endif; ?></dt>
+                    <dd title="<?= e(t('ccard.game_vip_hint', ['t' => ltime_text($gv['updated_at'])])) ?>"><?= e(t('ccard.game_vip_row', ['vip' => $gv['vip_level'], 'cash' => number($gv['total_cash'])])) ?></dd></div>
+            <?php endforeach; ?>
             <div><dt><?= e(t('cabinet.premium')) ?></dt><dd><?= $premiumOn ? '&#128081; ' . e(premium_left($user['premium_until'] ?? null)) . ($user['premium_until'] ? ' <small class="muted">' . e(t('ccard.until', ['d' => ltime_text((string) $user['premium_until'], 'd.m.Y H:i')])) . '</small>' : '') : e(t('ccard.premium_off')) ?></dd></div>
         </dl>
         <?php if ($vip['next_at'] !== null):

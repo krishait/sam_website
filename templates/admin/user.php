@@ -126,6 +126,33 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
             </section>
         <?php endif; ?>
 
+        <?php
+        // Live data from the game (hestia → GameEvents): in-game VIP and recharged topazes per server, last login.
+        $gameVip = \Sam\Domain\GameEvents::vipFor((string) $u['userId']);
+        $lastChar = null;
+        foreach ($d['characters'] as $c) {
+            $ts = CharacterRepo::lastLogin($c['LastLoginTime'] ?? null);
+            if ($ts && ($lastChar === null || $ts > $lastChar[1])) {
+                $lastChar = [$c, $ts];
+            }
+        }
+        ?>
+        <section class="card admin-box" id="game-data">
+            <h2 class="admin-box__title">&#128225; <?= e(t('hestia.title')) ?></h2>
+            <p><?= $lastChar ? e(t('hestia.last_login', ['name' => char_name($lastChar[0]), 'server' => (string) ($lastChar[0]['ServerName'] ?: '#' . $lastChar[0]['ServerClusterId']), 't' => ltime_text($lastChar[1])])) : '<span class="muted">' . e(t('hestia.no_login')) . '</span>' ?></p>
+            <?php if (!$gameVip): ?>
+                <p class="muted"><?= e(t('hestia.vip_none')) ?></p>
+            <?php else: ?>
+                <table class="table table--compact">
+                    <thead><tr><th><?= e(t('hestia.c_server')) ?></th><th class="num"><?= e(t('hestia.c_vip')) ?></th><th class="num"><?= e(t('hestia.c_cash')) ?></th><th><?= e(t('hestia.c_updated')) ?></th></tr></thead>
+                    <?php foreach ($gameVip as $gv): ?>
+                        <tr><td><?= e((string) (\Sam\Core\Config::get('servers.' . $gv['cluster_id']) ?? '#' . $gv['cluster_id'])) ?></td><td class="num"><?= (int) $gv['vip_level'] ?></td><td class="num"><?= e(number($gv['total_cash'])) ?></td><td class="muted"><?= e(ltime_text($gv['updated_at'])) ?></td></tr>
+                    <?php endforeach; ?>
+                </table>
+            <?php endif; ?>
+            <?= \Sam\Core\View::partial('hestia_status') ?>
+        </section>
+
         <section class="card admin-box">
             <h2 class="admin-box__title"><?= e(t('cabinet.cases')) ?></h2>
             <?php if (!$d['cases']): ?><p class="muted">—</p><?php else: ?>

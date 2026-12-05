@@ -4,6 +4,7 @@
     <?= \Sam\Core\View::partial('admin_nav') ?>
     <p class="muted"><?= e(t('srv.admin_hint')) ?></p>
     <p class="field__hint"><?= e(t('srv.common_is', ['col' => \Sam\Domain\Servers::common()])) ?></p>
+    <?= \Sam\Core\View::partial('hestia_status') ?>
     <?php if (!$ready): ?><div class="alert alert--warn"><span><?= e(t('srv.not_ready')) ?></span></div><?php endif; ?>
     <div class="admin-grid">
         <?php foreach ($servers as $id => $s): ?>

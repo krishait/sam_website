@@ -104,7 +104,50 @@ final class GameEvents
                 $stats['cash'] += count($chunk);
             }
         }
+        self::recordPush($stats);
         return $stats;
+    }
+
+    private static function pushFile(): string
+    {
+        return BASE_PATH . '/storage/cache/hestia_push.json';
+    }
+
+    /** Last batch time and today's totals (storage/cache/hestia_push.json) for the admin: is hestia still sending? */
+    private static function recordPush(array $stats): void
+    {
+        try {
+            $fh = @fopen(self::pushFile(), 'c+');
+            if ($fh === false || !flock($fh, LOCK_EX)) {
+                return;
+            }
+            $old = json_decode((string) stream_get_contents($fh), true);
+            $day = date('Y-m-d');
+            $today = is_array($old) && ($old['day'] ?? '') === $day ? (array) $old['today'] : [];
+            foreach (['received', 'roles', 'logins', 'cash'] as $k) {
+                $today[$k] = (int) ($today[$k] ?? 0) + (int) $stats[$k];
+            }
+            ftruncate($fh, 0);
+            rewind($fh);
+            fwrite($fh, (string) json_encode(['at' => time(), 'day' => $day, 'last' => $stats, 'today' => $today, 'batches' => (int) ($old['batches'] ?? 0) + 1]));
+            flock($fh, LOCK_UN);
+            fclose($fh);
+        } catch (\Throwable $e) {
+            // the stats are only for the admin: never fail the push for them
+        }
+    }
+
+    /** @return ?array{at: int, day: string, last: array, today: array, batches: int} null: nothing received yet */
+    public static function lastPush(): ?array
+    {
+        $j = is_file(self::pushFile()) ? json_decode((string) @file_get_contents(self::pushFile()), true) : null;
+        if (!is_array($j) || !isset($j['at'])) {
+            return null;
+        }
+        if (($j['day'] ?? '') !== date('Y-m-d')) {
+            $j['today'] = [];
+        }
+        return $j;
     }
 
     /** Total recharged topazes and VIP level per server for one site account (user.userId). @return list<array{cluster_id: int, total_cash: int, vip_level: int, updated_at: int}> */
