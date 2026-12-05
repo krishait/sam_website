@@ -32,6 +32,14 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
     </header>
     <?= \Sam\Core\View::partial('admin_nav') ?>
 
+    <?php // Jump bar (stays on top while scrolling): the sections of this long page. ?>
+    <nav class="user-jump" aria-label="<?= e(t('ujump.label')) ?>">
+        <?php foreach (['balance' => t('cabinet.balances'), 'characters' => t('cabinet.characters'), 'payments' => t('admin.payments'), 'inventory' => t('inventory.title'),
+            'bonuses' => t('bhist.title'), 'tx' => t('admin.transactions'), 'actions' => t('admin.recent_actions')] as $anchor => $label): ?>
+            <a class="chip" href="#<?= $anchor ?>"><?= e($label) ?></a>
+        <?php endforeach; ?>
+    </nav>
+
     <div class="admin-grid">
         <section class="card admin-box">
             <h2 class="admin-box__title"><?= e(t('admin.moderation')) ?></h2>
@@ -79,7 +87,7 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
             <?php endif; ?>
         </section>
 
-        <section class="card admin-box">
+        <section class="card admin-box" id="balance">
             <h2 class="admin-box__title"><?= e(t('cabinet.balances')) ?></h2>
             <table class="table table--compact">
                 <?php foreach ($d['balances'] as $cur => $b): $old = !\Sam\Domain\Servers::spendable($cur); if ($old && $b['balance'] === 0 && $b['valid']) continue; /* an empty old balance: nothing to show */ ?>
@@ -174,9 +182,11 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
     ];
     foreach ($tables as $key => [$label, $cols]):
     ?>
-        <section class="section">
+        <section class="section" id="<?= e($key) ?>">
             <h2 class="section__title"><?= e($label) ?> <small class="muted">(<?= count($d[$key]) ?>)</small></h2>
             <?php if (!$d[$key]): ?><p class="muted">—</p><?php else: ?>
+                <?php $fold = count($d[$key]) > 8; /* long tables folded */ ?>
+                <?php if ($fold): ?><details class="user-fold"><summary class="btn btn--ghost btn--sm"><?= e(t('ujump.show', ['n' => count($d[$key])])) ?></summary><?php endif; ?>
                 <div class="card table-card">
                     <table class="table table--compact">
                         <thead><tr><?php foreach ($cols as $c): ?><th><?= e($c) ?></th><?php endforeach; ?><?php if ($key === 'characters' && $isAdmin): ?><th></th><?php endif; ?></tr></thead>
@@ -190,6 +200,7 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
                         </tbody>
                     </table>
                 </div>
+                <?php if ($fold): ?></details><?php endif; ?>
             <?php endif; ?>
         </section>
     <?php endforeach; ?>
@@ -338,7 +349,7 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
         <p class="field__hint"><?= e(t('bhist.hint')) ?></p>
     </section>
 
-    <section class="section">
+    <section class="section" id="actions">
         <h2 class="section__title"><?= e(t('admin.recent_actions')) ?></h2>
         <?= \Sam\Core\View::partial('admin_audit', ['rows' => $d['audit']]) ?>
     </section>

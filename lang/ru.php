@@ -3782,4 +3782,6 @@ return [
     'allrew.g_community' => 'Сообщество',
     'bstat.src_HeroPath' => 'Путь героя',
     'admin.shop_showcase' => 'Настройки витрины (товаров на странице, вид)',
+    'ujump.label' => 'Разделы страницы игрока',
+    'ujump.show' => 'Показать (:n)',
 ];

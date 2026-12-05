@@ -3651,3 +3651,9 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 body.is-panel { background: #0b0d14; }
 body.is-panel .main { padding: 12px 14px 24px; }
 body.is-panel .container { max-width: none; padding: 0; }
+/* ---------- Admin → player page: jump bar on top, long tables folded ---------- */
+.user-jump { position: sticky; top: 64px; z-index: 5; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 8px 0; margin: 0 0 12px; background: rgba(11, 13, 20, .92); backdrop-filter: blur(8px); }
+.user-jump .chip { white-space: nowrap; color: var(--text); }
+.admin [id] { scroll-margin-top: 120px; }
+.user-fold > summary { list-style: none; cursor: pointer; margin: 0 0 10px; }
+.user-fold > summary::-webkit-details-marker { display: none; }

@@ -3782,4 +3782,6 @@ Start the game, log in or create an account.',
     'allrew.g_community' => 'Community',
     'bstat.src_HeroPath' => 'Hero path',
     'admin.shop_showcase' => 'Showcase settings (items per page, view)',
+    'ujump.label' => 'Player page sections',
+    'ujump.show' => 'Show (:n)',
 ];
