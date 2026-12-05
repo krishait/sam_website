@@ -350,7 +350,12 @@ final class AdminController
         $cat = in_array($request->query('cat'), \Sam\Repo\ShopCategories::keys(), true) ? $request->query('cat') : '';
         $q = mb_substr($request->query('q'), 0, 50);
         $grp = \Sam\Repo\ShopGroups::exists($request->query('grp')) ? $request->query('grp') : '';
-        render('admin/shop', ['title' => t('admin.shop'), 'items' => ShopAdmin::items($q, $cat, $grp), 'cat' => $cat, 'grp' => $grp, 'q' => $q, 'perPage' => \Sam\Repo\ShopSettings::perPage()]);
+        // A page of 50 at a time (the list was every item at once).
+        $all = ShopAdmin::items($q, $cat, $grp);
+        $pages = max(1, (int) ceil(count($all) / 50));
+        $page = min($pages, max(1, (int) $request->query('page', '1')));
+        render('admin/shop', ['title' => t('admin.shop'), 'items' => array_slice($all, ($page - 1) * 50, 50), 'total' => count($all), 'page' => $page, 'pages' => $pages,
+            'cat' => $cat, 'grp' => $grp, 'q' => $q, 'perPage' => \Sam\Repo\ShopSettings::perPage()]);
     }
 
     /** GET /admin/shop/import: game items to make shop items of (filter, a page at a time). */
@@ -417,7 +422,14 @@ final class AdminController
         if ($id !== 'new' && $item === null) {
             throw new HttpException(404);
         }
-        render('admin/shop_edit', ['title' => t('admin.shop'), 'item' => $item, 'icons' => ShopRepo::allIcons()]);
+        $data = ['title' => t('admin.shop'), 'item' => $item, 'icons' => ShopRepo::allIcons()];
+        if ($request->query('panel') === '1') { // the side panel of the shop list (an iframe of this site only)
+            header('X-Frame-Options: SAMEORIGIN');
+            csp_header(['frame-ancestors' => "'self'"]);
+            echo \Sam\Core\View::render('admin/shop_edit', $data + ['panel' => true], 'layout_panel');
+            return;
+        }
+        render('admin/shop_edit', $data);
     }
 
     /** POST /admin/shop/bulk: one change for every ticked item (ShopAdmin::bulk). */
@@ -486,16 +498,17 @@ final class AdminController
     public function shopSave(Request $request): void
     {
         $id = (int) $request->input('id');
+        $panel = $request->input('panel') === '1' ? '?panel=1' : ''; // saved from the side panel: stay in it
         try {
             $id = ShopAdmin::save($id > 0 ? $id : null, $_POST);
             Session::flash('success', t('admin.done'));
-            redirect('/admin/shop/' . $id);
+            redirect('/admin/shop/' . $id . $panel);
         } catch (AccountException $e) {
             Session::flash('error', t('account.err_' . $e->getMessage()));
-            redirect('/admin/shop/' . ($id > 0 ? $id : 'new'));
+            redirect('/admin/shop/' . ($id > 0 ? $id : 'new') . $panel);
         } catch (\Throwable $e) {
             $this->failed($e);
-            redirect('/admin/shop/' . ($id > 0 ? $id : 'new'));
+            redirect('/admin/shop/' . ($id > 0 ? $id : 'new') . $panel);
         }
     }
 

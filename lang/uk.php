@@ -3781,4 +3781,5 @@ return [
     'allrew.g_guild' => 'Гільдії й рейтинг',
     'allrew.g_community' => 'Спільнота',
     'bstat.src_HeroPath' => 'Шлях героя',
+    'admin.shop_showcase' => 'Налаштування вітрини (товарів на сторінку, вигляд)',
 ];

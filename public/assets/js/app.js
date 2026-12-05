@@ -2602,4 +2602,26 @@
         }));
         window.addEventListener('hashchange', () => { const h = location.hash.replace(/^#/, ''); show(tabOf(location.hash), h && !h.startsWith('tab-') ? h : null); });
     })();
+
+    // Admin → Магазин: an item opens in a side panel (its edit page in an iframe); a save there refreshes the list on close.
+    (() => {
+        const dlg = document.querySelector('[data-shop-panel-dialog]');
+        if (!dlg) return;
+        const frame = dlg.querySelector('[data-shop-panel-frame]');
+        let loads = 0;
+        frame.addEventListener('load', () => { loads++; });
+        document.querySelectorAll('a[data-shop-panel]').forEach((a) => a.addEventListener('click', (e) => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0 || typeof dlg.showModal !== 'function') return;
+            e.preventDefault();
+            loads = 0;
+            frame.src = a.getAttribute('href') + '?panel=1';
+            dlg.showModal();
+        }));
+        dlg.addEventListener('close', () => {
+            const saved = loads > 1; // the form was sent at least once
+            frame.src = 'about:blank';
+            if (saved) location.reload();
+        });
+        dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    })();
 })();

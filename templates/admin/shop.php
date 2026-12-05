@@ -1,12 +1,12 @@
 <?php use Sam\Repo\ShopRepo; ?>
 <div class="container store admin">
     <header class="store__head">
-        <h1 class="page-title"><?= e(t('admin.shop')) ?> <small class="muted">(<?= count($items) ?>)</small></h1>
+        <h1 class="page-title"><?= e(t('admin.shop')) ?> <small class="muted">(<?= (int) $total ?>)</small></h1>
         <span class="store__actions"><a class="btn btn--ghost btn--sm" href="/admin/shop/import">&#11015; <?= e(t('gimp.title')) ?></a> <a class="btn btn--ghost btn--sm" href="/admin/shop/categories">&#128193; <?= e(t('shopcat.title')) ?></a>
         <a class="btn btn--primary btn--sm" href="/admin/shop/new">+ <?= e(t('admin.item_new')) ?></a></span>
     </header>
     <?= \Sam\Core\View::partial('admin_nav') ?>
-    <form class="toolbar" method="get" action="/admin/shop">
+    <form class="toolbar shop-admin-find" method="get" action="/admin/shop">
         <div class="search">
             <input class="input" type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('admin.item_search')) ?>">
             <select class="input input--select" name="cat">
@@ -21,6 +21,7 @@
         </div>
     </form>
     <?php $sv = \Sam\Repo\ShopSettings::views(); $ppMin = \Sam\Repo\ShopSettings::PER_PAGE_MIN; $ppMinM = \Sam\Repo\ShopSettings::PER_PAGE_MOBILE_MIN; $ppMax = \Sam\Repo\ShopSettings::PER_PAGE_MAX; ?>
+    <details class="shop-admin-fold"><summary class="btn btn--ghost btn--sm">&#9881; <?= e(t('admin.shop_showcase')) ?></summary>
     <form class="shop-admin-settings" method="post" action="/admin/shop/settings">
         <?= csrf_field() ?>
         <div class="shop-admin-settings__grid">
@@ -45,6 +46,7 @@
         </div>
         <button class="btn btn--primary btn--sm" type="submit"><?= e(t('settings.save')) ?></button>
     </form>
+    </details>
     <form method="post" action="/admin/shop/bulk" class="card bulk-bar" id="bulk-form" data-bulk>
         <?= csrf_field() ?>
         <input type="hidden" name="back" value="<?= e($_SERVER['REQUEST_URI'] ?? '/admin/shop') ?>">
@@ -73,7 +75,7 @@
                     <td><input type="checkbox" name="ids[]" value="<?= (int) $it['id'] ?>" form="bulk-form" data-bulk-item aria-label="<?= e($it['name']) ?>"></td>
                     <td><img src="<?= e(ShopRepo::iconUrl($it['icon'])) ?>" alt="" width="32" height="32" loading="lazy"></td>
                     <td><code><?= e($it['itemid']) ?></code></td>
-                    <td><a href="/admin/shop/<?= (int) $it['id'] ?>"><?= e($it['name']) ?></a></td>
+                    <td><a href="/admin/shop/<?= (int) $it['id'] ?>" data-shop-panel><?= e($it['name']) ?></a></td>
                     <td><?= e(\Sam\Repo\ShopCategories::label((string) $it['category'])) ?><br><small class="muted"><?= e(\Sam\Repo\ShopGroups::label(\Sam\Repo\ShopGroups::of($it))) ?><?= (\Sam\Repo\ShopGroups::overrides()[(int) $it['id']] ?? '') !== '' ? ' ✎' : '' ?></small></td>
                     <td class="num"><?= e(number($it['price'])) ?><?= isset($it['price_b']) && (int) $it['price_b'] > 0 ? ' · B ' . e(number((int) $it['price_b'])) : '' ?><?= (int) $it['quantity_per_price'] > 1 ? ' / ×' . (int) $it['quantity_per_price'] : '' ?></td>
                     <td class="nowrap">
@@ -86,4 +88,11 @@
             </tbody>
         </table>
     </div>
+    <?php $qs = static fn (array $p): string => '/admin/shop' . (($p = array_filter(['q' => $q, 'cat' => $cat, 'grp' => $grp] + $p, static fn ($v) => $v !== null && $v !== '')) ? '?' . http_build_query($p) : ''); ?>
+    <?= pager($page, $pages, static fn (int $p) => $qs(['page' => $p > 1 ? $p : null])) ?>
 </div>
+<?php // Editing in a side panel (the edit page in an iframe); a full page with Ctrl / middle click as before. ?>
+<dialog class="sheet shop-panel" data-shop-panel-dialog aria-label="<?= e(t('admin.shop')) ?>">
+    <button type="button" class="sheet__close" data-dialog-close aria-label="<?= e(t('common.close')) ?>">&times;</button>
+    <iframe class="shop-panel__frame" title="<?= e(t('admin.shop')) ?>" data-shop-panel-frame></iframe>
+</dialog>

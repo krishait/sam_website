@@ -3781,4 +3781,5 @@ Start the game, log in or create an account.',
     'allrew.g_guild' => 'Guilds and rating',
     'allrew.g_community' => 'Community',
     'bstat.src_HeroPath' => 'Hero path',
+    'admin.shop_showcase' => 'Showcase settings (items per page, view)',
 ];

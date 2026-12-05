@@ -28,9 +28,10 @@ $iconPath = ShopRepo::iconPath((string) $it['icon']) ?? (string) $it['icon'];
         </div>
         <a class="btn btn--ghost btn--sm" href="/admin/shop">&larr; <?= e(t('admin.shop')) ?></a>
     </header>
-    <?= \Sam\Core\View::partial('admin_nav') ?>
+    <?php if (empty($panel)): ?><?= \Sam\Core\View::partial('admin_nav') ?><?php endif; ?>
 
     <form method="post" action="/admin/shop/save" class="card admin-form form" data-shop-item-form>
+        <?php if (!empty($panel)): ?><input type="hidden" name="panel" value="1"><?php endif; ?>
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= (int) $it['id'] ?>">
 

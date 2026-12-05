@@ -3638,3 +3638,16 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 .allrew th:first-child { width: 26%; }
 .allrew th:nth-child(2) { width: 12%; }
 .allrew th:last-child { width: 140px; }
+
+/* ---------- Admin → Магазин: filter stays on top, showcase settings folded, editing in a side panel ---------- */
+.shop-admin-find { position: sticky; top: 64px; z-index: 5; padding: 8px 0; background: rgba(11, 13, 20, .92); backdrop-filter: blur(8px); }
+.shop-admin-fold { margin: 0 0 12px; }
+.shop-admin-fold > summary { list-style: none; cursor: pointer; }
+.shop-admin-fold > summary::-webkit-details-marker { display: none; }
+.shop-admin-fold[open] > summary { margin-bottom: 10px; }
+.shop-panel { margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: min(760px, 100vw); max-width: 100vw; padding: 0; border-radius: 0; }
+.shop-panel__frame { display: block; width: 100%; height: 100%; border: 0; background: #0b0d14; }
+.shop-panel .sheet__close { color: var(--text); }
+body.is-panel { background: #0b0d14; }
+body.is-panel .main { padding: 12px 14px 24px; }
+body.is-panel .container { max-width: none; padding: 0; }
