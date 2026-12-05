@@ -13,7 +13,7 @@ $left = max(0, $settings['limit'] - $used);
             <h1 class="page-title">&#128227; <?= e(t('sbonus.title')) ?></h1>
             <?php if ($on): ?><p class="page-sub"><?= e(t('sbonus.sub', ['reward' => $rewardText])) ?></p><?php endif; ?>
         </div>
-        <a class="btn btn--ghost btn--sm" href="/cabinet">&larr; <?= e(t('nav.cabinet')) ?></a>
+        <?php [$backHref, $backLabel] = back_to('social', 'cabinet'); ?><a class="btn btn--ghost btn--sm" href="<?= e($backHref) ?>">&larr; <?= e($backLabel) ?></a>
     </header>
     <?php if (!$on): ?>
         <div class="empty card"><p><?= e(t('sbonus.off')) ?></p></div>

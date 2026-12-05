@@ -24,5 +24,7 @@
             </form>
             <p class="field__hint"><?= e(t('promo.also_in_game')) ?></p>
         <?php endif; ?>
+        <?php [$backHref, $backLabel] = back_to("promo"); ?>
+        <p class="auth__switch"><a href="<?= e($backHref) ?>">&larr; <?= e($backLabel) ?></a></p>
     </div>
 </section>

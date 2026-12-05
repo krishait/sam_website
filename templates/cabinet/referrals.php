@@ -12,7 +12,7 @@ $claim = static fn (int $friend): string => '<form method="post" action="/cabine
             <h1 class="page-title">&#128140; <?= e(t('ref.title')) ?></h1>
             <p class="page-sub"><?= e(t('ref.sub', ['n' => $settings['level']])) ?></p>
         </div>
-        <a class="btn btn--ghost btn--sm" href="/cabinet">&larr; <?= e(t('nav.cabinet')) ?></a>
+        <?php [$backHref, $backLabel] = back_to('referrals', 'cabinet'); ?><a class="btn btn--ghost btn--sm" href="<?= e($backHref) ?>">&larr; <?= e($backLabel) ?></a>
     </header>
     <?php if (!$on): ?>
         <div class="empty card"><p><?= e(t('ref.off')) ?></p></div>

@@ -506,6 +506,35 @@ function premium_left(?string $until): string
  * buttons add it) is remembered for this page in the session, so it survives tabs and form redirects; ?from=rating or
  * coming from /rating switches back. Only these two places, nothing taken from the URL as an address.
  */
+/**
+ * «← Назад» of a page you can reach from several places: [href, label]. Only two known origins, never a URL from the
+ * request (no open redirect): «Бонуси» (/bonuses, in the game /game/bonuses) or «Кабінет» (/cabinet). The origin comes
+ * from ?from=bonuses|cabinet or the same-site referrer and is kept in the session for this page, so the page's own
+ * forms (POST → back to the page) keep it; else $default.
+ */
+function back_to(string $page, string $default = 'bonuses'): array
+{
+    $key = 'back_to.' . $page;
+    $from = (string) ($_GET['from'] ?? '');
+    if (!in_array($from, ['bonuses', 'cabinet'], true)) {
+        $from = '';
+        $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        $host = (string) parse_url($ref, PHP_URL_HOST);
+        if ($ref !== '' && strcasecmp($host, (string) parse_url('//' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST)) === 0) {
+            $path = rtrim((string) parse_url($ref, PHP_URL_PATH), '/');
+            $from = match (true) {
+                $path === '/bonuses' || $path === '/game/bonuses' => 'bonuses',
+                $path === '/cabinet' || $path === '/game/cabinet' => 'cabinet',
+                default => '',
+            };
+        }
+    }
+    if ($from !== '') {
+        \Sam\Core\Session::put($key, $from);
+    }
+    $to = \Sam\Core\Session::get($key) ?: $default;
+    return $to === 'cabinet' ? ['/cabinet', t('nav.cabinet')] : [game_mode() ? '/game/bonuses' : '/bonuses', t('nav.bonuses')];
+}
 function back_link(string $page): array
 {
     $key = 'back.' . $page;

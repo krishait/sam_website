@@ -22,7 +22,7 @@ $short = static function (?array $rw): string {
             <h1 class="page-title">&#127905; <?= e(t('wheel.title')) ?></h1>
             <p class="page-sub"><?= e(t('wheel.sub')) ?></p>
         </div>
-        <a class="btn btn--ghost btn--sm" href="/cabinet">&larr; <?= e(t('nav.cabinet')) ?></a>
+        <?php [$backHref, $backLabel] = back_to('wheel'); ?><a class="btn btn--ghost btn--sm" href="<?= e($backHref) ?>">&larr; <?= e($backLabel) ?></a>
     </header>
 
     <?php if (!$enabled): ?>

@@ -11,7 +11,7 @@ $earned = count(array_filter($badges, static fn ($b) => $b['earned'] !== null));
             <h1 class="page-title"><?= e(t('badge.title')) ?></h1>
             <p class="page-sub"><?= e(t('badge.sub', ['n' => $earned, 'total' => count($badges)])) ?></p>
         </div>
-        <a class="btn btn--ghost btn--sm" href="/cabinet">&larr; <?= e(t('nav.cabinet')) ?></a>
+        <?php [$backHref, $backLabel] = back_to('badges', 'cabinet'); ?><a class="btn btn--ghost btn--sm" href="<?= e($backHref) ?>">&larr; <?= e($backLabel) ?></a>
     </header>
     <?php if (!$on): ?>
         <div class="empty card"><p><?= e(t('badge.off')) ?></p></div>

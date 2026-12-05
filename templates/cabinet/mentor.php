@@ -42,7 +42,7 @@ $milestones = static function (array $ms, string $side) use ($rewards, $form): s
             <h1 class="page-title">&#129309; <?= e(t('mentor.title')) ?></h1>
             <p class="page-sub"><?= e(t('mentor.sub', ['mentor' => $settings['mentor_level'], 'student' => $settings['student_max_level'], 'days' => $settings['days']])) ?><?php if ($settings['mentor_power'] > 0): ?> <?= e(t('mentor.sub_mentor_power', ['n' => number($settings['mentor_power'])])) ?><?php endif; ?><?php if ($settings['student_max_power'] > 0): ?> <?= e(t('mentor.sub_student_power', ['n' => number($settings['student_max_power'])])) ?><?php endif; ?></p>
         </div>
-        <a class="btn btn--ghost btn--sm" href="/cabinet">&larr; <?= e(t('nav.cabinet')) ?></a>
+        <?php [$backHref, $backLabel] = back_to('mentor', 'cabinet'); ?><a class="btn btn--ghost btn--sm" href="<?= e($backHref) ?>">&larr; <?= e($backLabel) ?></a>
     </header>
 
     <?php if (!$on): ?>

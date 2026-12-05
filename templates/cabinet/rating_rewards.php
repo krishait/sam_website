@@ -27,7 +27,7 @@ $places = static fn (array $t): string => $t['from'] === $t['to'] ? t('rrew.plac
             <h1 class="page-title">&#127894; <?= e(t('rrew.title')) ?></h1>
             <p class="page-sub"><?= e(t('rrew.sub')) ?></p>
         </div>
-        <a class="btn btn--ghost btn--sm" href="/cabinet">&larr; <?= e(t('nav.cabinet')) ?></a>
+        <?php [$backHref, $backLabel] = back_to('rating_rewards', 'bonuses'); ?><a class="btn btn--ghost btn--sm" href="<?= e($backHref) ?>">&larr; <?= e($backLabel) ?></a>
     </header>
 
     <?php if (!$ready || !$enabled): ?>
