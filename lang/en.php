@@ -3745,4 +3745,8 @@ Start the game, log in or create an account.',
     'bp.how_game_cap' => 'Up to :n a day from the game.',
     'bcenter.items_to' => 'Items will come by mail to :name (:server).',
     'bcenter.pick_main' => 'There are items here: choose your main character (Cabinet → Characters) and the gift is taken right here, with the items mailed to it.',
+    'bcenter.apart_more' => ':n more, opened separately:',
+    'bcenter.apart_only' => ':n ready, opened separately:',
+    'bcenter.apart_cases' => 'Cases: :n',
+    'bcenter.apart_wheel' => 'Wheel: :n',
 ];

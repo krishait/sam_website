@@ -24,6 +24,8 @@ foreach ($entries as $e) {
 $order = ['bcenter.g_daily', 'bcenter.g_special', 'bcenter.g_progress', 'bcenter.g_guild'];
 uksort($groups, static fn ($a, $b) => array_search($a, $order, true) <=> array_search($b, $order, true));
 $auto = count(array_filter($entries, static fn ($e) => $e['auto']));
+// The rest of the cabinet / game counter: cases, the wheel, gifts that need a character (taken on their own).
+$apart = array_values(array_filter($entries, static fn ($e) => !$e['auto']));
 ?>
 <div class="container cabinet bcenter">
     <header class="store__head">
@@ -55,12 +57,24 @@ $auto = count(array_filter($entries, static fn ($e) => $e['auto']));
     <?php if (!$entries): ?>
         <p class="muted"><?= e(t('bcenter.empty')) ?></p>
     <?php else: ?>
-        <?php if ($auto > 0): ?>
-            <form method="post" action="/bonuses/claim-all" class="bcenter__all">
-                <?= csrf_field() ?>
-                <button type="submit" class="btn btn--primary btn--lg" data-busy-text="<?= e(t('bcenter.claiming')) ?>">&#127873; <?= e(t('bcenter.claim_all', ['n' => $auto])) ?></button>
-                <span class="muted"><?= e(t('bcenter.claim_all_hint')) ?></span>
-            </form>
+        <?php if ($auto > 0 || $apart): ?>
+            <div class="bcenter__all">
+                <?php if ($auto > 0): ?>
+                    <form method="post" action="/bonuses/claim-all">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn btn--primary btn--lg" data-busy-text="<?= e(t('bcenter.claiming')) ?>">&#127873; <?= e(t('bcenter.claim_all', ['n' => $auto])) ?></button>
+                    </form>
+                <?php endif; ?>
+                <?php if ($apart): ?>
+                    <p class="bcenter__apart"><?= e(t($auto > 0 ? 'bcenter.apart_more' : 'bcenter.apart_only', ['n' => array_sum(array_column($apart, 'n'))])) ?>
+                        <?php foreach ($apart as $a): ?>
+                            <a class="chip" href="<?= e($a['href']) ?>"><?= $a['icon'] ?> <?= e($a['n'] > 1 ? t('bcenter.apart_' . ($a['id'] === 'wheel' ? 'wheel' : 'cases'), ['n' => $a['n']]) : $a['title']) ?> <?= str_starts_with($a['href'], '/bonuses#') ? '&#8595;' : '&#8594;' ?></a>
+                        <?php endforeach; ?>
+                    </p>
+                <?php else: ?>
+                    <span class="muted"><?= e(t('bcenter.claim_all_hint')) ?></span>
+                <?php endif; ?>
+            </div>
         <?php endif; ?>
         <?php foreach ($groups as $group => $list): ?>
             <h2 class="page-title page-title--sub"><?= e(t($group)) ?></h2>
