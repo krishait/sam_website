@@ -43,6 +43,7 @@ final class AllRewards
             'GuildRewards' => ['bstat.src_GuildRewards', ['GuildRewards'], [Domain\GuildRewards::class, 'ready'], '/admin/guild-rewards', 'guild'],
             'GuildGoals' => ['bstat.src_GuildGoals', ['GuildGoals'], [Domain\GuildGoals::class, 'enabled'], '/admin/guild-rewards', 'guild'],
             'GuildFund' => ['bstat.src_GuildFund', ['GuildFund'], [Domain\GuildFund::class, 'enabled'], '/admin/guild-rewards', 'guild'],
+            'GuildFundGc' => ['bstat.src_GuildFundGc', ['GuildFundGc'], [Domain\GuildFundGc::class, 'enabled'], '/admin/guild-rewards#fund-gc', 'guild'],
             'RatingRewards' => ['bstat.src_RatingRewards', ['RatingRewards'], [Domain\RatingRewards::class, 'enabled'], '/admin/rating-rewards', 'guild'],
             'Contests' => ['bstat.src_Contests', ['Contests'], [Domain\Contests::class, 'enabled'], '/admin/contests', 'community'],
             'ArtContests' => ['bstat.src_ArtContests', ['ArtContests'], [Domain\ArtContests::class, 'ready'], '/admin/art-contests', 'community'],

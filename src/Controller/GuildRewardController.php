@@ -9,6 +9,7 @@ use Sam\Core\ErrorHandler;
 use Sam\Core\Request;
 use Sam\Core\Session;
 use Sam\Domain\GuildRewardException;
+use Sam\Domain\GuildFundGc;
 use Sam\Domain\GuildGoals;
 use Sam\Domain\GuildRewards;
 use Sam\Domain\GuildTreasury;
@@ -21,6 +22,7 @@ final class GuildRewardController
 {
     public function rewards(Request $request): void
     {
+        self::settleFundGc();
         render('cabinet/guild_rewards', [
             'title' => t('gbonus.title'),
             'rows' => GuildRewards::overview(Auth::user()),
@@ -34,7 +36,54 @@ final class GuildRewardController
             'treasuryOn' => GuildTreasury::enabled(),
             'treasurySettings' => GuildTreasury::settings(),
             'donatable' => GuildTreasury::enabled() ? GuildTreasury::donatable((int) Auth::user()['id']) : [],
+            'fundGc' => GuildFundGc::overview(Auth::user()),
+            'fundGcSettings' => GuildFundGc::settings(),
         ]);
+    }
+
+    // ---- G-Coins for the guild fund, shared equally ----
+
+    /** POST /cabinet/guild-fund/donate: G-Coins of the account into the fund of a character's guild (final). */
+    public function fundGcDonate(Request $request): void
+    {
+        try {
+            $r = GuildFundGc::donate(Auth::user(), $request->input('character'), (int) $request->input('amount'));
+            Session::flash('success', t('gfgc.donated', ['n' => $r['amount'], 'guild' => $r['guild'], 't' => ltime_text(GuildFundGc::nextPayout()->getTimestamp(), 'd.m H:i')]));
+        } catch (GuildRewardException $e) {
+            $s = GuildFundGc::settings();
+            Session::flash('error', t('gfgc.err_' . $e->getMessage(), ['min' => $s['min_amount'], 'max' => $s['max_amount']]));
+        } catch (BalanceException $e) {
+            Session::flash('error', t($e->getMessage() === 'not_enough_funds' ? 'gfgc.err_funds' : 'balance.balance_integrity'));
+        }
+        redirect('/cabinet/guild-rewards#fund-gc');
+    }
+
+    /** Pays out finished periods when a guild page is opened (cron does it too); never breaks the page. */
+    private static function settleFundGc(): void
+    {
+        try {
+            GuildFundGc::settle();
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+        }
+    }
+
+    /** POST /admin/guild-fund-gc: on/off, days in the guild, days since the last login, min / max donation. */
+    public function adminFundGcSave(Request $request): void
+    {
+        try {
+            $bad = GuildFundGc::save($_POST);
+            if ($bad) {
+                Session::flash('error', t('admin.fields_bad', ['fields' => implode(', ', array_slice($bad, 0, 10))]));
+            } else {
+                Audit::log('guild_fund_gc', null, GuildFundGc::settings());
+                Session::flash('success', t('gbonus.saved'));
+            }
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/guild-rewards#fund-gc');
     }
 
     public function claim(Request $request): void
@@ -180,7 +229,12 @@ final class GuildRewardController
 
     public function admin(Request $request): void
     {
+        self::settleFundGc();
         render('admin/guild_rewards', [
+            'fundGc' => GuildFundGc::settings(),
+            'fundGcReady' => GuildFundGc::ready(),
+            'fundGcDonations' => GuildFundGc::recent(100),
+            'fundGcPayouts' => GuildFundGc::payouts(50),
             'title' => t('gbonus.admin_title'),
             'settings' => GuildRewards::settings(),
             'ready' => GuildRewards::ready(),

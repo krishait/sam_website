@@ -116,6 +116,55 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
         <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
     </form>
 
+    <h2 id="fund-gc" class="page-title page-title--sub"><?= e(t('gfgc.title')) ?></h2>
+    <?php if (!$fundGcReady): ?>
+        <div class="alert alert--warn"><span><?= e(t('gfgc.not_ready')) ?></span></div>
+    <?php endif; ?>
+    <form method="post" action="/admin/guild-fund-gc" class="card admin-form form">
+        <?= csrf_field() ?>
+        <p class="muted"><?= e(t('gfgc.admin_hint')) ?></p>
+        <label class="check"><input type="checkbox" name="on" value="1" <?= $fundGc['on'] ? 'checked' : '' ?>> <span><?= e(t('gfgc.on')) ?></span></label>
+        <div class="form--inline">
+            <?php foreach (['min_days' => [0, 365], 'active_days' => [1, 90], 'min_amount' => [1, \Sam\Domain\GuildFundGc::MAX_AMOUNT], 'max_amount' => [1, \Sam\Domain\GuildFundGc::MAX_AMOUNT]] as $k => [$lo, $hi]): ?>
+                <label class="field"><span class="field__label"><?= e(t('gfgc.' . $k)) ?></span>
+                    <input class="input" type="number" name="<?= $k ?>" min="<?= $lo ?>" max="<?= $hi ?>" value="<?= (int) $fundGc[$k] ?>" required></label>
+            <?php endforeach; ?>
+        </div>
+        <p class="field__hint"><?= e(t('gfgc.admin_period', ['period' => t('gbonus.period_' . \Sam\Domain\GuildFundGc::period())])) ?></p>
+        <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
+    </form>
+    <?php if ($fundGcPayouts): ?>
+        <details class="user-fold" open>
+            <summary class="btn btn--ghost btn--sm"><?= e(t('gfgc.payouts', ['n' => count($fundGcPayouts)])) ?></summary>
+            <div class="card table-card"><table class="table table--compact">
+                <thead><tr><th><?= e(t('gfgc.when')) ?></th><th><?= e(t('gfgc.guild')) ?></th><th><?= e(t('gfgc.pool')) ?></th><th><?= e(t('gfgc.active')) ?></th><th><?= e(t('gfgc.share')) ?></th><th><?= e(t('gfgc.carried')) ?></th></tr></thead>
+                <tbody>
+                <?php foreach ($fundGcPayouts as $p): $pg = \Sam\Domain\Guilds::find((int) $p['server_id'], (string) $p['league_id']); ?>
+                    <tr><td><?= ltime((string) $p['created_at'], 'd.m.Y H:i') ?></td>
+                        <td><a href="/guild/<?= (int) $p['server_id'] ?>/<?= e((string) $p['league_id']) ?>"><?= e((string) ($pg['name'] ?? $p['league_id'])) ?></a></td>
+                        <td><?= number((int) $p['pool']) ?></td><td><?= number((int) $p['members']) ?></td><td><?= number((int) $p['share']) ?></td><td><?= number((int) $p['carried']) ?></td></tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table></div>
+        </details>
+    <?php endif; ?>
+    <?php if ($fundGcDonations): ?>
+        <details class="user-fold">
+            <summary class="btn btn--ghost btn--sm"><?= e(t('gfgc.donations', ['n' => count($fundGcDonations)])) ?></summary>
+            <div class="card table-card"><table class="table table--compact">
+                <thead><tr><th><?= e(t('gfgc.when')) ?></th><th><?= e(t('gfgc.guild')) ?></th><th><?= e(t('gfgc.who')) ?></th><th>GC</th><th><?= e(t('gfgc.state')) ?></th></tr></thead>
+                <tbody>
+                <?php foreach ($fundGcDonations as $d): $dg = \Sam\Domain\Guilds::find((int) $d['server_id'], (string) $d['league_id']); ?>
+                    <tr><td><?= ltime((string) $d['created_at'], 'd.m.Y H:i') ?></td>
+                        <td><?= e((string) ($dg['name'] ?? $d['league_id'])) ?></td>
+                        <td><a href="/admin/users/<?= (int) $d['user_id'] ?>"><?= e((string) ($d['username'] ?? '#' . $d['user_id'])) ?></a> · <?= e((string) $d['character_name']) ?></td>
+                        <td><?= number((int) $d['amount']) ?></td><td><?= e(t($d['settled'] === null ? 'gfgc.st_wait' : 'gfgc.st_paid')) ?></td></tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table></div>
+        </details>
+    <?php endif; ?>
+
     <h2 id="goals" class="page-title page-title--sub"><?= e(t('ggoal.title')) ?></h2>
     <?php if (!$goalsReady): ?>
         <div class="alert alert--warn"><span><?= e(t('ggoal.not_ready')) ?></span></div>

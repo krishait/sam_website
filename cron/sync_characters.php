@@ -17,3 +17,12 @@ echo date('Y-m-d H:i:s') . " characters: accounts {$r['accounts']}, added {$r['a
 // Names the hourly role export could not convert (fancy Unicode), from the game itself.
 $n = \Sam\Domain\CharacterSync::fillMissingNames();
 echo date('Y-m-d H:i:s') . " characters: names filled from the game $n" . PHP_EOL;
+
+// G-Coins put into guild funds: pays out the periods that ended (Domain/GuildFundGc).
+try {
+    $n = \Sam\Domain\GuildFundGc::settle();
+    echo date('Y-m-d H:i:s') . " guild fund G-Coins: payouts $n" . PHP_EOL;
+} catch (\Throwable $e) {
+    \Sam\Core\ErrorHandler::log($e);
+    echo date('Y-m-d H:i:s') . ' guild fund G-Coins: ' . $e->getMessage() . PHP_EOL;
+}

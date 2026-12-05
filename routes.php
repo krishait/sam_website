@@ -159,6 +159,7 @@ return static function (Router $r): void {
     $r->post('/cabinet/guild-rewards/fund', [GuildRewardController::class, 'fundClaim'], ['auth']);
     $r->post('/cabinet/guild-goals/claim', [GuildRewardController::class, 'goalClaim'], ['auth']);
     $r->post('/cabinet/guild-treasury/donate', [GuildRewardController::class, 'treasuryDonate'], ['auth']);
+    $r->post('/cabinet/guild-fund/donate', [GuildRewardController::class, 'fundGcDonate'], ['auth']);
     $r->post('/cabinet/guild-treasury/take', [GuildRewardController::class, 'treasuryTake'], ['auth']);
     $r->post('/cabinet/guild-treasury/withdraw', [GuildRewardController::class, 'treasuryWithdraw'], ['auth']);
     $r->get('/cabinet/badges', [BadgeController::class, 'index'], ['auth']);
@@ -314,6 +315,7 @@ return static function (Router $r): void {
     $r->get('/admin/guild-rewards', [GuildRewardController::class, 'admin'], ['perm:guild']);
     $r->post('/admin/guild-rewards', [GuildRewardController::class, 'adminSave'], ['perm:guild']);
     $r->post('/admin/guild-fund', [GuildRewardController::class, 'adminFundSave'], ['perm:guild']);
+    $r->post('/admin/guild-fund-gc', [GuildRewardController::class, 'adminFundGcSave'], ['perm:guild']);
     $r->get('/admin/community-rewards', [\Sam\Controller\CommunityRewardController::class, 'admin'], ['perm:events']);
     $r->post('/admin/community-rewards/goals', [\Sam\Controller\CommunityRewardController::class, 'adminGoalsSave'], ['perm:events']);
     $r->post('/admin/community-rewards/birthday', [\Sam\Controller\CommunityRewardController::class, 'adminBirthdaySave'], ['perm:events']);

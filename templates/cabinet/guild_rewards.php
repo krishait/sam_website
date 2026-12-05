@@ -111,6 +111,62 @@ $icon = static function (array $r): string {
         </section>
     <?php endif; ?>
 
+    <?php if ($fundGc): $gs = $fundGcSettings; ?>
+        <section id="fund-gc" class="treasury">
+            <h2 class="treasury__title">&#129689; <?= e(t('gfgc.title')) ?></h2>
+            <p class="page-sub"><?= e(t('gfgc.sub', ['days' => $gs['min_days'], 'active' => $gs['active_days']])) ?></p>
+            <?php foreach ($fundGc as $g): $server = (string) (Config::get('servers.' . $g['server']) ?? '#' . $g['server']); ?>
+                <article class="card treasury__guild gfund">
+                    <header class="treasury__head">
+                        <div>
+                            <h3 class="treasury__name"><a href="/guild/<?= (int) $g['server'] ?>/<?= e((string) $g['guild']['id']) ?>"><?= e($g['guild']['name']) ?></a></h3>
+                            <span class="muted"><?= e($server) ?></span>
+                        </div>
+                    </header>
+                    <dl class="gfund__nums">
+                        <div><dt><?= e(t('gfgc.waiting')) ?></dt><dd><?= number($g['waiting'] + $g['carried']) ?> GC</dd></div>
+                        <div><dt><?= e(t('gfgc.active')) ?></dt><dd><?= number($g['active']) ?></dd></div>
+                        <div><dt><?= e(t('gfgc.next')) ?></dt><dd><?= ltime($g['next']->getTimestamp(), 'd.m H:i') ?></dd></div>
+                        <?php if ($g['last']): ?>
+                            <div><dt><?= e(t('gfgc.last')) ?></dt><dd><?= (int) $g['last']['share'] > 0 ? e(t('gfgc.last_share', ['n' => number((int) $g['last']['share']), 'm' => (int) $g['last']['members']])) : '—' ?></dd></div>
+                        <?php endif; ?>
+                    </dl>
+                    <form method="post" action="/cabinet/guild-fund/donate" class="treasury__donate" data-confirm="<?= e(t('gfgc.confirm')) ?>">
+                        <?= csrf_field() ?>
+                        <?php if (count($g['chars']) > 1): ?>
+                            <select class="input input--select" name="character" aria-label="<?= e(t('gfgc.as')) ?>">
+                                <?php foreach ($g['chars'] as $c): ?>
+                                    <option value="<?= e(CharacterRepo::ref($c)) ?>"<?= \Sam\Repo\MainCharacter::selected($c) ?>><?= e(char_name($c)) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        <?php else: ?>
+                            <input type="hidden" name="character" value="<?= e(CharacterRepo::ref($g['chars'][0])) ?>">
+                        <?php endif; ?>
+                        <input class="input" type="number" name="amount" min="<?= $gs['min_amount'] ?>" max="<?= $gs['max_amount'] ?>" step="1" required placeholder="<?= e(t('gfgc.amount')) ?>" aria-label="<?= e(t('gfgc.amount')) ?>">
+                        <button type="submit" class="btn btn--primary btn--sm"><?= e(t('gfgc.donate')) ?></button>
+                    </form>
+                    <p class="field__hint"><?= e(t('gfgc.hint', ['min' => $gs['min_amount']])) ?></p>
+                    <?php if ($g['leader']): ?>
+                        <details class="user-fold">
+                            <summary class="btn btn--ghost btn--sm"><?= e(t('gfgc.donors', ['n' => count($g['donations'])])) ?></summary>
+                            <?php if (!$g['donations']): ?><p class="muted">—</p><?php else: ?>
+                                <div class="table-card"><table class="table table--compact">
+                                    <thead><tr><th><?= e(t('gfgc.when')) ?></th><th><?= e(t('gfgc.who')) ?></th><th>GC</th><th><?= e(t('gfgc.state')) ?></th></tr></thead>
+                                    <tbody>
+                                    <?php foreach ($g['donations'] as $d): ?>
+                                        <tr><td><?= ltime((string) $d['created_at'], 'd.m H:i') ?></td><td><?= e((string) $d['character_name']) ?></td><td><?= number((int) $d['amount']) ?></td>
+                                            <td><?= e(t($d['settled'] === null ? 'gfgc.st_wait' : 'gfgc.st_paid')) ?></td></tr>
+                                    <?php endforeach; ?>
+                                    </tbody>
+                                </table></div>
+                            <?php endif; ?>
+                        </details>
+                    <?php endif; ?>
+                </article>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+
     <?php if ($goals): ?>
         <section id="goals" class="treasury">
             <h2 class="treasury__title">&#127919; <?= e(t('ggoal.title')) ?></h2>
