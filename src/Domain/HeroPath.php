@@ -10,7 +10,7 @@ use Sam\Core\Db;
  * «Шлях героя» (Admin → Шлях героя): one-time rewards for every character that reaches a level (default steps
  * 10/20/40/60/80/100), on every server. Given at once when the game reports the level (hestia → GameEvents →
  * GameProgress), to the account that owns the character; items go by mail to that very character (send queue), or wait
- * in «Не доставлені» when it can not be reached. Only levels reached live after the feature was switched on count
+ * in «Інвентар» when it can not be reached. Only levels reached live after the feature was switched on count
  * (enabled_at): nothing for levels a character had before, and nothing from the hourly import alone.
  * Settings: storage/data/hero_path.json; claims: hero_path_claims (sql_game_rewards.sql, one row per character and level).
  */

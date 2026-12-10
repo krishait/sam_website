@@ -3602,7 +3602,7 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
     .profile__links { gap: 8px; }
 }
 
-/* ---------- «Не доставлені»: «Відправити все», «Вигляд» window ---------- */
+/* ---------- «Інвентар»: «Відправити все», «Вигляд» window ---------- */
 .inv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 12px; }
 .inv-actions__all { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 260px; }
 .inv-actions__all .input--select { width: auto; flex: 1 1 160px; }

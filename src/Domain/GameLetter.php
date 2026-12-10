@@ -11,7 +11,7 @@ use Sam\Core\Lang;
  * items came from: «Нагорода батл-пасу», «Приз зі скрині», «Покупка на сайті», «Шлях героя: рівень 40»...
  *
  * A letter key is "<source>[:<detail>]": the mechanic's class name as BonusLedger names it (BattlePass, Quests,
- * CaseOpener...), 'shop' for a purchase, '' for a send from «Не доставлені». Plain text only (no emoji: the game font
+ * CaseOpener...), 'shop' for a purchase, '' for a send from «Інвентар». Plain text only (no emoji: the game font
  * draws Cyrillic and Latin, nothing else is checked), the title at most TITLE_MAX and the text TEXT_MAX characters
  * (the game's mail fields; promo letters use 45 / 128). config 'shop.mail_localized' => false keeps the old fixed
  * config 'shop.mail_title' / 'shop.mail_text' for every letter.

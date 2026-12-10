@@ -203,7 +203,7 @@ final class GameEvents
 
     /**
      * A site account without a main character gets the character it just entered the game with (the newest login of
-     * the batch): rewards then go to it by mail instead of waiting in «Не доставлені». Never replaces a choice.
+     * the batch): rewards then go to it by mail instead of waiting in «Інвентар». Never replaces a choice.
      */
     private static function autoMain(array $roles): void
     {

@@ -195,7 +195,7 @@ final class CaseOpener
              ON DUPLICATE KEY UPDATE quantity = quantity + 1",
             [$userId, (int) $prize['id']]
         );
-        SendQueue::queueReward($userId, (int) $prize['id'], 'free', 'CaseOpener'); // on to the main character after the page (or it waits in «Не доставлені»)
+        SendQueue::queueReward($userId, (int) $prize['id'], 'free', 'CaseOpener'); // on to the main character after the page (or it waits in «Інвентар»)
         $db->exec(
             "INSERT INTO transaction_logs (user_id, item_id, item_ingame_id, quantity, action_type, currency_used, price_paid)
              VALUES (?, ?, ?, 1, 'case_open', 'free', 0)",

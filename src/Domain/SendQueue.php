@@ -238,7 +238,7 @@ final class SendQueue
                             $queued += self::enqueue($user, [(int) $slot], $main, $letter);
                         }
                     } catch (\Throwable $e) {
-                        // nothing sendable / wrong server / queue full: the item waits in «Не доставлені»
+                        // nothing sendable / wrong server / queue full: the item waits in «Інвентар»
                     }
                 }
                 if ($queued > 0) {

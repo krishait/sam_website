@@ -127,7 +127,7 @@ final class VipRewards
                     [$amount, $userId]
                 ),
                 // Items go on to the main character by themselves (send queue, after the page); without one they wait
-                // in «Не доставлені».
+                // in «Інвентар».
                 'item' => [InventoryRepo::add($db, $userId, (int) $r['item'], $amount, 0.0, $stack),
                     SendQueue::queueReward($userId, (int) $r['item'], $stack, $letter ??= BonusLedger::source(), $to)], // the letter names the mechanic (GameLetter)
                 default => null,

@@ -16,7 +16,7 @@ final class InventoryRepo
        JOIN shop_items si ON si.id = ui.item_id';
 
     /**
-     * How many stacks wait in «Не доставлені» (the navbar shows its button only then). Kept a minute in the session;
+     * How many stacks wait in «Інвентар» (the navbar shows its button only then). Kept a minute in the session;
      * any POST drops it (public/index.php), so a purchase or a send is seen on the next page.
      */
     public static function waitingCount(int $userId): int
