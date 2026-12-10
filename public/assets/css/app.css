@@ -3617,10 +3617,6 @@ body:has(.page-dock) .snow-toggle { display: none; } /* shop / inventory pages: 
 /* ---------- Cabinet: main buttons, the rest folded under «Ще розділи» ---------- */
 .profile .profile__links.profile__links--main { margin: 0; grid-column: auto; }
 .profile__more { display: grid; gap: 8px; }
-.profile__more > summary { justify-self: start; list-style: none; cursor: pointer; }
-.profile__more > summary::-webkit-details-marker { display: none; }
-.profile__more > summary::after { content: '▾'; margin-left: 4px; opacity: .7; }
-.profile__more[open] > summary::after { content: '▴'; }
 
 /* ---------- Settings: tabs (Профіль · Безпека · Сповіщення · Сесії), sessions folded after 3 ---------- */
 .settings-tab { display: contents; }
