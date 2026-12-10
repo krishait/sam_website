@@ -25,6 +25,9 @@ final class SiteWipe
 {
     public const PRESETS = ['accounts_gc', 'accounts', 'none'];
 
+    /** Chosen for the fresh start (10.12.2026): accounts and G-Coins stay. The others only with --preset on the command line. */
+    public const DEFAULT_PRESET = 'accounts_gc';
+
     /** Logins and personal settings removed for player accounts with the 'none' preset. */
     private const PLAYER_LOGIN_TABLES = ['user_sessions', 'auth_tokens', 'push_subscriptions', 'user_prefs', 'chat_email_prefs'];
 

@@ -14,7 +14,7 @@ final class MaintenanceController
 {
     public function page(Request $request): void
     {
-        $preset = in_array($request->query('preset'), SiteWipe::PRESETS, true) ? $request->query('preset') : 'accounts_gc';
+        $preset = SiteWipe::DEFAULT_PRESET; // the one chosen for the fresh start; the others only from the command line
         render('admin/maintenance', [
             'title' => t('maint.title'),
             'preset' => $preset,

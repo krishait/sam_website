@@ -4,14 +4,14 @@ declare(strict_types=1);
 // Clears the site's database for a fresh start of the servers and the game (src/Admin/SiteWipe.php).
 // IRREVERSIBLE: run it only with the game servers stopped, and only when you really start from zero.
 //
-//   php bin/site_wipe.php                                 what would be cleared (preset accounts_gc), changes nothing
-//   php bin/site_wipe.php --preset=accounts               ... another preset: accounts_gc | accounts | none
-//   php bin/site_wipe.php --preset=accounts_gc --execute  clear: needs 'maintenance' => ['allow_wipe' => true] in config.php,
-//                                                         asks to type «ОЧИСТИТИ <db name>», makes a full mysqldump first
-//                                                         (storage/backups, or maintenance.backup_dir) and stops if it fails
+//   php bin/site_wipe.php                 what would be cleared, changes nothing
+//   php bin/site_wipe.php --execute       clear: needs 'maintenance' => ['allow_wipe' => true] in config.php,
+//                                       asks to type «ОЧИСТИТИ <db name>», makes a full mysqldump first
+//                                       (storage/backups, or maintenance.backup_dir) and stops if it fails
 //
-// Presets: accounts_gc = player accounts and G-Coins stay, B-Coins and progress cleared; accounts = accounts stay, every
-// balance 0; none = player accounts anonymised too, only admins / moderators stay. Payments are always kept.
+// What stays: player accounts and G-Coins (old-site G-Coins too); B-Coins, progress, inventory, paid battle pass are
+// cleared. Payments are always kept. (Other presets, not chosen, only on request: --preset=accounts = every balance 0;
+// --preset=none = player accounts anonymised too, only admins / moderators stay.)
 // Logged to storage/logs/admin.log. Afterwards set allow_wipe back to false.
 
 if (PHP_SAPI !== 'cli') {
@@ -23,14 +23,15 @@ require dirname(__DIR__) . '/bootstrap.php';
 use Sam\Admin\SiteWipe;
 
 $opts = getopt('', ['preset:', 'execute']);
-$preset = (string) ($opts['preset'] ?? 'accounts_gc');
+$preset = (string) ($opts['preset'] ?? SiteWipe::DEFAULT_PRESET);
 if (!in_array($preset, SiteWipe::PRESETS, true)) {
     fwrite(STDERR, "Unknown preset «{$preset}». Use: " . implode(' | ', SiteWipe::PRESETS) . "\n");
     exit(1);
 }
 $execute = isset($opts['execute']);
 
-echo "Database: " . \Sam\Core\Config::get('db.name') . ", preset: $preset" . ($execute ? '' : ' (preview, nothing is changed)') . "\n\n";
+echo "Database: " . \Sam\Core\Config::get('db.name') . ", preset: $preset" . ($execute ? '' : ' (preview, nothing is changed)') . "\n";
+echo "!! Stop the game servers first: the game logs in with these accounts and writes to these tables.\n\n";
 $byAction = [];
 foreach (SiteWipe::plan($preset) as $r) {
     $byAction[$r['action']][] = $r;

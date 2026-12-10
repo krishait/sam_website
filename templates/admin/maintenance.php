@@ -14,16 +14,7 @@ $changed = array_sum(array_map(static fn ($r) => in_array($r['action'], ['keep',
 
     <h2 class="page-title page-title--sub"><?= e(t('maint.wipe_title')) ?></h2>
     <div class="alert alert--warn"><span><?= e(t('maint.wipe_warn')) ?></span></div>
-    <form method="get" action="/admin/maintenance" class="card admin-form form--inline">
-        <label class="field"><span class="field__label"><?= e(t('maint.preset')) ?></span>
-            <select class="input input--select" name="preset" onchange="this.form.submit()">
-                <?php foreach (\Sam\Admin\SiteWipe::PRESETS as $p): ?>
-                    <option value="<?= e($p) ?>" <?= $p === $preset ? 'selected' : '' ?>><?= e(t('maint.p_' . $p)) ?></option>
-                <?php endforeach; ?>
-            </select></label>
-        <noscript><button type="submit" class="btn btn--ghost btn--sm"><?= e(t('maint.show')) ?></button></noscript>
-    </form>
-    <p class="field__hint"><?= e(t('maint.p_' . $preset . '_hint')) ?> <?= e(t('maint.payments_kept')) ?></p>
+    <p><strong><?= e(t('maint.preset')) ?>: <?= e(t('maint.p_' . $preset)) ?></strong> — <?= e(t('maint.p_' . $preset . '_hint')) ?> <?= e(t('maint.payments_kept')) ?></p>
     <p><?= e(t('maint.total', ['n' => number($changed)])) ?></p>
 
     <div class="card table-card">
@@ -44,8 +35,8 @@ $changed = array_sum(array_map(static fn ($r) => in_array($r['action'], ['keep',
         <ol class="maint-steps">
             <li><?= e(t('maint.step_stop')) ?></li>
             <li><?= e(t('maint.step_flag')) ?><pre class="maint-code">'maintenance' => ['allow_wipe' => true],</pre></li>
-            <li><?= e(t('maint.step_preview')) ?><pre class="maint-code">php bin/site_wipe.php --preset=<?= e($preset) ?></pre></li>
-            <li><?= e(t('maint.step_run', ['phrase' => $phrase])) ?><pre class="maint-code">php bin/site_wipe.php --preset=<?= e($preset) ?> --execute</pre></li>
+            <li><?= e(t('maint.step_preview')) ?><pre class="maint-code">php bin/site_wipe.php</pre></li>
+            <li><?= e(t('maint.step_run', ['phrase' => $phrase])) ?><pre class="maint-code">php bin/site_wipe.php --execute</pre></li>
             <li><?= e(t('maint.step_off')) ?></li>
         </ol>
         <p class="field__hint"><?= e(t('maint.how_hint')) ?></p>
