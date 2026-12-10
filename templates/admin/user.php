@@ -131,6 +131,18 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
                     <?php if ((int) $u['two_factor_method'] > 0): ?><?= $action('reset2fa', '', t('admin.reset2fa_btn'), 'btn--danger', t('admin.sure')) ?><?php endif; ?>
                 </div>
                 <p class="field__hint"><?= e(t('admin.premium_hint')) ?></p>
+                <?php if (!\Sam\Admin\SiteData::isDeleted($u)): /* Admins only: a new login (Admin\AccountRename) */ ?>
+                    <details class="udel">
+                        <summary class="btn btn--ghost btn--sm">&#9998; <?= e(t('urename.btn')) ?></summary>
+                        <form method="post" action="/admin/users/<?= (int) $u['id'] ?>/rename" class="form udel__form urename__form" data-confirm="<?= e(t('urename.confirm_js')) ?>">
+                            <?= csrf_field() ?>
+                            <p class="field__hint"><?= e(t('urename.hint')) ?></p>
+                            <label class="field"><span class="field__label"><?= e(t('urename.new')) ?></span>
+                                <input class="input" name="login" required autocomplete="off" minlength="6" maxlength="20" pattern="[A-Za-z0-9_]{6,20}" value="<?= e((string) $u['username']) ?>"></label>
+                            <button type="submit" class="btn btn--primary btn--sm"><?= e(t('urename.submit')) ?></button>
+                        </form>
+                    </details>
+                <?php endif; ?>
                 <?php if (\Sam\Admin\SiteData::isDeleted($u)): ?>
                     <p class="badge badge--warn">&#128465; <?= e(t('udel.is_deleted')) ?></p>
                 <?php elseif (\Sam\Admin\AccountDeletion::ready() && !in_array((int) $u['usertype'], [2, 4], true) && (int) $u['id'] !== (int) \Sam\Auth\Auth::id()): ?>

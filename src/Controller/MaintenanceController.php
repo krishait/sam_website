@@ -26,6 +26,22 @@ final class MaintenanceController
         ]);
     }
 
+    /** POST /admin/users/{id}/rename: the new login (Admin\AccountRename). */
+    public function renameAccount(Request $request, string $id): void
+    {
+        $userId = (int) $id;
+        try {
+            $r = \Sam\Admin\AccountRename::rename($userId, $request->input('login'));
+            Session::flash('success', t('urename.done', ['old' => $r['old'], 'new' => $r['new'], 'n' => array_sum($r['rows'])]));
+        } catch (\Sam\Admin\AccountDeletionException $e) {
+            Session::flash('error', t('urename.err_' . $e->getMessage()));
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/users/' . $userId);
+    }
+
     /** POST /admin/users/{id}/delete: confirm = the login or id typed again, reason. */
     public function deleteAccount(Request $request, string $id): void
     {

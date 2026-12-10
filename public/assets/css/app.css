@@ -3663,3 +3663,4 @@ body.is-panel .container { max-width: none; padding: 0; }
 .maint-plan__clear th, .maint-plan__zero_bc th, .maint-plan__zero_all th, .maint-plan__delete_bc th, .maint-plan__delete_all th, .maint-plan__anonymize th, .maint-plan__players th { color: #f08080; }
 .maint-code { margin: 6px 0; padding: 8px 10px; background: rgba(0, 0, 0, .35); border-radius: 8px; overflow-x: auto; user-select: all; }
 .maint-steps li { margin: 6px 0; }
+.urename__form { border-color: var(--border, rgba(255, 255, 255, .15)); }
