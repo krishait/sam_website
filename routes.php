@@ -265,6 +265,8 @@ return static function (Router $r): void {
     $r->post('/admin/users/{id}', [AdminController::class, 'userAction'], ['staff']);
     $r->post('/admin/users/{id}/inventory', [\Sam\Controller\InventoryAdminController::class, 'act'], ['admin']);
     $r->post('/admin/users/{id}/delivery', [\Sam\Controller\DeliveryActionController::class, 'act'], ['admin']);
+    $r->post('/admin/users/{id}/delete', [\Sam\Controller\MaintenanceController::class, 'deleteAccount'], ['admin']);
+    $r->get('/admin/maintenance', [\Sam\Controller\MaintenanceController::class, 'page'], ['admin']);
     $r->post('/admin/mass-cases', [AdminController::class, 'massCases'], ['perm:mass_cases']);
     $r->post('/admin/mass-credit', [AdminController::class, 'massCreditCreate'], ['perm:mass_credit']);
     $r->post('/admin/mass-credit/run', [AdminController::class, 'massCreditRun'], ['perm:mass_credit']);

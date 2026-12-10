@@ -41,3 +41,4 @@ Thumbs.db
 # Big downloads and update archives.
 /public/assets/download/
 *.zip
+/storage/backups/

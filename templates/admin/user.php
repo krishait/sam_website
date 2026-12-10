@@ -131,6 +131,23 @@ $action = static fn (string $op, string $body, string $btn, string $cls = 'btn--
                     <?php if ((int) $u['two_factor_method'] > 0): ?><?= $action('reset2fa', '', t('admin.reset2fa_btn'), 'btn--danger', t('admin.sure')) ?><?php endif; ?>
                 </div>
                 <p class="field__hint"><?= e(t('admin.premium_hint')) ?></p>
+                <?php if (\Sam\Admin\SiteData::isDeleted($u)): ?>
+                    <p class="badge badge--warn">&#128465; <?= e(t('udel.is_deleted')) ?></p>
+                <?php elseif (\Sam\Admin\AccountDeletion::ready() && !in_array((int) $u['usertype'], [2, 4], true) && (int) $u['id'] !== (int) \Sam\Auth\Auth::id()): ?>
+                    <?php /* Admins only: anonymises the account (Admin\AccountDeletion); the login / id typed again and a reason. */ ?>
+                    <details class="udel">
+                        <summary class="btn btn--danger btn--sm">&#128465; <?= e(t('udel.btn')) ?></summary>
+                        <form method="post" action="/admin/users/<?= (int) $u['id'] ?>/delete" class="form udel__form" data-confirm="<?= e(t('udel.confirm_js')) ?>">
+                            <?= csrf_field() ?>
+                            <p class="field__hint"><?= e(t('udel.hint')) ?></p>
+                            <label class="field"><span class="field__label"><?= e(t('udel.type_login', ['login' => (string) $u['username'], 'id' => (int) $u['id']])) ?></span>
+                                <input class="input" name="confirm" required autocomplete="off" maxlength="100"></label>
+                            <label class="field"><span class="field__label"><?= e(t('udel.reason')) ?></span>
+                                <input class="input" name="reason" required minlength="3" maxlength="500"></label>
+                            <button type="submit" class="btn btn--danger btn--sm"><?= e(t('udel.submit')) ?></button>
+                        </form>
+                    </details>
+                <?php endif; ?>
             </section>
         <?php endif; ?>
 

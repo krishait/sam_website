@@ -27,7 +27,7 @@ $groups = [
     'site' => [['/admin/site', t('admin.site'), 'admin'], ['/admin/effects', t('fx.title'), 'admin'], ['/admin/servers', t('srv.admin_title'), 'admin'], ['/admin/launch', t('launch.admin_title'), 'admin'], ['/admin/pages', t('info.admin_title'), 'admin'], ['/admin/news', t('admin.news'), 'admin'],
         ['/admin/guides', t('nav.guides'), 'all'], ['/admin/gallery', t('nav.gallery'), 'all'], ['/admin/avatars', t('avatars.admin_title'), 'all']],
     'game' => [['/admin/game', t('game.admin_title'), 'admin']],
-    'log' => [['/admin/audit', t('admin.audit'), 'admin']],
+    'log' => [['/admin/audit', t('admin.audit'), 'admin'], ['/admin/maintenance', t('maint.title'), 'admin']],
 ];
 $attention = \Sam\Admin\AdminAttention::forMe(); // href => what waits there (approvals, stuck letters, unread ...)
 $visible = static fn (string $who): bool => $isAdmin || $who === 'all' || ($who !== 'admin' && ModPerms::allowed($who));
