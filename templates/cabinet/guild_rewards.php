@@ -131,6 +131,9 @@ $icon = static function (array $r): string {
                             <div><dt><?= e(t('gfgc.last')) ?></dt><dd><?= (int) $g['last']['share'] > 0 ? e(t('gfgc.last_share', ['n' => number((int) $g['last']['share']), 'm' => (int) $g['last']['members']])) : '—' ?></dd></div>
                         <?php endif; ?>
                     </dl>
+                    <?php if ($g['given']): ?>
+                        <p class="alert alert--info"><span><?= e(t('gfgc.given', ['t' => ltime_text($g['next']->getTimestamp(), 'd.m H:i')])) ?></span></p>
+                    <?php else: ?>
                     <form method="post" action="/cabinet/guild-fund/donate" class="treasury__donate" data-confirm="<?= e(t('gfgc.confirm')) ?>">
                         <?= csrf_field() ?>
                         <?php if (count($g['chars']) > 1): ?>
@@ -145,6 +148,7 @@ $icon = static function (array $r): string {
                         <input class="input" type="number" name="amount" min="<?= $gs['min_amount'] ?>" max="<?= $gs['max_amount'] ?>" step="1" required placeholder="<?= e(t('gfgc.amount')) ?>" aria-label="<?= e(t('gfgc.amount')) ?>">
                         <button type="submit" class="btn btn--primary btn--sm"><?= e(t('gfgc.donate')) ?></button>
                     </form>
+                    <?php endif; ?>
                     <p class="field__hint"><?= e(t('gfgc.hint', ['min' => $gs['min_amount']])) ?></p>
                     <?php if ($g['leader']): ?>
                         <details class="user-fold">

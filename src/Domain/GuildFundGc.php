@@ -22,6 +22,8 @@ use Sam\Repo\CharacterRepo;
  * Twins: accounts that logged in from the same IP + device (user agent) — or the same IP, as set in the admin — within
  * twin_days count as ONE account: one share for the group (split between them) and one toward MIN_ACCOUNTS (groups()).
  * An IP (+ device) shared by more than twin_ip_max accounts is a public / carrier one and links nobody.
+ * One donation per account (a twin group = one account) per guild and period: a second one is refused (err «once»);
+ * the extra ones made before this rule go back in G-Coins (refundExtras()). A refunded donation frees the slot.
  *
  * Nobody can direct the coins to one player (that would be selling G-Coins through the guild): every active member gets
  * the same. Period: the one of the guild bonuses (Admin → Бонуси гільдій: daily / weekly) while the territory fund is on,
@@ -127,7 +129,7 @@ final class GuildFundGc
 
     /**
      * Puts G-Coins of the account into the fund of the guild of one of its characters ("<server>:<id>"). Final.
-     * Throws GuildRewardException: off, character, guild, amount, not_enough_funds (BalanceException).
+     * Throws GuildRewardException: off, character, guild, amount, once (already gave this period), not_enough_funds.
      */
     public static function donate(array $user, string $character, int $amount): array
     {
@@ -148,9 +150,16 @@ final class GuildFundGc
             throw new GuildRewardException('guild');
         }
         $userId = (int) $user['id'];
+        $league = (string) $m['guild']['id'];
+        if (self::givenThisPeriod($userId, $server, $league)) {
+            throw new GuildRewardException('once');
+        }
         $name = (string) ($m['member']['n'] ?? '') !== '' ? (string) $m['member']['n'] : char_name($char);
         Db::get()->transaction(static function (Db $db) use ($userId, $server, $m, $char, $name, $amount): void {
-            BalanceRepo::change($db, $userId, 'goldcoins', -$amount); // checks the balance and its signature
+            BalanceRepo::change($db, $userId, 'goldcoins', -$amount); // checks the balance and its signature (and locks it)
+            if (self::own($db, $userId, (int) $server, (string) $m['guild']['id']) > 0) { // a parallel request was first
+                throw new GuildRewardException('once');
+            }
             $db->exec('INSERT INTO guild_fund_gc (server_id, league_id, user_id, character_id, character_name, amount) VALUES (?, ?, ?, ?, ?, ?)',
                 [$server, (string) $m['guild']['id'], $userId, (string) $char['CharacterId'], mb_substr($name, 0, 64), $amount]);
         });
@@ -196,6 +205,7 @@ final class GuildFundGc
         }
         foreach ($out as &$g) {
             $g += self::state($g['server'], (string) $g['guild']['id']);
+            $g['given'] = self::givenThisPeriod((int) $user['id'], $g['server'], (string) $g['guild']['id']);
             $g['donations'] = $g['leader'] ? self::donations($g['server'], (string) $g['guild']['id'], 30) : [];
         }
         unset($g);
@@ -293,6 +303,7 @@ final class GuildFundGc
         try {
             try {
                 self::refundLeavers(); // first: who left the guild gets the donation back, before any share is counted
+                self::refundExtras();  // then: one donation per account (twin group) and period, the rest goes back
             } catch (\Throwable $e) {
                 \Sam\Core\ErrorHandler::log($e);
             }
@@ -398,6 +409,95 @@ final class GuildFundGc
             }
         }
         return $n;
+    }
+
+    /**
+     * One donation per account (twin group) per guild and period: of the waiting donations the first one of each stays,
+     * the others go back in G-Coins (settled = 0, notification). @return int refunds
+     */
+    public static function refundExtras(): int
+    {
+        if (!self::ready()) {
+            return 0;
+        }
+        $db = Db::get();
+        $buckets = [];
+        foreach ($db->all('SELECT id, server_id, league_id, user_id, amount, created_at FROM guild_fund_gc WHERE settled IS NULL ORDER BY id') as $r) {
+            $buckets[$r['server_id'] . ':' . $r['league_id'] . ':' . self::periodKey((string) $r['created_at'])][] = $r;
+        }
+        $n = 0;
+        foreach ($buckets as $rows) {
+            if (count($rows) < 2) {
+                continue;
+            }
+            $groupOf = [];
+            foreach (self::groups(array_column($rows, 'user_id')) as $i => $group) {
+                foreach ($group as $uid) {
+                    $groupOf[$uid] = $i;
+                }
+            }
+            $kept = [];
+            foreach ($rows as $r) {
+                $grp = $groupOf[(int) $r['user_id']];
+                if (!isset($kept[$grp])) {
+                    $kept[$grp] = true; // the first donation of the account (group) this period stays
+                    continue;
+                }
+                $done = $db->transaction(static function (Db $db) use ($r): bool {
+                    if ($db->exec('UPDATE guild_fund_gc SET settled = 0 WHERE id = ? AND settled IS NULL', [(int) $r['id']]) !== 1) {
+                        return false;
+                    }
+                    BalanceRepo::change($db, (int) $r['user_id'], 'goldcoins', (int) $r['amount']);
+                    return true;
+                });
+                if ($done) {
+                    $n++;
+                    $g = Guilds::find((int) $r['server_id'], (string) $r['league_id']);
+                    Notifications::notify((int) $r['user_id'], 'info', 'gfgc.notify_refund_once',
+                        ['n' => (int) $r['amount'], 'guild' => (string) ($g['name'] ?? $r['league_id'])], '/cabinet/guild-rewards#fund');
+                }
+            }
+        }
+        return $n;
+    }
+
+    /** The period a donation time (DB time) belongs to: its start day in site time. */
+    private static function periodKey(string $created): string
+    {
+        $t = (new DateTimeImmutable($created))->setTimezone(app_tz());
+        return (self::period() === 'daily' ? $t : $t->modify('monday this week'))->format('Y-m-d');
+    }
+
+    /** Not refunded donations of an account to a guild in the current period. */
+    private static function own(Db $db, int $userId, int $server, string $league): int
+    {
+        $since = self::periodStart()->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');
+        return (int) $db->value('SELECT COUNT(*) FROM guild_fund_gc WHERE user_id = ? AND server_id = ? AND league_id = ? AND created_at >= ?
+            AND (settled IS NULL OR settled > 0)', [$userId, $server, $league, $since]);
+    }
+
+    /** Has the account — or a twin of it — already given to this guild in the current period? */
+    public static function givenThisPeriod(int $userId, int $server, string $league): bool
+    {
+        if (!self::ready()) {
+            return false;
+        }
+        $db = Db::get();
+        if (self::own($db, $userId, $server, $league) > 0) {
+            return true;
+        }
+        $since = self::periodStart()->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');
+        $others = array_map('intval', array_column($db->all('SELECT DISTINCT user_id FROM guild_fund_gc WHERE server_id = ? AND league_id = ?
+            AND created_at >= ? AND (settled IS NULL OR settled > 0) AND user_id <> ?', [$server, $league, $since, $userId]), 'user_id'));
+        if ($others === []) {
+            return false;
+        }
+        foreach (self::groups([$userId, ...$others]) as $group) {
+            if (in_array($userId, $group, true)) {
+                return count($group) > 1;
+            }
+        }
+        return false;
     }
 
     /** The guild members of a server came with the game export of the last hours (refunds trust only that). */
