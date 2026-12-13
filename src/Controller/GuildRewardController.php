@@ -235,6 +235,7 @@ final class GuildRewardController
             'fundGcReady' => GuildFundGc::ready(),
             'fundGcDonations' => GuildFundGc::recent(100),
             'fundGcPayouts' => GuildFundGc::payouts(50),
+            'fundGcLinked' => GuildFundGc::linked(),
             'title' => t('gbonus.admin_title'),
             'settings' => GuildRewards::settings(),
             'ready' => GuildRewards::ready(),

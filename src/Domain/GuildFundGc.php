@@ -11,12 +11,17 @@ use Sam\Repo\CharacterRepo;
 
 /**
  * G-Coins for the guild fund, shared equally (cabinet → Guild bonuses → «Фонд гільдії» → «Вкласти GC»): any member puts
- * G-Coins into their guild's fund (final); at the end of each period they become B-Coins (1 GC = 1 BC, the common
+ * G-Coins into their guild's fund. If the donating character leaves the guild before the payout, the donation goes back
+ * to its account in G-Coins (refundLeavers(): settled = 0); once paid out it is final. At the end of each period the
+ * donations become B-Coins (1 GC = 1 BC, the common
  * B-Coins only: the wallets of new servers are never touched) split equally between the guild's active accounts — an
  * account with a character in the guild for at least min_days that logged in during the last active_days. One share per
  * account however many of its characters are there, straight to its balance (no claim). A payout needs at least
  * MIN_ACCOUNTS different active accounts (else one player could turn their own G-Coins into B-Coins through a one-man
  * guild); until then, and for what does not divide evenly, the pool waits for the next payout.
+ * Twins: accounts that logged in from the same IP + device (user agent) — or the same IP, as set in the admin — within
+ * twin_days count as ONE account: one share for the group (split between them) and one toward MIN_ACCOUNTS (groups()).
+ * An IP (+ device) shared by more than twin_ip_max accounts is a public / carrier one and links nobody.
  *
  * Nobody can direct the coins to one player (that would be selling G-Coins through the guild): every active member gets
  * the same. Period: the one of the guild bonuses (Admin → Бонуси гільдій: daily / weekly) while the territory fund is on,
@@ -41,7 +46,10 @@ final class GuildFundGc
         ) !== null;
     }
 
-    /** @return array{on: bool, min_days: int, active_days: int, min_amount: int, max_amount: int} */
+    /** How twins are linked: same IP and device (user agent), same IP, or not at all. */
+    public const TWIN_MODES = ['ip_ua', 'ip', 'off'];
+
+    /** @return array{on: bool, min_days: int, active_days: int, min_amount: int, max_amount: int, twin_mode: string, twin_days: int, twin_ip_max: int} */
     public static function settings(): array
     {
         if (self::$settings === null) {
@@ -53,6 +61,9 @@ final class GuildFundGc
                 'active_days' => max(1, min(90, (int) ($s['active_days'] ?? 7))),
                 'min_amount' => max(1, (int) ($s['min_amount'] ?? 10)),
                 'max_amount' => max(1, min(self::MAX_AMOUNT, (int) ($s['max_amount'] ?? 100_000))),
+                'twin_mode' => in_array($s['twin_mode'] ?? null, self::TWIN_MODES, true) ? $s['twin_mode'] : 'ip_ua',
+                'twin_days' => max(1, min(180, (int) ($s['twin_days'] ?? 30))),
+                'twin_ip_max' => max(2, min(100, (int) ($s['twin_ip_max'] ?? 5))),
             ];
         }
         return self::$settings;
@@ -70,7 +81,9 @@ final class GuildFundGc
             return $v;
         };
         $data = ['on' => !empty($in['on']), 'min_days' => $num('min_days', 0, 365), 'active_days' => $num('active_days', 1, 90),
-            'min_amount' => $num('min_amount', 1, self::MAX_AMOUNT), 'max_amount' => $num('max_amount', 1, self::MAX_AMOUNT)];
+            'min_amount' => $num('min_amount', 1, self::MAX_AMOUNT), 'max_amount' => $num('max_amount', 1, self::MAX_AMOUNT),
+            'twin_mode' => in_array($in['twin_mode'] ?? null, self::TWIN_MODES, true) ? $in['twin_mode'] : 'ip_ua',
+            'twin_days' => $num('twin_days', 1, 180), 'twin_ip_max' => $num('twin_ip_max', 2, 100)];
         if (!$bad && $data['max_amount'] < $data['min_amount']) {
             $bad[] = t('gfgc.max_amount');
         }
@@ -156,7 +169,7 @@ final class GuildFundGc
         $db = Db::get();
         $last = $db->one('SELECT * FROM guild_fund_gc_payouts WHERE server_id = ? AND league_id = ? ORDER BY id DESC LIMIT 1', [$server, $league]);
         $waiting = (int) $db->value('SELECT COALESCE(SUM(amount), 0) FROM guild_fund_gc WHERE server_id = ? AND league_id = ? AND settled IS NULL', [$server, $league]);
-        return ['waiting' => $waiting, 'carried' => (int) ($last['carried'] ?? 0), 'last' => $last, 'active' => count(self::active($server, $league)), 'next' => self::nextPayout()];
+        return ['waiting' => $waiting, 'carried' => (int) ($last['carried'] ?? 0), 'last' => $last, 'active' => count(self::groups(array_keys(self::active($server, $league)))), 'next' => self::nextPayout()];
     }
 
     /**
@@ -278,6 +291,11 @@ final class GuildFundGc
         }
         $done = 0;
         try {
+            try {
+                self::refundLeavers(); // first: who left the guild gets the donation back, before any share is counted
+            } catch (\Throwable $e) {
+                \Sam\Core\ErrorHandler::log($e);
+            }
             $before = self::periodStart()->setTimezone(new \DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');
             foreach ($db->all('SELECT DISTINCT server_id, league_id FROM guild_fund_gc WHERE settled IS NULL AND created_at < ?', [$before]) as $g) {
                 try {
@@ -295,9 +313,13 @@ final class GuildFundGc
     private static function settleGuild(int $server, string $league, string $before): bool
     {
         $active = self::active($server, $league);
-        $members = count($active); // accounts: one share each
+        $groups = self::groups(array_keys($active)); // twins together: one share, split between them
+        $members = count($groups);
+        if ($members < self::MIN_ACCOUNTS) {
+            return false; // the donations wait (and can still go back to who leaves)
+        }
         $common = Servers::common();
-        $paid = Db::get()->transaction(static function (Db $db) use ($server, $league, $before, $active, $members, $common): array {
+        $paid = Db::get()->transaction(static function (Db $db) use ($server, $league, $before, $active, $groups, $members, $common): array {
             $rows = $db->all('SELECT id, amount FROM guild_fund_gc WHERE server_id = ? AND league_id = ? AND settled IS NULL AND created_at < ? FOR UPDATE',
                 [$server, $league, $before]);
             if ($rows === []) {
@@ -305,17 +327,26 @@ final class GuildFundGc
             }
             $carried = (int) ($db->value('SELECT carried FROM guild_fund_gc_payouts WHERE server_id = ? AND league_id = ? ORDER BY id DESC LIMIT 1 FOR UPDATE', [$server, $league]) ?? 0);
             $pool = array_sum(array_map('intval', array_column($rows, 'amount'))) + $carried;
-            $share = $members >= self::MIN_ACCOUNTS ? intdiv($pool, $members) : 0;
-            $rest = $pool - $share * $members;
+            $share = intdiv($pool, $members);
+            $per = []; // account => amount: a group's share split equally, what does not divide is carried
+            foreach ($groups as $group) {
+                foreach ($group as $uid) {
+                    $per[$uid] = intdiv($share, count($group));
+                }
+            }
+            $rest = $pool - array_sum($per);
+            if ($share === 0) {
+                return []; // less than one coin each: everything waits
+            }
             $db->exec('INSERT INTO guild_fund_gc_payouts (server_id, league_id, pool, members, share, carried) VALUES (?, ?, ?, ?, ?, ?)',
-                [$server, $league, $pool, $share > 0 ? $members : 0, $share, $share > 0 ? $rest : $pool]);
+                [$server, $league, $pool, $members, $share, $rest]);
             $payoutId = $db->lastId();
             $ids = array_map('intval', array_column($rows, 'id'));
             $db->exec('UPDATE guild_fund_gc SET settled = ? WHERE id IN (' . implode(',', $ids) . ')', [$payoutId]);
             $out = [];
-            if ($share > 0) {
-                foreach ($active as $uid => $chars) {
-                    $amount = $share;
+            foreach ($active as $uid => $chars) {
+                $amount = $per[(int) $uid] ?? 0;
+                if ($amount > 0) {
                     BalanceRepo::change($db, (int) $uid, $common, $amount);
                     $db->exec('INSERT INTO guild_fund_gc_shares (payout_id, user_id, chars, amount) VALUES (?, ?, ?, ?)', [$payoutId, (int) $uid, $chars, $amount]);
                     BonusLedger::record($db, (int) $uid, ['type' => 'bcoins', 'amount' => $amount], $common, 'GuildFundGc');
@@ -329,6 +360,137 @@ final class GuildFundGc
             Notifications::notify($uid, 'success', 'gfgc.notify_paid', ['n' => $amount, 'guild' => $name], '/cabinet/guild-rewards#fund');
         }
         return true;
+    }
+
+    /**
+     * Gives the not yet paid donations back (G-Coins) when the donating character is no longer in that guild (the hourly
+     * game export). Only while that export is fresh: a missing or old one never refunds everybody. @return int refunds
+     */
+    public static function refundLeavers(): int
+    {
+        if (!self::ready()) {
+            return 0;
+        }
+        $db = Db::get();
+        $fresh = [];
+        $n = 0;
+        foreach ($db->all('SELECT id, server_id, league_id, user_id, character_id, character_name, amount FROM guild_fund_gc WHERE settled IS NULL') as $r) {
+            $server = (int) $r['server_id'];
+            if (!($fresh[$server] ??= self::membersFresh($server))) {
+                continue;
+            }
+            $m = Guilds::membership($server, (string) $r['character_id']);
+            if ($m !== null && (string) $m['guild']['id'] === (string) $r['league_id']) {
+                continue;
+            }
+            $done = $db->transaction(static function (Db $db) use ($r): bool {
+                if ($db->exec('UPDATE guild_fund_gc SET settled = 0 WHERE id = ? AND settled IS NULL', [(int) $r['id']]) !== 1) {
+                    return false; // paid out or refunded meanwhile
+                }
+                BalanceRepo::change($db, (int) $r['user_id'], 'goldcoins', (int) $r['amount']);
+                return true;
+            });
+            if ($done) {
+                $n++;
+                $g = Guilds::find($server, (string) $r['league_id']);
+                Notifications::notify((int) $r['user_id'], 'info', 'gfgc.notify_refund',
+                    ['n' => (int) $r['amount'], 'guild' => (string) ($g['name'] ?? $r['league_id']), 'char' => (string) $r['character_name']], '/cabinet/guild-rewards#fund');
+            }
+        }
+        return $n;
+    }
+
+    /** The guild members of a server came with the game export of the last hours (refunds trust only that). */
+    private static function membersFresh(int $server): bool
+    {
+        $s = Guilds::status($server);
+        return $s['members'] > 0 && $s['members_at'] > time() - 6 * 3600 && $s['at'] > time() - 6 * 3600;
+    }
+
+    /** 'wait' | 'paid' | 'refunded' of a donation row. */
+    public static function stateOf(array $d): string
+    {
+        return $d['settled'] === null ? 'wait' : ((int) $d['settled'] === 0 ? 'refunded' : 'paid');
+    }
+
+    /**
+     * Twins: the accounts grouped by logins from the same IP + device (or IP) within twin_days; keys shared by more
+     * than twin_ip_max accounts on the whole site are public ones and link nobody. @param list<int> $ids
+     * @return list<list<int>> groups (single accounts too)
+     */
+    public static function groups(array $ids): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $s = self::settings();
+        if ($s['twin_mode'] === 'off' || count($ids) < 2) {
+            return array_map(static fn (int $id): array => [$id], $ids);
+        }
+        $db = Db::get();
+        $key = $s['twin_mode'] === 'ip' ? 'ip_address' : "CONCAT(ip_address, '|', COALESCE(user_agent, ''))";
+        $where = "login_time > NOW() - INTERVAL {$s['twin_days']} DAY AND ip_address NOT IN ('', 'unknown')";
+        $byKey = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            foreach ($db->all("SELECT DISTINCT user_id, $key AS k FROM login_history WHERE $where AND user_id IN ("
+                    . implode(',', array_fill(0, count($chunk), '?')) . ')', $chunk) as $r) {
+                $byKey[(string) $r['k']][(int) $r['user_id']] = true;
+            }
+        }
+        $byKey = array_filter($byKey, static fn (array $u): bool => count($u) > 1);
+        if ($byKey !== []) { // drop public keys: used by too many accounts on the whole site
+            foreach (array_chunk(array_keys($byKey), 300, false) as $chunk) {
+                foreach ($db->all("SELECT $key AS k, COUNT(DISTINCT user_id) AS n FROM login_history WHERE $where AND $key IN ("
+                        . implode(',', array_fill(0, count($chunk), '?')) . ") GROUP BY k", array_map('strval', $chunk)) as $r) {
+                    if ((int) $r['n'] > $s['twin_ip_max']) {
+                        unset($byKey[(string) $r['k']]);
+                    }
+                }
+            }
+        }
+        $parent = array_combine($ids, $ids);
+        $find = static function (int $x) use (&$parent): int {
+            while ($parent[$x] !== $x) {
+                $x = $parent[$x] = $parent[$parent[$x]];
+            }
+            return $x;
+        };
+        foreach ($byKey as $users) {
+            $users = array_keys($users);
+            foreach ($users as $u) {
+                $parent[$find($u)] = $find($users[0]);
+            }
+        }
+        $out = [];
+        foreach ($ids as $id) {
+            $out[$find($id)][] = $id;
+        }
+        return array_values($out);
+    }
+
+    /**
+     * Admin: twin groups (2+ accounts) among the active members of the guilds whose fund has donations waiting.
+     * @return list<array{server: int, league: string, name: string, groups: list<list<array{id: int, username: string}>>}>
+     */
+    public static function linked(): array
+    {
+        if (!self::ready()) {
+            return [];
+        }
+        $db = Db::get();
+        $out = [];
+        foreach ($db->all('SELECT DISTINCT server_id, league_id FROM guild_fund_gc WHERE settled IS NULL') as $g) {
+            $groups = array_values(array_filter(self::groups(array_keys(self::active((int) $g['server_id'], (string) $g['league_id']))), static fn (array $x): bool => count($x) > 1));
+            if ($groups === []) {
+                continue;
+            }
+            $names = [];
+            foreach ($db->all('SELECT id, username FROM user WHERE id IN (' . implode(',', array_map('intval', array_merge(...$groups))) . ')') as $u) {
+                $names[(int) $u['id']] = (string) $u['username'];
+            }
+            $out[] = ['server' => (int) $g['server_id'], 'league' => (string) $g['league_id'],
+                'name' => (string) (Guilds::find((int) $g['server_id'], (string) $g['league_id'])['name'] ?? $g['league_id']),
+                'groups' => array_map(static fn (array $x): array => array_map(static fn (int $id): array => ['id' => $id, 'username' => $names[$id] ?? '#' . $id], $x), $groups)];
+        }
+        return $out;
     }
 
     private static function file(): string

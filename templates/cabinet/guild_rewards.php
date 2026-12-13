@@ -155,7 +155,7 @@ $icon = static function (array $r): string {
                                     <tbody>
                                     <?php foreach ($g['donations'] as $d): ?>
                                         <tr><td><?= ltime((string) $d['created_at'], 'd.m H:i') ?></td><td><?= e((string) $d['character_name']) ?></td><td><?= number((int) $d['amount']) ?></td>
-                                            <td><?= e(t($d['settled'] === null ? 'gfgc.st_wait' : 'gfgc.st_paid')) ?></td></tr>
+                                            <td><?= e(t('gfgc.st_' . \Sam\Domain\GuildFundGc::stateOf($d))) ?></td></tr>
                                     <?php endforeach; ?>
                                     </tbody>
                                 </table></div>

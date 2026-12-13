@@ -131,8 +131,35 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
             <?php endforeach; ?>
         </div>
         <p class="field__hint"><?= e(t('gfgc.admin_period', ['period' => t('gbonus.period_' . \Sam\Domain\GuildFundGc::period())])) ?></p>
+        <div class="form--inline">
+            <label class="field"><span class="field__label"><?= e(t('gfgc.twin_mode')) ?></span>
+                <select class="input input--select" name="twin_mode">
+                    <?php foreach (\Sam\Domain\GuildFundGc::TWIN_MODES as $tm): ?>
+                        <option value="<?= $tm ?>" <?= $fundGc['twin_mode'] === $tm ? 'selected' : '' ?>><?= e(t('gfgc.twin_' . $tm)) ?></option>
+                    <?php endforeach; ?>
+                </select></label>
+            <?php foreach (['twin_days' => [1, 180], 'twin_ip_max' => [2, 100]] as $k => [$lo, $hi]): ?>
+                <label class="field"><span class="field__label"><?= e(t('gfgc.' . $k)) ?></span>
+                    <input class="input" type="number" name="<?= $k ?>" min="<?= $lo ?>" max="<?= $hi ?>" value="<?= (int) $fundGc[$k] ?>" required></label>
+            <?php endforeach; ?>
+        </div>
+        <p class="field__hint"><?= e(t('gfgc.twin_hint')) ?></p>
         <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
     </form>
+    <?php if ($fundGcLinked): ?>
+        <details class="user-fold" open>
+            <summary class="btn btn--ghost btn--sm"><?= e(t('gfgc.linked', ['n' => array_sum(array_map(static fn ($g) => count($g['groups']), $fundGcLinked))])) ?></summary>
+            <div class="card table-card"><table class="table table--compact">
+                <thead><tr><th><?= e(t('gfgc.guild')) ?></th><th><?= e(t('gfgc.linked_accounts')) ?></th></tr></thead>
+                <tbody>
+                <?php foreach ($fundGcLinked as $lg): foreach ($lg['groups'] as $grp): ?>
+                    <tr><td><a href="/guild/<?= $lg['server'] ?>/<?= e($lg['league']) ?>"><?= e($lg['name']) ?></a></td>
+                        <td><?php foreach ($grp as $i => $acc): ?><?= $i ? ', ' : '' ?><a href="/admin/users/<?= $acc['id'] ?>"><?= e($acc['username']) ?></a><?php endforeach; ?></td></tr>
+                <?php endforeach; endforeach; ?>
+                </tbody>
+            </table></div>
+        </details>
+    <?php endif; ?>
     <?php if ($fundGcPayouts): ?>
         <details class="user-fold" open>
             <summary class="btn btn--ghost btn--sm"><?= e(t('gfgc.payouts', ['n' => count($fundGcPayouts)])) ?></summary>
@@ -158,7 +185,7 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
                     <tr><td><?= ltime((string) $d['created_at'], 'd.m.Y H:i') ?></td>
                         <td><?= e((string) ($dg['name'] ?? $d['league_id'])) ?></td>
                         <td><a href="/admin/users/<?= (int) $d['user_id'] ?>"><?= e((string) ($d['username'] ?? '#' . $d['user_id'])) ?></a> · <?= e((string) $d['character_name']) ?></td>
-                        <td><?= number((int) $d['amount']) ?></td><td><?= e(t($d['settled'] === null ? 'gfgc.st_wait' : 'gfgc.st_paid')) ?></td></tr>
+                        <td><?= number((int) $d['amount']) ?></td><td><?= e(t('gfgc.st_' . \Sam\Domain\GuildFundGc::stateOf($d))) ?></td></tr>
                 <?php endforeach; ?>
                 </tbody>
             </table></div>
