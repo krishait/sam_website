@@ -206,6 +206,7 @@ final class GuildFundGc
         foreach ($out as &$g) {
             $g += self::state($g['server'], (string) $g['guild']['id']);
             $g['given'] = self::givenThisPeriod((int) $user['id'], $g['server'], (string) $g['guild']['id']);
+            $g['mine'] = $g['last'] ? Db::get()->value('SELECT amount FROM guild_fund_gc_shares WHERE payout_id = ? AND user_id = ?', [(int) $g['last']['id'], (int) $user['id']]) : null;
             $g['donations'] = $g['leader'] ? self::donations($g['server'], (string) $g['guild']['id'], 30) : [];
         }
         unset($g);
@@ -340,9 +341,11 @@ final class GuildFundGc
             $pool = array_sum(array_map('intval', array_column($rows, 'amount'))) + $carried;
             $share = intdiv($pool, $members);
             $per = []; // account => amount: a group's share split equally, what does not divide is carried
+            $size = [];
             foreach ($groups as $group) {
                 foreach ($group as $uid) {
                     $per[$uid] = intdiv($share, count($group));
+                    $size[$uid] = count($group);
                 }
             }
             $rest = $pool - array_sum($per);
@@ -361,14 +364,15 @@ final class GuildFundGc
                     BalanceRepo::change($db, (int) $uid, $common, $amount);
                     $db->exec('INSERT INTO guild_fund_gc_shares (payout_id, user_id, chars, amount) VALUES (?, ?, ?, ?)', [$payoutId, (int) $uid, $chars, $amount]);
                     BonusLedger::record($db, (int) $uid, ['type' => 'bcoins', 'amount' => $amount], $common, 'GuildFundGc');
-                    $out[(int) $uid] = $amount;
+                    $out[(int) $uid] = [$amount, $share, $size[(int) $uid] ?? 1];
                 }
             }
             return $out;
         });
         $name = (string) (Guilds::find($server, $league)['name'] ?? '');
-        foreach ($paid as $uid => $amount) {
-            Notifications::notify($uid, 'success', 'gfgc.notify_paid', ['n' => $amount, 'guild' => $name], '/cabinet/guild-rewards#fund');
+        foreach ($paid as $uid => [$amount, $share, $k]) {
+            Notifications::notify($uid, 'success', $k > 1 ? 'gfgc.notify_paid_split' : 'gfgc.notify_paid',
+                ['n' => $amount, 'guild' => $name, 'share' => $share, 'k' => $k], '/cabinet/guild-rewards#fund');
         }
         return true;
     }
@@ -563,7 +567,19 @@ final class GuildFundGc
         foreach ($ids as $id) {
             $out[$find($id)][] = $id;
         }
-        return array_values($out);
+        // Links chain (A~B on one address, B~C on another ...): a group bigger than twin_ip_max is a shared network
+        // (carrier, dorm, café), not one player's twins — like a single address with that many accounts, it links nobody.
+        $res = [];
+        foreach ($out as $group) {
+            if (count($group) > $s['twin_ip_max']) {
+                foreach ($group as $id) {
+                    $res[] = [$id];
+                }
+            } else {
+                $res[] = $group;
+            }
+        }
+        return $res;
     }
 
     /**

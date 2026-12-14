@@ -129,10 +129,14 @@ $icon = static function (array $r): string {
                         <div><dt><?= e(t('gfgc.next')) ?></dt><dd><?= ltime($g['next']->getTimestamp(), 'd.m H:i') ?></dd></div>
                         <?php if ($g['last']): ?>
                             <div><dt><?= e(t('gfgc.last')) ?></dt><dd><?= (int) $g['last']['share'] > 0 ? e(t('gfgc.last_share', ['n' => number((int) $g['last']['share']), 'm' => (int) $g['last']['members']])) : '—' ?></dd></div>
+                            <div><dt><?= e(t('gfgc.mine')) ?></dt><dd><?= $g['mine'] !== null ? number((int) $g['mine']) . ' BC' : '—' ?></dd></div>
                         <?php endif; ?>
                     </dl>
+                    <?php if ($g['last'] && $g['mine'] !== null && (int) $g['mine'] < (int) $g['last']['share']): ?>
+                        <p class="field__hint"><?= e(t('gfgc.mine_split', ['n' => number((int) $g['last']['share'])])) ?></p>
+                    <?php endif; ?>
                     <?php if ($g['given']): ?>
-                        <p class="alert alert--info"><span><?= e(t('gfgc.given', ['t' => ltime_text($g['next']->getTimestamp(), 'd.m H:i')])) ?></span></p>
+                        <p class="alert alert--info"><span><?= str_replace(':t', (string) ltime($g['next']->getTimestamp(), 'd.m H:i'), e(t('gfgc.given', ['t' => ':t']))) /* the viewer's local time, like «Наступна виплата» */ ?></span></p>
                     <?php else: ?>
                     <form method="post" action="/cabinet/guild-fund/donate" class="treasury__donate" data-confirm="<?= e(t('gfgc.confirm')) ?>">
                         <?= csrf_field() ?>
