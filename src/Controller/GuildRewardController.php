@@ -86,6 +86,30 @@ final class GuildRewardController
         redirect('/admin/guild-rewards#fund-gc');
     }
 
+    /** POST /admin/guild-fund-gc/not-twin: user, reason (mark) or remove=1 (undo). */
+    public function adminFundGcNotTwin(Request $request): void
+    {
+        $userId = (int) $request->input('user');
+        $remove = $request->input('remove') !== '';
+        $reason = trim($request->input('reason'));
+        try {
+            if ($userId < 1 || \Sam\Core\Db::get()->value('SELECT id FROM user WHERE id = ?', [$userId]) === null) {
+                Session::flash('error', t('gfgc.nt_err_user'));
+            } elseif (!$remove && $reason === '') {
+                Session::flash('error', t('gfgc.nt_err_reason'));
+            } else {
+                $admin = Auth::user();
+                GuildFundGc::setNotTwin($userId, $remove ? null : $reason, (string) ($admin['username'] ?? ''));
+                Audit::log($remove ? 'guild_fund_gc_twin' : 'guild_fund_gc_not_twin', ['id' => $userId], $remove ? [] : ['reason' => $reason]);
+                Session::flash('success', t($remove ? 'gfgc.nt_removed' : 'gfgc.nt_added'));
+            }
+        } catch (\Throwable $e) {
+            ErrorHandler::log($e);
+            Session::flash('error', t('admin.action_failed', ['error' => mb_substr($e->getMessage(), 0, 300)]));
+        }
+        redirect('/admin/guild-rewards#fund-gc-linked');
+    }
+
     public function claim(Request $request): void
     {
         // Sending to the character may take a while: unsent items stay in the inventory either way.
@@ -236,6 +260,7 @@ final class GuildRewardController
             'fundGcDonations' => GuildFundGc::recent(100),
             'fundGcPayouts' => GuildFundGc::payouts(50),
             'fundGcLinked' => GuildFundGc::linked(),
+            'fundGcNotTwins' => GuildFundGc::notTwins(),
             'title' => t('gbonus.admin_title'),
             'settings' => GuildRewards::settings(),
             'ready' => GuildRewards::ready(),

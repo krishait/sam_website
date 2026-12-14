@@ -319,6 +319,7 @@ return static function (Router $r): void {
     $r->post('/admin/guild-rewards', [GuildRewardController::class, 'adminSave'], ['perm:guild']);
     $r->post('/admin/guild-fund', [GuildRewardController::class, 'adminFundSave'], ['perm:guild']);
     $r->post('/admin/guild-fund-gc', [GuildRewardController::class, 'adminFundGcSave'], ['perm:guild']);
+    $r->post('/admin/guild-fund-gc/not-twin', [GuildRewardController::class, 'adminFundGcNotTwin'], ['perm:guild']);
     $r->get('/admin/community-rewards', [\Sam\Controller\CommunityRewardController::class, 'admin'], ['perm:events']);
     $r->post('/admin/community-rewards/goals', [\Sam\Controller\CommunityRewardController::class, 'adminGoalsSave'], ['perm:events']);
     $r->post('/admin/community-rewards/birthday', [\Sam\Controller\CommunityRewardController::class, 'adminBirthdaySave'], ['perm:events']);

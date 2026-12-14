@@ -1,16 +1,14 @@
 <?php
 declare(strict_types=1);
 
-// «Фонд порівну»: pays the difference to accounts whose share was split between «linked» accounts (twin groups)
-// in past payouts, when chained logins linked strangers into one big group. By default the accounts of each payout
-// are grouped again the way it is done now (no chains: GuildFundGc::groups) and an account gets what its new group
-// would have got (share / new group size) — real twins stay split. --full: the whole share to everybody listed.
-//   php bin/guild_fund_gc_fix.php                         list: payout, guild, account, got, should get, difference
-//   php bin/guild_fund_gc_fix.php --payout=12             only payout 12 (or --guild=<league id>, --user=<site id>)
-//   php bin/guild_fund_gc_fix.php --min-group=6 ...       only shares split between 6+ accounts (the big, chained groups)
-//   php bin/guild_fund_gc_fix.php ... --execute           credit the difference in B-Coins (common): signed balance,
-//                                                         bonus ledger, notification, admin journal. Safe to run again:
-//                                                         a fixed share is recorded as the full one.
+// «Фонд порівну»: pays the difference of past payouts to accounts the admin marked «не твін» (Admin → Бонуси гільдій →
+// Фонд порівну → Пов'язані акаунти → «Не твін»): their share was split with linked accounts, they get the full share.
+// Only marked accounts are ever listed or paid.
+//   php bin/guild_fund_gc_fix.php                          list: payout, guild, account, got, full share, difference
+//   php bin/guild_fund_gc_fix.php --user=109               only this account (also --payout=ID, --guild=<league id>)
+//   php bin/guild_fund_gc_fix.php --user=109 --full --execute   credit the difference in B-Coins (common): signed
+//                                                          balance, bonus ledger, notification, admin journal.
+//                                                          Safe to run again: a fixed share is recorded as the full one.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
@@ -20,7 +18,7 @@ require dirname(__DIR__) . '/bootstrap.php';
 use Sam\Core\Db;
 use Sam\Repo\BalanceRepo;
 
-$o = getopt('', ['payout:', 'guild:', 'user:', 'min-group:', 'full', 'execute']);
+$o = getopt('', ['payout:', 'guild:', 'user:', 'full', 'execute']);
 $db = Db::get();
 $where = ['s.amount < p.share'];
 $args = [];
@@ -33,31 +31,15 @@ foreach (['payout' => 'p.id', 'guild' => 'p.league_id', 'user' => 's.user_id'] a
 $rows = $db->all('SELECT p.id AS payout, p.server_id, p.league_id, p.share, p.created_at, s.user_id, s.amount, u.username
     FROM guild_fund_gc_shares s JOIN guild_fund_gc_payouts p ON p.id = s.payout_id LEFT JOIN user u ON u.id = s.user_id
     WHERE ' . implode(' AND ', $where) . ' ORDER BY p.id, s.user_id', $args);
-$minGroup = max(0, (int) ($o['min-group'] ?? 0));
-if ($minGroup > 1) { // the group size is not stored: a share split k ways gave floor(share / k)
-    $rows = array_values(array_filter($rows, static fn (array $r): bool => (int) $r['amount'] < intdiv((int) $r['share'], $minGroup - 1)));
+$free = \Sam\Domain\GuildFundGc::notTwins();
+$rows = array_values(array_filter($rows, static fn (array $r): bool => isset($free[(int) $r['user_id']])));
+foreach ($rows as &$r) {
+    $r['should'] = (int) $r['share'];
 }
-if (!isset($o['full'])) { // regroup each payout's accounts the current way
-    $should = [];
-    foreach (array_unique(array_column($rows, 'payout')) as $pid) {
-        $p = $db->one('SELECT share FROM guild_fund_gc_payouts WHERE id = ?', [(int) $pid]);
-        $users = array_map('intval', array_column($db->all('SELECT user_id FROM guild_fund_gc_shares WHERE payout_id = ?', [(int) $pid]), 'user_id'));
-        foreach (\Sam\Domain\GuildFundGc::groups($users) as $g) {
-            foreach ($g as $uid) {
-                $should[$pid . ':' . $uid] = intdiv((int) $p['share'], count($g));
-            }
-        }
-    }
-    foreach ($rows as &$r) {
-        $r['should'] = $should[$r['payout'] . ':' . $r['user_id']] ?? (int) $r['amount'];
-    }
-    unset($r);
-    $rows = array_values(array_filter($rows, static fn (array $r): bool => $r['should'] > (int) $r['amount']));
-} else {
-    foreach ($rows as &$r) {
-        $r['should'] = (int) $r['share'];
-    }
-    unset($r);
+unset($r);
+if (isset($o['execute']) && !isset($o['full'])) {
+    fwrite(STDERR, "Add --full to confirm: the marked accounts get the full share.\n");
+    exit(1);
 }
 $total = 0;
 foreach ($rows as $r) {
@@ -67,7 +49,7 @@ foreach ($rows as $r) {
     printf("payout %-5d %s  %-20s  #%-6d %-20s got %6d  should %6d  (share %d)  +%d\n", $r['payout'], substr((string) $r['created_at'], 0, 16), $guild,
         $r['user_id'], (string) ($r['username'] ?? ''), $r['amount'], $r['should'], $r['share'], $diff);
 }
-echo count($rows) . " shares, difference in all: $total BC" . (isset($o['execute']) ? '' : ' (list only; add --execute to credit)') . "\n";
+echo count($rows) . " shares of accounts marked «не твін» (" . count($free) . " marked), difference in all: $total BC" . (isset($o['execute']) ? '' : ' (list only; add --execute to credit)') . "\n";
 if (!isset($o['execute']) || $rows === []) {
     exit;
 }

@@ -146,18 +146,40 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
         <p class="field__hint"><?= e(t('gfgc.twin_hint')) ?></p>
         <button type="submit" class="btn btn--primary btn--sm"><?= e(t('settings.save')) ?></button>
     </form>
-    <?php if ($fundGcLinked): ?>
-        <details class="user-fold" open>
+    <?php if ($fundGcLinked || $fundGcNotTwins): ?>
+        <details class="user-fold" id="fund-gc-linked" open>
             <summary class="btn btn--ghost btn--sm"><?= e(t('gfgc.linked', ['n' => array_sum(array_map(static fn ($g) => count($g['groups']), $fundGcLinked))])) ?></summary>
             <div class="card table-card"><table class="table table--compact">
                 <thead><tr><th><?= e(t('gfgc.guild')) ?></th><th><?= e(t('gfgc.linked_accounts')) ?></th></tr></thead>
                 <tbody>
                 <?php foreach ($fundGcLinked as $lg): foreach ($lg['groups'] as $grp): ?>
                     <tr><td><a href="/guild/<?= $lg['server'] ?>/<?= e($lg['league']) ?>"><?= e($lg['name']) ?></a></td>
-                        <td><?php foreach ($grp as $i => $acc): ?><?= $i ? ', ' : '' ?><a href="/admin/users/<?= $acc['id'] ?>"><?= e($acc['username']) ?></a><?php endforeach; ?></td></tr>
+                        <td><?php foreach ($grp as $acc): ?>
+                            <div class="gfgc-acc"><a href="/admin/users/<?= $acc['id'] ?>"><?= e($acc['username']) ?></a> <span class="muted">#<?= $acc['id'] ?></span>
+                                <details class="gfgc-nt"><summary class="btn btn--ghost btn--sm"><?= e(t('gfgc.nt_btn')) ?></summary>
+                                    <form method="post" action="/admin/guild-fund-gc/not-twin" class="form--inline">
+                                        <?= csrf_field() ?><input type="hidden" name="user" value="<?= $acc['id'] ?>">
+                                        <input class="input" name="reason" required maxlength="300" placeholder="<?= e(t('gfgc.nt_reason')) ?>">
+                                        <button type="submit" class="btn btn--primary btn--sm"><?= e(t('gfgc.nt_save')) ?></button>
+                                    </form></details></div>
+                        <?php endforeach; ?></td></tr>
                 <?php endforeach; endforeach; ?>
                 </tbody>
             </table></div>
+            <p class="field__hint"><?= e(t('gfgc.nt_hint')) ?></p>
+            <?php if ($fundGcNotTwins): ?>
+                <h3 class="page-title page-title--sub"><?= e(t('gfgc.nt_list', ['n' => count($fundGcNotTwins)])) ?></h3>
+                <div class="card table-card"><table class="table table--compact">
+                    <tbody>
+                    <?php foreach ($fundGcNotTwins as $uid => $nt): ?>
+                        <tr><td><a href="/admin/users/<?= (int) $uid ?>">#<?= (int) $uid ?></a></td><td><?= e($nt['reason']) ?></td>
+                            <td class="muted"><?= e($nt['by']) ?> · <?= ltime($nt['at'], 'd.m.Y H:i') ?></td>
+                            <td><form method="post" action="/admin/guild-fund-gc/not-twin"><?= csrf_field() ?><input type="hidden" name="user" value="<?= (int) $uid ?>"><input type="hidden" name="remove" value="1">
+                                <button type="submit" class="btn btn--ghost btn--sm"><?= e(t('gfgc.nt_undo')) ?></button></form></td></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table></div>
+            <?php endif; ?>
         </details>
     <?php endif; ?>
     <?php if ($fundGcPayouts): ?>

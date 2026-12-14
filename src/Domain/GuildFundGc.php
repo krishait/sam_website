@@ -533,38 +533,46 @@ final class GuildFundGc
         $db = Db::get();
         $key = $s['twin_mode'] === 'ip' ? 'ip_address' : "CONCAT(ip_address, '|', COALESCE(user_agent, ''))";
         $where = "login_time > NOW() - INTERVAL {$s['twin_days']} DAY AND ip_address NOT IN ('', 'unknown')";
-        $uses = []; // key => user => [logins, last login]
+        $free = self::notTwins(); // admin: «не твін» — never linked, a full share
+        $byKey = [];
         foreach (array_chunk($ids, 500) as $chunk) {
-            foreach ($db->all("SELECT user_id, $key AS k, COUNT(*) AS n, MAX(login_time) AS last FROM login_history WHERE $where AND user_id IN ("
-                    . implode(',', array_fill(0, count($chunk), '?')) . ') GROUP BY user_id, k', $chunk) as $r) {
-                $uses[(string) $r['k']][(int) $r['user_id']] = [(int) $r['n'], (string) $r['last']];
+            foreach ($db->all("SELECT DISTINCT user_id, $key AS k FROM login_history WHERE $where AND user_id IN ("
+                    . implode(',', array_fill(0, count($chunk), '?')) . ')', $chunk) as $r) {
+                if (!isset($free[(int) $r['user_id']])) {
+                    $byKey[(string) $r['k']][(int) $r['user_id']] = true;
+                }
             }
         }
-        $uses = array_filter($uses, static fn (array $u): bool => count($u) > 1);
-        if ($uses !== []) { // drop public keys: used by too many accounts on the whole site
-            foreach (array_chunk(array_keys($uses), 300, false) as $chunk) {
+        $byKey = array_filter($byKey, static fn (array $u): bool => count($u) > 1);
+        if ($byKey !== []) { // drop public keys: used by too many accounts on the whole site
+            foreach (array_chunk(array_keys($byKey), 300, false) as $chunk) {
                 foreach ($db->all("SELECT $key AS k, COUNT(DISTINCT user_id) AS n FROM login_history WHERE $where AND $key IN ("
                         . implode(',', array_fill(0, count($chunk), '?')) . ") GROUP BY k", array_map('strval', $chunk)) as $r) {
                     if ((int) $r['n'] > $s['twin_ip_max']) {
-                        unset($uses[(string) $r['k']]);
+                        unset($byKey[(string) $r['k']]);
                     }
                 }
             }
         }
-        // No chains: each account belongs to ONE key — the shared one it logged in with most (then latest); accounts
-        // with the same such key are one group. A~B on one address and B~C on another never make A~C.
-        $primary = [];
-        foreach ($uses as $k => $users) {
-            foreach ($users as $uid => [$n, $last]) {
-                $cur = $primary[$uid] ?? null;
-                if ($cur === null || $n > $cur[1] || ($n === $cur[1] && $last > $cur[2])) {
-                    $primary[$uid] = [(string) $k, $n, $last];
-                }
+        // Links chain on purpose (A~B on one address, B~C on another): one player's twins use several devices and
+        // addresses (14.12: the farms of the first payouts were caught only this way). Strangers caught in a chain:
+        // the admin marks them «не твін» (notTwins).
+        $parent = array_combine($ids, $ids);
+        $find = static function (int $x) use (&$parent): int {
+            while ($parent[$x] !== $x) {
+                $x = $parent[$x] = $parent[$parent[$x]];
+            }
+            return $x;
+        };
+        foreach ($byKey as $users) {
+            $users = array_keys($users);
+            foreach ($users as $u) {
+                $parent[$find($u)] = $find($users[0]);
             }
         }
         $out = [];
         foreach ($ids as $id) {
-            $out[isset($primary[$id]) ? 'k:' . $primary[$id][0] : 'u:' . $id][] = $id;
+            $out[$find($id)][] = $id;
         }
         // Safety net (twin_group_max, 0 = off): a group bigger than that is taken as a shared network and links nobody.
         $res = [];
@@ -586,7 +594,7 @@ final class GuildFundGc
      */
     public static function linked(): array
     {
-        if (!self::ready()) {
+        if (!self::ready() || self::settings()['twin_mode'] === 'off') {
             return [];
         }
         $db = Db::get();
@@ -605,6 +613,54 @@ final class GuildFundGc
                 'groups' => array_map(static fn (array $x): array => array_map(static fn (int $id): array => ['id' => $id, 'username' => $names[$id] ?? '#' . $id], $x), $groups)];
         }
         return $out;
+    }
+
+    /** Accounts the admin marked «не твін»: never linked. @return array<int, array{reason: string, by: string, at: int}> */
+    public static function notTwins(): array
+    {
+        $d = json_decode((string) @file_get_contents(self::notTwinsFile()), true);
+        $out = [];
+        foreach (is_array($d) ? $d : [] as $id => $v) {
+            $out[(int) $id] = ['reason' => (string) ($v['reason'] ?? ''), 'by' => (string) ($v['by'] ?? ''), 'at' => (int) ($v['at'] ?? 0)];
+        }
+        return $out;
+    }
+
+    /** Admin: mark (reason given) or unmark (reason null) an account as «не твін». */
+    public static function setNotTwin(int $userId, ?string $reason, string $by): void
+    {
+        $fh = @fopen(self::notTwinsFile(), 'c+');
+        if ($fh === false) {
+            $dir = dirname(self::notTwinsFile());
+            if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+                throw new RuntimeException('Cannot create ' . $dir);
+            }
+            $fh = @fopen(self::notTwinsFile(), 'c+');
+            if ($fh === false) {
+                throw new RuntimeException('Cannot write ' . self::notTwinsFile());
+            }
+        }
+        try {
+            flock($fh, LOCK_EX);
+            $d = json_decode((string) stream_get_contents($fh), true);
+            $d = is_array($d) ? $d : [];
+            if ($reason === null) {
+                unset($d[(string) $userId]);
+            } else {
+                $d[(string) $userId] = ['reason' => mb_substr($reason, 0, 300), 'by' => $by, 'at' => time()];
+            }
+            ftruncate($fh, 0);
+            rewind($fh);
+            fwrite($fh, json_encode($d, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        } finally {
+            flock($fh, LOCK_UN);
+            fclose($fh);
+        }
+    }
+
+    private static function notTwinsFile(): string
+    {
+        return BASE_PATH . '/storage/data/guild_fund_gc_not_twins.json';
     }
 
     private static function file(): string
