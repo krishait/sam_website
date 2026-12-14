@@ -66,6 +66,7 @@ final class GuildFundGc
                 'twin_mode' => in_array($s['twin_mode'] ?? null, self::TWIN_MODES, true) ? $s['twin_mode'] : 'ip_ua',
                 'twin_days' => max(1, min(180, (int) ($s['twin_days'] ?? 30))),
                 'twin_ip_max' => max(2, min(100, (int) ($s['twin_ip_max'] ?? 5))),
+                'twin_group_max' => max(0, min(1000, (int) ($s['twin_group_max'] ?? 0))),
             ];
         }
         return self::$settings;
@@ -85,7 +86,7 @@ final class GuildFundGc
         $data = ['on' => !empty($in['on']), 'min_days' => $num('min_days', 0, 365), 'active_days' => $num('active_days', 1, 90),
             'min_amount' => $num('min_amount', 1, self::MAX_AMOUNT), 'max_amount' => $num('max_amount', 1, self::MAX_AMOUNT),
             'twin_mode' => in_array($in['twin_mode'] ?? null, self::TWIN_MODES, true) ? $in['twin_mode'] : 'ip_ua',
-            'twin_days' => $num('twin_days', 1, 180), 'twin_ip_max' => $num('twin_ip_max', 2, 100)];
+            'twin_days' => $num('twin_days', 1, 180), 'twin_ip_max' => $num('twin_ip_max', 2, 100), 'twin_group_max' => $num('twin_group_max', 0, 1000)];
         if (!$bad && $data['max_amount'] < $data['min_amount']) {
             $bad[] = t('gfgc.max_amount');
         }
@@ -532,46 +533,43 @@ final class GuildFundGc
         $db = Db::get();
         $key = $s['twin_mode'] === 'ip' ? 'ip_address' : "CONCAT(ip_address, '|', COALESCE(user_agent, ''))";
         $where = "login_time > NOW() - INTERVAL {$s['twin_days']} DAY AND ip_address NOT IN ('', 'unknown')";
-        $byKey = [];
+        $uses = []; // key => user => [logins, last login]
         foreach (array_chunk($ids, 500) as $chunk) {
-            foreach ($db->all("SELECT DISTINCT user_id, $key AS k FROM login_history WHERE $where AND user_id IN ("
-                    . implode(',', array_fill(0, count($chunk), '?')) . ')', $chunk) as $r) {
-                $byKey[(string) $r['k']][(int) $r['user_id']] = true;
+            foreach ($db->all("SELECT user_id, $key AS k, COUNT(*) AS n, MAX(login_time) AS last FROM login_history WHERE $where AND user_id IN ("
+                    . implode(',', array_fill(0, count($chunk), '?')) . ') GROUP BY user_id, k', $chunk) as $r) {
+                $uses[(string) $r['k']][(int) $r['user_id']] = [(int) $r['n'], (string) $r['last']];
             }
         }
-        $byKey = array_filter($byKey, static fn (array $u): bool => count($u) > 1);
-        if ($byKey !== []) { // drop public keys: used by too many accounts on the whole site
-            foreach (array_chunk(array_keys($byKey), 300, false) as $chunk) {
+        $uses = array_filter($uses, static fn (array $u): bool => count($u) > 1);
+        if ($uses !== []) { // drop public keys: used by too many accounts on the whole site
+            foreach (array_chunk(array_keys($uses), 300, false) as $chunk) {
                 foreach ($db->all("SELECT $key AS k, COUNT(DISTINCT user_id) AS n FROM login_history WHERE $where AND $key IN ("
                         . implode(',', array_fill(0, count($chunk), '?')) . ") GROUP BY k", array_map('strval', $chunk)) as $r) {
                     if ((int) $r['n'] > $s['twin_ip_max']) {
-                        unset($byKey[(string) $r['k']]);
+                        unset($uses[(string) $r['k']]);
                     }
                 }
             }
         }
-        $parent = array_combine($ids, $ids);
-        $find = static function (int $x) use (&$parent): int {
-            while ($parent[$x] !== $x) {
-                $x = $parent[$x] = $parent[$parent[$x]];
-            }
-            return $x;
-        };
-        foreach ($byKey as $users) {
-            $users = array_keys($users);
-            foreach ($users as $u) {
-                $parent[$find($u)] = $find($users[0]);
+        // No chains: each account belongs to ONE key — the shared one it logged in with most (then latest); accounts
+        // with the same such key are one group. A~B on one address and B~C on another never make A~C.
+        $primary = [];
+        foreach ($uses as $k => $users) {
+            foreach ($users as $uid => [$n, $last]) {
+                $cur = $primary[$uid] ?? null;
+                if ($cur === null || $n > $cur[1] || ($n === $cur[1] && $last > $cur[2])) {
+                    $primary[$uid] = [(string) $k, $n, $last];
+                }
             }
         }
         $out = [];
         foreach ($ids as $id) {
-            $out[$find($id)][] = $id;
+            $out[isset($primary[$id]) ? 'k:' . $primary[$id][0] : 'u:' . $id][] = $id;
         }
-        // Links chain (A~B on one address, B~C on another ...): a group bigger than twin_ip_max is a shared network
-        // (carrier, dorm, café), not one player's twins — like a single address with that many accounts, it links nobody.
+        // Safety net (twin_group_max, 0 = off): a group bigger than that is taken as a shared network and links nobody.
         $res = [];
         foreach ($out as $group) {
-            if (count($group) > $s['twin_ip_max']) {
+            if ($s['twin_group_max'] > 0 && count($group) > $s['twin_group_max']) {
                 foreach ($group as $id) {
                     $res[] = [$id];
                 }

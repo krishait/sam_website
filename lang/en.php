@@ -3922,4 +3922,5 @@ Start the game, log in or create an account.',
     'gfgc.mine_split' => 'Your account is in a group of linked accounts (same address and device): it counts as one player, so the :n BC share was split between the group\'s accounts.',
     'gfgc.notify_paid_split' => 'Guild fund «:guild»: you received :n BC — the :share BC share was split between :k linked accounts (same address and device).',
     'gfgc.notify_fix' => 'Guild fund «:guild»: extra :n BC — your share of a past payout was wrongly split with other accounts.',
+    'gfgc.twin_group_max' => 'Group above — don\'t link (0 = no limit)',
 ];

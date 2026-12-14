@@ -138,7 +138,7 @@ $rewardFields = static function (string $row, int $k, ?array $r) use ($itemLabel
                         <option value="<?= $tm ?>" <?= $fundGc['twin_mode'] === $tm ? 'selected' : '' ?>><?= e(t('gfgc.twin_' . $tm)) ?></option>
                     <?php endforeach; ?>
                 </select></label>
-            <?php foreach (['twin_days' => [1, 180], 'twin_ip_max' => [2, 100]] as $k => [$lo, $hi]): ?>
+            <?php foreach (['twin_days' => [1, 180], 'twin_ip_max' => [2, 100], 'twin_group_max' => [0, 1000]] as $k => [$lo, $hi]): ?>
                 <label class="field"><span class="field__label"><?= e(t('gfgc.' . $k)) ?></span>
                     <input class="input" type="number" name="<?= $k ?>" min="<?= $lo ?>" max="<?= $hi ?>" value="<?= (int) $fundGc[$k] ?>" required></label>
             <?php endforeach; ?>
